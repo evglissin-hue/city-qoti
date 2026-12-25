@@ -107,5 +107,6 @@ describe('the pieces of the open land', () => {
     expect(stuff('ledge')).toBe(LAND.rock);
     expect(stuff('anthill')).toBe(LAND.turf);
     expect(stuff('haycock')).toBe(LAND.hay);
+    expect(stuff('swath')).toBeCloseTo(LAND.swath, 5);
   });
 });

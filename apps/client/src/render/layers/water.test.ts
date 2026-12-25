@@ -4,7 +4,7 @@
 import { MAP_SIZE } from '@qoti/sim';
 import { Vector2 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { RIVER_HAZE_SIZE } from '../lighting';
+import { lightingAt, RIVER_HAZE_SIZE, SKY_STOPS } from '../lighting';
 import { bridgesIn, pierStones } from '../bridges';
 import { SurfaceTiles, type SurfaceReader } from '../surface';
 import {
@@ -253,6 +253,26 @@ describe('P6D: the course coordinates the flow is drawn in', () => {
       expect(Math.abs(pf.getX(i))).toBe(0);
       expect(Math.abs(pf.getY(i))).toBe(0);
     }
+  });
+
+  it('mirrors the sky the dome paints, so that a river at dusk is not mixed to mud', () => {
+    expect(WATER_MIRROR_GLSL).toContain('qSkyPaints(uSky, refl.y)');
+    const ramp = ([a, b]: readonly [number, number], x: number) => {
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    // Looked down on as steeply as the game's camera stands, from its lowest: blue at every hour from the golden one
+    // to the night, and never the brown that the horizon and the top of the sky make between them.
+    for (const pitch of [0.45, 0.6, 0.785])
+      for (const hour of [18.2, 18.8, 19.4, 20, 20.6, 21.2]) {
+        const l = lightingAt(hour);
+        const up = Math.sin(pitch);
+        const seen = l.sky
+          .clone()
+          .lerp(l.band, ramp(SKY_STOPS.band, up))
+          .lerp(l.skyTop, ramp(SKY_STOPS.top, up));
+        expect(seen.b, `${hour} from ${pitch}`).toBeGreaterThan(seen.r * 1.4);
+      }
   });
 
   it('leaves the winter ice as C5E drew it: the mirror and the standing map stand down when frozen', () => {

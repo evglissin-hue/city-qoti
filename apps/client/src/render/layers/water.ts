@@ -14,7 +14,7 @@ import { bridgesIn, pierStones, shadeUnder } from '../bridges';
 import { BURSTS, SKY_BURSTS, WATER_BURSTS_GLSL } from '../bursts';
 import { ChunkedMeshes } from '../chunks';
 import { createWorldEnv, FIRST_FRAME_RADIUS, nearOf, NOISE_GLSL, type WorldEnv } from '../env';
-import { RIVER_HAZE_SIZE, setRiverHaze } from '../lighting';
+import { RIVER_HAZE_SIZE, setRiverHaze, SKY_BAND, SKY_PAINTS_GLSL } from '../lighting';
 import { LIGHT_LOOP, LIGHT_MAP_GLSL, lampQuality, lightMapUniforms } from '../lightMap';
 import { riverPoint, riverPointOf } from '../river';
 import { riverSheets, STROKE_EDGE } from '../riverPaint';
@@ -681,13 +681,13 @@ if (uLampWater > 0.5 && uNight > 0.01) {
 `;
 
 /**
- * What the water mirrors. The sky's gradient by the mirrored ray's climb (the horizon's color
- * far off, the zenith's close by), and over it the standing map's painted reflection of the banks,
+ * What the water mirrors. The sky as the dome paints it, by the mirrored ray's climb (the horizon and the
+ * band over it far off, the top close by: mixed straight across, a dusk was mud), and over it the standing map's painted reflection of the banks,
  * trees and buildings in their own colors. None of the map on Low or on ice. A bank in the water is
  * dark against the sky in it, so it is laid on thicker.
  */
 export const WATER_MIRROR_GLSL = /* glsl */ `
-vec3 qSkyR = mix(uSky, uSkyTop, smoothstep(0.05, 0.8, refl.y)) * (1.0 - uNight * 0.6);
+vec3 qSkyR = qSkyPaints(uSky, refl.y) * (1.0 - uNight * 0.6);
 float qMirror = mix(0.11, 0.3, still) + fres * 0.68;
 float qHold = mix(0.12 + fres * 0.55, qMirror, open);
 if (QWATER_RICH && open > 0.01) {
@@ -873,6 +873,7 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
       // draws it over the kept picture anyway).
       uClock: env.time,
       uSkyTop: env.skyTop,
+      uBand: SKY_BAND,
       uAutumn: env.autumn,
       uRain: env.rainfall,
       ...stand.uniforms,
@@ -935,6 +936,7 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
           '#include <common>',
           'uniform float uClock;',
           'uniform vec3 uSkyTop;',
+          'uniform vec3 uBand;',
           'uniform float uAutumn;',
           'uniform float uRain;',
           'uniform sampler2D uRipple;',
@@ -963,6 +965,7 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
           `uniform vec4 uBursts[${BURSTS}];\nuniform vec3 uBurstColor[${BURSTS}];`,
           map ? '#define QWATER_RICH (uLampWater > 0.5)' : '#define QWATER_RICH true',
           NOISE_GLSL,
+          SKY_PAINTS_GLSL,
           STAND_GLSL,
           WATER_GLSL,
         ].join('\n'),

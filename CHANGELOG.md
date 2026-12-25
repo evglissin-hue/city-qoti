@@ -16,6 +16,8 @@ Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/wha
 - A building in hand turns itself: its door to the road where one runs past, or whichever way round it fits, until R is pressed. Following the pointer with it costs a hundredth of what it did (P16).
 - A road can be drawn from a building itself, and starts at its door; where something is in the way it bends the other way or goes round, where it used to be refused (P16).
 - A task is ticked the moment it is done, with the clock stopped too, and says how far it is until then: "4 of 6" (P16).
+- The river has the sky in it at dusk and in the golden hour, blue close by and rose far off, where it was mixed to the color of a dirt road (P16).
+- Mown hay lies in rows of stalks, half green, with ragged sides, where it lay like strips of tape; and a gust over the grass takes the light the grass has, where it flashed orange after the sun had gone (P16).
 - A ribbon for something that happened under a cherry tree stands beside it; it had nowhere to hang, and was drawn nowhere (P16).
 
 ## 2026-12-29: P15 Feet, wings and tunes

@@ -12,6 +12,7 @@ import {
   MOON,
   moonTermsAt,
   SKY_BAND,
+  SKY_PAINTS_GLSL,
   SKY_SHOWER,
 } from '../lighting';
 import { SKY_MOON, SKY_MOON_LOOK } from '../moon';
@@ -99,6 +100,7 @@ uniform vec4 uCloud;
 varying vec3 vDir;
 ${NOISE_GLSL}
 ${SKY_LIGHTS_GLSL}
+${SKY_PAINTS_GLSL}
 // A bank of cumulus along the horizon: rgb its paint, a how much of the sky it covers. az and el are
 // the view's bearing and height (radians), foot where the bank stands, tall how high it heaps.
 vec4 qHeap(float az, float el, float foot, float tall, float scale, float seed, float open, vec3 lit, vec3 shade, float sunSide) {
@@ -124,8 +126,7 @@ void main() {
   // The gradient in three paints: the horizon, a band a hand above it, the top. With a low sun the
   // horizon burns on its side and the other side goes to the band's color, over the earth's own shadow.
   vec3 foot = mix(uSky, uBand, (0.5 - 0.5 * sunSide) * 0.75 * low);
-  vec3 col = mix(foot, uBand, smoothstep(0.015, 0.15, up));
-  col = mix(col, uSkyTop, smoothstep(0.09, 0.46, up));
+  vec3 col = qSkyPaints(foot, up);
   // The sun: a flat disc in two rings of its own light, going down behind the hills (uAirSun.w is how
   // high it stands, a little lower than its light, which has to reach into a street).
   if (low > 0.0) {

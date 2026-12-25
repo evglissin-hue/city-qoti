@@ -1,5 +1,5 @@
 import type { BuildingDef } from '@qoti/content';
-import { footprintSize, type Rot4 } from '@qoti/sim';
+import { footprintSize, MAP_SIZE, type Rot4 } from '@qoti/sim';
 import {
   DoubleSide,
   InstancedBufferAttribute,
@@ -11,6 +11,7 @@ import {
 } from 'three';
 import { drawDef } from '../defs';
 import type { WorldEnv } from '../env';
+import { SUN_LINE } from '../lighting';
 import { riverSheets, STROKE_EDGE } from '../riverPaint';
 import { BOLT } from '../storm';
 import { groundY } from '../surface';
@@ -67,12 +68,14 @@ uniform float uPixel;
 uniform float uNight;
 uniform vec4 uBolt;
 uniform float uGlint;
+uniform vec4 uSunLine;
 varying vec2 vUv;
 varying float vKind;
 varying float vFade;
 varying float vLife;
 varying vec3 vTint;
 varying vec3 vAt;
+varying float vSun;
 ${WIND_GLSL}
 float wrap(float v, float lo, float span) { return lo + mod(v - lo, span); }
 float hashN(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
@@ -212,6 +215,11 @@ void main() {
   }
   // Nothing falls right in front of the lens: a leaf or a streak a tile or two from it filled the frame.
   if (vKind < 5.5) vFade *= smoothstep(uNear, uNear * 2.0, -mv.z);
+  // The hills take the sun off the valley's floor well before dark (lighting.ts, the line of last light).
+  float tall = vKind > 6.5 && vKind < 7.5 ? 0.0 : tint.w;
+  vSun = uSunLine.w > 0.0
+    ? smoothstep(-1.0, 1.0, (place.y + tall - uSunLine.z - dot(place.xz - ${(MAP_SIZE / 2).toFixed(1)}, uSunLine.xy)) * uSunLine.w)
+    : 1.0;
   gl_Position = projectionMatrix * mv;
   if (vFade <= 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }
@@ -219,7 +227,9 @@ void main() {
 
 const FRAG = /* glsl */ `
 uniform vec3 uSky;
+uniform vec3 uSkyTop;
 uniform vec3 uSunColor;
+uniform vec3 uSunDir;
 uniform float uNight;
 uniform float uTime;
 uniform vec3 uGrass;
@@ -231,6 +241,7 @@ varying float vFade;
 varying float vLife;
 varying vec3 vTint;
 varying vec3 vAt;
+varying float vSun;
 float hash2N(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise2(vec2 p) {
   vec2 i = floor(p);
@@ -245,6 +256,11 @@ void main() {
   vec2 c = vUv - 0.5;
   vec3 col;
   float a;
+  // What a blade or a leaf is lit by here: the pale sky low down and the sun; or, with the sun low, and in the hills'
+  // shadow altogether, the blue at the top of the sky, and as much less of the sun as the ground they stand on has.
+  float high = smoothstep(0.08, 0.5, uSunDir.y);
+  vec3 air = mix(uSkyTop * 1.3, uSky, vSun * high);
+  vec3 sun = uSunColor * vSun * (0.25 + 0.75 * high);
   if (vKind < 0.5) {
     // Rain: a pen stroke, thin at its tail, paler than whatever it falls before; fainter at night.
     col = mix(uSky, vec3(0.92, 0.95, 1.0), 0.6);
@@ -284,7 +300,7 @@ void main() {
     float dab = 1.0 - smoothstep(0.3, 0.44, length(in_ * vec2(1.0, 2.0)));
     float r = length(c) * 2.0;
     a = dab * step(hash2N(cell + 13.0), vFade * 0.7 * (1.0 - r * r)) * (0.3 + 0.25 * vTint.r);
-    col = mix(uGrass * vec3(0.62, 0.72, 0.5), vec3(0.6, 0.68, 0.56), smoothstep(0.6, 1.0, vTint.r)) * (0.5 * uSky + 0.55 * uSunColor);
+    col = mix(uGrass * vec3(0.62, 0.72, 0.5), vec3(0.6, 0.68, 0.56), smoothstep(0.6, 1.0, vTint.r)) * (0.5 * air + 0.55 * sun);
   } else if (vKind > 6.5) {
     // Long grass laid over: the river's own strokes (riverPaint.ts), run along the wind instead of the bank,
     // and pressed harder where the gust is at its height. One read a pixel.
@@ -300,7 +316,7 @@ void main() {
     a *= kept.x * kept.y * kept.z * kept.w;
     // (By the moon one sees grass bend and little of its shine: in full they lay there like dropped laths.)
     a *= 1.0 - 0.72 * uNight;
-    col = uGrass * (0.5 * uSky + 0.6 * uSunColor);
+    col = uGrass * (0.5 * air + 0.6 * sun);
   } else if (vKind > 5.5) {
     // The bolt: a crooked line that never doubles back, thinner as it comes down, with two forks off it.
     float y = 1.0 - vUv.y;
@@ -324,7 +340,7 @@ void main() {
     float petal = step(4.5, vKind);
     float l = length(c * vec2(1.0, mix(1.6, 1.15, petal)));
     col = vTint * mix(0.82 + 0.3 * smoothstep(0.0, 0.1, abs(c.y)), 1.0, petal);
-    col *= mix(vec3(1.0), 0.55 * uSky + 0.62 * uSunColor, 0.75);
+    col *= mix(vec3(1.0), 0.55 * air + 0.62 * sun, 0.75);
     a = 1.0 - smoothstep(0.38, 0.5, l);
   }
   col *= mix(1.0, 0.3, uNight);
@@ -416,7 +432,10 @@ export function weatherLayer(): RenderLayer {
           uNear: { value: 3 },
           uPixel: { value: 0.001 },
           uSky: env.sky,
+          uSkyTop: env.skyTop,
           uSunColor: env.sunColor,
+          uSunDir: env.sunDir,
+          uSunLine: SUN_LINE,
           uNight: env.night,
           uBolt: BOLT,
           uGlint: { value: 0 },

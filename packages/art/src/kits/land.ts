@@ -15,7 +15,7 @@ import type { Kit } from './types';
 export const LAND_LINE = 0.05;
 
 /** What a face is made of, for the material. */
-export const LAND = { rock: 1, turf: 2, hay: 3 } as const;
+export const LAND = { rock: 1, turf: 2, hay: 3, swath: 3.4 } as const;
 
 const PALE = 0xcfc4b1;
 const WARM = 0xb8a892;
@@ -681,6 +681,6 @@ export const swath: Kit = kit('swath', 131, (s, r, far) => {
   for (let i = 0; i < n; i++)
     for (let k = 0; k + 1 < rows; k++) {
       const [a, b, c, d] = [at(i, k), at(i, k + 1), at(i + 1, k + 1), at(i + 1, k)];
-      for (const q of [a, b, c, a, c, d]) s.corner(q.p, q.n, q.hex, LAND.hay);
+      for (const q of [a, b, c, a, c, d]) s.corner(q.p, q.n, q.hex, LAND.swath);
     }
 });

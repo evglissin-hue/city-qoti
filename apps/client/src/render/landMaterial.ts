@@ -22,6 +22,7 @@ varying vec3 vQAt;
 varying vec3 vQUpward;
 varying float vQStuff;
 varying float vQOver;
+varying vec2 vQRow;
 uniform sampler2D uGroundColor;
 uniform sampler2D uGroundDetail;
 uniform highp sampler2DArray uMaps;
@@ -86,6 +87,16 @@ vec3 qLandPaint(vec3 base) {
     c = turf * base * vec3(1.08, 1.03, 0.86);
     c = mix(turf, c, smoothstep(0.0, 0.05, vQOver));
     lies = 0.2;
+  } else if (vQStuff > ${(LAND.swath - 0.2).toFixed(1)}) {
+    // Grass as the scythe laid it: its stalks across the row and a little aslant, half green yet. The row runs
+    // thick here and thin there, with ragged sides, and the stubble shows where it has almost none.
+    vec2 row = normalize(vQRow);
+    mat2 lay = mat2((-row.y - row.x * 0.5) * 0.24, row.x * 0.7, (row.x - row.y * 0.5) * 0.24, row.y * 0.7);
+    vec4 stalk = textureGrad(uStrokes, lay * vQAt.xz, lay * dx.xz, lay * dy.xz);
+    float thick = (stalk.b - 0.5) * 0.9 + (t.blot.a - 0.5) * 0.9 + (t.blot.b - 0.5) * 0.5;
+    c = mix(c, turf * vec3(1.2, 1.14, 0.92), 0.4 + 0.3 * smoothstep(0.3, 0.8, t.blot.b));
+    c *= 1.0 + (stalk.r - 0.5) * vec3(0.8, 0.76, 0.6) + (stalk.g - 0.5) * 0.55 + (t.blot.a - 0.5) * 0.3;
+    c = mix(turf, c, smoothstep(0.006, 0.034, vQOver + thick * 0.036));
   } else {
     // Hay: combed strokes down its sides, and the stubble showing at its foot.
     float a = atan(vQUpward.z, vQUpward.x);
@@ -121,7 +132,7 @@ export function createLandMaterial(env: WorldEnv, pool: DataTexture): MeshLamber
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
-        `#include <common>\n${SOLID_POOL_GLSL}\nvarying vec3 vQAt;\nvarying vec3 vQUpward;\nvarying float vQStuff;\nvarying float vQOver;`,
+        `#include <common>\n${SOLID_POOL_GLSL}\nvarying vec3 vQAt;\nvarying vec3 vQUpward;\nvarying float vQStuff;\nvarying float vQOver;\nvarying vec2 vQRow;`,
       )
       .replace('#include <uv_vertex>', 'qPull();\n#include <uv_vertex>')
       .replace(
@@ -133,6 +144,7 @@ export function createLandMaterial(env: WorldEnv, pool: DataTexture): MeshLamber
           '  vQAt = (qM * vec4(transformed, 1.0)).xyz;',
           '  vQUpward = mat3(qM) * objectNormal;',
           '  vQStuff = tkind;',
+          '  vQRow = qM[0].xz;',
           `  vQOver = (transformed.y - ${LAND_LINE.toFixed(3)}) * length(qM[1].xyz);`,
           '}',
         ].join('\n'),

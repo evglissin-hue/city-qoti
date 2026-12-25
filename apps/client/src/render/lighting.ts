@@ -765,8 +765,20 @@ export const MIST_COLOR = { value: shared(new Vector4(0.6, 0.66, 0.72, 0)) };
 /** How fast the hills' shadow rises toward the sun: the far side of the valley has its light first. */
 export const SUN_LINE_SLOPE = 0.03;
 
-/** The sky's band over the horizon (`Lighting.band`), for the dome. */
+/** The sky's band over the horizon (`Lighting.band`), for the dome and for the water that mirrors it. */
 export const SKY_BAND = { value: new Color(0xa6d0ee) };
+/** Where each of the sky's three paints gives way to the one over it, by the climb of a ray (the sine of it). */
+export const SKY_STOPS = { band: [0.015, 0.15], top: [0.09, 0.46] } as const;
+const stop = ([from, to]: readonly [number, number]): string => `smoothstep(${from}, ${to}, up)`;
+/**
+ * The sky's gradient: the horizon, a band a hand above it, the top. The dome (layers/sky.ts) and the water
+ * (layers/water.ts) lay the same one. Wants `uBand` and `uSkyTop`.
+ */
+export const SKY_PAINTS_GLSL = /* glsl */ `
+vec3 qSkyPaints(vec3 foot, float up) {
+  return mix(mix(foot, uBand, ${stop(SKY_STOPS.band)}), uSkyTop, ${stop(SKY_STOPS.top)});
+}
+`;
 /** How high a fog day's bank stands over the valley floor (tiles, before its heaps and hollows). */
 export const FOG_BANK_TOP = 3.4;
 /** How far under its light the sun's disc hangs (degrees), so that it goes down behind the hills. */
