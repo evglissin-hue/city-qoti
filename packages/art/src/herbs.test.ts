@@ -52,7 +52,8 @@ describe('the plants of the meadow', () => {
           }
         expect(covered / c.size ** 2, h.id).toBeGreaterThan(0.03);
         expect(covered / c.size ** 2, h.id).toBeLessThan(0.62);
-        expect(foot, `${h.id} on the ground`).toBeGreaterThan(0);
+        // (A company is seen from over it, and has no foot.)
+        if (!('laid' in h)) expect(foot, `${h.id} on the ground`).toBeGreaterThan(0);
       }
     });
   });

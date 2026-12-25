@@ -58,12 +58,26 @@ QSward qSwardAt(QTurf t, vec4 detail, vec4 cover) {
   s.hay = smoothstep(0.05, 0.7, detail.a) * (1.0 - s.heath);
   return s;
 }
+// What the scythe leaves standing round whatever stands there (a wall, a fence, a post, a trunk: near, by the
+// ground plan's qPlanNear) is long grass again, ragged at its edge.
+void qUncut(QTurf t, inout QSward s, float near) {
+  float lee = smoothstep(0.1, 0.34, near + (t.blot.b * 0.6 + t.blot.a * 0.4 - 0.5) * 0.24);
+  s.tall = max(s.tall, lee * 0.62 * s.mown);
+  s.mown *= 1.0 - 0.85 * lee;
+}
 // The turf's color there: c is the tile's own green (its soil, its field).
 vec3 qSwardColor(QTurf t, QSward s, vec3 c) {
   c = qWashOf(t.blot, t.broad, c, s.mown);
   float wild = 1.0 - s.mown;
-  // A mown lawn is even and a touch fresher.
+  // A lawn is cut short and fresher for it, and is never one green: clover lies in it in cool dark patches,
+  // moss and thin places in pale ones, and where the ground is good it is deeper altogether.
   c = mix(c, c * vec3(0.94, 1.04, 0.9), s.mown * 0.6);
+  float growing = (1.0 - 0.7 * uAutumn) * (1.0 - uBare);
+  float low = max(s.mown, 0.75 * (1.0 - s.tall) * (1.0 - s.heath) * (1.0 - s.wet));
+  float clover = smoothstep(0.5, 0.66, t.blot.g * 0.56 + t.blot.b * 0.3 + t.broad.r * 0.14);
+  c = mix(c, c * vec3(0.66, 0.87, 0.8), clover * low * 0.62 * growing);
+  float thin = smoothstep(0.54, 0.72, t.blot.r * 0.55 + t.blot.a * 0.27 + t.broad.b * 0.18) * (1.0 - clover);
+  c = mix(c, c * vec3(1.24, 1.1, 0.78), thin * low * 0.6);
   // Wet ground lies darker and bluer.
   c = mix(c, c * vec3(0.6, 0.84, 0.76), s.wet * 0.7);
   // Lamb's green in spring.

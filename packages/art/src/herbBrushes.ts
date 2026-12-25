@@ -21,6 +21,8 @@ export interface Herb {
   /** The color it leaves on the meadow from afar. */
   tint: number;
   paint: Paint;
+  /** A whole company of small plants seen from over it, for the ground's own paint: never a card that stands. */
+  laid?: true;
 }
 
 /** Turns with the middle of `spread`, as often to one side as to the other. */

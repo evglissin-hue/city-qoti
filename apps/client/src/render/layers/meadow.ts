@@ -17,6 +17,7 @@ import { fpToWorld, hash2 } from '../coords';
 import { createWorldEnv, MAX_GROUND_LIGHTS, NOISE_GLSL, type WorldEnv } from '../env';
 import { GroundTextures } from '../ground';
 import { GROUND_AO_GLSL, groundAoFor } from '../groundAo';
+import { PLAN_GLSL, planFor } from '../groundPlan';
 import { groundTexturesFor } from '../groundRead';
 import { meadowPaint } from '../meadowPaint';
 import { NEAR_GLSL, viewDisc } from '../nearDetail';
@@ -149,8 +150,9 @@ export function nearPatchGeometry(): InstancedBufferGeometry {
 }
 
 /**
- * True when a tile carries the carpet: grass, meadow or a grassy bank, no water, nothing built on it, and no road
- * wider than a lane. P5C the verge: a path or a lane is painted narrower than its tile, so its tile
+ * True when a tile carries the carpet: grass, meadow or a grassy bank, no water and no road wider than a lane.
+ * A lot has it too, up to the walls and round the yard: which places in it are floor or wall is the shader's
+ * to ask of the ground plan. P5C the verge: a path or a lane is painted narrower than its tile, so its tile
  * keeps the carpet and the shader clears the blades off the trodden middle (`qBlade`); before, the
  * path lay in a bald strip a tile and a half wide. A street's kerbs fill its tile: no carpet there.
  */
@@ -167,7 +169,6 @@ export function keepsTile(layers: Mirror['layers'], i: number, floor?: ReadonlyS
       (t === Terrain.sand && !shingleAt(layers.water, i % MAP_SIZE, Math.floor(i / MAP_SIZE)))) &&
     layers.road[i]! <= VERGE_ROAD_MAX &&
     !layers.water[i] &&
-    !layers.occupant[i] &&
     !floor?.has(i)
   );
 }
@@ -439,6 +440,7 @@ float qRise = 0.0;
 vec3 qGroundUp = vec3(0.0, 1.0, 0.0);
 ${NEAR_GLSL}
 ${GROUND_AO_GLSL}
+${PLAN_GLSL}
 ${LIGHT_MAP_GLSL}
 ${WIND_GLSL}
 
@@ -545,8 +547,8 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   vec4 dat = texelFetch(uGroundData, ti, 0);
   float road = floor(dat.r * 255.0 + 0.5);
   float flags = floor(dat.a * 255.0 + 0.5);
-  bool blocked = road > ${VERGE_ROAD_MAX.toFixed(1)} || mod(flags, 2.0) >= 1.0 || mod(floor(flags / 4.0), 2.0) >= 1.0;
-  if (blocked) return;
+  // (On a lot it grows wherever no floor is laid and nothing stands: groundPlan.ts.)
+  if (road > ${VERGE_ROAD_MAX.toFixed(1)} || mod(flags, 2.0) >= 1.0 || qPlanLaid(root) > 0.5) return;
   float verge = road > 0.5 ? qVerge(ti, uv, road, flags) : 1.0;
   if (verge < 0.02) return;
 
@@ -560,6 +562,7 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   turf.fine = vec4(0.5);
   turf.laid = vec4(0.5);
   QSward s = qSwardAt(turf, gd, cover);
+  qUncut(turf, s, qPlanNear(root, 2.0));
   // The rock is bare.
   if (cover.g > 0.02 && qBareRock(root, vec2(0.0), vec2(0.0), turf, cover.g).a > 0.4) return;
   float clump = turf.blot.b * 0.6 + turf.blot.a * 0.4;
@@ -824,6 +827,7 @@ export function createMeadowMaterial(
       uMaps: { value: tex.maps },
       ...turfUniforms(env),
       uGroundAo: groundAoFor(env),
+      uPlan: planFor(env),
       ...meadowPaint(),
       uReach: reach,
       uTime: env.staticTime,
