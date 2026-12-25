@@ -23,14 +23,26 @@ export function goalCount(state: WorldState, goal: Condition): [number, number] 
   return [Math.min(of, Math.floor(countOf(state, goal.count.what, goal.count.ref))), of];
 }
 
-/** How far along the task at `index` is, while it is open and on this valley's lists. */
-export function taskCount(state: WorldState, index: number): [number, number] | undefined {
-  if (taskTicked(state.guide, index) || taskSkipped(state, index)) return undefined;
-  const step = content.guide.steps[index];
-  return step && goalCount(state, step.goal);
+const off = (state: WorldState, index: number): boolean =>
+  taskTicked(state.guide, index) || taskSkipped(state, index);
+
+/** The counts as the surveyor last made them, by valley: what is on a screen, so no part of the state. */
+const kept = new WeakMap<WorldState, readonly ([number, number] | undefined)[]>();
+
+/**
+ * Counts everything over again, and says whether any of it has moved since the last time. Some of it walks the whole
+ * map, so it is for when he looks round (index.ts), and not for every view of the town that goes out.
+ */
+export function recount(state: WorldState): boolean {
+  const was = kept.get(state);
+  const now = content.guide.steps.map((step, i) => (off(state, i) ? undefined : goalCount(state, step.goal)));
+  kept.set(state, now);
+  return !was || now.some((c, i) => !!c && c[0] !== was[i]?.[0]);
 }
 
-/** Every count as one string, to tell whether anything has moved. */
-export function countsKey(state: WorldState): string {
-  return content.guide.steps.map((_, i) => taskCount(state, i)?.[0] ?? '').join();
+/** How far along the task at `index` was when he last looked, while it is open and on this valley's lists. */
+export function taskCount(state: WorldState, index: number): [number, number] | undefined {
+  if (off(state, index)) return undefined;
+  if (!kept.has(state)) recount(state);
+  return kept.get(state)![index];
 }

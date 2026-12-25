@@ -23,6 +23,7 @@ import { emptyCounters } from '../../src/state/zones';
 import { onFoundingPath } from '../../src/systems/economy/start';
 import { advanceGuide, guide, GUIDE_EVERY, guideFinished, stepDone } from '../../src/systems/guide';
 import { plantedDeed, takeBack } from '../../src/systems/wilds/deeds';
+import { recount } from '../../src/systems/guide/counts';
 import { runningBalance } from '../../src/systems/guide/goals';
 import { applyTurn, createTickCtx } from '../../src/turn';
 import { canPaintRoad } from '../../src/rules/road';
@@ -581,7 +582,23 @@ describe('the first days guide: the system', () => {
 // The v3 to v4 migration is gone with every migration before version 6 (an older valley is
 // refused), so this checks the over flag it set, not the migration.
 describe('the first days guide: how far along', () => {
-  const count = (state: WorldState, id: string) => guideView(state).tasks!.find((t) => t.id === id)!.count;
+  const said = (state: WorldState, id: string) => guideView(state).tasks!.find((t) => t.id === id)!.count;
+  const count = (state: WorldState, id: string) => {
+    recount(state);
+    return said(state, id);
+  };
+
+  it('is what he counted when he last looked round: a view of the town does not count again', () => {
+    const s = bare(town().state);
+    expect(said(s, 'first-path')).toEqual([0, 6]);
+    footpath(s, 60, 90, 4);
+    expect(said(s, 'first-path')).toEqual([0, 6]);
+    expect(recount(s)).toBe(true);
+    expect(said(s, 'first-path')).toEqual([4, 6]);
+    expect(recount(s)).toBe(false);
+    // A valley opened from its save has him look round before anything is said.
+    expect(said(deserialize(serialize(s)), 'first-path')).toEqual([4, 6]);
+  });
 
   it('counts the tasks that are a number of something, up to what they want, and no others', () => {
     const s = bare(town().state);

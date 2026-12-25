@@ -18,7 +18,7 @@ import { isStandard } from '../../state/hamlet';
 import { guideView } from '../../view/seasons';
 import { chronicle } from '../chronicle/api';
 import { dayIndex } from '../economy/time';
-import { countsKey } from './counts';
+import { recount } from './counts';
 import { soloValley, taskSkipped, taskTicked } from './tasks';
 
 export {
@@ -35,9 +35,6 @@ export {
 /** Ticks between two checks: two seconds at the ordinary speed. */
 export const GUIDE_EVERY = 20;
 
-/** The counts as last sent, by valley: what is on a screen, so no part of the state. */
-const sent = new WeakMap<WorldState, string>();
-
 export const guide: System = {
   id: 'guide',
   order: 99,
@@ -49,12 +46,8 @@ export const guide: System = {
 /** A look round: what holds is ticked, and a count that has moved is said. After a turn's commands, and on the tick. */
 export function guideAfter(state: WorldState, ctx: TickCtx): void {
   if (!isStandard(state) || state.guide.over) return;
-  const moved = advanceGuide(state, ctx);
-  if (state.guide.over) return;
-  const key = countsKey(state);
-  if (key === sent.get(state)) return;
-  sent.set(state, key);
-  if (!moved) ctx.events.push({ e: 'guide.step', g: guideView(state) });
+  const counted = recount(state);
+  if (!advanceGuide(state, ctx) && counted) ctx.events.push({ e: 'guide.step', g: guideView(state) });
 }
 
 /**
