@@ -20,7 +20,8 @@ import {
 } from '../../app/perf';
 import type { Session } from '../../app/session';
 import { mount, settle } from '../test/dom';
-import { estimateText, MEASURE_COPY, MeasurePanel, MeasureTable, measureState, openMeasure } from './Measure';
+import { MEASURE_COPY } from './measureCopy';
+import { estimateText, MeasurePanel, MeasureTable, measureState, openMeasure } from './Measure';
 
 const part = (frameAvg: number, gpu: number | null): PerfPart => ({
   frames: 100,

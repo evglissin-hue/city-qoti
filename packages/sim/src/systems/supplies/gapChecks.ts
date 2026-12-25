@@ -168,5 +168,7 @@ export function shortGapWords(state: WorldState, gap: Gap): { good: string; when
   };
 }
 
-// The cross-track API's two rules (supplies/api.ts reads them through gapHook.ts), set as this loads.
-gapHook.rules = { achievable: shortGapAchievable, closable: shortGapClosable };
+/** Gives the cross-track API its two rules (supplies/api.ts reads them through gapHook.ts). */
+export function registerGapRules(): void {
+  gapHook.rules = { achievable: shortGapAchievable, closable: shortGapClosable };
+}

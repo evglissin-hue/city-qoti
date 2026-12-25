@@ -1,7 +1,7 @@
 // What the title loads (docs/spec/22-quality.md, Load). The valley comes with the GameView, on demand; one
 // small import from the settings or the letters into a panel is enough to bring all of it to the title, so
 // this walks the static imports from the entry and says by which way a file came.
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -30,6 +30,10 @@ function importsOf(file: string): string[] {
   }
   return out;
 }
+
+/** The packages a file imports and is run with. */
+const packagesOf = (file: string): string[] =>
+  importsOf(file).filter((n) => !n.startsWith('.') && !n.startsWith('/'));
 
 /** Every file of the client the entry loads at once, with the file that asked for it. */
 function loadedAtOnce(entry: string): Map<string, string | null> {
@@ -63,5 +67,38 @@ describe('the title', () => {
       ),
     );
     expect(valley.map(way)).toEqual([]);
+  });
+
+  it('loads no renderer: neither three nor the art kits, which weigh more than the menu does', () => {
+    const heavy = [...by.keys()].filter((f) =>
+      packagesOf(f).some((n) => n === 'three' || n.startsWith('three/') || n === '@qoti/art'),
+    );
+    expect(heavy.map(way)).toEqual([]);
+  });
+
+  it('loads no room and no fixture: a solo valley brings the sim when it is founded', () => {
+    const rooms = [...by.keys()].filter((f) => /\/(net\/(local|online)|app\/fixture)\.ts$/.test(f));
+    expect(rooms.map(way)).toEqual([]);
+  });
+});
+
+/**
+ * The packages say in their package.json that loading a file of theirs does nothing by itself, so a build
+ * leaves out what nobody uses: the menu takes a random id from the protocol and not the sim behind it. A file
+ * imported for its effect alone would be left out with the rest, without a word.
+ */
+describe('the packages', () => {
+  const ROOT = fileURLToPath(new URL('../../../../packages', import.meta.url));
+  const files = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? files(join(dir, e.name)) : /(?<!\.test)\.ts$/.test(e.name) ? [join(dir, e.name)] : [],
+    );
+
+  it.each(['art', 'content', 'protocol', 'sim'])('%s has no import for its effect alone', (name) => {
+    expect(JSON.parse(readFileSync(join(ROOT, name, 'package.json'), 'utf8')).sideEffects).toBe(false);
+    const bare = files(join(ROOT, name, 'src')).filter((f) =>
+      /^import\s+['"]/m.test(readFileSync(f, 'utf8')),
+    );
+    expect(bare.map((f) => f.slice(ROOT.length + 1))).toEqual([]);
   });
 });

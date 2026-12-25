@@ -141,7 +141,7 @@ export function pieceRests(state: WorldState, decor: Decor): RestKind | null {
  * what its pieces burn can be made here or bought from a neighbor under some carrier rule.
  */
 export function supplyGapAchievable(state: WorldState): boolean {
-  // Registered by gapChecks.ts (gapHook.ts says why it is not imported here); unregistered, R3.0's answer.
+  // Registered by the supplies system (gapHook.ts says why it is not imported here); unregistered, R3.0's answer.
   return gapHook.rules ? gapHook.rules.achievable(state) : false;
 }
 

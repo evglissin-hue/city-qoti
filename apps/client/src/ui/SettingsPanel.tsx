@@ -5,7 +5,11 @@ import { clampScale, INK_STRENGTHS, loadSettings, saveSettings, type UiSettings 
 import { clampVolume, type AudioSettings } from '../audio/settings';
 import { audioSettings, setAudioSettings } from '../audio/store';
 import { GuideSetting } from './panels/GuideSetting';
-import { MEASURE_COPY, openMeasure } from './panels/Measure';
+import { MEASURE_COPY } from './panels/measureCopy';
+
+/** Opens "Measure this laptop". The panel brings the renderer, which the title's settings must not wait for. */
+const measure = async (session: Session): Promise<void> =>
+  (await import('./panels/Measure')).openMeasure(session);
 
 type Quality = 'low' | 'medium' | 'high' | 'ultra';
 const QUALITY_KEY = 'qoti.quality.v1';
@@ -176,7 +180,7 @@ export function SettingsPanel({ session }: { session: Session }) {
         <fieldset class="keep-copy" data-testid="measure-card">
           <legend>{MEASURE_COPY.heading}</legend>
           <p class="muted">{MEASURE_COPY.settingsHint}</p>
-          <button type="button" data-testid="measure-open" onClick={() => openMeasure(session)}>
+          <button type="button" data-testid="measure-open" onClick={() => void measure(session)}>
             {MEASURE_COPY.settingsButton}
           </button>
         </fieldset>

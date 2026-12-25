@@ -26,7 +26,7 @@ import type { Session } from './session';
 import { rememberValley, type RecentValley } from './recent';
 import { readValleyFile } from './valleyFile';
 
-export const FIXTURE = new URLSearchParams(location.search).get('fixture');
+const FIXTURE = new URLSearchParams(location.search).get('fixture');
 export const MOCK_OVERLAY = new URLSearchParams(location.search).has('mock');
 /** With &mock, `&evening` also lays a mock evening over the valley (places, gaps, the edition). */
 export const EVENING_MOCK = new URLSearchParams(location.search).has('evening');

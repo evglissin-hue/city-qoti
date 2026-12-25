@@ -4,12 +4,14 @@ import { randomId } from '@qoti/protocol';
 import type { LeanId, ValleySettings } from '@qoti/sim';
 import { createOnlineValley } from '../../net/api';
 import { valleyDbName } from '../../net/idb';
-import { LocalRoom } from '../../net/local';
 import { copy } from '../../ui/copy';
 import { parseInvite, rememberInvite, type Invite } from '../invite';
 import { forgetValley, rememberValley, type RecentValley } from '../recent';
 import type { SessionTarget } from '../session';
 import { readValleyFile, type ValleyFile } from '../valleyFile';
+
+/** The room a solo valley lives in. The sim comes with it, so it is fetched when one is founded, not with the menu. */
+const localRoom = async () => (await import('../../net/local')).LocalRoom;
 
 export function targetOf(v: RecentValley): SessionTarget {
   return {
@@ -72,7 +74,7 @@ export async function newOnline(f: NewValleyForm): Promise<RecentValley> {
 /** Founds a solo valley in this browser and remembers it; the caller starts it. */
 export async function newSolo(f: NewValleyForm): Promise<RecentValley> {
   const valleyId = randomId();
-  const { token, seed: made } = await LocalRoom.create(valleyId, createBody(f));
+  const { token, seed: made } = await (await localRoom()).create(valleyId, createBody(f));
   const recentValley: RecentValley = {
     valleyId,
     seat: 0,
@@ -115,7 +117,7 @@ export async function openImported(imported: ValleyFile, mode: 'solo' | 'online'
     return recentValley;
   }
   const valleyId = randomId();
-  const { token } = await LocalRoom.create(valleyId, req);
+  const { token } = await (await localRoom()).create(valleyId, req);
   const recentValley: RecentValley = {
     valleyId,
     seat: 0,
