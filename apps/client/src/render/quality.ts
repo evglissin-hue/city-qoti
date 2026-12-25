@@ -75,7 +75,7 @@ export interface QualityPreset {
   endpaperSize: 1024 | 2048;
   /**
    * The samples the still frame develops to at rest (`render/refine.ts`, the cache's
-   * `refine`): 0 keeps today's still frame (Low has no cache at all). *(tune)* against both laptops;
+   * `refine`): 0 keeps the plain still frame. *(tune)* against both laptops;
    * Medium falls back to 0 if its sample frames do not fit Kat's laptop (30-roadmap.md, V4).
    */
   refineSamples: number;
@@ -115,12 +115,13 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     figureNear: 0,
     decorDistance: 40,
     renderScale: 0.75,
-    stillCache: false,
+    // Drawn once at rest and kept, sharper than a moving frame: the machines on Low gain the most by it.
+    stillCache: true,
     stillAo: false,
     buildingDetail: 40,
     bloom: false,
     critters: 'none',
-    stillScale: 0.75,
+    stillScale: 1.25,
     rooms: false,
     lampWater: false,
     smallPrint: false,
@@ -128,7 +129,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     nearDetail: 0,
     dressing: 'some',
     endpaperSize: 1024,
-    refineSamples: 0,
+    refineSamples: 4,
   },
   medium: {
     // Playtest round three: 1.5 on a Retina screen looked soft. Moving frames draw at 1 (with

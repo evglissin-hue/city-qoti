@@ -112,7 +112,7 @@ describe('Measure this laptop', () => {
     const table = perfTable(withStill);
     expect(table).toContain('| Still frame GPU ms (avg / p95), draws |');
     expect(table).toContain('| 9.0 / 18.0, 210 |');
-    // Low has no still-frame cache, so no still part.
+    // A row that measured no still part says so.
     expect(table.split('\n').find((l) => l.startsWith('| valley | low |'))).toMatch(/\| n\/a \|$/);
     // Without any still part the table keeps its columns (v1-perf to v3-perf, older runs).
     expect(perfTable(rows)).not.toContain('Still frame');

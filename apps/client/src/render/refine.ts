@@ -111,8 +111,8 @@ export const SAMPLE_BUDGET_MS = 12;
 
 /**
  * How many samples this rest develops to: 0 keeps the plain still frame. None on a preset without
- * the still-frame cache (Low) or when `off` (`?debug&refine=0`); PHOTO_SAMPLES in photo mode on
- * every other preset, whatever the frames said (a photo is taken at rest and may wait for it);
+ * the still-frame cache (none is, since Low has it too) or when `off` (`?debug&refine=0`); PHOTO_SAMPLES in photo
+ * mode, whatever the frames said (a photo is taken at rest and may wait for it);
  * else none while moving frames already run slow (`movingFrameMs` over SLOW_MOVING_MS, or dynamic
  * resolution stepped down) or a sample frame would not fit its SAMPLE_BUDGET_MS (`sampleGpuMs`,
  * measured on earlier rests; before any, the recent frames' `gpuMs`), and otherwise the preset's

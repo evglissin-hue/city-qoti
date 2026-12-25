@@ -8,8 +8,7 @@ const qualityOf = (page: Page): Promise<string> =>
 
 // Ultra from the URL and from the settings menu, and GPU time (or n/a) with the
 // frame mode and the preset in the ?debug overlay. With the camera at rest the lean renderer
-// draws from the still-frame cache (still, then idle) and counts shadow and still renders; Low has
-// no cache, so every frame there is a moving one.
+// draws from the still-frame cache (still, then idle) and counts shadow and still renders, on every preset.
 test('Ultra from ?quality and the settings menu, and GPU ms in the debug overlay', async ({ page }) => {
   await page.route('**/api/**', (route) => route.abort());
   await page.goto('/?debug&quality=ultra&creative');
@@ -28,7 +27,9 @@ test('Ultra from ?quality and the settings menu, and GPU ms in the debug overlay
   await page.getByTestId('quality-low').click();
   await expect.poll(() => qualityOf(page)).toBe('low');
   // The first frame at Low waits for the last still one at Ultra: seconds, without a graphics chip.
-  await expect(page.locator('.debug-overlay')).toContainText(/moving\s+low\s/, { timeout: 60_000 });
+  await expect(page.locator('.debug-overlay')).toContainText(/(still|idle|sample)\s+low\s/, {
+    timeout: 60_000,
+  });
   await page.getByTestId('quality-ultra').click();
   await expect.poll(() => qualityOf(page)).toBe('ultra');
 });

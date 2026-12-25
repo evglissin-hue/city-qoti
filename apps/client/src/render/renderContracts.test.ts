@@ -142,12 +142,14 @@ describe('quality presets (V1.0)', () => {
       p.high.decorDistance,
       p.ultra.decorDistance,
     ]).toEqual([40, 80, 140, 200]);
+    // Every preset keeps its picture at rest, and none draws it softer than a moving one.
     expect([p.low.stillCache, p.medium.stillCache, p.high.stillCache, p.ultra.stillCache]).toEqual([
-      false,
+      true,
       true,
       true,
       true,
     ]);
+    for (const q of [p.low, p.medium, p.high, p.ultra]) expect(q.stillScale).toBeGreaterThan(q.renderScale);
     expect([p.low.stillAo, p.medium.stillAo, p.high.stillAo, p.ultra.stillAo]).toEqual([
       false,
       false,
@@ -177,7 +179,8 @@ describe('quality presets (V1.0)', () => {
   it('V1D: moving frames draw at the preset’s cap, still ones as sharp as the screen allows', () => {
     const { low, medium, high, ultra } = QUALITY_PRESETS;
     // A Retina laptop.
-    expect(pixelRatios(low, 2)).toEqual({ moving: 0.75, still: 0.75 });
+    expect(pixelRatios(low, 2)).toEqual({ moving: 0.75, still: 1.25 });
+    expect(pixelRatios(low, 1)).toEqual({ moving: 0.75, still: 1 });
     expect(pixelRatios(medium, 2)).toEqual({ moving: 1, still: 2 });
     expect(pixelRatios(high, 2)).toEqual({ moving: 1.5, still: 2 });
     expect(pixelRatios(ultra, 2)).toEqual({ moving: 2, still: 2 });
