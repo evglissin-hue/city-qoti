@@ -1595,10 +1595,20 @@ varying float vQResSnow;
 #endif
 uniform float uSway;
 uniform float uSwayTime;
+uniform float uSnow;
 #ifdef Q_PATTERN_LOCAL
 varying vec3 vQPPos;
 varying vec3 vQPNor;
 #endif
+`;
+
+/**
+ * A yard's packed earth (kits/props.ts, `groundPatch`) belongs to the ground, whose snow is painted by its
+ * own hand, blue in the hollows. Under snow the yard sinks through the turf from its edges in, and what lies
+ * there is the valley's: as a kit's face it was a pale slab ruled into the drifts.
+ */
+const KIT_SINK_VERTEX = /* glsl */ `
+transformed.y -= step(abs(surface - ${SURFACE.dirt}.0), 0.5) * step(transformed.y, 0.012) * 0.03 * smoothstep(0.3, 0.85, uSnow);
 `;
 
 /** Sway: leaf and flower faces (hedges, planters, window boxes) breathe a little with height. */
@@ -1934,7 +1944,7 @@ export function patchKitShader(
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', `#include <common>\n${vertexHead}`)
     .replace('#include <color_vertex>', `#include <color_vertex>\n${PANE_VERTEX}`)
-    .replace('#include <begin_vertex>', `#include <begin_vertex>\n${KIT_SWAY_VERTEX}`)
+    .replace('#include <begin_vertex>', `#include <begin_vertex>\n${KIT_SWAY_VERTEX}\n${KIT_SINK_VERTEX}`)
     .replace('#include <project_vertex>', `#include <project_vertex>\n${world}`);
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', `#include <common>\n${fragmentHead}`)

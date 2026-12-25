@@ -654,7 +654,16 @@ function wateringCanNear(s: ShapeBuilder, x: number, y: number, z: number): void
   );
 }
 
-/** A flat ground patch (packed earth, gravel, chips), drawn just above the grass. */
+/** How far a yard's rim lies under the turf, and how high its crown stands over it (tiles). */
+const YARD = { dive: 0.008, crown: 0.008, shoulder: 0.0065 } as const;
+/** The turf a yard's edge is scuffed into. */
+const SCUFFED = 0x9aa05e;
+
+/**
+ * Worked ground: packed earth, gravel, chips. It is a low crown whose rim dives under the turf, so the edge
+ * one sees is where the two meet: it wanders in bays and tongues, and no yard is a rug with cut corners. (In
+ * snow it sinks altogether and the ground's own snow lies over it: materials.ts, `KIT_SINK_VERTEX`.)
+ */
 function groundPatchNear(
   s: ShapeBuilder,
   x0: number,
@@ -664,22 +673,51 @@ function groundPatchNear(
   hex: number,
   rnd: () => number,
 ): void {
-  const y = 0.006;
-  const r = 0.12;
-  // A softened rectangle: corners cut so the patch does not look like a rug.
-  const pts: V3[] = [
-    [x0 + r, y, z0],
-    [x1 - r, y, z0],
-    [x1, y, z0 + r],
-    [x1, y, z1 - r],
-    [x1 - r, y, z1],
-    [x0 + r, y, z1],
-    [x0, y, z1 - r],
-    [x0, y, z0 + r],
-  ];
-  const c: V3 = [(x0 + x1) / 2, y, (z0 + z1) / 2];
-  for (let i = 0; i < pts.length; i++)
-    s.tri(c, pts[i]!, pts[(i + 1) % pts.length]!, vary(hex, rnd, 0.4), [0, 1, 0]);
+  // Eight shades, as it always drew, so that what is drawn after a yard keeps its own luck.
+  const shades = Array.from({ length: 8 }, () => vary(hex, rnd, 0.4));
+  const seed = (shades[0]! % 997) * 0.37;
+  const w = x1 - x0;
+  const d = z1 - z0;
+  const step = s.low ? 0.46 : 0.15;
+  const band = Math.min(0.2, w * 0.24, d * 0.24);
+  // Once round the yard: where on its edge, and the way out from there.
+  const walk: { x: number; z: number; ox: number; oz: number }[] = [];
+  const side = (ax: number, az: number, bx: number, bz: number, ox: number, oz: number): void => {
+    const n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / step));
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      walk.push({ x: ax + (bx - ax) * t, z: az + (bz - az) * t, ox, oz });
+    }
+  };
+  // (Each side stops a band short of the corner, which the next one cuts: no two of them cross inside it.)
+  side(x0 + band, z0, x1 - band, z0, 0, -1);
+  side(x1, z0 + band, x1, z1 - band, 1, 0);
+  side(x1 - band, z1, x0 + band, z1, 0, 1);
+  side(x0, z1 - band, x0, z0 + band, -1, 0);
+  const wander = (x: number, z: number): number =>
+    0.05 * Math.sin(x * 5.3 + z * 4.1 + seed) +
+    0.034 * Math.sin(x * 11.9 - z * 9.7 + seed * 1.7) +
+    0.018 * Math.sin(x * 27.1 + z * 23.3 + seed * 2.3);
+  const rim: V3[] = [];
+  const shoulder: V3[] = [];
+  for (const p of walk) {
+    // Never past the lot's own ground: the next tile may lie at another height.
+    const out = Math.min(0.045, wander(p.x, p.z) - 0.02);
+    rim.push([p.x + p.ox * out, -YARD.dive, p.z + p.oz * out]);
+    shoulder.push([p.x + p.ox * (out - band), YARD.shoulder, p.z + p.oz * (out - band)]);
+  }
+  const c: V3 = [(x0 + x1) / 2, YARD.crown, (z0 + z1) / 2];
+  const up: V3 = [0, 1, 0];
+  const n = walk.length;
+  const shade = (i: number): number => shades[Math.floor(((i % n) * 8) / n)]!;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const [a, b] = [shade(i), shade(j)];
+    const [ra, rb] = [mixHex(a, SCUFFED, 0.42), mixHex(b, SCUFFED, 0.42)];
+    s.triN(c, shoulder[i]!, shoulder[j]!, up, shades[0]!, a, b);
+    s.triN(shoulder[i]!, rim[i]!, rim[j]!, up, a, ra, rb);
+    s.triN(shoulder[i]!, rim[j]!, shoulder[j]!, up, a, rb, b);
+  }
 }
 
 /** A woven wattle fence along a line: stakes, and wands woven in and out of them. */
