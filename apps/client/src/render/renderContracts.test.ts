@@ -84,6 +84,7 @@ describe('static and moving layers (V1.0)', () => {
       'ghosts',
       // Hens about the lanes, or behind their wattle, once the town meeting has settled which.
       'hens',
+      'lamp-shades',
       // Petals in the air round a wedding couple (hidden and frameless at rest).
       'moment-petals',
       // The carolers' lantern glows (hidden and frameless unless they are out by night).

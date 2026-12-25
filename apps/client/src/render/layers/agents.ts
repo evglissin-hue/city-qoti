@@ -133,6 +133,7 @@ import {
 } from '../poses';
 import { pushEase, SeparationField } from '../separation';
 import type { CartsLayer } from './carts';
+import { lampShades } from './lampShades';
 import type { LayerContext, RenderLayer } from './types';
 import { wolfPoser, type WolfPush } from './wolves';
 
@@ -1014,6 +1015,8 @@ export function agentsLayer(): AgentsLayer {
   }
 
   function pushShadow(x: number, y: number, z: number, r: number): void {
+    // (And by a lamp's light a long one of its own: layers/lampShades.ts.)
+    if (ctx) lampShades(ctx.mirror).push(x, y, z, r * 1.25, r * 0.21);
     const sh = ensureShadows(shadowCount + 1);
     m.makeScale(r, 1, r).setPosition(x, y + 0.012, z);
     m.toArray(sh.instanceMatrix.array as Float32Array, shadowCount * 16);
