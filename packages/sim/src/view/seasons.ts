@@ -393,7 +393,9 @@ function nearestBank(state: WorldState, from: [number, number]): [number, number
   for (let z = 1; z < MAP_SIZE - 1; z++)
     for (let x = 1; x < MAP_SIZE - 1; x++) {
       const i = z * MAP_SIZE + x;
-      const d = (x - from[0]) ** 2 + (z - from[1]) ** 2;
+      const dx = x - from[0];
+      const dz = z - from[1];
+      const d = dx * dx + dz * dz;
       if (d >= near || water[i]) continue;
       if (![i - 1, i + 1, i - MAP_SIZE, i + MAP_SIZE].some((j) => isRiver(water[j]!))) continue;
       near = d;

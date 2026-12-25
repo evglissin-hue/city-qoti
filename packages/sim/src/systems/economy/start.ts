@@ -48,7 +48,7 @@ export const START_PATH_REACH = 9;
  * the middle of the start area, with the river's flow). Read from the valley's meta, nothing saved:
  * the first days guide leaves these tiles out when it counts the footpath the players laid.
  */
-export function onFoundingPath(state: WorldState, x: number, z: number): boolean {
+export function onFoundingPath(state: Pick<WorldState, 'meta'>, x: number, z: number): boolean {
   const [ax0, az0, ax1, az1] = state.meta.startArea;
   const cx = (ax0 + ax1 + 1) >> 1;
   const cz = (az0 + az1 + 1) >> 1;

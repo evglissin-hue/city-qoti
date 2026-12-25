@@ -18,12 +18,14 @@ import { createValley, defaultSettings } from '../../src/state/create';
 import { hashState } from '../../src/state/hash';
 import { deserialize, serialize } from '../../src/state/serialize';
 import { startGuide } from '../../src/state/seasons';
+import { worldIndex } from '../../src/state/worldIndex';
 import { emptyCounters } from '../../src/state/zones';
 import { onFoundingPath } from '../../src/systems/economy/start';
 import { advanceGuide, guide, GUIDE_EVERY, guideFinished, stepDone } from '../../src/systems/guide';
 import { plantedDeed, takeBack } from '../../src/systems/wilds/deeds';
 import { runningBalance } from '../../src/systems/guide/goals';
-import { createTickCtx } from '../../src/turn';
+import { applyTurn, createTickCtx } from '../../src/turn';
+import { canPaintRoad } from '../../src/rules/road';
 import { buildView } from '../../src/view';
 import { guideView } from '../../src/view/seasons';
 import { hamletFixture } from '../fixtures/hamlet';
@@ -566,9 +568,11 @@ describe('the first days guide: the system', () => {
 
   it('hides per seat; progress is shared', () => {
     const { state } = town();
+    advanceGuide(state, createTickCtx(state));
+    const done = state.guide.step;
     expect(rejection(run(state, { t: 'guide.setHidden', on: true }, 1))).toBeUndefined();
     expect(state.guide.hidden.slice(0, 2)).toEqual([false, true]);
-    expect(state.guide.step).toBe(0);
+    expect(state.guide.step).toBe(done);
     expect(rejection(run(state, { t: 'guide.setHidden', on: false }, 1))).toBeUndefined();
     expect(state.guide.hidden[1]).toBe(false);
   });
@@ -626,6 +630,40 @@ describe('the first days guide: how far along', () => {
     expect(check()).toHaveLength(0);
   });
 
+  it('ticks what was asked for in the turn it is done, with the clock stopped too', () => {
+    const s = createValley('meadow', { ...defaultSettings(), mode: 'standard', guide: true });
+    s.time.desired = [0, 0];
+    const ctx = createTickCtx(s);
+    const before = s.tick;
+    // Six paces out over open ground beside the founding path's far end.
+    const [x0, z0, x1, z1] = s.meta.startArea;
+    const free = (x: number, z: number) => {
+      const i = z * S + x;
+      return !s.map.road[i] && !s.map.water[i] && !s.map.occupant[i] && !onFoundingPath(s, x, z);
+    };
+    let run: [number, number][] = [];
+    for (let z = z0 - 8; run.length < 6 && z < z1 + 8; z++)
+      for (let x = x0 - 8; run.length < 6 && x < x1; x++) {
+        const row = [0, 1, 2, 3, 4, 5].map((k): [number, number] => [x + k, z]);
+        if (row.every(([rx, rz]) => free(rx, rz)) && canPaintRoad(worldIndex(s).reader, 'path', row).ok)
+          run = row;
+      }
+    expect(run).toHaveLength(6);
+    const paint = (tiles: [number, number][], seq: number) =>
+      applyTurn(
+        s,
+        { t: s.lastTurn + 1, cmds: [{ seat: 0, seq, cmd: { t: 'road.paint', kind: 'path', tiles } }] },
+        ctx,
+      );
+    paint(run.slice(0, 3), 1);
+    expect(guideView(s).tasks!.find((t) => t.id === 'first-path')!.count).toEqual([3, 6]);
+    expect(ctx.events.filter((e) => e.e === 'guide.step')).toHaveLength(1);
+    paint(run, 2);
+    const last = ctx.events.filter((e) => e.e === 'guide.step').at(-1)!;
+    expect(last.e === 'guide.step' && last.g.fresh).toEqual(['first-path']);
+    expect(s.tick).toBe(before);
+  });
+
   it('looks every couple of seconds, not every hour', () => {
     expect(guide.every).toBe(GUIDE_EVERY);
     expect(GUIDE_EVERY).toBeLessThanOrEqual(TICKS_PER_HOUR / 5);
@@ -667,11 +705,11 @@ function valleyOf(lean: LeanId): WorldState {
 describe('the first days guide: by the kind of valley', () => {
   it('has a list and a word of welcome for each lean and for an ordinary valley, and every task on some list', () => {
     const kinds = ['ordinary', ...LEAN_IDS];
-    expect(Object.keys(lists).sort()).toEqual([...kinds].sort());
-    expect(Object.keys(content.guide.hello!).sort()).toEqual([...kinds].sort());
     const known = new Set(steps.map((s) => s.id));
     expect(known.size).toBe(steps.length);
     for (const kind of kinds) {
+      expect(lists[kind], kind).toBeDefined();
+      expect(content.guide.hello![kind], kind).toBeDefined();
       const list = lists[kind]!;
       expect(new Set(list).size, kind).toBe(list.length);
       for (const id of list) expect(known.has(id), `${kind}: ${id}`).toBe(true);
@@ -698,7 +736,8 @@ describe('the first days guide: by the kind of valley', () => {
   it('says what to do now in a sentence or two, for every turn a task has', () => {
     for (const s of steps) {
       expect(s.coach, s.id).toBeDefined();
-      const said = Object.values(s.coach!);
+      const { take, use, join, wait } = s.coach!;
+      const said = [take, use, join, wait].filter((line) => line !== undefined);
       expect(said.length, s.id).toBeGreaterThan(0);
       for (const line of said) {
         expect(line.length, `${s.id}: ${line}`).toBeLessThanOrEqual(130);

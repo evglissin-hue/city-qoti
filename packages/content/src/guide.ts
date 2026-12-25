@@ -325,6 +325,7 @@ export const firstDays: GuideDef = {
       coach: {
         take: 'Open Books, then Wishes. Everybody here wants something.',
         use: 'Choose one you like the look of, and give it to them.',
+        wait: 'Nobody has asked for anything yet. Give them a day to settle in, and they will.',
       },
     },
     // On both lists.
@@ -345,9 +346,10 @@ export const firstDays: GuideDef = {
         ],
       },
       hint: 'A plan approved by the partner who did not draw it.',
-      point: { tool: 'plan' },
+      point: { panel: 'plans' },
       coach: {
-        take: 'One of you take the Plan tool and sketch something.',
+        take: 'One of you draws something, and the other one says yes to it. The plans are under the button.',
+        use: 'Sketch it, give it a name, and send it across the table.',
         wait: 'Now the other one looks at it, and says yes.',
       },
     },

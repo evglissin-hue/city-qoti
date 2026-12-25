@@ -1,11 +1,12 @@
 // The first days guide (docs/build/cycle-05h-first-days.md), reworked in P8
 // (docs/build/cycle-p8-first-hour.md): two short task lists, the Hearth's and the Ledger's, done in
-// any order. Which tasks a valley has goes by its lean (`content.guide.lists`). Every couple of seconds
-// in standard valleys whose guide is open (whoever has just laid six paces of path is looking at the
-// card), every open task on its lists whose goal holds is ticked, all in one guide.step event; between
-// ticks an event goes out when a count has moved. The together task is left off the lists while only one
-// seat has ever joined. Once every task that counts is done a Chronicle line is written and the
-// surveyor's farewell goes out; on GUIDE_LAST_DAY the guide closes quietly wherever it stands.
+// any order. Which tasks a valley has goes by its lean (`content.guide.lists`). After every turn in which
+// somebody did something, the clock stopped or not, and every couple of seconds besides, in standard
+// valleys whose guide is open, every open task on its lists whose goal holds is ticked, all in one
+// guide.step event; between ticks an event goes out when a count has moved. The together task is left
+// off the lists while only one seat has ever joined. Once every task that counts is done a Chronicle
+// line is written and the surveyor's farewell goes out; on GUIDE_LAST_DAY the guide closes quietly
+// wherever it stands.
 //
 // It never pays coins or goods, never draws from an RNG stream and never takes an entity id, so a
 // valley plays out exactly as it would without it (the autoplayer's numbers do not move).
@@ -42,18 +43,19 @@ export const guide: System = {
   order: 99,
   every: GUIDE_EVERY,
   offset: 10,
-  tick(state, ctx) {
-    if (!isStandard(state) || state.guide.over) return;
-    const moved = advanceGuide(state, ctx);
-    if (state.guide.over) return;
-    const key = countsKey(state);
-    const was = sent.get(state);
-    if (key === was) return;
-    sent.set(state, key);
-    // (The first time round the snapshot the screens began from has said it already.)
-    if (was !== undefined && !moved) ctx.events.push({ e: 'guide.step', g: guideView(state) });
-  },
+  tick: guideAfter,
 };
+
+/** A look round: what holds is ticked, and a count that has moved is said. After a turn's commands, and on the tick. */
+export function guideAfter(state: WorldState, ctx: TickCtx): void {
+  if (!isStandard(state) || state.guide.over) return;
+  const moved = advanceGuide(state, ctx);
+  if (state.guide.over) return;
+  const key = countsKey(state);
+  if (key === sent.get(state)) return;
+  sent.set(state, key);
+  if (!moved) ctx.events.push({ e: 'guide.step', g: guideView(state) });
+}
 
 /**
  * One check of the lists: closes the guide on GUIDE_LAST_DAY, else ticks every open task whose goal
