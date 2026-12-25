@@ -30,6 +30,7 @@ import {
 } from '../kitGeometry';
 import { artKitId, kitById, plantingOf, WALL_KITS, type Planting } from '@qoti/art';
 import { levelFor, SwapQueue, type Level } from '../lod';
+import { footingOf, groundPlan, type Footing } from '../groundPlan';
 import { plantingBoard } from '../plantingBoard';
 import { gardenParams, lotsFor, lotSignature, rowParams, type GardenSides, type ScreenLot } from '../lots';
 import { levelY } from '../coords';
@@ -456,14 +457,23 @@ export function buildingsLayer(): BuildingsLayer {
   // key is built, posted on the planting board as an item takes it. The two levels of a lot grow the same.
   const growing = new Map<string, Planting>();
   const lotKey = (key: string): string => key.replace(/:(high|low)(?=:|$)/, '');
+  // And where each key's walls, posts and casks stand, for the ground plan: the near level's as soon as there
+  // is one, for the far one leaves its small things out.
+  const footings = new Map<string, { footing: Footing; whole: boolean }>();
+  const plotKey = (key: string): string => key.replace(/:(high|low|close)(:no\d+)?(?=:|$)/, '');
+  const isFar = (key: string): boolean => /:low(?=:|$)/.test(key);
   function grownIn(key: string, g: BufferGeometry): BufferGeometry {
     const lot = lotKey(key);
     if (!growing.has(lot)) growing.set(lot, plantingOf(g));
+    const plot = plotKey(key);
+    if (!footings.get(plot)?.whole) footings.set(plot, { footing: footingOf(g), whole: !isFar(key) });
     return g;
   }
   function plant(id: number, key: string): void {
     const planting = growing.get(lotKey(key));
     if (ctx && planting) plantingBoard(ctx.mirror).set(`lot:${id}`, planting, m);
+    const stood = footings.get(plotKey(key));
+    if (ctx && stood) groundPlan(ctx.mirror).set(`lot:${id}`, stood.footing, m);
   }
 
   /** Draws one garden lot (`back-garden`, E4's kit; nothing while it is missing). */
@@ -568,6 +578,7 @@ export function buildingsLayer(): BuildingsLayer {
       changed = true;
       batch.remove(id);
       plantingBoard(ctx.mirror).delete(`lot:${id}`);
+      groundPlan(ctx.mirror).delete(`lot:${id}`);
       lods.delete(id);
       swaps.delete(id);
       centers.delete(id);

@@ -17,6 +17,8 @@ import { yearDay } from '../flora';
 import { createGroundMaterial, GroundTextures, MOWN } from '../ground';
 import { groundTexturesFor } from '../groundRead';
 import { GroundAo, groundAoFor } from '../groundAo';
+import { groundPlan, planFor, type GroundPlan } from '../groundPlan';
+import { growStickers } from '../stickers';
 import { riverPoint, riverPointOf } from '../river';
 import {
   BANK_GRID,
@@ -512,6 +514,7 @@ export function terrainLayer(): TerrainLayer {
   let chunks: ChunkedMeshes | null = null;
   let ground: GroundTextures | null = null;
   let ao: GroundAo | null = null;
+  let plan: GroundPlan | null = null;
   let material: MeshLambertMaterial | null = null;
   let tiles: SurfaceTiles | null = null;
   let banks: BankDecor | null = null;
@@ -530,6 +533,8 @@ export function terrainLayer(): TerrainLayer {
       const worldEnv = ctx.env ?? createWorldEnv(new PerspectiveCamera());
       ao = new GroundAo(ctx.mirror);
       groundAoFor(worldEnv).value = ao.texture;
+      plan = groundPlan(ctx.mirror);
+      planFor(worldEnv).value = plan.texture;
       groundTexturesFor(worldEnv).value = ground;
       material = createGroundMaterial(ground, worldEnv);
       const t = tiles;
@@ -548,8 +553,10 @@ export function terrainLayer(): TerrainLayer {
         ground.refresh([0, 0, MAP_SIZE - 1, MAP_SIZE - 1]);
         ao?.syncDecor();
         ao?.markAll();
+        plan?.markTiles([0, 0, MAP_SIZE - 1, MAP_SIZE - 1]);
         return;
       }
+      for (const rect of change.rects.get('tree') ?? []) plan?.markTiles(rect);
       // The ground AO follows footprints, crowns and decor; the lawns follow buildings.
       if (ao) {
         for (const layer of ['occupant', 'tree'] as const)
@@ -594,15 +601,20 @@ export function terrainLayer(): TerrainLayer {
       // The AO rebuild is a static change: returning true drops the still-frame cache and, with the
       // camera at rest, re-renders the cached sun shadows.
       const aoChanged = ao ? ao.update() : false;
+      // Something stands where nothing did: the lamps' light has another way to go round it.
+      const planned = plan ? plan.update() : false;
+      if (planned) env?.lightWriter.requestRedraw();
       // A backlog (a fresh valley streaming in) gets bigger batches, about 7 ms a frame.
       const rebuilt = chunks ? chunks.rebuild(chunks.pending > 12 ? 6 : 3, nearOf(env, start)) : false;
       const bloomed = ground && env ? ground.bloom(yearDay(env.shown)) : false;
-      return rebuilt || aoChanged || bloomed;
+      const grew = env ? growStickers(env, yearDay(env.shown)) : false;
+      return rebuilt || aoChanged || planned || bloomed || grew;
     },
     dispose() {
       chunks?.dispose();
       ground?.dispose();
       ao?.dispose();
+      plan?.texture.dispose();
       material?.dispose();
     },
   };

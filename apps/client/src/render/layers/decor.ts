@@ -4,6 +4,7 @@ import type { EntityId, RestKind, SuppliesView } from '@qoti/sim';
 import type { BufferGeometry, Matrix4 } from 'three';
 import { placeHash } from '../../state/placeHash';
 import { decorPlanting, decorVariant, runVariant, variantCount } from '../decorVariant';
+import { footingOf, groundPlan, rowFooting, type Footing } from '../groundPlan';
 import { hedgePlantings } from '../hedges';
 import { decorGeometry, decorMatrix, decorPlants } from '../kitGeometry';
 import { SMALL_RADIUS, type FieldKind } from '../lod';
@@ -95,6 +96,27 @@ export function restsOf(view: SuppliesView | null): Map<EntityId, RestKind> {
   return new Map((view?.resting ?? []).map((r) => [r.id, r.kind]));
 }
 
+/** What stands of a hedge and of a planted tree, whose plants other layers draw: a row, and a trunk. */
+const HEDGE_ROW = rowFooting(0.5, 0.17, 0.42);
+const PLANTED_TRUNK = rowFooting(0.02, 0.07, 1);
+const footings = new Map<string, Footing>();
+
+/** Where a piece of a look stands on the ground (render/groundPlan.ts). */
+export function decorFooting(defId: string, variant: number): Footing {
+  const key = `${defId}~v${variant}`;
+  let f = footings.get(key);
+  if (!f) {
+    const tags = content.decorById.get(defId)?.tags ?? [];
+    f = tags.includes('hedge')
+      ? HEDGE_ROW
+      : tags.includes('tree')
+        ? PLANTED_TRUNK
+        : footingOf(decorGeometry(defId, 'high', variant));
+    footings.set(key, f);
+  }
+  return f;
+}
+
 /** A def built in a look (its kit with `rest`, or `flame: 'off'`), at a level, cached. */
 const lookCache = new Map<string, BufferGeometry>();
 function lookGeometry(defId: string, look: Exclude<DecorLook, null>, lod: 'high' | 'low'): BufferGeometry {
@@ -157,6 +179,7 @@ export function decorLayer(): RenderLayer {
     const rests = restsOf(seenView);
     const runs = runsOf(m.decor.values());
     const board = plantingBoard(m);
+    const plan = groundPlan(m);
     // (A hedge joins the hedges beside it.)
     const hedges = hedgePlantings(m.decor.values());
     const standing = new Set<string>();
@@ -169,6 +192,7 @@ export function decorLayer(): RenderLayer {
       const bed = `decor:${d.id}`;
       standing.add(bed);
       board.set(bed, grows, matrix, placeHash(d.fx, d.fz, 5));
+      plan.set(bed, decorFooting(d.def, variant), matrix);
       if (decorGeometry(d.def, 'high', variant).getAttribute('position').count === 0) continue;
       made.push({
         key: placedKey(d.def, decorLook(d.def, rests.get(d.id)), d.fx, d.fz, run && variant),
@@ -176,6 +200,7 @@ export function decorLayer(): RenderLayer {
       });
     }
     board.retain('decor:', standing);
+    plan.retain('decor:', standing);
     batch.set(made);
     ctx.invalidate();
   }
