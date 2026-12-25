@@ -33,8 +33,9 @@ const css = (hex: number, alpha = 1): string =>
     ? `#${hex.toString(16).padStart(6, '0')}`
     : `rgba(${(hex >> 16) & 255}, ${(hex >> 8) & 255}, ${hex & 255}, ${alpha})`;
 
-const FACE = '"Sansita", "Alegreya", Georgia, serif';
-const font = (size: number): string => `700 ${size}px ${FACE}`;
+/** The face every sign in town is lettered in. */
+export const SIGN_FACE = '"Sansita", "Alegreya", Georgia, serif';
+const font = (size: number): string => `700 ${size}px ${SIGN_FACE}`;
 /** How much larger a word's first letter stands. */
 const CAP = 1.24;
 

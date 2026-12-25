@@ -31,6 +31,8 @@ import {
 import { artKitId, kitById, plantingOf, WALL_KITS, type Planting } from '@qoti/art';
 import { levelFor, SwapQueue, type Level } from '../lod';
 import { footingOf, groundPlan, type Footing } from '../groundPlan';
+import { blankWalls, type BlankWall } from '../blankWalls';
+import { WallSigns, wallsLent } from '../wallSigns';
 import { plantingBoard } from '../plantingBoard';
 import { gardenParams, lotsFor, lotSignature, rowParams, type GardenSides, type ScreenLot } from '../lots';
 import { levelY } from '../coords';
@@ -469,6 +471,33 @@ export function buildingsLayer(): BuildingsLayer {
     if (!footings.get(plot)?.whole) footings.set(plot, { footing: footingOf(g), whole: !isFar(key) });
     return g;
   }
+
+  // The sign painter's work on blank walls (wallSigns.ts): what each plot has to lend, found once, on the near
+  // level's model.
+  let painted: WallSigns | null = null;
+  const blanks = new Map<string, BlankWall[]>();
+  const step = new Vector3();
+  /** How far one can step back from a wall before another building is at one's back (tiles, 6 at most). */
+  const roomBefore = (id: number, at: Vector3, out: Vector3): number => {
+    for (let far = 0.5; far < 6; far += 0.5) {
+      step.copy(at).addScaledVector(out, far);
+      const there = ctx?.mirror.occupant(Math.floor(step.x), Math.floor(step.z)) ?? 0;
+      if (there !== id && ctx?.mirror.buildings.has(there)) return far - 0.5;
+    }
+    return 6;
+  };
+  function lendWalls(b: BuildingView, key: string): void {
+    if (!painted) return;
+    const most = wallsLent(b);
+    const plot = plotKey(key);
+    let walls = blanks.get(plot) ?? null;
+    if (!walls && most > 0 && !isFar(key)) {
+      const g = buildingVariantGeometry(b, 'high');
+      blanks.set(plot, (walls = blankWalls(g)));
+      g.dispose();
+    }
+    painted.set(b.id, walls, most, m);
+  }
   function plant(id: number, key: string): void {
     const planting = growing.get(lotKey(key));
     if (ctx && planting) plantingBoard(ctx.mirror).set(`lot:${id}`, planting, m);
@@ -531,14 +560,19 @@ export function buildingsLayer(): BuildingsLayer {
     const changed = batch.set(
       b.id,
       key,
-      () =>
-        grownIn(
+      () => {
+        const g = grownIn(
           key,
           timedBuild(key, () => buildingVariantGeometry(b, lod)),
-        ),
+        );
+        if (!isFar(key) && !blanks.has(plotKey(key)) && wallsLent(b) > 0)
+          blanks.set(plotKey(key), blankWalls(g));
+        return g;
+      },
       m,
     );
     plant(b.id, key);
+    lendWalls(b, key);
     return changed;
   }
 
@@ -579,12 +613,15 @@ export function buildingsLayer(): BuildingsLayer {
       batch.remove(id);
       plantingBoard(ctx.mirror).delete(`lot:${id}`);
       groundPlan(ctx.mirror).delete(`lot:${id}`);
+      painted?.delete(id);
       lods.delete(id);
       swaps.delete(id);
       centers.delete(id);
     }
     lastCam.set(Infinity, 0, 0);
     if (updateSigns()) changed = true;
+    painted?.town(ctx.mirror.buildings.values());
+    if (painted?.flush(roomBefore)) changed = true;
     if (changed) ctx.invalidate();
     if (logBuilds && runKeys > 0) {
       const st = buildingBuildStats;
@@ -658,6 +695,10 @@ export function buildingsLayer(): BuildingsLayer {
       batch = new KeyedBatch(c.scene, c.material);
       signs.relettered = () => c.invalidate();
       c.scene.add(signs.mesh);
+      if (c.env) {
+        painted = new WallSigns(c.env, () => c.invalidate());
+        c.scene.add(painted.mesh);
+      }
       hall = hallNow();
       rebuild();
     },
@@ -692,11 +733,13 @@ export function buildingsLayer(): BuildingsLayer {
         for (const g of gardens.values()) placeGarden(g);
         seasonal = true;
       }
-      return updateLods(dt) || seasonal;
+      const swapped = updateLods(dt);
+      return painted?.flush(roomBefore) || swapped || seasonal;
     },
     dispose() {
       batch?.dispose();
       signs.dispose();
+      painted?.dispose();
     },
   };
 }
