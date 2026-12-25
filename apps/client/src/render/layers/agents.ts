@@ -1,5 +1,5 @@
 // Residents on screen (docs/spec/17-presentation.md, "Residents on screen"): the villagers walking,
-// carrying, hopping and working, interpolated between the worker's agent frames. They are
+// carrying, hopping and working, each at a walk of their own along the way the sim took them (pace.ts). They are
 // people, instanced as a body and a head (by its hair) at the close levels of detail, one simple
 // shape further out, then dots, with clothes and carried bundles as their own instanced meshes and
 // soft blob shadows. Walk bob, squash, lean and hops live in the instance matrices; arm swings, a

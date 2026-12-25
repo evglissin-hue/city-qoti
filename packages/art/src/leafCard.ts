@@ -131,7 +131,10 @@ export class LeafCell {
       }
   }
 
-  /** A pointed leaf, its tip lighter than its root and a darker line round it; or a gap cut the same shape. */
+  /**
+   * A pointed leaf: its tip lighter than its root, one side of its rib than the other, and only a breath of shade at
+   * its edge (a line round it, and it is cut out of paper); or a gap cut the same shape.
+   */
   leaf(l: Leaf, gap = false): void {
     // (The box round the leaf itself and a texel or two for its edge: this loop is most of the bake.)
     const { inside, lit } = this;
@@ -142,6 +145,7 @@ export class LeafCell {
     const [y0, y1] = [texel(l.y - ry), texel(l.y + ry)];
     const [ux, uy] = [l.dx / l.len, l.dy / l.len];
     const rim = 1 / (l.wide * 0.35);
+    const rib = 1 / (l.wide * 0.3);
     for (let py = y0; py <= y1; py++) {
       const v = (py + 0.5) / HALF - 1 - l.y;
       for (let px = x0; px <= x1; px++) {
@@ -155,7 +159,13 @@ export class LeafCell {
           continue;
         }
         if (m > inside[i]!) inside[i] = m;
-        if (m > 0) lit[i] = l.lit + 0.12 * along - (m * rim < 1 ? 0.2 * (1 - m * rim) : 0);
+        if (m <= 0) continue;
+        const side = off * rib;
+        lit[i] =
+          l.lit +
+          0.15 * along +
+          0.06 * (side > 1 ? 1 : side < -1 ? -1 : side) -
+          (m * rim < 1 ? 0.07 * (1 - m * rim) : 0);
       }
     }
   }
@@ -226,7 +236,24 @@ function spray(
       });
     }
   }
-  cell.disc(0, 0.06, 0.3, 0.2);
+  // The leaves behind these, in their shade: close to, a smooth heart to a spray is a green balloon.
+  const behind: Leaf[] = [];
+  for (let i = 0; i < 24; i++) {
+    const a = rnd() * TAU;
+    const reach = 0.33 * Math.sqrt(rnd());
+    const way = a + (rnd() - 0.5) * 2;
+    behind.push({
+      x: Math.cos(a) * reach,
+      y: 0.06 + Math.sin(a) * reach,
+      dx: Math.cos(way),
+      dy: Math.sin(way),
+      len: len * 0.85,
+      wide: wide * 0.85,
+      lit: 0.04 + 0.3 * rnd(),
+    });
+  }
+  cell.disc(0, 0.06, 0.3, 0.14);
+  layDown(cell, behind);
   layDown(cell, leaves);
 }
 
@@ -847,6 +874,21 @@ vec2 qLeafMask(vec2 uv, float id, float soft, float kind) {
   if (soft > 0.995) return vec2(lump, 0.0);
   vec3 s = qLeafCut(uv, id, kind);
   return vec2(mix(s.x, lump, soft), s.y * (1.0 - soft));
+}
+// A lobe seen close to is leaves too, and not a ball: two lays of small sprays over the paint of the whole, as
+// their light (-0.5 to 0.5). (cell: the card units a pixel covers.)
+vec3 qLeafLay(vec2 q, float id, float lod) {
+  float own = fract(sin(dot(floor(q), vec2(12.9898, 78.233)) + id * 40.0) * 43758.5453);
+  vec2 c = fract(q);
+  c.x = own < 0.5 ? c.x : 1.0 - c.x;
+  return textureLod(uLeafAtlas, (vec2(floor(own * ${LEAF_VARIANTS}.0), 0.0) + mix(vec2(0.03), vec2(0.97), c)) / vec2(${LEAF_VARIANTS}.0, ${LEAF_ROWS}.0), lod).rgb - 0.5;
+}
+float qLeavesOn(vec2 uv, float id, float cell) {
+  vec2 q = uv * 2.7 + vec2(fract(id * 3.3), fract(id * 8.7)) * 9.0;
+  float lod = max(0.0, log2(max(cell, 1e-5) * 2.7 * ${LEAF_CELL / 2}.0));
+  vec3 under = qLeafLay(q, id, lod);
+  vec3 over = qLeafLay(q + vec2(0.5, 0.43), id + 0.37, lod);
+  return over.r > 0.0 ? over.g + 0.06 : under.r > 0.0 ? under.g - 0.08 : -0.34;
 }
 vec2 qLeafMass(vec2 uv, float id, float shut, float kind) {
   vec3 s = qLeafCut(uv, id, kind);

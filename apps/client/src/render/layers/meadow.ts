@@ -735,6 +735,8 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   // to its foot, so foot and tip average a touch under 1).
 #ifdef Q_NEAR
   vec3 foot = c * mix(mix(0.84, 0.66, longK), 0.8, s.mown);
+  // A blade grows out of the paint it stands on. Cut off dark at the ground, it is a strip of paper stood on end.
+  vec3 paint = c * 0.96;
 #else
   // (The broad blades rise out of the paint they stand on: a dark foot to each is a field of slashes.)
   vec3 foot = c * mix(mix(0.94, 0.86, longK), 0.86, s.mown);
@@ -768,11 +770,15 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
 #endif
   if (snowK > 0.0) {
     vec3 white = qSrgb(vec3(0.95, 0.94, 0.91));
+#ifdef Q_NEAR
+    paint = mix(paint, white * 0.96, snowK);
+#endif
     foot = mix(foot, white * 0.9, snowK * (1.0 - 0.4 * s.tall));
     top = mix(top, white, min(1.0, snowK * 1.1) * (1.0 - 0.55 * s.tall));
   }
 #ifdef Q_NEAR
-  col = mix(foot, top, qT);
+  // (The middle of it stands in the pile's shade, the tip in the light.)
+  col = qT < 0.3 ? mix(paint, foot, 0.3) : qT < 0.8 ? mix(foot, top, 0.58) : top;
   // Clover: a cooler, deeper green than the grass round it, leaf by leaf a little apart.
   if (kind > 2.5) col = mix(foot, top, 0.5) * vec3(0.8, 0.97, 0.78) * (0.92 + 0.16 * r2);
 #else
@@ -861,8 +867,9 @@ export function createMeadowMaterial(
         '#include <project_vertex>',
         [
           '#include <project_vertex>',
-          // (In a town the pen keeps off it from close to: there it stands along every wall, and inked it is a scribble.)
-          'gl_Position.z = qLaidBackFrom(gl_Position, qPos, vec3(qXz.x, qPos.y - qRise, qXz.y), qGroundUp, mix(vec2(5.5, 12.0), vec2(0.6, 1.6), qTame));',
+          // (The pen keeps off it from close to, and in a town, where it stands along every wall, from closer still:
+          // inked, it is a scribble, and up against the eye cut paper.)
+          'gl_Position.z = qLaidBackFrom(gl_Position, qPos, vec3(qXz.x, qPos.y - qRise, qXz.y), qGroundUp, mix(vec2(1.4, 4.0), vec2(0.6, 1.6), qTame));',
         ].join('\n'),
       );
     shader.fragmentShader = shader.fragmentShader

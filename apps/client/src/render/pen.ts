@@ -30,8 +30,9 @@ export const PEN = {
   fold: [0.7, 2.0],
   /** A crease's strength beside a line's. */
   crease: 0.34,
-  /** The strength of a full line. */
-  strength: 0.78,
+  /** The strength of a full line, and the share of it that lies on leaves and grass: drawn round, they are cut paper. */
+  strength: 0.68,
+  green: 0.2,
   /** The view distances (tiles) between which creases go, and the lines thin to their far share. */
   creaseGone: [36, 80],
   thin: [60, 170],
@@ -43,7 +44,7 @@ export const PEN = {
   /** The pen's width in CSS pixels, near and far. */
   width: [1.15, 0.9],
   /** The white's strength by day and by night, and its color (what it adds to the paint, linear). */
-  white: [0.62, 0.3],
+  white: [0.3, 0.2],
   chalk: [0.62, 0.54, 0.4],
 } as const;
 
@@ -188,6 +189,6 @@ float qPenKept(float v) { float x = v - 0.25; return abs(x) < 0.004 ? 0.0 : x > 
 vec3 qPenLay(vec3 c, float ink) {
   float leaf = smoothstep(0.03, 0.16, (c.g - max(c.r * 0.96, c.b)) / max(c.g, 0.02));
   if (ink < 0.0) return c + (c + 0.05) * vec3(${PEN.chalk.map((v) => v.toFixed(2)).join(', ')}) * (-ink * (1.0 - leaf));
-  return c * mix(vec3(1.0), uPenInk, ink * (1.0 - 0.5 * leaf));
+  return c * mix(vec3(1.0), uPenInk, ink * (1.0 - ${(1 - PEN.green).toFixed(2)} * leaf));
 }
 `;

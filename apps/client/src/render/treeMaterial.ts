@@ -539,6 +539,7 @@ const PAINT = (skirt: string): string => /* glsl */ `
   float id = fract(vQCard.z);
   float relief = 0.0;
   float qFine = 0.0;
+  float qLays = 1.0;
 #ifdef QOTI_AIRY
   float qAiry = 0.0;
 #endif
@@ -553,6 +554,16 @@ const PAINT = (skirt: string): string => /* glsl */ `
       : qLeafMask(vQCard.xy, id, smoothstep(0.16, 0.5, length(cell)), vQMade.z);
     if (cut.x < 0.0) discard;
     relief = cut.y;
+    if (vQMade.z > 2.5 && vQMade.z < 4.5) {
+      float px = max(cell.x, cell.y);
+      float close = 1.0 - smoothstep(0.012, 0.032, px);
+      if (close > 0.0) {
+        float lay = qLeavesOn(vQCard.xy, id, px);
+        relief = mix(relief, relief * 0.55 + 0.4 * lay, close);
+        // (In the shade the three paints are one, so the leaves are told apart on top of it.)
+        qLays = 1.0 + close * (0.07 + 0.8 * lay);
+      }
+    }
 #ifdef QOTI_AIRY
     if (what > 3.5 && what < 4.5) {
       qAiry = smoothstep(AIRY_FROM, AIRY_BY, distance(cameraPosition, vQWorld));
@@ -649,7 +660,7 @@ const PAINT = (skirt: string): string => /* glsl */ `
       sun = mix(c, vec3(1.0, 0.78, 0.42), 0.3);
       m = 0.52 + 0.7 * relief;
     }
-    c = qTones(deep, c, sun, m);
+    c = qTones(deep, c, sun, m) * qLays;
     c *= vec3(1.0 + 0.1 * (seed - 0.5), 1.0, 1.0 - 0.16 * (seed - 0.5));
     qWrap = 0.34;
     float r = length(vQCard.xy);

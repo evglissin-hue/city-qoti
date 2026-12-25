@@ -14,6 +14,16 @@ export interface NewsEntry {
 /** Newest first. */
 export const WHATS_NEW: readonly NewsEntry[] = [
   {
+    date: '2026-12-29',
+    lines: [
+      'Everybody has stopped running. I asked why they ever did. Nobody could remember, and two of them were out of breath.',
+      'When you stop the clock the whole street stops with it, one foot up. I practiced. I fell into a hedge.',
+      'Geese do not stop for anybody. I have looked into it. They were very short with me.',
+      'Leave the fiddler for the woods and he fades out behind you. Come straight back and he has not lost his place.',
+      'I have looked up into the cherry trees by the shop. There are leaves all the way in.',
+    ],
+  },
+  {
     date: '2026-12-28',
     lines: [
       'A lamp lights this side of a wall now and not the other. I had stopped noticing. The wall had not.',
