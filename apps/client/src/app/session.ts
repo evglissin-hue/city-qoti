@@ -390,6 +390,8 @@ export class Session {
       globalKey: (e) => this.globalKey(e),
       undo: () => this.undoLast(),
     });
+    // Fog steps back from whatever is being built.
+    this.tools.active.subscribe((id) => this.renderer?.setWorking(id !== 'inspect'));
     // Photo mode tells the renderer when it starts and ends.
     this.ui.photo.subscribe((on) => photoApi(this)?.setPhoto?.(on));
     // The signs over buildings step back in photo mode (above) and in a tea break.

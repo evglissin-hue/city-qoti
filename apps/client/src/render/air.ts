@@ -89,11 +89,25 @@ export interface HoursWeather {
   gone: number;
 }
 
+/** How much of a fog day's bank is left while the sun is up: enough to know the day by, and a street under it. */
+export const FOG_LIFTED = 0.3;
+
 /**
- * The weather's look at an hour of the day. Only a rain day has a story: a fair morning, a shelf of cloud
- * and a rising wind, rain that comes in over half an hour and falls in waves, and then the cloud breaking
- * from the side the wind comes from while everything still shines. What fell takes three hours to dry, most
- * of the shine in the first. Any other day is its look from end to end.
+ * How thick a fog day's bank lies at an hour (0 to 1, of the day's own fog). All of it from the evening to
+ * eight in the morning; then the sun works through it, and from half past ten it is a veil in the hollows
+ * with the lanes and the yards plain under it, until it gathers again as the light goes.
+ */
+export function fogAt(hour: number): number {
+  const h = ((hour % 24) + 24) % 24;
+  return 1 - (1 - FOG_LIFTED) * ramp(h, 8, 10.5) * (1 - ramp(h, 16.5, 19.5));
+}
+
+/**
+ * The weather's look at an hour of the day. Two kinds of day have a story. A rain day: a fair morning, a
+ * shelf of cloud and a rising wind, rain that comes in over half an hour and falls in waves, and then the
+ * cloud breaking from the side the wind comes from while everything still shines. What fell takes three
+ * hours to dry, most of the shine in the first. A fog day: a bank that lifts by the middle of the morning
+ * and comes back with the dusk (`fogAt`). Any other day is its look from end to end.
  */
 export function weatherOfDay(
   look: WeatherLook,
@@ -101,6 +115,17 @@ export function weatherOfDay(
   day: number,
   hour: number,
 ): HoursWeather {
+  if (kind === 'fog') {
+    const lying = fogAt(hour);
+    const fog = look.fog * lying;
+    // The cloud thins with the bank, so the middle of the day has a sun in it.
+    return {
+      look: { ...look, fog, overcast: look.overcast * (0.5 + 0.5 * lying) },
+      wet: 0,
+      shelf: 0,
+      gone: 0,
+    };
+  }
   const s = showerOf(kind, day);
   if (!s) return { look, wet: look.rain, shelf: 0, gone: 0 };
   if (hour < s.starts) {

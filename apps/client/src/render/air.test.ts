@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 import {
   cloudEdgeAt,
   cloudShadeAt,
+  FOG_LIFTED,
+  fogAt,
   glintAt,
   mistAt,
   rainbowAt,
@@ -20,6 +22,25 @@ import {
 import { restartsDevelopment, stillChange, type StillKeyParts } from './cache';
 import { cloudField, CLOUD_MAP_SIZE } from './lighting';
 import { CLEAR_WEATHER, weatherLookFor } from './seasons';
+
+describe('the fog', () => {
+  const fog = weatherLookFor('fog', false);
+
+  it('lies thick from the evening to the morning, and lifts off the streets for the working day', () => {
+    for (const h of [0, 4, 7.75, 20, 23.5]) expect(fogAt(h)).toBeCloseTo(1, 5);
+    for (const h of [10.5, 12, 14, 16.5]) expect(fogAt(h)).toBeCloseTo(FOG_LIFTED, 5);
+    // No step of the light (a quarter of an hour) takes more than an eighth of it.
+    for (let h = 0; h < 24; h += 0.25) expect(Math.abs(fogAt(h + 0.25) - fogAt(h))).toBeLessThan(0.125);
+  });
+
+  it('takes its cloud with it, so noon on a fog day has a sun in it', () => {
+    const at = (hour: number) => weatherOfDay(fog, 'fog', 7, hour);
+    expect(at(6).look).toEqual(fog);
+    expect(at(12).look.fog).toBeLessThan(0.35);
+    expect(at(12).look.overcast).toBeLessThan(fog.overcast);
+    expect(at(12)).toMatchObject({ wet: 0, shelf: 0, gone: 0 });
+  });
+});
 
 describe('the shower', () => {
   const rain = weatherLookFor('rain', false);
@@ -55,7 +76,8 @@ describe('the shower', () => {
   });
 
   it('is a rain day’s alone', () => {
-    for (const kind of ['clear', 'cloudy', 'storm', 'fog', 'snow', 'heat'] as const) {
+    expect(showerOf('fog', 7)).toBeNull();
+    for (const kind of ['clear', 'cloudy', 'storm', 'snow', 'heat'] as const) {
       expect(showerOf(kind, 7)).toBeNull();
       const look = weatherLookFor(kind, false);
       for (const hour of [2, 9, 15]) {

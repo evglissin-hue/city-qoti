@@ -225,6 +225,8 @@ function dprCapFromUrl(): number | undefined {
  * them and draws only the moving layers. The sun's shadow map renders only when it has to
  * (shadows.ts), and dynamic resolution judges only moving frames (resolution.ts).
  */
+/** How much of the fog stays on the ground while a tool is out. */
+const WORKING_FOG = 0.3;
 /** The paler air the far land hazes toward from the street, and how much of it (lighting.ts). */
 const PALE_AIR = new Color(0xeef2f4);
 
@@ -772,6 +774,16 @@ export class Renderer implements RenderApi {
   /** How wet the ground is after a shower, eased like the look. */
   private wetNow = 0;
 
+  /** A tool is out: whoever builds in fog or driving snow has it lifted off the ground (`setWorking`). */
+  private working = false;
+
+  /** Thins the fog while a tool is in hand, so a lot, a lane and what stands on them can be told apart. */
+  setWorking(on: boolean): void {
+    if (on === this.working) return;
+    this.working = on;
+    this.invalidate();
+  }
+
   /** Eases the weather's look and drops the still frame when a step shows. */
   private weatherAt = -1;
 
@@ -788,7 +800,8 @@ export class Renderer implements RenderApi {
     // A rain day has a morning, a shower and an evening (render/air.ts).
     const winter = this.env.shown.season === 3;
     this.hours = weatherOfDay(weatherLookFor(kind, drought, winter), kind, this.airDay, this.env.shown.hour);
-    const to = this.hours.look;
+    const look = this.hours.look;
+    const to = this.working && look.fog > 0 ? { ...look, fog: look.fog * WORKING_FOG } : look;
     const wetTo = this.hours.wet;
     const ice = w?.frozen || pin === 'frozen' ? 1 : 0;
     const f = this.env.frozen;
@@ -802,7 +815,9 @@ export class Renderer implements RenderApi {
     }
     const wetFrom = this.wetNow;
     this.wetNow += Math.sign(wetTo - wetFrom) * Math.min(Math.abs(wetTo - wetFrom), dt * 0.25);
-    if (!easeWeather(this.weatherNow, to, dt) && wetFrom === this.wetNow) return iced;
+    // (It lifts for a tool in about a second, where the weather itself takes its time.)
+    const rate = to === look ? undefined : 0.7;
+    if (!easeWeather(this.weatherNow, to, dt, rate) && wetFrom === this.wetNow) return iced;
     const n = this.weatherNow;
     const e = this.env;
     e.wet.value = Math.max(n.rain, this.wetNow);
