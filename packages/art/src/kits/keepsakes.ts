@@ -467,6 +467,9 @@ const ALONG = [0.16, 0.84, 0.5, 0.33, 0.67] as const;
 /** A rail this long has room for five; on a shorter one three hang, and the rest stand at its ends. */
 const LONG_RAIL = 0.6;
 
+/** Half the ground a tree or a drift of flowers takes: nothing in it is made, so there is no shape to measure. */
+const STEM = 0.12;
+
 /** Five places to hang things on a piece: along its top rail, or on stakes at its ends or round its front. */
 export function perchesOn(geo: BufferGeometry): Perch[] {
   const p = geo.getAttribute('position');
@@ -479,6 +482,7 @@ export function perchesOn(geo: BufferGeometry): Perch[] {
     box[2] = Math.min(box[2], p.getZ(i));
     box[3] = Math.max(box[3], p.getZ(i));
   }
+  if (p.count === 0) box.splice(0, 4, -STEM, STEM, -STEM, STEM);
   let [x0, x1, z0] = [Infinity, -Infinity, Infinity];
   for (let i = 0; i < p.count; i++) {
     if (p.getY(i) < top - RAIL.depth) continue;

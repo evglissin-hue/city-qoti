@@ -2,6 +2,7 @@
 // What happened at a place, standing on it: on the very bench it happened on, never two on one perch, one
 // mesh for the whole town, and there only from near by.
 import { STAKE, STAKE_SUNK } from '@qoti/art';
+import { content } from '@qoti/content';
 import { MAP_SIZE, TILE_FP, type DecorView, type PlaceMemory, type PlaceView } from '@qoti/sim';
 import { MeshLambertMaterial, PerspectiveCamera, Scene, Vector3, type Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
@@ -71,6 +72,25 @@ describe('where a keepsake stands', () => {
         // A bow beside a horseshoe takes up a little over a tenth of a tile between their middles.
         for (const b of feet.slice(i + 1)) expect(a.distanceTo(b)).toBeGreaterThan(0.11);
       }
+    }
+  });
+
+  it('has somewhere to stand on every piece there is, a tree with nothing made in it too', () => {
+    for (const { id: def } of content.decor) {
+      const { m, put, remembers } = town();
+      put(1, def, 40, 40);
+      remembers(
+        'seats:1',
+        [1],
+        ['picnic', 'tea', 'wedding', 'festival', 'proposal'].map((k, i) => memory(k, at(40, 40), i)),
+      );
+      const list = standingKeepsakes(m);
+      expect(list, def).toHaveLength(5);
+      // By the piece, and in one draw with a middle and a size (a camera has to be told where to look for it).
+      for (const k of list) expect(foot(k).distanceTo(new Vector3(40.5, 0, 40.5)), def).toBeLessThan(4);
+      const geo = keepsakesGeometry(list)!;
+      geo.computeBoundingSphere();
+      expect(Number.isFinite(geo.boundingSphere!.radius), def).toBe(true);
     }
   });
 
