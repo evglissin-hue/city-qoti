@@ -804,7 +804,9 @@ export class Renderer implements RenderApi {
     const look = this.hours.look;
     const to = this.working && look.fog > 0 ? { ...look, fog: look.fog * WORKING_FOG } : look;
     const wetTo = this.hours.wet;
-    const ice = w?.frozen || pin === 'frozen' ? 1 : 0;
+    // (A day pinned in another season has no ice on its river, whatever the valley was put away with.)
+    const thawed = this.lookOverride.season !== null && this.lookOverride.season !== 3;
+    const ice = pin === 'frozen' || (w?.frozen && !thawed) ? 1 : 0;
     const f = this.env.frozen;
     let iced = false;
     if (f.value !== ice) {
