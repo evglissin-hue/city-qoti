@@ -435,8 +435,9 @@ ${WASH_GLSL}
 ${TURF_GLSL}
 ${STONE_GLSL}
 ${LAID_BACK_GLSL}
-// How far over its root a vertex is, and the ground's own way up there.
+// How far over its root a vertex is, and the ground's own way up there; and how near a house it grows.
 float qRise = 0.0;
+float qTame = 0.0;
 vec3 qGroundUp = vec3(0.0, 1.0, 0.0);
 ${NEAR_GLSL}
 ${GROUND_AO_GLSL}
@@ -562,6 +563,7 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   turf.fine = vec4(0.5);
   turf.laid = vec4(0.5);
   QSward s = qSwardAt(turf, gd, cover);
+  qTame = s.mown;
   qUncut(turf, s, qPlanNear(root, 2.0));
   // The rock is bare.
   if (cover.g > 0.02 && qBareRock(root, vec2(0.0), vec2(0.0), turf, cover.g).a > 0.4) return;
@@ -858,7 +860,8 @@ export function createMeadowMaterial(
         '#include <project_vertex>',
         [
           '#include <project_vertex>',
-          'gl_Position.z = qLaidBack(gl_Position, qPos, vec3(qXz.x, qPos.y - qRise, qXz.y), qGroundUp);',
+          // (In a town the pen keeps off it from close to: there it stands along every wall, and inked it is a scribble.)
+          'gl_Position.z = qLaidBackFrom(gl_Position, qPos, vec3(qXz.x, qPos.y - qRise, qXz.y), qGroundUp, mix(vec2(5.5, 12.0), vec2(0.6, 1.6), qTame));',
         ].join('\n'),
       );
     shader.fragmentShader = shader.fragmentShader

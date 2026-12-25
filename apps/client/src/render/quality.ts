@@ -51,6 +51,11 @@ export interface QualityPreset {
   /** Lamplight from the light map trembling on the river (none on Low). */
   lampWater: boolean;
   /**
+   * The small print of the picture, read off sheets that are there anyway: the plants of short grass laid on the
+   * ground (`render/stickers.ts`), and streaks, lichen and bare brick on walls and roofs (`qPatina`).
+   */
+  smallPrint: boolean;
+  /**
    * The meadow carpet's reach in tiles around the view's focus (`layers/meadow.ts`): soft
    * blades over grass and meadow within it, melting into the painted ground toward its edge. 0 is
    * none (Low keeps the tufts).
@@ -94,6 +99,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     stillScale: 2,
     rooms: true,
     lampWater: true,
+    smallPrint: true,
     meadowCarpet: 45,
     nearDetail: 1.3,
     dressing: 'all',
@@ -117,6 +123,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     stillScale: 0.75,
     rooms: false,
     lampWater: false,
+    smallPrint: false,
     meadowCarpet: 0,
     nearDetail: 0,
     dressing: 'some',
@@ -142,6 +149,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     stillScale: 2,
     rooms: true,
     lampWater: true,
+    smallPrint: true,
     meadowCarpet: 30,
     nearDetail: 1,
     dressing: 'all',
@@ -166,6 +174,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     stillScale: 3,
     rooms: true,
     lampWater: true,
+    smallPrint: true,
     meadowCarpet: 60,
     nearDetail: 1.6,
     dressing: 'all',

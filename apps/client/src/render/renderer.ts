@@ -130,6 +130,7 @@ import { eraEveningAt } from './eraMoment';
 import { createFigureMaterial, createWorldMaterial } from './material';
 import { pickTileFromRay } from './picking';
 import { setPen } from './pen';
+import { smallPrint } from './smallPrint';
 import { untilDeveloped } from './photoSave';
 import { LeanFrame, type RestLens } from './post';
 import { buildingDetailNow, closeUpNow, pixelRatios, QUALITY_PRESETS, type Quality } from './quality';
@@ -1759,6 +1760,7 @@ export class Renderer implements RenderApi {
     const lamps = lampQuality(this.env);
     lamps.uLampWater.value = preset.lampWater ? 1 : 0;
     lamps.uRooms.value = preset.rooms ? 1 : 0;
+    smallPrint(this.env).value = preset.smallPrint ? 1 : 0;
     this.env.motion = preset.ambientMotion;
     this.detailBase.decor = preset.decorDistance;
     this.env.critters = preset.critters;

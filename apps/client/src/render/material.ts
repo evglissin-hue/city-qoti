@@ -31,6 +31,7 @@ import { LAMP_ERA_PIN, WINDOW_HASH_GLSL } from './lighting';
 import { patchFrost } from './frost';
 import { patchHomes } from './homes';
 import { SNOW_LIE } from './snowLie';
+import { smallPrint } from './smallPrint';
 import { patchWallAo } from './wallAo';
 import { patchWet } from './wet';
 
@@ -352,6 +353,7 @@ export function kitUniforms(env: WorldEnv): KitSurfaceUniforms {
     uSway: env.sway,
     uSwayTime: env.staticTime,
     uPaneNight: env.night,
+    uYears: smallPrint(env),
   };
 }
 

@@ -8,6 +8,7 @@ import { HERB_GRID, HERB_SHAPES, HERBS, type HerbId } from '@qoti/art';
 import { DataTexture, RGBAFormat, UnsignedByteType, Vector4, type Texture } from 'three';
 import { grown } from './flora';
 import { WASH_SPAN } from './meadowPaint';
+import { smallPrint } from './smallPrint';
 
 /** The eye's distance (tiles) at which they begin, and where they have all come: the cards leave as they do. */
 const FROM = [6, 12] as const;
@@ -21,6 +22,8 @@ interface StickerUniforms {
   uHerbs: { value: Texture };
   /** How grown a tuft, a daisy, a buttercup and a clover are today, each 0 to 1. */
   uStickers: { value: Vector4 };
+  /** 1, or 0 on a preset without them. */
+  uSmallPrint: { value: number };
 }
 
 const byEnv = new WeakMap<object, StickerUniforms>();
@@ -30,7 +33,11 @@ export function stickersFor(env: object): StickerUniforms {
   if (!u) {
     const clear = new DataTexture(new Uint8Array(4), 1, 1, RGBAFormat, UnsignedByteType);
     clear.needsUpdate = true;
-    u = { uHerbs: { value: clear }, uStickers: { value: new Vector4(1, 0, 0, 0) } };
+    u = {
+      uHerbs: { value: clear },
+      uStickers: { value: new Vector4(1, 0, 0, 0) },
+      uSmallPrint: smallPrint(env),
+    };
     byEnv.set(env, u);
   }
   return u;
@@ -53,6 +60,7 @@ export function growStickers(env: object, day: number): boolean {
 export const STICKER_GLSL = /* glsl */ `
 uniform sampler2D uHerbs;
 uniform vec4 uStickers;
+uniform float uSmallPrint;
 // One layer: a sticker or none to each cell of a grid laid askew, single plants or whole companies of them. right
 // and away: the page's right, and away from the eye, on the ground; squash: how much the view shortens
 // what lies along away.
@@ -100,7 +108,7 @@ void qStickerLayer(inout vec3 col, vec2 wp, vec2 dx, vec2 dy, vec2 right, vec2 a
 void qStickers(inout vec3 col, vec2 wp, vec2 dx, vec2 dy, float low, float far, float px) {
   // (From a walker's eye the ground is all but edge on, and only what stands is seen.)
   float over = (cameraPosition.y - vQWorld.y) / far;
-  float amount = low * smoothstep(0.12, 0.26, over) * smoothstep(${FROM[0].toFixed(1)}, ${FROM[1].toFixed(1)}, far) * (1.0 - smoothstep(${MELT[0].toFixed(2)}, ${MELT[1].toFixed(2)}, px));
+  float amount = uSmallPrint * low * smoothstep(0.12, 0.26, over) * smoothstep(${FROM[0].toFixed(1)}, ${FROM[1].toFixed(1)}, far) * (1.0 - smoothstep(${MELT[0].toFixed(2)}, ${MELT[1].toFixed(2)}, px));
   if (amount < 0.02) return;
   vec2 right = normalize(vec2(viewMatrix[0][0], viewMatrix[2][0]) + vec2(1e-5, 0.0));
   vec2 away = vec2(right.y, -right.x);

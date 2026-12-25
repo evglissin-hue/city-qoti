@@ -1485,6 +1485,8 @@ export interface KitSurfaceUniforms {
   uSurfExtra: { value: Vector4[] };
   /** Global pattern strength, 0 (flat colors) to 1. */
   uPatternK: { value: number };
+  /** How much of what the years leave shows on walls and roofs (`qPatina`), 0 (and its reads are not made) to 1. */
+  uYears?: { value: number };
   /** Grass flower dots, 0 to 1. */
   uFlowerK: { value: number };
   /** Meadow patches on grass (linear). */
@@ -1654,6 +1656,7 @@ uniform vec4 uSurf[${SURFACE_LAYERS}];
 uniform vec3 uSurfAccent[${SURFACE_LAYERS}];
 uniform vec4 uSurfExtra[${SURFACE_LAYERS}];
 uniform float uPatternK;
+uniform float uYears;
 uniform float uFlowerK;
 uniform vec3 uMeadow;
 uniform vec3 uSky;
@@ -1703,7 +1706,7 @@ ${PANE_FRAGMENT}
 vec3 qPatina(vec3 o, int si, vec2 uv, vec2 gx, vec2 gy, float years) {
   const vec2 BROAD = vec2(0.17);
   const vec2 DOWN = vec2(1.1, 0.055);
-  float k = (0.35 + 0.65 * years) * uPatternK;
+  float k = (0.35 + 0.65 * years) * uPatternK * uYears;
   float m = textureGrad(uPat, vec3(uv * BROAD + 0.37 * float(si), ${NOISE_LAYER}.0), gx * BROAD, gy * BROAD).r;
   if (si == ${SURFACE.tile} || si == ${SURFACE.slate} || si == ${SURFACE.thatch} || si == ${SURFACE.zinc}) {
     // A roof: deeper and paler by whole patches, as it has been mended, and lichen where it is oldest.
@@ -1818,7 +1821,7 @@ vec3 qKitSurface(vec3 c) {
     // Weathering: broad, soft patches of light and shade on walls, roofs and ground.
     o *= mix(1.0, 0.9 + 0.2 * big, uPatternK * 0.8 * sp.z);
 #ifndef Q_PATTERN_LOCAL
-    if ((si > 0 && si < 8) || si == ${SURFACE.zinc} || si == ${SURFACE.stucco}) o = qPatina(o, si, uv, gx, gy, years);
+    if (uYears > 0.0 && ((si > 0 && si < 8) || si == ${SURFACE.zinc} || si == ${SURFACE.stucco})) o = qPatina(o, si, uv, gx, gy, years);
 #endif
     o *= mix(vec3(1.0), uSeasonTint, sx.y);
 #ifndef Q_PATTERN_LOCAL
@@ -1979,6 +1982,7 @@ export function patchKitShader(
 ): void {
   Object.assign(shader.uniforms, u);
   shader.uniforms.uSnowLie ??= { value: new Vector4(1, 0, 0.5, 0) };
+  shader.uniforms.uYears ??= { value: 1 };
   if (lamp) Object.assign(shader.uniforms, lamp.uniforms, { uLampNight: lamp.night });
   if (rooms) shader.uniforms.uRooms = rooms;
   // Window glass (panes.ts): how dark it is out, for lit curtains, and the clock whoever passes walks by.
