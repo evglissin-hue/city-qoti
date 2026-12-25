@@ -64,12 +64,16 @@ export const DUET_GAIN: Partial<Record<SoundCueId, number>> = {
 /** The riddle's board: paper and cork by the hand's own reach, under everything. */
 const BOARD_GAIN: Partial<Record<SoundCueId, number>> = { pencil: 0.1, pin: 0.24 };
 
+/** Hands and stamps on a table are most of them lower than a laptop's speakers go, so they are played up a little. */
+const TABLE_GAIN: Partial<Record<SoundCueId, number>> = { hand: 0.6, seal: 0.7, stamp: 0.6 };
+
 /** The engine's gain for a cue: what `cue()` and `cueAt()` play it at, before distance. */
 export function shotGain(id: SoundCueId): number {
   if (FIREWORK_GAIN[id] !== undefined) return FIREWORK_GAIN[id]!;
   if (CARD_GAIN[id] !== undefined) return CARD_GAIN[id]!;
   if (DUET_GAIN[id] !== undefined) return DUET_GAIN[id]!;
   if (BOARD_GAIN[id] !== undefined) return BOARD_GAIN[id]!;
+  if (TABLE_GAIN[id] !== undefined) return TABLE_GAIN[id]!;
   return id === 'bell' || id === 'raid-horn' || id === 'thunder' ? 0.8 : 0.4;
 }
 

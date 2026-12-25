@@ -296,11 +296,14 @@ function hand(rand: Rand): Float32Array {
   return out;
 }
 
-/** The hall's stamp: lifted off its brass foot, down on warm wax, and the whole table under it. */
+/**
+ * The hall's stamp: lifted off its brass foot, down on warm wax, and the whole table under it. The table is
+ * lower than a laptop's speakers go, so it is the brass and the wax that carry it there.
+ */
 function seal(rand: Rand): Float32Array {
   const out = buf(1.7);
-  mixInto(out, knock(540, rand, 0.14), 0, 0.16);
-  const wax = new Biquad('bandpass', 900, 0.9);
+  mixInto(out, knock(540, rand, 0.14), 0, 0.3);
+  const wax = new Biquad('bandpass', 760, 0.8);
   const table = new Biquad('lowpass', 260, 0.8);
   const boards = [
     new Partial(71, 1, t60Per(0.5)),
@@ -320,11 +323,12 @@ function seal(rand: Rand): Float32Array {
       Math.sin(phase) * Math.exp(-t / 0.13) * 0.9 +
       table.run(noise(rand)) * Math.exp(-t / 0.05) * 0.8 +
       // The wax gives a little after the brass has landed.
-      wax.run(noise(rand)) * Math.min(1, t / 0.05) * Math.exp(-t / 0.09) * 0.16;
+      wax.run(noise(rand)) * Math.min(1, t / 0.02) * Math.exp(-t / 0.09) * 0.95;
   }
-  // Whatever else was standing on the table.
-  mixInto(out, knock(910, rand, 0.12), SEAL_LANDS + 0.07, 0.1);
-  mixInto(out, knock(760, rand, 0.12), SEAL_LANDS + 0.15, 0.06);
+  // The brass itself, and whatever else was standing on the table.
+  mixInto(out, knock(330, rand, 0.3), SEAL_LANDS, 0.95);
+  mixInto(out, knock(910, rand, 0.12), SEAL_LANDS + 0.07, 0.24);
+  mixInto(out, knock(760, rand, 0.12), SEAL_LANDS + 0.15, 0.15);
   return out;
 }
 
@@ -966,7 +970,10 @@ function woodTurns(rand: Rand): Float32Array {
   return out;
 }
 
-/** The hill letting its breath go: something very low, felt more than heard, and a stone or two finding its feet. */
+/**
+ * The hill letting its breath go: something very low, felt more than heard, the grit running with it (which is
+ * all of it that a laptop can say), and a stone or two finding its feet.
+ */
 function hillTurns(rand: Rand): Float32Array {
   const out = buf(5.4);
   const brown = new Brown(rand);
@@ -976,9 +983,9 @@ function hillTurns(rand: Rand): Float32Array {
   for (let i = 0; i < out.length; i++) {
     const t = i / RENDER_RATE;
     const e = swell(t, 1.5, 0.6, 2.6);
-    out[i] = lp.run(brown.run()) * e * 1.5 + grit.run(pink.run()) * e * e * 0.16;
+    out[i] = lp.run(brown.run()) * e * 1.1 + grit.run(pink.run()) * e * e * 1.5;
   }
-  pebbles(out, rand, 1.7, 13, 0.26, 980);
+  pebbles(out, rand, 1.7, 15, 0.8, 980);
   return out;
 }
 
