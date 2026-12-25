@@ -656,9 +656,9 @@ function wateringCanNear(s: ShapeBuilder, x: number, y: number, z: number): void
 
 /** How high a yard's shoulder and its crown stand over the turf, which its rim meets (tiles). */
 const YARD = { shoulder: 0.0065, crown: 0.008 } as const;
-/** Pieces the rim of a yard goes round it in: one each fifth of a tile, up to so many. */
-const YARD_STEP = 0.2;
-const YARD_PIECES = 28;
+/** Pieces the rim of a yard goes round it in: one each quarter of a tile, up to so many. */
+const YARD_STEP = 0.26;
+const YARD_PIECES = 22;
 /** The turf a yard's edge is scuffed into. */
 const SCUFFED = 0x9aa05e;
 

@@ -16,8 +16,8 @@ import { WORKSHOP_LOOKS } from './kits/workshops';
  * of them, up to 1,000 more than when a cask was a cylinder.
  */
 // (A few in the hundred more since their windows stand in frames with a reveal and their doors are boards,
-// and the baker's window is a case of bread. And 50 at level 2, whose yard's edge wanders.)
-const NEAR = [4100, 5350, 6600] as const;
+// and the baker's window is a case of bread.)
+const NEAR = [4100, 5300, 6600] as const;
 const FAR = 350;
 /** A shop is a home with a counter in it: the homes' budget (levels.test.ts) at every level. */
 // (With its goods in the window: two shelves of them.)
