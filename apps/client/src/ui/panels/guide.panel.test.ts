@@ -15,7 +15,7 @@ import {
   type SeatView,
 } from '@qoti/sim';
 import { h } from 'preact';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Session } from '../../app/session';
 import type { ToolContext } from '../../input/context';
 import { ToolManager } from '../../input/manager';
@@ -273,18 +273,66 @@ describe('the card', () => {
     expect(view!.get('guide-fold').textContent).toBe('First days 0/10');
   });
 
-  it("gives each of a pair the list of their own lens, with the other's in a line under it", async () => {
-    const { session } = await started({ pair: true, me: 1 });
-    session.ui.lens.value = 'ledger';
-    await settle();
-    expect(view!.get('guide-card').getAttribute('data-step')).toBe('lane-to-gate');
-    expect(view!.get('guide-count').textContent).toBe('0 of 6');
-    expect(view!.get('guide-partner').textContent).toContain("The Hearth's list: 0 of 6");
-    await view!.click('guide-partner');
-    expect(view!.get('guide-task-first-flowers').getAttribute('data-done')).toBe('false');
-    session.ui.lens.value = 'hearth';
-    await settle();
-    expect(view!.get('guide-card').getAttribute('data-step')).toBe('first-path');
+  it('gives each of a pair a half of it, whichever lens is up, and says what the other one is at', async () => {
+    const steps = [];
+    for (const me of [0, 1] as const) {
+      const { session } = await started({ pair: true, me });
+      for (const lens of ['hearth', 'ledger'] as Lens[]) {
+        session.ui.lens.value = lens;
+        await settle();
+        steps.push(view!.get('guide-card').getAttribute('data-step'));
+      }
+      expect(view!.get('guide-count').textContent).toBe('0 of 6');
+      expect(view!.get('guide-partner').textContent).toBe(
+        me ? 'Ada: Lay a footpath0 of 6' : 'Bo: Take the lane to work0 of 6',
+      );
+      await view!.click('guide-partner');
+      const theirs = me ? 'guide-task-first-flowers' : 'guide-task-farmland';
+      expect(view!.get(theirs).getAttribute('data-done')).toBe('false');
+      view!.unmount();
+      localStorage.clear();
+    }
+    expect(steps).toEqual(['first-path', 'first-path', 'lane-to-gate', 'lane-to-gate']);
+  });
+
+  it('gives whoever is alone all of it, once the other one has been gone for a while', async () => {
+    const { session } = await started({ pair: true, me: 0 });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
+    try {
+      const seats = session.mirror.seats;
+      const both = seats.value;
+      const half = () => view!.get('guide-card').getAttribute('data-half');
+      const leave = () => (seats.value = both.map((s) => (s.seat === 1 ? { ...s, connected: false } : s)));
+      expect(half()).toBe('hearth');
+      // A line that drops and comes back changes nothing.
+      leave();
+      await vi.advanceTimersByTimeAsync(20_000);
+      await settle();
+      expect(half()).toBe('hearth');
+      seats.value = both;
+      await vi.advanceTimersByTimeAsync(60_000);
+      await settle();
+      expect(half()).toBe('hearth');
+      leave();
+      await settle();
+      await vi.advanceTimersByTimeAsync(60_000);
+      await settle();
+      expect(half()).toBe('all');
+      expect(view!.find('guide-partner')).toBeNull();
+      expect(view!.get('guide-card').getAttribute('data-step')).toBe('lane-to-gate');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('tells each of a pair which half is theirs before it begins', async () => {
+    for (const me of [0, 1] as const) {
+      await show(valley({ pair: true, me }).session);
+      expect(view!.get('guide-half').textContent).toContain(me ? "the Ledger's" : "the Hearth's");
+      view!.unmount();
+    }
+    await show(valley().session);
+    expect(view!.find('guide-half')).toBeNull();
   });
 
   it('says why nothing is happening, once the clock is stopped and only time is wanted', async () => {

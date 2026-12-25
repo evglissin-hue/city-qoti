@@ -20,7 +20,7 @@ export const WHATS_NEW: readonly NewsEntry[] = [
       'One thing at a time, and I chalk the ground where it goes. The chalk washes off. The cottages do not.',
       'A river and a shrine on a hill do not want the same first morning. I have stopped pretending that they do.',
       'You can look three valleys over before you pick one. There are pictures. I am not in any of them. I did ask.',
-      'I tick a thing off when it is done, these days, and not when I next look up from my tea.',
+      'Two of you get half my list each. I tick a thing off when it is done now, not when I next look up from my tea.',
       'A house turns its own door to the road, and a road goes round a shed. R and F are for people who know better.',
     ],
   },

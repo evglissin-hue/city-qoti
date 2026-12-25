@@ -27,8 +27,9 @@ A player who has never seen the game picks a village by looking at it, and from 
 | 3 | A postcard in place of the letter: the surveyor's two sentences for this kind of valley, and two ways on | `apps/client/src/ui/firstDays/Postcard.tsx` |
 | 4 | One thing at a time: the card asks, the pointer shows the button, then the place, and the ground is chalked where the work would go | `StepCard.tsx`, `Pointer.tsx`, `coach.ts`, `chalk.ts` |
 | 5 | Buildings that turn themselves to fit, and roads that start at a door and find their way | `apps/client/src/input/standing.ts`, `route.ts` |
-| 6 | The choice: three picture cards, each with the survey of that very valley, a sheet that reads out the one looked at, and a button that says what it founds | `apps/client/src/app/title/ValleyPicker.tsx`, `valleySurvey.ts`, `valleyStep.css` |
-| 7 | Five pictures by the game's own renderer, redrawn by one command | `tools/shots/kinds.mjs`, `npm run shots -- kinds` |
+| 6 | A half each for two, and a line on what the other one is at | `apps/client/src/ui/firstDays/partner.ts`, `StepCard.tsx`, `app/session.ts` |
+| 7 | The choice: three picture cards, each with the survey of that very valley, a sheet that reads out the one looked at, and a button that says what it founds | `apps/client/src/app/title/ValleyPicker.tsx`, `valleySurvey.ts`, `valleyStep.css` |
+| 8 | Five pictures by the game's own renderer, redrawn by one command | `tools/shots/kinds.mjs`, `npm run shots -- kinds` |
 
 ## As built
 
@@ -57,7 +58,9 @@ A player who has never seen the game picks a village by looking at it, and from 
 
 **Found on the way.** The shelf of the Build tray holds out its first card, a market stall, as it opens; the card took that for the player's own choice and told them to set it down on a river bank. A first work is one somebody chose. A keepsake of something that happened under a cherry tree had nowhere to stand: the tree has nothing made in it to hang things on, so its corner of the town's keepsakes was not a number, and the browser said so in red at every change. It stands beside the trunk now. A river in a valley put away in winter was ice on the title screen, under trees in leaf.
 
-**Decisions on the owner's behalf.** The guide no longer sorts by lens: one list in one order, and the card switches the lens when a task needs the other. An ordinary valley is a fourth choice in plain sight, and the one that stands until a card is picked. The word "lean" is gone from the screen; the cards say what kind of village it will be. The three valleys on offer never share a name.
+**Played by two** (two browsers and a relay on this machine): both were asked for the same thing at the same moment. The second seat has always been meant to start in the Ledger, but on a first visit the lens was set before the seat was there, so both sat in the Hearth, with the Hearth's list. Each has a half of the list now while both are in the valley, by seat and not by the lens that is up, with a line on what the other one is at; whoever is alone in it has all of it, so an evening without the other loses nothing.
+
+**Decisions on the owner's behalf.** The guide no longer sorts by lens for whoever is alone: one list in one order, and the card switches the lens when a task needs the other. An ordinary valley is a fourth choice in plain sight, and the one that stands until a card is picked. The word "lean" is gone from the screen; the cards say what kind of village it will be. The three valleys on offer never share a name.
 
 **Not seen on a real graphics chip, and not yet played by anybody new to it.** The order, the words and the pace come from playing it here, and from tests.
 

@@ -10,6 +10,7 @@ import { cardQueue } from '../cards';
 import { guideCopy, helloFor } from '../guide';
 import { SurveyorStamp } from '../SurveyorStamp';
 import { centerTown, frameTownBeside } from './camera';
+import { halfOf, usePartner } from './partner';
 
 export function Postcard({
   session,
@@ -21,6 +22,7 @@ export function Postcard({
   onSkip: () => void;
 }) {
   const { townName, lean } = session.mirror.settings.value;
+  const partner = usePartner(session);
   const card = useRef<HTMLElement>(null);
   const start = useRef(onStart);
   start.current = onStart;
@@ -62,6 +64,11 @@ export function Postcard({
           <p class="postcard-words" data-testid="guide-hello">
             {helloFor(lean, townName)}
           </p>
+          {partner && (
+            <p class="postcard-half" data-testid="guide-half">
+              {guideCopy.half[halfOf(session)]}
+            </p>
+          )}
           <p class="postcard-signed">{guideCopy.signed}</p>
           <div class="postcard-ways">
             <button type="button" class="primary" data-testid="guide-start" onClick={onStart}>

@@ -5,7 +5,7 @@ import { GUIDE_SEED } from './seeds';
 // The first days (docs/spec/17-presentation.md, The first hour). A new standard valley has a postcard from the
 // County surveyor on both seats, in words for its kind (the founder's clock waits for it in the first hour); then
 // the card asks for one thing at a time, points at it and chalks out where, and goes on by itself as each is done;
-// each of a pair has the list of their own lens; what one does is ticked on both screens; one seat hiding the guide
+// each of a pair has the half of their own lens; what one does is ticked on both screens; one seat hiding the guide
 // leaves it on the other; and a valley made with the box unticked shows nothing. The card, the pointer and the tools
 // are the real interface, pressed with the mouse; the Forester's Lodge goes in through the debug hook.
 
@@ -114,18 +114,24 @@ test('the postcard, one thing at a time, a tick on both screens, and hiding per 
   // The partner gets the welcome too.
   const b = await joiner(browser, link);
   await expect(b.getByTestId('guide-welcome')).toBeVisible();
+  // Each is told which half is theirs, and starts in the lens it goes with.
+  await expect(a.getByTestId('guide-half')).toContainText("the Hearth's");
+  await expect(b.getByTestId('guide-half')).toContainText("the Ledger's");
+  await expect(b.getByTestId('lens-ledger')).toHaveAttribute('aria-pressed', 'true');
   for (const p of [a, b]) await p.getByTestId('guide-start').click();
   if (tickAtLive < 150) await expect.poll(async () => (await clock(a)).speed).toBe(1);
 
-  // One thing at a time, from the list of the lens each has up, with the other's in a line under it.
-  await a.getByTestId('lens-ledger').click();
+  // One thing at a time, never the same one for both, with what the other is at in a line under it.
   const card = a.getByTestId('guide-card');
-  await expect(card).toHaveAttribute('data-lens', 'ledger');
-  await expect(card).toHaveAttribute('data-step', 'lane-to-gate');
-  await baseExpect(a.getByTestId('guide-say')).toHaveCount(1);
-  await baseExpect(a.getByTestId('guide-partner')).toContainText("The Hearth's list");
-  await a.getByTestId('lens-hearth').click();
+  await expect(b.getByTestId('guide-card')).toHaveAttribute('data-step', 'lane-to-gate');
   await expect(card).toHaveAttribute('data-step', 'first-path');
+  await baseExpect(a.getByTestId('guide-say')).toHaveCount(1);
+  await baseExpect(a.getByTestId('guide-partner')).toContainText('0 of 6');
+  // It is the same half with the other lens up, and the way back is pointed at.
+  await a.getByTestId('lens-ledger').click();
+  await expect(a.getByTestId('guide-outline')).toHaveAttribute('data-target', 'lens-hearth');
+  await expect(card).toHaveAttribute('data-step', 'first-path');
+  await a.getByTestId('lens-hearth').click();
   // The whole list is behind a fold.
   await baseExpect(a.getByTestId('guide-task-first-flowers')).toHaveCount(0);
   await a.getByTestId('guide-list').click();
@@ -146,9 +152,8 @@ test('the postcard, one thing at a time, a tick on both screens, and hiding per 
   await drawChalk(a);
   await expect.poll(async () => (await guide(a))?.step ?? 0).toBeGreaterThan(0);
   // It is ticked on both screens, and the card has gone on to the next.
-  await b.getByTestId('lens-hearth').click();
-  for (const p of [a, b])
-    await expect(p.getByTestId('guide-card')).toHaveAttribute('data-step', 'first-flowers');
+  await expect(card).toHaveAttribute('data-step', 'first-flowers');
+  await expect(b.getByTestId('guide-partner')).toContainText('1 of 6');
   await a.keyboard.press('Escape');
 
   // A Forester's Lodge with its door on the lane: `timber` ticks the hour its roof is on, on both screens.
@@ -159,10 +164,8 @@ test('the postcard, one thing at a time, a tick on both screens, and hiding per 
   );
   expect(spot).not.toBeNull();
   await submit(a, { t: 'build.place', def: 'foresters-lodge', x: spot!.x, z: spot!.z, rot: spot!.rot });
-  for (const p of [a, b]) {
-    await p.getByTestId('lens-ledger').click();
-    await p.getByTestId('guide-list').click();
-  }
+  await a.getByTestId('guide-partner').click();
+  await b.getByTestId('guide-list').click();
   await a.getByTestId('speed-3').click();
   for (const p of [a, b]) {
     await expect(p.getByTestId('guide-task-timber')).toHaveAttribute('data-done', 'true');

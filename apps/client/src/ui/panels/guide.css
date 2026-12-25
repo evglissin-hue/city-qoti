@@ -93,6 +93,12 @@
   line-height: 1.42;
 }
 
+.postcard-half {
+  margin: 7px 0 0;
+  font-size: var(--text-md);
+  line-height: 1.4;
+}
+
 .postcard-signed {
   margin: 8px 0 0;
   font-size: var(--text-md);
@@ -571,6 +577,19 @@
   font-style: italic;
   text-align: left;
   color: var(--lane-ink);
+}
+
+.guide-partner-at {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.guide-partner-count {
+  flex: none;
+  font-weight: 700;
 }
 
 .guide-caret {

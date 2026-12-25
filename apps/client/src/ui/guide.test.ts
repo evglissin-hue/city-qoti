@@ -22,7 +22,6 @@ import {
   helloFor,
   noteText,
   remark,
-  soloGuide,
   soloLetter,
   withPartner,
   type Rect,
@@ -69,12 +68,11 @@ describe('the lists', () => {
     expect(guideList(g, 'hearth')[0]!.id).toBe('first-path');
   });
 
-  it('a lone seat sees five on each list, and is told so', () => {
+  it('has five on each half until somebody joins, and says what the other one is at', () => {
     const g = view(['first-path'], true);
-    expect(soloGuide(g)).toBe(true);
-    expect(soloGuide(view())).toBe(false);
     expect(listCount(guideList(g, 'hearth'))).toEqual({ done: 1, of: 5 });
-    expect(guideCopy.partner('ledger', 1, 5)).toBe("The Ledger's list: 1 of 5");
+    expect(guideCopy.partner('Kat', 'Lay a footpath')).toBe('Kat: Lay a footpath');
+    expect(guideCopy.partner('Kat')).toBe('Kat: all done');
   });
 
   it('a founder alone keeps the whole of it, in the order this kind of valley takes it up', () => {
@@ -86,6 +84,9 @@ describe('the lists', () => {
       const both = [...guideList(pair, 'hearth'), ...guideList(pair, 'ledger')].map((t) => t.id);
       expect([...new Set(both)].sort(), kind).toEqual([...content.guide.lists![kind]!].sort());
       expect(guideList(pair, 'ledger').at(-1)!.id, kind).toBe('together');
+      // Nobody gets the short half of it.
+      for (const lens of ['hearth', 'ledger'] as const)
+        expect(guideList(pair, lens).length, `${kind}, ${lens}`).toBeGreaterThanOrEqual(5);
     }
   });
 
@@ -93,7 +94,6 @@ describe('the lists', () => {
     const g = view(['first-path'], true);
     expect(withPartner(g, 1)).toBe(g);
     const two = withPartner(g, 2);
-    expect(soloGuide(two)).toBe(false);
     expect(listCount(guideList(two, 'ledger'))).toEqual({ done: 0, of: 6 });
     expect(withPartner({ ...g, over: true }, 2).tasks).toBe(g.tasks);
   });

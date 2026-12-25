@@ -6,8 +6,6 @@ import { content } from '@qoti/content';
 import type { GuideTaskView, GuideView, Lens } from '@qoti/sim';
 import { givenName } from './letters';
 
-const LENS_NAME: Record<Lens, string> = { hearth: 'Hearth', ledger: 'Ledger' };
-
 export const guideCopy = {
   /** New valley checkbox and the Settings line. */
   show: 'Show me the ropes',
@@ -23,11 +21,17 @@ export const guideCopy = {
   start: 'Show me how',
   skip: 'I know my way',
   skipHint: 'He can be called back from Settings.',
+  /** On the postcard of each of a pair: which half of the list is theirs. */
+  half: {
+    hearth: "There is a list each. Yours is the Hearth's: paths, flowers and somewhere to sit.",
+    ledger: "There is a list each. Yours is the Ledger's: lanes, land and larder.",
+  } as Record<Lens, string>,
   /** The card. */
   heading: 'First days',
   count: (done: number, of: number) => `${done} of ${of}`,
   pill: (done: number, of: number) => `First days ${done}/${of}`,
-  partner: (lens: Lens, done: number, of: number) => `The ${LENS_NAME[lens]}'s list: ${done} of ${of}`,
+  /** The line about the partner: what they are at, or that they have done all of theirs. */
+  partner: (name: string, at?: string) => (at ? `${name}: ${at}` : `${name}: all done`),
   takeMe: 'Take me there',
   showWhere: 'Show me where',
   why: 'Why?',
@@ -73,8 +77,8 @@ export function guideShown(g: GuideView | null, seat: number): g is GuideView {
 }
 
 /**
- * The tasks on a list, in the order this kind of valley takes them up; skipped ones off. A pair has a list each, by
- * lens, with what they do together on both; a founder alone keeps the whole of it, whichever lens is up.
+ * The tasks on a list, in the order this kind of valley takes them up; skipped ones off. A pair has a half each, by
+ * lens, with what they do together on both (ui/firstDays/partner.ts); without a lens it is the whole of it.
  */
 export function guideList(g: GuideView, lens?: Lens): GuideTaskView[] {
   return (g.tasks ?? [])
@@ -99,11 +103,6 @@ export function withPartner(g: GuideView, seats: number): GuideView {
     return rest;
   });
   return { ...g, tasks, of: tasks.filter((t) => !t.skipped).length };
-}
-
-/** No partner has ever joined: the together task is off the lists while that holds. */
-export function soloGuide(g: GuideView): boolean {
-  return (g.tasks ?? []).some((t) => t.lens === 'both' && t.skipped);
 }
 
 /** The other lens. */

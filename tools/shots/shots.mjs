@@ -707,13 +707,18 @@ const run = {
     for (const light of ['day', 'dusk']) {
       // (Asked for calm motion, the camera holds still, and the picture develops.)
       const p = await page([1920, 1080], { reducedMotion: 'reduce' });
+      // (And told that nobody is looking, the room sends the village no turns, so it holds still. A machine
+      // without a GPU takes longer over one sample than a town takes to change something.)
+      await p.addInitScript(() =>
+        Object.defineProperty(document, 'visibilityState', { get: () => 'hidden' }),
+      );
       await p.goto(`${opts.base}/?debug&refine=all&backdrop=live&titleLight=${light}&quality=high`);
       await p.locator('.title-backdrop[data-backdrop="live"]').waitFor({ timeout: 180_000 });
       await p.addStyleTag({
         content: '.tf-surface, .tf-hillock, .title-still { visibility: hidden !important; }',
       });
       await developed(p, () => window.__qotiBackdropStats());
-      await intoTheTree(p, light, [1600, 900], 0.66);
+      await intoTheTree(p, light, [1600, 900], 0.63);
       await p.close();
     }
   },

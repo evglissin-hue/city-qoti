@@ -7,15 +7,23 @@ import type { GuideTaskView, GuideView, Lens } from '@qoti/sim';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Session } from '../../app/session';
 import { setGroundLayer } from '../groundHighlight';
-import { guideCopy, guideList, LANE_INK, listCount, otherLens, remark, soloGuide } from '../guide';
+import { guideCopy, guideList, LANE_INK, listCount, otherLens, remark } from '../guide';
 import { openBook, takeOut } from '../table/openAsk';
 import { CardFoot, CardStock, TableCorner, useCorner } from '../table/TableCard';
 import { lookAt } from './camera';
 import { groundRev } from './chalk';
 import { coachNow, lensFor, onTheWay, type Hands, type Turn } from './coach';
+import { halfOf, usePartner } from './partner';
 import { Pointer } from './Pointer';
 
 const FOLD_KEY = 'qoti.guide.fold.v1';
+const EMPTY_HANDS: Hands = {
+  lens: 'hearth',
+  tool: 'inspect',
+  variant: undefined,
+  panel: null,
+  paused: false,
+};
 /** The surveyor ticks a thing in the turn it is done. This long without, and the card goes on without him, ms. */
 const LATE = 5000;
 
@@ -58,7 +66,6 @@ export function StepCard({
   onNote: (id: string) => void;
 }) {
   const m = session.mirror;
-  const lens = session.ui.lens.value;
   const [folded, setFolded] = useState(readFolded);
   const [picked, setPicked] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
@@ -67,9 +74,9 @@ export function StepCard({
   void groundRev(m);
   void m.hamletRevision.value;
   void m.villageRevision.value;
-  const solo = soloGuide(g);
-  // A founder alone keeps both lists as one; a pair has one each, by lens.
-  const list = guideList(g, solo ? undefined : lens);
+  const partner = usePartner(session);
+  const half = partner ? halfOf(session) : undefined;
+  const list = guideList(g, half);
   const hands = handsOf(session);
   const [late, setLate] = useState<ReadonlySet<string>>(new Set());
   const now = coachNow(m, list, hands, picked, late);
@@ -105,7 +112,7 @@ export function StepCard({
     'data-testid': 'guide-card',
     'data-step': now?.task.id ?? '',
     'data-turn': resting ? 'ticked' : (turn?.kind ?? ''),
-    'data-lens': lens,
+    'data-half': half ?? 'all',
     style: { '--lane': LANE_INK[lane] },
   };
   if (folded || tucked) {
@@ -150,7 +157,7 @@ export function StepCard({
           <div class={`guide-card lane-${lane}`} {...face} role="group" aria-label={guideCopy.heading}>
             <header class="guide-head">
               <h2 class="guide-heading">{guideCopy.heading}</h2>
-              {!solo && <span class="guide-lane-tag">{guideCopy.lane[lens]}</span>}
+              {half && <span class="guide-lane-tag">{guideCopy.lane[half]}</span>}
               <span class="guide-count" data-testid="guide-count">
                 {guideCopy.count(count.done, count.of)}
               </span>
@@ -215,7 +222,16 @@ export function StepCard({
                 onLetter={() => onNote('welcome')}
               />
             )}
-            {!solo && <Partner g={g} lens={otherLens(lens)} ticked={ticked} onNote={onNote} />}
+            {half && (
+              <Partner
+                session={session}
+                g={g}
+                name={partner!.name}
+                lens={otherLens(half)}
+                ticked={ticked}
+                onNote={onNote}
+              />
+            )}
           </div>
           <CardFoot session={session} quiet />
         </CardStock>
@@ -357,22 +373,30 @@ function TaskList({
   );
 }
 
-/** The partner's list, in a line under one's own, and opened out for whoever is curious. */
+/** The partner's half, in a line under one's own: what they are at. Opened out, it is all of theirs. */
 function Partner({
+  session,
   g,
+  name,
   lens,
   ticked,
   onNote,
 }: {
+  session: Session;
   g: GuideView;
+  name: string;
   lens: Lens;
   ticked: readonly string[];
   onNote: (id: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const theirs = guideList(g, lens).filter((t) => t.lens !== 'both');
-  const count = listCount(guideList(g, lens));
+  const half = guideList(g, lens);
+  // (What the two do together is on one's own list already.)
+  const theirs = half.filter((t) => t.lens !== 'both');
   if (theirs.length === 0) return null;
+  const count = listCount(half);
+  // What they are asked for goes by the valley, as it does here; what they have in hand is theirs to know.
+  const at = coachNow(session.mirror, half, EMPTY_HANDS);
   return (
     <div class={`guide-partner lane-${lens}`} style={{ '--lane': LANE_INK[lens] }}>
       <button
@@ -383,7 +407,8 @@ function Partner({
         onClick={() => setOpen(!open)}
       >
         <span class="guide-caret" aria-hidden="true" />
-        {guideCopy.partner(lens, count.done, count.of)}
+        <span class="guide-partner-at">{guideCopy.partner(name, at?.task.title)}</span>
+        <span class="guide-partner-count">{guideCopy.count(count.done, count.of)}</span>
       </button>
       {open && <TaskList list={theirs} ticked={ticked} onPick={(t) => onNote(t.id)} />}
     </div>
