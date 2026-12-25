@@ -157,18 +157,19 @@ function kept(m: Mirror, task: string, make: () => Chalk | null): Chalk | null {
 
 // --- The jobs ---------------------------------------------------------------------------------------------------
 
-/** The way from a building's door to the road, or none needed. */
-const wantsLane = (m: Mirror, b: BuildingView): boolean => (wayFromDoor(m, b)?.tiles.length ?? 0) > 0;
+/** Paces from a building's door to the road: none for one that is on it, null for one no road can be laid to. */
+const pacesToRoad = (m: Mirror, b: BuildingView): number | null => wayFromDoor(m, b)?.tiles.length ?? null;
 
 /** A building, and the lane to its door: `finished` when it only counts once its roof is on. */
 function buildJob(m: Mirror, def: string, is: (b: BuildingView) => boolean, finished: boolean): Job {
   const mine = buildingsWhere(m, is);
-  const joined = mine.filter((b) => !wantsLane(m, b));
+  const joined = mine.filter((b) => pacesToRoad(m, b) === 0);
   if (joined.length > 0) {
     if (finished && !joined.some((b) => b.stage === 'built')) return { stands: 'under way' };
     return { stands: 'done' };
   }
-  const left = mine[0];
+  // (One with no way to it at all is left where it stands: the next one goes somewhere better.)
+  const left = mine.find((b) => pacesToRoad(m, b));
   if (left) return { stands: 'join', take: { tool: 'lane' }, chalk: () => wayFromDoor(m, left), way: true };
   const what = content.buildingById.get(def);
   return {
@@ -423,6 +424,8 @@ export function openTasks(list: readonly GuideTaskView[]): GuideTaskView[] {
   return list.filter((t) => !t.done && !t.skipped).sort((a, b) => (a.place ?? 0) - (b.place ?? 0));
 }
 
+const NOBODY: ReadonlySet<string> = new Set();
+
 export interface Now {
   task: GuideTaskView;
   turn: Turn;
@@ -433,16 +436,19 @@ export interface Now {
 /**
  * The one task the card asks for: the first there is something to do about, since a town that is raising two roofs
  * needs nobody to watch it. With nothing left but waiting, the first of those. `picked` is one the player chose from
- * the list, for as long as it is open.
+ * the list, for as long as it is open; `late` are the ones that look done from here and have not been ticked in a
+ * good while, which are no reason to stand about.
  */
 export function coachNow(
   m: Mirror,
   list: readonly GuideTaskView[],
   h: Hands,
   picked: string | null = null,
+  late: ReadonlySet<string> = NOBODY,
 ): Now | null {
   const open = openTasks(list).map((task) => ({ task, job: jobOf(m, task, stepOf(task.id)?.goal) }));
-  const waits = (o: (typeof open)[number]) => o.job.stands === 'under way' || o.job.stands === 'later';
+  const waits = ({ task, job }: (typeof open)[number]) =>
+    job.stands === 'under way' || job.stands === 'later' || (job.stands === 'done' && late.has(task.id));
   const now = open.find((o) => o.task.id === picked) ?? open.find((o) => !waits(o)) ?? open[0];
   if (!now) return null;
   return {

@@ -150,7 +150,38 @@ describe('a turn', () => {
   });
 });
 
+describe('a building nobody can lay a lane to', () => {
+  it('is left where it stands, and the next one goes somewhere better', () => {
+    open('river');
+    const t = task('river-fishery');
+    const holding = { ...FREE, tool: 'building', variant: 'fishery' };
+    const site = turnOf(m, t, holding).chalk as unknown as { x: number; z: number; rot: Rot4 };
+    build('fishery', site, 'built');
+    expect(['join', 'done']).toContain(turnOf(m, t, holding).kind);
+    // Somebody builds all the way round it.
+    const ring: [number, number][] = [];
+    for (let z = site.z - 1; z <= site.z + 2; z++)
+      for (let x = site.x - 1; x <= site.x + 2; x++)
+        if (x < site.x || x > site.x + 1 || z < site.z || z > site.z + 1) ring.push([x, z]);
+    change([], [['occupant', ring, 9001]]);
+    const next = turnOf(m, t, holding);
+    expect(next.kind).toBe('use');
+    expect(next.chalk).toMatchObject({ x: expect.any(Number) });
+    expect(next.chalk).not.toMatchObject({ x: site.x, z: site.z });
+  });
+});
+
 describe('the one thing it asks for', () => {
+  it('is not one that looks done from here and is never ticked', () => {
+    const t = task('first-path');
+    change([], [['road', turnOf(m, t, FREE).chalk!.tiles, Road.path]]);
+    const rest = list.filter((x) => x.id !== 'lane-to-gate');
+    expect(coachNow(m, rest, FREE)).toMatchObject({ task: { id: 'first-path' }, turn: { kind: 'done' } });
+    const on = coachNow(m, rest, FREE, null, new Set(['first-path']))!;
+    expect(on.task.id).not.toBe('first-path');
+    expect(on.turn.kind).toBe('take');
+  });
+
   it('is the first on the list that wants somebody, with what the town is seeing to under it', () => {
     expect(coachNow(m, list, FREE)!.task.id).toBe('lane-to-gate');
     list = list.map((t) => (['lane-to-gate', 'first-path'].includes(t.id) ? { ...t, done: true } : t));

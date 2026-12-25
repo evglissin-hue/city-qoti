@@ -16,6 +16,8 @@ import { coachNow, lensFor, onTheWay, type Hands, type Turn } from './coach';
 import { Pointer } from './Pointer';
 
 const FOLD_KEY = 'qoti.guide.fold.v1';
+/** The surveyor ticks a thing in the turn it is done. This long without, and the card goes on without him, ms. */
+const LATE = 5000;
 
 /** What the player has in hand now. Read in a render, it follows them. */
 export function handsOf(session: Session): Hands {
@@ -69,7 +71,8 @@ export function StepCard({
   // A founder alone keeps both lists as one; a pair has one each, by lens.
   const list = guideList(g, solo ? undefined : lens);
   const hands = handsOf(session);
-  const now = coachNow(m, list, hands, picked);
+  const [late, setLate] = useState<ReadonlySet<string>>(new Set());
+  const now = coachNow(m, list, hands, picked, late);
   const done = (g.tasks ?? []).filter((t) => ticked.includes(t.id));
   const hidden = session.ui.tableBack.value ? !tucked : tucked && room.narrow;
   const resting = done.length > 0;
@@ -82,6 +85,12 @@ export function StepCard({
   const had = useRef({ asked: '', tool: '' });
   if (had.current.asked !== asked) had.current = { asked, tool: hands.tool };
   const busy = !!turn && hands.tool !== had.current.tool && !onTheWay(hands, turn);
+  const seems = turn?.kind === 'done' ? now!.task.id : null;
+  useEffect(() => {
+    if (!seems) return;
+    const t = setTimeout(() => setLate((was) => new Set([...was, seems])), LATE);
+    return () => clearTimeout(t);
+  }, [seems]);
   useChalk(session, chalk?.tiles, lane);
   if (hidden) return null;
   const count = listCount(list);
