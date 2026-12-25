@@ -26,8 +26,9 @@ A player who has never seen the game picks a village by looking at it, and from 
 | 2 | Goals that know the river, the lake, the shrine, a quarry at work and a screen of trees; counts ("4 of 6"); a tick in the very turn it is earned, clock stopped or not | `packages/sim/src/systems/guide/` |
 | 3 | A postcard in place of the letter: the surveyor's two sentences for this kind of valley, and two ways on | `apps/client/src/ui/firstDays/Postcard.tsx` |
 | 4 | One thing at a time: the card asks, the pointer shows the button, then the place, and the ground is chalked where the work would go | `StepCard.tsx`, `Pointer.tsx`, `coach.ts`, `chalk.ts` |
-| 5 | The choice: three picture cards, each with the survey of that very valley, a sheet that reads out the one looked at, and a button that says what it founds | `apps/client/src/app/title/ValleyPicker.tsx`, `valleySurvey.ts`, `valleyStep.css` |
-| 6 | Five pictures by the game's own renderer, redrawn by one command | `tools/shots/kinds.mjs`, `npm run shots -- kinds` |
+| 5 | Buildings that turn themselves to fit | `apps/client/src/input/standing.ts` |
+| 6 | The choice: three picture cards, each with the survey of that very valley, a sheet that reads out the one looked at, and a button that says what it founds | `apps/client/src/app/title/ValleyPicker.tsx`, `valleySurvey.ts`, `valleyStep.css` |
+| 7 | Five pictures by the game's own renderer, redrawn by one command | `tools/shots/kinds.mjs`, `npm run shots -- kinds` |
 
 ## As built
 
@@ -48,9 +49,11 @@ A player who has never seen the game picks a village by looking at it, and from 
 
 **Played by the card alone** (`firstDays/follow.test.ts`): all six lists, over four seeds each, with the founding coins and nothing refused. What hands can do is done within the first hour of play; timber comes at about one in the afternoon, food in store at about four, a wish the next morning, homes on the second or third day.
 
+**A building in hand turns itself.** Playing it here with the mouse alone stuck twice at the same thing: a fishery on the far bank wants its door on the side the town is on, and the ghost stayed red until somebody thought of R. It finds the way round by itself now, everywhere and not only for the guide, and stays as it is put from the first R on. The question behind the red ghost walked the whole valley twice for every movement of the pointer (9 to 17 ms); it is asked only where the footprint has not got room to walk round (0.02 ms in the middle case).
+
 **The survey** counts tiles within forty of the hall, in the valley that will be founded: water, good soil, old trees, stone and clay, level open ground. An ordinary valley mostly gets two or three out of five.
 
-**Found on the way.** A keepsake of something that happened under a cherry tree had nowhere to stand: the tree has nothing made in it to hang things on, so its corner of the town's keepsakes was not a number, and the browser said so in red at every change. It stands beside the trunk now. A river in a valley put away in winter was ice on the title screen, under trees in leaf.
+**Found on the way.** The shelf of the Build tray holds out its first card, a market stall, as it opens; the card took that for the player's own choice and told them to set it down on a river bank. A first work is one somebody chose. A keepsake of something that happened under a cherry tree had nowhere to stand: the tree has nothing made in it to hang things on, so its corner of the town's keepsakes was not a number, and the browser said so in red at every change. It stands beside the trunk now. A river in a valley put away in winter was ice on the title screen, under trees in leaf.
 
 **Decisions on the owner's behalf.** The guide no longer sorts by lens: one list in one order, and the card switches the lens when a task needs the other. An ordinary valley is a fourth choice in plain sight, and the one that stands until a card is picked. The word "lean" is gone from the screen; the cards say what kind of village it will be. The three valleys on offer never share a name.
 

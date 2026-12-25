@@ -24,6 +24,7 @@ import {
   type LayerName,
   type Rot4,
 } from '@qoti/sim';
+import { cutsOff } from '../../input/standing';
 import type { Mirror } from '../../state/mirror';
 
 const S = MAP_SIZE;
@@ -324,11 +325,11 @@ export function siteFor(m: Mirror, def: BuildingDef, near: Tile = townMiddle(m))
       if (!inside(front[0], front[1])) continue;
       const away = cost[front[1] * S + front[0]]!;
       if (away < 0) continue;
-      // The tool holds a building the way it was drawn, until somebody turns it.
+      // The tool holds a building the way it was drawn, where it fits that way round (input/standing.ts).
       const score = r + away / OPEN + (rot === 0 ? 0 : 2);
       if (score >= least) continue;
       if (!canPlaceBuilding(m, def, bx, bz, rot).ok) continue;
-      if (!m.townReaches({ def: def.id, x: bx, z: bz, rot })) continue;
+      if (cutsOff(m, def, bx, bz, rot)) continue;
       least = score;
       // The pin goes where the pointer holds it, which for an even number of tiles is not the middle.
       best = { ...chalk(box(bx, bz, w, d)), pin: [x, z], x: bx, z: bz, rot };

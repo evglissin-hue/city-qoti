@@ -1,11 +1,12 @@
 import { effect, signal } from '@preact/signals';
 import { content } from '@qoti/content';
-import { canPlaceBuilding, footprintSize, footprintTiles, type Rot4, wouldEnclose } from '@qoti/sim';
+import { canPlaceBuilding, footprintSize, type Rot4 } from '@qoti/sim';
 import type { TilePick } from '../../render/api';
 import { rejectText } from '../../ui/messages';
 import type { ToolContext } from '../context';
 import { INPUT_COPY } from '../copy';
 import { cursorHint } from '../hint';
+import { cutsOff } from '../standing';
 import type { Tool } from '../tool';
 
 /** The one extra word the village sign's site gets: nothing enforces it, it is only tradition. */
@@ -43,17 +44,7 @@ export function projectTool(ctx: ToolContext): Tool {
     const z = tile.z - Math.floor((d - 1) / 2);
     const place = canPlaceBuilding(ctx.mirror, def, x, z, rot);
     // As for a building: a door nobody can walk to, or a footprint that shuts a neighbor in, is CUT_OFF.
-    const cutOff =
-      place.ok &&
-      (!ctx.mirror.townReaches({ def: def.id, x, z, rot }) ||
-        wouldEnclose(
-          ctx.mirror,
-          footprintTiles(def, x, z, rot).map(([tx, tz]): [number, number, string] => [tx, tz, def.id]),
-          [...ctx.mirror.buildings.values()],
-          ctx.mirror.meta.valleyGate,
-          ctx.mirror.decorClosedTiles(),
-        ).length > 0 ||
-        !ctx.mirror.placedReaches({ def: def.id, x, z, rot }));
+    const cutOff = place.ok && cutsOff(ctx.mirror, def, x, z, rot);
     const check = cutOff ? { ok: false, reason: 'CUT_OFF' as const } : place;
     ctx.render.setGhost({ kind: 'building', def: def.id, x, z, rot, valid: check.ok });
     const tradition = variant.value === 'village-sign' ? SIGN_HINT : null;

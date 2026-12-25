@@ -1,12 +1,10 @@
 import { effect, signal } from '@preact/signals';
 import { content, type BuildingDef } from '@qoti/content';
 import {
-  canPlaceBuilding,
   entranceTiles,
   FIELD_GOOD_FERTILITY,
   FIELD_MIN_FERTILITY,
   footprintSize,
-  footprintTiles,
   MAP_SIZE,
   reachRoadTiles,
   TERRAFORM_COST,
@@ -14,7 +12,6 @@ import {
   specializedReach,
   TREE_MATURE,
   type Rot4,
-  wouldEnclose,
 } from '@qoti/sim';
 import type { TilePick } from '../../render/api';
 import type { Mirror } from '../../state/mirror';
@@ -24,6 +21,7 @@ import { buildingChoices, costBlock, lostTownHall, mirrorEra } from '../catalog'
 import type { ToolContext } from '../context';
 import { INPUT_COPY } from '../copy';
 import { cursorHint } from '../hint';
+import { standAt, wayRound, type Stand } from '../standing';
 import type { Tool } from '../tool';
 
 /** The Ledger's ochre, for the reach rings. */
@@ -131,7 +129,9 @@ export function levelingCoins(m: Mirror, def: BuildingDef, x: number, z: number,
 export function buildingTool(ctx: ToolContext): Tool {
   // Empty until the tool comes out: enter() takes the first piece the lens offers (Places, in the Hearth).
   const variant = signal('');
+  /** Which way round it is held, and whether somebody put it so: until then it turns itself to fit. */
   let rot: Rot4 = 0;
+  let byHand = false;
   let tile: TilePick | null = null;
   let cx = 0;
   let cy = 0;
@@ -174,13 +174,17 @@ export function buildingTool(ctx: ToolContext): Tool {
     }
     return out;
   }
-  function rings(def: BuildingDef | undefined, ghost?: { x: number; z: number; w: number; d: number }) {
+  function rings(
+    def: BuildingDef | undefined,
+    ghost?: { x: number; z: number; w: number; d: number },
+    way: Rot4 = rot,
+  ) {
     if (!def?.reach) {
       reachKey = '';
       setGroundMarks([]);
       return;
     }
-    const key = `${def.id}:${rot}:${ghost ? `${ghost.x},${ghost.z}` : '-'}:${ctx.mirror.layerRevision}:${ctx.mirror.buildings.size}`;
+    const key = `${def.id}:${way}:${ghost ? `${ghost.x},${ghost.z}` : '-'}:${ctx.mirror.layerRevision}:${ctx.mirror.buildings.size}`;
     if (key !== reachKey) {
       reachKey = key;
       const marks: GroundMark[] = [];
@@ -202,12 +206,25 @@ export function buildingTool(ctx: ToolContext): Tool {
         }
       }
       if (ghost) {
-        const wash = reachWash(def, { x: ghost.x, z: ghost.z, rot }, false);
+        const wash = reachWash(def, { x: ghost.x, z: ghost.z, rot: way }, false);
         marks.push(...(wash.length ? wash : [{ ...ghost, ink: RING_INK, ring: def.reach }]));
       }
       reachMarks = marks;
     }
     setGroundMarks(reachMarks);
+  }
+
+  /** How it stands over the tile pointed at, worked out once for a tile and for what is round it. */
+  let standKey = '';
+  let stand: Stand | null = null;
+  function standing(def: BuildingDef, at: TilePick): Stand {
+    const m = ctx.mirror;
+    const key = `${def.id}:${rot}:${byHand}:${at.x},${at.z}:${m.layerRevision}:${m.decorRevision}:${m.buildings.size}`;
+    if (!stand || key !== standKey) {
+      stand = byHand ? standAt(m, def, at, rot) : wayRound(m, def, at, rot);
+      standKey = key;
+    }
+    return stand;
   }
 
   function preview() {
@@ -218,36 +235,19 @@ export function buildingTool(ctx: ToolContext): Tool {
       rings(def);
       return null;
     }
-    const [w, d] = footprintSize(def, rot);
-    const x = tile.x - Math.floor((w - 1) / 2);
-    const z = tile.z - Math.floor((d - 1) / 2);
-    rings(def, { x, z, w, d });
-    const place = canPlaceBuilding(ctx.mirror, def, x, z, rot);
-    // Playtest round three: a door nobody can walk to would never be built (the sim says CUT_OFF).
-    const cutOff =
-      place.ok &&
-      ctx.mirror.settings.value.mode === 'standard' &&
-      (!ctx.mirror.townReaches({ def: def.id, x, z, rot }) ||
-        // Nor may it shut a neighbor's only way to their door (the sim says CUT_OFF here too).
-        wouldEnclose(
-          ctx.mirror,
-          footprintTiles(def, x, z, rot).map(([tx, tz]): [number, number, string] => [tx, tz, def.id]),
-          [...ctx.mirror.buildings.values()],
-          ctx.mirror.meta.valleyGate,
-          ctx.mirror.decorClosedTiles(),
-        ).length > 0 ||
-        // Blocking decor round the door, with the building's own footprint no way in.
-        !ctx.mirror.placedReaches({ def: def.id, x, z, rot }));
+    const { x, z, rot: way, place, cutOff } = standing(def, tile);
+    const [w, d] = footprintSize(def, way);
+    rings(def, { x, z, w, d }, way);
     const blocked = place.ok ? (cutOff ? 'CUT_OFF' : costBlock(ctx.mirror, def.cost)) : null;
     const check = blocked ? { ok: false, reason: blocked } : place;
-    ctx.render.setGhost({ kind: 'building', def: def.id, x, z, rot, valid: check.ok });
+    ctx.render.setGhost({ kind: 'building', def: def.id, x, z, rot: way, valid: check.ok });
     const where = depositOf(def.id);
-    const soil = soilHint(ctx.mirror, def, x, z, rot);
+    const soil = soilHint(ctx.mirror, def, x, z, way);
     // Playtest round five: say so before a home or store goes up with no road at its door.
-    const { front } = entranceTiles(def, x, z, rot);
+    const { front } = entranceTiles(def, x, z, way);
     const road =
       check.ok && needsRoadAtDoor(def) && !ctx.mirror.road(front[0], front[1]) ? INPUT_COPY.noRoadYet : null;
-    const trees = check.ok || check.reason === 'NEEDS_WOODS' ? woodsHint(ctx.mirror, def, x, z, rot) : null;
+    const trees = check.ok || check.reason === 'NEEDS_WOODS' ? woodsHint(ctx.mirror, def, x, z, way) : null;
     const why = check.ok
       ? [road, trees, soil].filter(Boolean).join(' ') || null
       : check.reason === 'NEEDS_WOODS' && trees
@@ -255,11 +255,11 @@ export function buildingTool(ctx: ToolContext): Tool {
         : check.reason === 'NEEDS_DEPOSIT' && where
           ? (DEPOSIT_HINT[where] ?? rejectText(check.reason))
           : check.reason === 'TOO_STEEP'
-            ? `${rejectText(check.reason)} ${INPUT_COPY.earthSteep(levelingCoins(ctx.mirror, def, x, z, rot))}`
+            ? `${rejectText(check.reason)} ${INPUT_COPY.earthSteep(levelingCoins(ctx.mirror, def, x, z, way))}`
             : rejectText(check.reason);
     // Playtest round five: nobody found R, so the cursor always says how to turn the building.
     cursorHint(why ? `${why} ${INPUT_COPY.turnHint}` : INPUT_COPY.turnHint, cx, cy);
-    return { def, x, z, check };
+    return { def, x, z, rot: way, check };
   }
 
   return {
@@ -282,8 +282,11 @@ export function buildingTool(ctx: ToolContext): Tool {
       // A valley mode or lens may not offer the last pick (a house in a standard valley).
       const offered = choices();
       if (offered.length && !offered.some((d) => d.id === variant.value)) variant.value = offered[0]!.id;
+      let held = variant.value;
       stop = effect(() => {
-        void variant.value;
+        // Another building turns itself again, whatever was done to the last.
+        if (variant.value !== held) byHand = false;
+        held = variant.value;
         preview();
       });
     },
@@ -297,18 +300,22 @@ export function buildingTool(ctx: ToolContext): Tool {
       tile = p.tile;
       const spot = preview();
       if (!spot) return;
-      if (spot.check.ok) ctx.submit({ t: 'build.place', def: spot.def.id, x: spot.x, z: spot.z, rot });
+      if (spot.check.ok)
+        ctx.submit({ t: 'build.place', def: spot.def.id, x: spot.x, z: spot.z, rot: spot.rot });
       else ctx.ui.toast(rejectText(spot.check.reason));
     },
     key(e) {
       const k = e.key.toLowerCase();
       if (k !== 'r' && k !== 't') return false;
       const back = k === 't' || e.shiftKey;
-      rot = ((rot + (back ? 3 : 1)) % 4) as Rot4;
+      // On from the way it stands now, and from here on as it is put.
+      rot = (((byHand ? rot : (stand?.rot ?? rot)) + (back ? 3 : 1)) % 4) as Rot4;
+      byHand = true;
       preview();
       return true;
     },
     exit() {
+      byHand = false;
       stop?.();
       stop = null;
       tile = null;

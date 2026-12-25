@@ -13,12 +13,13 @@ import { buildingTool } from './building';
 
 function setup() {
   const { session } = mockVillageSession();
+  const ghosts: ({ rot?: number; valid?: boolean } | null)[] = [];
   const ctx: ToolContext = {
     mirror: session.mirror,
     render: {
       pickTile: () => null,
       pickEntity: () => null,
-      setGhost: () => {},
+      setGhost: (g) => ghosts.push(g as { rot?: number; valid?: boolean } | null),
       setOverlay: () => {},
       setPresence: () => {},
       ping: () => {},
@@ -36,7 +37,7 @@ function setup() {
       lens: () => 'ledger',
     },
   };
-  return { session, tool: buildingTool(ctx) };
+  return { session, tool: buildingTool(ctx), ghost: () => ghosts.at(-1)! };
 }
 
 function at(x: number, z: number): PointerInfo {
@@ -104,5 +105,48 @@ describe('reach rings', () => {
     const dashed = groundMarks.value.filter((m) => (m.ring || m.fill) && m.dashed);
     if (stall) expect(dashed.length).toBeGreaterThan(0);
     tool.exit!();
+  });
+});
+
+describe('the way round it is held', () => {
+  const press = (tool: ReturnType<typeof buildingTool>, key: string, shiftKey = false) =>
+    tool.key!({ key, shiftKey } as KeyboardEvent);
+
+  it('is its own affair until somebody turns it, and theirs from then until it is put away', () => {
+    const { tool, session, ghost } = setup();
+    tool.variant!.value = 'cottage';
+    tool.enter!();
+    // Beside a road, and well away from one.
+    const m = session.mirror;
+    const spots = { road: null as [number, number] | null, open: null as [number, number] | null };
+    for (let z = 4; z < MAP_SIZE - 6 && !(spots.road && spots.open); z++)
+      for (let x = 4; x < MAP_SIZE - 6; x++) {
+        tool.pointerMove!(at(x, z));
+        const g = ghost();
+        if (!g.valid) continue;
+        if (g.rot !== 0) spots.road ??= [x, z];
+        else if (![-4, -2, 0, 2, 4].some((d) => m.road(x + d, z) || m.road(x, z + d))) spots.open ??= [x, z];
+      }
+    expect(spots.road && spots.open).toBeTruthy();
+    // It turned its door to the road by itself, and turns back on open ground.
+    tool.pointerMove!(at(...spots.road!));
+    const own = ghost().rot!;
+    expect(own).not.toBe(0);
+    tool.pointerMove!(at(...spots.open!));
+    expect(ghost().rot).toBe(0);
+    // R goes on from the way it stands, and from there it stays as it was put, wherever it goes.
+    tool.pointerMove!(at(...spots.road!));
+    press(tool, 'r');
+    const put = (own + 1) % 4;
+    expect(ghost().rot).toBe(put);
+    tool.pointerMove!(at(...spots.open!));
+    expect(ghost().rot).toBe(put);
+    press(tool, 'r', true);
+    expect(ghost().rot).toBe(own);
+    // Another building, or the same one taken up again, turns itself.
+    tool.exit!();
+    tool.enter!();
+    tool.pointerMove!(at(...spots.road!));
+    expect(ghost().valid).toBe(true);
   });
 });
