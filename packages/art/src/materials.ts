@@ -1710,9 +1710,9 @@ vec3 qPatina(vec3 o, int si, vec2 uv, vec2 gx, vec2 gy, float years, float fine)
   if (si == ${SURFACE.tile} || si == ${SURFACE.slate} || si == ${SURFACE.thatch} || si == ${SURFACE.zinc}) {
     // A roof: deeper and paler by whole patches, as it has been mended, and lichen where it is oldest.
     o *= mix(vec3(1.0), mix(vec3(0.8, 0.82, 0.88), vec3(1.16, 1.1, 1.0), smoothstep(0.36, 0.64, w.r)), 0.62 * k);
-    float lichen = smoothstep(0.6, 0.68, w.r * 0.45 + w.b * 0.55) * k;
+    float lichen = smoothstep(0.61, 0.69, w.r * 0.45 + w.b * 0.55) * k * fine;
     vec3 grown = si == ${SURFACE.tile} ? vec3(0.62, 0.47, 0.13) : si == ${SURFACE.thatch} ? vec3(0.2, 0.26, 0.08) : vec3(0.42, 0.45, 0.33);
-    return mix(o, grown, lichen * 0.55);
+    return mix(o, grown, lichen * 0.5);
   }
   o = mix(o, o * 1.1 + 0.035, smoothstep(0.53, 0.68, w.r) * 0.6 * k);
   o = mix(o, o * vec3(0.78, 0.77, 0.76), smoothstep(0.47, 0.33, w.r) * 0.65 * k);

@@ -50,9 +50,9 @@ describe('blank walls', () => {
     expect(front.y + front.height / 2).toBeLessThanOrEqual(1.33);
   });
 
-  it('has nothing to say of a small wall, a boarded one of iron, or a roof', () => {
+  it('has nothing to say of a small wall, a wall of glass, or a roof', () => {
     expect(blankWalls(block(0.6, 0.5, 0.6, [0, 0, 0], SURFACE.brick))).toEqual([]);
-    expect(blankWalls(block(2.4, 1.2, 1.8, [0, 0, 0], SURFACE.iron))).toEqual([]);
+    expect(blankWalls(block(2.4, 1.2, 1.8, [0, 0, 0], SURFACE.glass))).toEqual([]);
     expect(blankWalls(block(2.4, 1.2, 1.8, [0, 0, 0], SURFACE.tile))).toEqual([]);
   });
 

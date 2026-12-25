@@ -96,9 +96,8 @@ void qStickerLayer(inout vec3 col, vec2 wp, vec3 odds, vec2 dx, vec2 dy, vec2 ri
   vec2 gx = vec2(dot(dx, right), dot(dx, away) * squash) / size / GRID;
   vec2 gy = vec2(dot(dy, right), dot(dy, away) * squash) / size / GRID;
   vec4 c = textureGrad(uHerbs, uv, gx, gy);
-  // Grass goes the year's way with the rest of the grass.
-  float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
-  if (h.z >= odds.y) c.rgb = mix(c.rgb, l * vec3(1.5, 1.06, 0.5), 0.5 * uAutumn + 0.55 * uBare);
+  // Grass goes to straw with the year, as it does on the cards that stand (layers/flora.ts).
+  if (h.z >= odds.y) c.rgb = mix(c.rgb, vec3(0.62, 0.43, 0.17) * (0.5 + 2.2 * c.g), max(0.8 * uAutumn, 0.7 * uBare));
   // (Leaves have something of the color of what they grow in; a flower is all its own.)
   float leaf = smoothstep(0.0, 0.05, c.g - max(c.r, c.b)) * (many && h.z < odds.y ? 0.42 : 0.25);
   col = mix(col, c.rgb, smoothstep(0.16, 0.6, c.a) * amount * (1.0 - leaf));
