@@ -760,6 +760,7 @@ export function animalsLayer(): AnimalsLayer {
   return {
     id: 'animals',
     motion: 'moving',
+    town: true,
     get count() {
       return count;
     },

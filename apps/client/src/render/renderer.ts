@@ -994,7 +994,7 @@ export class Renderer implements RenderApi {
     const line = this.strollScene.line;
     if (!line) return [];
     const at = line.at(this.strollScene.step);
-    const L = this.mirror.agents.latest;
+    const L = this.mirror.folk;
     const near: [number, number][] = [];
     for (let o = 0; o + AGENT_STRIDE <= L.length; o += AGENT_STRIDE) {
       const d = Math.hypot(L[o + AgentField.x]! - at.x, L[o + AgentField.z]! - at.z);
@@ -1155,8 +1155,9 @@ export class Renderer implements RenderApi {
       if (!resting) this.stepAir(dt);
     }
     let dirty = moved;
+    const town = this.env.town.step(dt, this.mirror.clock.value.speed, now / 1000);
     for (const layer of this.layers) {
-      if (!layer.frame?.(dt)) continue;
+      if (!layer.frame?.(layer.town ? town : dt)) continue;
       dirty = true;
       if (layer.motion !== 'moving') this.statics.note(layer.id, layer.shadowless === true);
     }
@@ -1848,9 +1849,9 @@ export class Renderer implements RenderApi {
     return { id: this.followId, phase: w.phase, inPhase: w.inPhase, at: w.lastSeen };
   }
 
-  /** The sim's heading and gait for a resident out of doors (the latest agent frame), or null. */
+  /** The heading and gait of a resident out of doors, as drawn, or null. */
   private simWay(id: number): SimWay | null {
-    const L = this.mirror.agents.latest;
+    const L = this.mirror.folk;
     for (let o = 0; o + AGENT_STRIDE <= L.length; o += AGENT_STRIDE) {
       if (L[o + AgentField.id] !== id) continue;
       const anim = L[o + AgentField.anim]!;

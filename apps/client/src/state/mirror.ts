@@ -346,6 +346,8 @@ export class Mirror implements MapReader {
     null;
   private streetTiles: { rev: number; at: Map<number, EntityId> } | null = null;
   agents: AgentFrames = { prev: EMPTY_FRAME, prevAt: 0, latest: EMPTY_FRAME, latestAt: 0, t: 0 };
+  /** The villagers as this screen draws them, each at a walk of their own (render/pace.ts); null until it has. */
+  drawn: Float32Array | null = null;
   /** Bumps on every layer patch and snapshot, for caches derived from the map (the town's reach). */
   layerRevision = 0;
   /** Bumps whenever decor is added, removed or moved (a move arrives as remove then add). */
@@ -481,9 +483,15 @@ export class Mirror implements MapReader {
     this.shelter.value = view.shelter ?? null;
     this.marks.value = view.marks ?? null;
     this.agents = { prev: EMPTY_FRAME, prevAt: 0, latest: EMPTY_FRAME, latestAt: 0, t: view.lastTurn };
+    this.drawn = null;
     this.revision.value++;
     this.hamletRevision.value++;
     this.emit(emptyChange(true));
+  }
+
+  /** Who is out of doors, and where one sees them (an agent frame's rows): for whoever hears, meets or shies at them. */
+  get folk(): Float32Array {
+    return this.drawn ?? this.agents.latest;
   }
 
   /** A new agent frame from the worker. `now` is performance.now() on arrival. */

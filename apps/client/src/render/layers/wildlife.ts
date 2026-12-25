@@ -829,7 +829,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
   /** Starts a flight for any shy animal folk have come near (checked a few times a second). */
   function lookForFolk(): void {
     if (!ctx) return;
-    const frameA = ctx.mirror.agents.latest;
+    const frameA = ctx.mirror.folk;
     wary.clear();
     if (!frameA.length) return;
     for (const w of wilds) {
@@ -1408,7 +1408,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
   function drawHedgehog(w: Wild, art: WildArt): boolean {
     if (!ctx) return false;
     const at = wander(w, clock * 0.8, 0.42, open, 0.6);
-    const folk = ctx.mirror.agents.latest;
+    const folk = ctx.mirror.folk;
     if (folk.length && folkNear(folk, at.x, at.z, HEDGEHOG_FEAR)) heard.set(w.seed, clock);
     const since = clock - (heard.get(w.seed) ?? -99);
     const ball = since < HEDGEHOG_WAIT;

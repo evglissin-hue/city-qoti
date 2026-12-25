@@ -1,7 +1,8 @@
 // Where and when the birds of the season are, and the night's shooting star. Pure: the
 // calendar the Mirror shows, the valley's seed and its buildings in, a plan out, so both seats see
 // the same stork on the same chimney, the same skein of geese on the same line and the same star.
-// The layer (layers/birds.ts) draws the plan; only wingbeats run on the local clock.
+// The layer (layers/birds.ts) draws the plan on the birds' own time (birdsTime.ts); only wingbeats run on the
+// local clock.
 import { DAYS_PER_SEASON, DAYS_PER_YEAR, MAP_SIZE, TICKS_PER_HOUR } from '@qoti/sim';
 import { hash2 } from './coords';
 
@@ -82,6 +83,10 @@ function dayNumberOf(season: number, day: number): number {
   return season * DAYS_PER_SEASON + day;
 }
 
+/** How far through a spell the mate has got out to its circle, and when it turns for home. */
+export const SOAR_OUT = 0.14;
+export const SOAR_HOME = 0.84;
+
 /** Where the mate soars at a spell's `u`: the nest at its ends, a wide circle between. Offsets in tiles from the nest. */
 export function storkSoar(
   st: StorkState,
@@ -89,7 +94,7 @@ export function storkSoar(
   turn: number,
 ): { x: number; y: number; z: number; out: number } {
   // Out and up over the first eighth, home over the last.
-  const out = smooth(0, 0.14, st.u) * (1 - smooth(0.84, 1, st.u));
+  const out = smooth(0, SOAR_OUT, st.u) * (1 - smooth(SOAR_HOME, 1, st.u));
   const r = 4.5 + 2.5 * hash2(st.spell, seed, 523);
   const ox = (hash2(st.spell, seed, 527) - 0.5) * 5;
   const oz = (hash2(st.spell, seed, 529) - 0.5) * 5;

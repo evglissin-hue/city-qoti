@@ -19,7 +19,7 @@ export const festivalPoses: PoseProvider = {
   },
   pose(id: number, x: number, z: number, f: PoseFrame): StagedPose | null {
     if (!live) return null;
-    const p = festivalPose(id, x, z, f.now, live);
+    const p = festivalPose(id, x, z, f.beat ?? f.now, live);
     if (!p) return null;
     const play = p.motion === 'play';
     const pose: StagedPose = {

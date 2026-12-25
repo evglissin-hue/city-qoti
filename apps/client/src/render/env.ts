@@ -13,6 +13,7 @@ import { createLightMapTarget, LightMapWriter } from './lightMap';
 import { HAZE, type HazeUniforms } from './lighting';
 import type { Quality } from './quality';
 import type { SeasonBlend } from './seasons';
+import { TownTime } from './townTime';
 
 /** Most ground glow pools (lanterns, lit windows) drawn at once, nearest the view first. */
 export const MAX_GROUND_LIGHTS = 32;
@@ -30,6 +31,8 @@ export interface WorldEnv {
    * the camera rests, so the still-frame cache stays true (docs/build/v1-wave-notes.md).
    */
   staticTime: { value: number };
+  /** The town's own time, which stands still while the game is paused (townTime.ts). */
+  town: TownTime;
   /** 0 by day, 1 at full night. */
   night: { value: number };
   /** Horizon and fog color, and the top of the sky. */
@@ -254,6 +257,7 @@ export function createWorldEnv(camera: PerspectiveCamera): WorldEnv {
   return {
     time,
     staticTime: time,
+    town: new TownTime(),
     night: { value: 0 },
     sky: { value: new Color(0xcfe6ef) },
     skyTop: { value: new Color(0x7fb6e0) },

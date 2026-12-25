@@ -26,7 +26,15 @@ export const INDOOR_LEVEL = 0.6;
 export const INDOOR_LOWPASS = 900;
 /** Seconds a loop or a one-off fades over (a live tune takes longer, so the soundtrack can slip out under it). */
 export const SPOT_FADE = 0.4;
-export const LIVE_FADE = 1.5;
+export const LIVE_FADE = 2.5;
+/**
+ * A tune in the street takes over from the soundtrack once it is this loud and has been for this long (seconds), so
+ * that passing a fiddler is only passing a fiddler; and the soundtrack waits this long after it has died away, so
+ * that stepping round the corner and back is one tune and not three.
+ */
+export const LIVE_ON = 0.1;
+export const LIVE_DWELL = 2.5;
+export const LIVE_LINGER = 6;
 /** The default range, in tiles, and the default gap of a repeating one-off, seconds. */
 export const DEFAULT_RANGE = 18;
 export const DEFAULT_EVERY: readonly [number, number] = [20, 60];
@@ -124,6 +132,11 @@ export class SpotMixer {
   private readonly states = new Map<string, KeyState>();
   private readonly active = new Map<string, Active>();
   private liveKey: string | null = null;
+  /** Whether the live one is a loop, and the audio time it was last heard. */
+  private liveLoop = false;
+  private liveHeard = 0;
+  /** The tune about to take over, and since when it could have. */
+  private coming: { key: string; since: number } | null = null;
 
   constructor(private readonly deps: MixerDeps) {}
 
@@ -195,7 +208,7 @@ export class SpotMixer {
       return s.play === 'every' || st.pending;
     };
 
-    // Live music: the loudest music spot that sounds (or would start now), sticky against flapping.
+    // Live music: the loudest music spot that sounds (or would start now), slow to take over and slow to let go.
     let live: string | null = null;
     if (!opts.band) {
       const cands: HeardSpot[] = [];
@@ -206,11 +219,26 @@ export class SpotMixer {
         const sounding = s.play === 'loop' ? ready : this.active.has(h.key);
         if (sounding || (s.play !== 'loop' && ready && due(s))) cands.push(h);
       }
-      const best = cands[0];
       const cur = this.liveKey ? cands.find((c) => c.key === this.liveKey) : undefined;
-      if (cur && best && best.key !== cur.key && best.level < LIVE_MARGIN * cur.level) live = cur.key;
-      else live = best?.key ?? null;
-    }
+      if (cur) this.liveHeard = now;
+      // (A piece that is over is over; a tune one has walked away from is still there to walk back to.)
+      const lingers = this.liveLoop || (this.liveKey !== null && this.active.has(this.liveKey));
+      if (cur || (lingers && now - this.liveHeard < LIVE_LINGER)) live = this.liveKey;
+      const next = cands[0];
+      const over = next && next.key !== live && next.level >= LIVE_ON;
+      if (!over || (cur && next.level < LIVE_MARGIN * cur.level)) this.coming = null;
+      else {
+        if (this.coming?.key !== next.key) this.coming = { key: next.key, since: now };
+        const loop = by.get(next.key)!.play === 'loop';
+        // A piece played for a moment is of that moment and starts with it.
+        if (!loop || now - this.coming.since >= LIVE_DWELL) {
+          live = next.key;
+          this.liveLoop = loop;
+          this.liveHeard = now;
+          this.coming = null;
+        }
+      }
+    } else this.coming = null;
     this.liveKey = live;
 
     // One-offs.
@@ -567,10 +595,13 @@ export class SpotPlayer {
       if (slot.gone < 0) {
         slot.gone = now;
         slot.voice.set(0, 0, now, now + (slot.music ? LIVE_FADE : SPOT_FADE));
-      } else if (now - slot.gone > (slot.music ? LIVE_FADE : SPOT_FADE) + 0.6) {
+      } else if (now - slot.gone > (slot.music ? LIVE_LINGER + LIVE_FADE : SPOT_FADE) + 0.6) {
         this.dropSlot(slot);
         this.slots.delete(key);
+        continue;
       }
+      // A tune out of hearing plays on unheard for as long as one may come back to it.
+      if (slot.music) slot.voice.pump(now);
     }
     for (const h of plan.fire) {
       const take = this.takeOf(h.sound);
@@ -586,10 +617,13 @@ export class SpotPlayer {
       o.gain.gain.setTargetAtTime(0, now, 0.15);
       o.endsAt = Math.min(o.endsAt, now + 1);
     }
+    const heard = new Set<string>();
     for (const h of plan.heard) {
+      heard.add(h.key);
       const o = this.offs.get(h.key);
       if (o && o.endsAt > now) o.gain.gain.setTargetAtTime(h.level * o.scale, now, 0.3);
     }
+    for (const [k, o] of this.offs) if (!heard.has(k)) o.gain.gain.setTargetAtTime(0, now, 0.5);
     for (const [k, o] of this.offs) {
       if (o.endsAt + 0.5 > now) continue;
       this.dropOff(o);

@@ -97,6 +97,7 @@ import { kitUniforms } from '../material';
 import { groundY } from '../surface';
 import { BUBBLE_ICONS, iconAtlas, IconSprites } from '../icons';
 import { AgentPlayback } from '../agentPlayback';
+import { Pace, type PaceInput } from '../pace';
 import { doingFreeProps } from '../doingPoses';
 import { founderFigure } from '../duets/founders';
 import { stage } from '../duets/onNow';
@@ -217,6 +218,13 @@ const SIT_DROP = SEAT_DROP;
 const LENS2 = 1.3 * 1.3;
 /** A bench place within this of a staged sitter (tiles) is theirs. */
 const STAGED_SEAT = 0.22;
+/** Folk walk to their place in a scene and back from it at this pace (tiles a second), no nearer than a step off it. */
+const SCENE_PACE = 0.6;
+const SCENE_STEP = 0.3;
+/** For this many frames after the first, whoever is in a scene is in it already. */
+const STARTING = 40;
+/** Further than this between the two (tiles) nobody walks it, for there are houses in the way: they are quickly there. */
+const SCENE_FAR = 5;
 
 interface Seat {
   x: number;
@@ -454,8 +462,11 @@ interface Track {
   to: number;
   /** The lamplighter's pole, 0 carried to 1 raised to a lamp, eased. */
   reach: number;
-  /** How far into the festival's dance this figure is, 0 (where they were) to 1 (in the pose). */
+  /** How far into a staged scene this figure is, 0 (where they were) to 1 (in the pose). */
   fp: number;
+  /** How far from its own place a scene had it (tiles), walked back once the scene is over. */
+  ox: number;
+  oz: number;
   /** How the figure moves (render/gait.ts): its eased place, its walk, its facing, its standing about. */
   g: GaitState;
 }
@@ -800,9 +811,16 @@ export function agentsLayer(): AgentsLayer {
   // the residents outdoors, the providers' extra figures and the frame with them appended.
   const posing: PoseProvider[] = [];
   const outdoors = new Set<number>();
-  const poseFrame: PoseFrame = { mirror: null as unknown as PoseFrame['mirror'], now: 0, outdoors };
+  const poseFrame: PoseFrame = {
+    mirror: null as unknown as PoseFrame['mirror'],
+    now: 0,
+    outdoors,
+    there: (id) => pace.there(id),
+  };
   const extras: ExtraFigure[] = [];
   const extended = { data: new Float32Array(0) };
+  /** Somebody on foot to their place in a scene (one, refilled for each who is). */
+  const onTheWayIn: StagedPose = { x: 0, z: 0, heading: 0, motion: AgentAnim.walk, phase: 0 };
 
   /** The frame with the providers' extra figures appended (render/poses.ts `appendExtras`). */
   function withExtras(frame: Float32Array, mirror: PoseFrame['mirror']): Float32Array {
@@ -821,6 +839,22 @@ export function agentsLayer(): AgentsLayer {
     );
   }
   const playback = new AgentPlayback();
+  // Everybody on their way at a walk of their own (pace.ts), and what that asks of a frame.
+  const pace = new Pace();
+  const walking: PaceInput = {
+    frame: new Float32Array(0),
+    prev: new Float32Array(0),
+    prevIndex: undefined,
+    alpha: 0,
+    dt: 0,
+    speed: 1,
+    hour: 0,
+    inView: inSight,
+    inStepWith: (id) => steps.get(id) ?? id,
+    exact: (id) => id === ctx?.mirror.riddle.peek()?.scene?.who || id === walkers?.companion,
+  };
+  /** Whose walk somebody walks when it is not their own: a couple's, and a baby's grown-up's. */
+  const steps = new Map<number, number>();
   let lastLatest: Float32Array | null = null;
   /** The tick the last frame was of: a turn no tick ran in moves nobody. */
   let pushedTick = -1;
@@ -864,6 +898,9 @@ export function agentsLayer(): AgentsLayer {
   const s = new Vector3();
   const frustum = new Frustum();
   const sphere = new Sphere(new Vector3(), 0.45);
+  /** Somebody this near the picture's edge (tiles) may show, or their shadow may. */
+  const sight = new Sphere(new Vector3(), 1.6);
+  let sightD2 = 0;
   const projView = new Matrix4();
   const camPos = new Vector3();
   const zero = new Color(0, 0, 0);
@@ -1293,6 +1330,23 @@ export function agentsLayer(): AgentsLayer {
     return hash2(Math.min(a, b), Math.max(a, b), 41) < 0.33;
   }
 
+  /** Whether a figure at (x, z) could be seen: in the picture or just out of it, and near enough to be drawn at all. */
+  function inSight(x: number, z: number): boolean {
+    sight.center.set(x, ctx ? groundY(ctx.mirror, x, z) + 0.15 : 0, z);
+    return sight.center.distanceToSquared(camPos) < sightD2 && frustum.intersectsSphere(sight);
+  }
+
+  /** Whoever goes hand in hand goes at one pace, and so does a baby with its grown-up. */
+  function findSteps(): void {
+    steps.clear();
+    if (!ctx) return;
+    for (const r of ctx.mirror.residents.values()) if (r.partner) steps.set(r.id, Math.min(r.id, r.partner));
+    for (const b of babies) {
+      const carer = b.adults[0];
+      if (carer) steps.set(b.id, steps.get(carer) ?? carer);
+    }
+  }
+
   function draw(dt: number): boolean {
     winter = (ctx?.env?.snow.value ?? 0) > 0.4;
     const today0 = weatherAtTick(ctx?.mirror.weather.value?.today, ctx?.mirror.tick.value ?? 0) ?? undefined;
@@ -1313,9 +1367,14 @@ export function agentsLayer(): AgentsLayer {
     if (mirror.hamletRevision.value !== lookRevision || today !== babyDay) {
       lookRevision = mirror.hamletRevision.value;
       babyDay = today;
-      looks.clear();
-      manners.clear();
+      // Whoever has left the valley and is still on the road out of it keeps the look they left with.
+      for (const id of looks.keys()) {
+        if (!mirror.residents.has(id) && pace.has(id)) continue;
+        looks.delete(id);
+        manners.delete(id);
+      }
       findBabies(today);
+      findSteps();
     }
     const ag = mirror.agents;
     if (ag.latest !== lastLatest) {
@@ -1333,11 +1392,6 @@ export function agentsLayer(): AgentsLayer {
     stagedSitsNext.length = 0;
     for (const s of walkers?.kept() ?? []) stagedSitsNext.push(s.x, s.z);
     const sample = playback.sample();
-    // Residents are drawn from the newer frame around the playback time, moved back toward the older.
-    const simFrame = sample?.b.data ?? ag.latest;
-    const P = sample?.a.data ?? ag.latest;
-    const prevIndex = sample?.a.index;
-    const alpha = sample?.alpha ?? 0;
 
     for (const pl of pools.values()) pl.n = 0;
     for (const pl of bundles.values()) pl.n = 0;
@@ -1355,20 +1409,35 @@ export function agentsLayer(): AgentsLayer {
     const fullD2 = detail * detail;
     const simpleD2 = fullD2 * 6.25;
     const dotD2 = fullD2 * 64;
+    sightD2 = dotD2;
     freeD2 = simpleD2;
     wolves.sweep();
     const smooth = 1 - Math.exp(-dt * 10);
     const pushK = pushEase(dt);
 
+    // Where the sim has everybody (the newer frame around the playback time, moved back toward the older), and
+    // from that where each of them has got to at a walk.
+    walking.frame = sample?.b.data ?? ag.latest;
+    walking.prev = sample?.a.data ?? ag.latest;
+    walking.prevIndex = sample?.a.index;
+    walking.alpha = sample?.alpha ?? 0;
+    walking.dt = dt;
+    walking.speed = mirror.clock.value.speed || 1;
+    walking.hour = Math.floor(mirror.tick.value / TICKS_PER_HOUR);
+    const folk = pace.step(walking);
+    mirror.drawn = folk;
+
     carryBabies();
     // Residents staged in a scene the client draws (the festival's dance first, render/poses.ts):
     // the providers with anyone to pose this frame, asked in their order below.
     poseFrame.mirror = mirror;
-    poseFrame.now = performance.now() / 1000;
+    const town = ctx.env?.town;
+    poseFrame.now = town ? town.now : performance.now() / 1000;
+    poseFrame.beat = town ? town.beat : poseFrame.now;
     posing.length = 0;
     for (const pp of POSE_ORDER) if (pp.frame(poseFrame)) posing.push(pp);
     // Residents the sim has indoors that a provider draws outdoors join the frame (render/poses.ts).
-    const L = posing.length > 0 ? withExtras(simFrame, mirror) : simFrame;
+    const L = posing.length > 0 ? withExtras(folk, mirror) : folk;
 
     for (let o = 0; o + AGENT_STRIDE <= L.length; o += AGENT_STRIDE) {
       // Carts ride in the same frames; the carts layer draws them.
@@ -1376,10 +1445,10 @@ export function agentsLayer(): AgentsLayer {
       const id = L[o]!;
       // Whoever is out for a walk with a founder is drawn there, in step with them.
       if (walkers && id === walkers.companion) continue;
-      let x = L[o + 1]!;
-      let z = L[o + 2]!;
-      let y = L[o + 3]!;
-      let heading = L[o + 4]!;
+      const x = L[o + 1]!;
+      const z = L[o + 2]!;
+      const y = L[o + 3]!;
+      const heading = L[o + 4]!;
       // Raiders and the Watch run (a quicker walk), the festival dances (a hop and a turn).
       const rawAnim = L[o + 5]!;
       const anim =
@@ -1388,17 +1457,7 @@ export function agentsLayer(): AgentsLayer {
       const dancing = rawAnim === AgentAnim.dance;
       const carry = L[o + 6]!;
       const flags = L[o + 7]!;
-      const po = prevIndex?.get(id);
-      let moving = false;
-      if (po !== undefined) {
-        const px = P[po + 1]!;
-        const pz = P[po + 2]!;
-        moving = Math.abs(px - x) + Math.abs(pz - z) > 0.0005;
-        x = px + (x - px) * alpha;
-        z = pz + (z - pz) * alpha;
-        y = P[po + 3]! + (y - P[po + 3]!) * alpha;
-        heading = P[po + 4]! + angleDelta(P[po + 4]!, heading) * alpha;
-      }
+      const moving = pace.moving(id);
       let t = tracks.get(id);
       if (!t) {
         t = {
@@ -1426,6 +1485,8 @@ export function agentsLayer(): AgentsLayer {
           to: 0,
           reach: 0,
           fp: 0,
+          ox: 0,
+          oz: 0,
           g: newGaitState(x, z, heading),
         };
         tracks.set(id, t);
@@ -1436,9 +1497,9 @@ export function agentsLayer(): AgentsLayer {
       t.z = z;
       t.seen = serial;
       if (step < 0.5) t.phase += (step / STRIDE) * Math.PI * 2;
-      // The drawn figure follows the sim's place a little behind (at most a tenth of a tile, never
+      // The drawn figure follows its place on the way a little behind (at most a tenth of a tile, never
       // past it), so setting off and arriving are not a jump in speed. Everything below draws from
-      // where the follow is; who is near whom still goes by the sim's place (t.x, t.z).
+      // where the follow is; who is near whom still goes by the place itself (t.x, t.z).
       const g = t.g;
       followStep(g, x, z, dt, fresh);
       t.bx = x;
@@ -1606,14 +1667,31 @@ export function agentsLayer(): AgentsLayer {
       // festival's ring, a clap at the edge, the band; later a doing by the hour or a moment), eased
       // in so nobody jumps; the pose drives the rig P4F built (its motion, phase, kind and lift).
       let staged: StagedPose | null = null;
-      if (posing.length > 0 && !look.baby) staged = stagedPose(posing, id, wx, wz, poseFrame);
-      t.fp = Math.min(1, Math.max(0, t.fp + (staged ? dt * 1.5 : -dt * 3)));
+      // (Whoever is still on the way to where the sim has them has a scene to come to, and is not in it yet.)
+      if (posing.length > 0 && !look.baby && pace.there(id))
+        staged = stagedPose(posing, id, wx, wz, poseFrame);
+      const toPlace = staged ? Math.hypot(staged.x - wx, staged.z - wz) : 0;
+      // A place in the scene further off than a step is walked to; at the very start of things they are in it.
+      if (!staged) t.fp = Math.max(0, t.fp - dt * 3);
+      else if (serial < STARTING) t.fp = 1;
+      else if (toPlace > SCENE_FAR) t.fp = Math.min(1, t.fp + dt * 1.5);
+      else t.fp = Math.min(1, t.fp + dt * Math.min(1.5, SCENE_PACE / Math.max(toPlace, 1e-3)));
+      let walkingOut = false;
       if (staged && t.fp > 0) {
         const k = ease(t.fp);
+        const [fromX, fromZ] = [wx, wz];
         wx += (staged.x - wx) * k;
         wz += (staged.z - wz) * k;
-        h += angleDelta(h, staged.heading) * k;
-        t.face = h;
+        t.ox = wx - fromX;
+        t.oz = wz - fromZ;
+        const walkingIn = toPlace * (1 - k) > SCENE_STEP && toPlace <= SCENE_FAR;
+        if (walkingIn) {
+          t.face += angleDelta(t.face, Math.atan2(staged.x - wx, staged.z - wz)) * smooth;
+          h = t.face;
+        } else {
+          h += angleDelta(h, staged.heading) * k;
+          t.face = h;
+        }
         motion = staged.motion;
         motionPhase = staged.phase;
         // A staged sitter of the round reads or smokes by their habit, as on their own bench; a
@@ -1634,7 +1712,36 @@ export function agentsLayer(): AgentsLayer {
           t.seat = -1;
           t.sit = 0;
         }
-      } else staged = null;
+        if (walkingIn) {
+          motion = AgentAnim.walk;
+          motionKind = 0;
+          liftY = 0;
+          onTheWayIn.x = staged.x;
+          onTheWayIn.z = staged.z;
+          onTheWayIn.heading = h;
+          if (staged.wear) onTheWayIn.wear = staged.wear;
+          else delete onTheWayIn.wear;
+          if (staged.wearTint === undefined) delete onTheWayIn.wearTint;
+          else onTheWayIn.wearTint = staged.wearTint;
+          staged = onTheWayIn;
+        }
+      } else {
+        staged = null;
+        // The scene is over: back to their own place on foot, from wherever it had them.
+        const off = Math.hypot(t.ox, t.oz);
+        if (off > 0) {
+          const left = fresh || off > SCENE_FAR ? 0 : Math.max(0, off - SCENE_PACE * dt) / off;
+          t.ox *= left;
+          t.oz *= left;
+          wx += t.ox;
+          wz += t.oz;
+          walkingOut = left > 0;
+          if (walkingOut && off > SCENE_STEP / 2 && !moving) {
+            t.face += angleDelta(t.face, Math.atan2(-t.ox, -t.oz)) * smooth;
+            h = t.face;
+          }
+        }
+      }
 
       // Stand on the drawn ground (smooth slopes, C3D-1), not the tile's level.
       const wy = ctx ? groundY(ctx.mirror, wx, wz) : levelY(y);
@@ -1678,7 +1785,7 @@ export function agentsLayer(): AgentsLayer {
       gin.x = wx;
       gin.z = wz;
       gin.fresh = fresh;
-      gin.simMoving = moving || stagedWalk;
+      gin.simMoving = moving || stagedWalk || walkingOut;
       gin.free = free;
       gin.led = stagedWalk;
       gin.heading = h;
@@ -2074,6 +2181,7 @@ export function agentsLayer(): AgentsLayer {
   return {
     id: 'agents',
     motion: 'moving',
+    town: true,
     drawn,
     // A lamplighter's light after dark passes the bloom's threshold, so it keeps its halo at rest.
     glowing: () => tipCount > 0 && (ctx?.env?.night.value ?? 0) > 0.3,

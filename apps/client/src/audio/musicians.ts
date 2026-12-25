@@ -14,12 +14,12 @@ import { isOutdoor, LOOP_PLACES, setTuneBook, townMusic, tuneOfTurn, type TownMu
 setTuneBook(TRACKS);
 
 /** Seconds a musician fades in over at the start of a gap, and out over before it ends. */
-export const FADE_IN = 2;
+export const FADE_IN = 3;
 export const FADE_OUT = 3;
 /** No musician starts with less quiet than this left. */
 export const MIN_QUIET = 8;
 /** A change of musician (the camera moved) crossfades over this long. */
-export const SWITCH_FADE = 2;
+export const SWITCH_FADE = 4.5;
 /** A gap cut short (the festival, a piece called early) fades the musician out this fast. */
 export const ABRUPT_FADE = 0.4;
 /** Indoor sources: a lowpass around this, and this much quieter (4 dB). */
@@ -31,8 +31,9 @@ export const SEAM = 0.5;
 export const BASE_GAIN = 0.55;
 /** Presence below this is not heard. */
 export const MIN_STRENGTH = 0.06;
-/** A new musician must be this much stronger than the one playing before the camera "moves" to it. */
+/** A new musician must be this much stronger than the one playing, for this long (seconds), to take over from them. */
 const SWITCH_MARGIN = 1.25;
+export const SWITCH_AFTER = 2.5;
 
 export const loopTracks = (tracks: readonly Track[] = TRACKS): Track[] =>
   tracks.filter((t) => t.kind === 'loop');
@@ -157,13 +158,17 @@ export interface MusicianMix {
  * Decides who plays, tick by tick. The soundtrack tells it when its quiet ends (`quietUntil`, audio
  * time, or null while a piece plays or waits); the rules (Direction 9):
  * - only while a gap lasts and the festival is not on;
- * - fades in over 2 s from when it begins, and its fade out starts 3 s before the gap ends;
+ * - fades in over 3 s from when it begins, and its fade out starts 3 s before the gap ends;
  * - nothing starts with under 8 s of quiet left;
- * - never two at once: a change of musician crossfades over 2 s.
+ * - never two at once: a change of musician crossfades over 4.5 s, and only when the new one has been the
+ *   stronger for a while;
+ * - whoever one comes back to while they are still dying away has not stopped: the same tune, from where it is.
  */
 export class MusicianDirector {
   private current: MusicianVoice | null = null;
   private leaving: MusicianVoice[] = [];
+  /** The one about to take over, and since when it has been the stronger. */
+  private rival: { id: string; since: number } | null = null;
 
   step(
     now: number,
@@ -172,11 +177,14 @@ export class MusicianDirector {
     festival: boolean,
     /** Whether a track's audio is decoded (a musician whose file is not loaded stays silent). */
     loaded: (t: Track) => boolean = () => true,
+    /** The quiet is over because a tune in the street has begun, which comes in as gently as this one goes. */
+    gently = false,
   ): MusicianMix {
     this.leaving = this.leaving.filter((v) => now < v.leaving + v.leaveFor);
     if (quietUntil === null || festival) {
       // No gap (or the band's on): anyone playing bows out at once.
-      this.retire(now, ABRUPT_FADE);
+      this.retire(now, gently && !festival ? SWITCH_FADE / 2 : ABRUPT_FADE);
+      this.rival = null;
       return this.mix(now);
     }
     for (const v of [this.current, ...this.leaving]) if (v) v.until = quietUntil;
@@ -187,9 +195,11 @@ export class MusicianDirector {
       cur.gain = musicianGain(same);
       cur.strength = same.strength;
       cur.pan = same.pan;
-      // Keep the one playing unless another is clearly stronger (the camera moved).
-      if (best && best.track.id !== cur.track.id && best.strength > same.strength * SWITCH_MARGIN)
-        this.switchTo(now, quietUntil, best);
+      // Keep the one playing unless another is clearly stronger, and stays so (the camera moved and is there).
+      if (best && best.track.id !== cur.track.id && best.strength > same.strength * SWITCH_MARGIN) {
+        if (this.rival?.id !== best.track.id) this.rival = { id: best.track.id, since: now };
+        if (now - this.rival.since >= SWITCH_AFTER) this.switchTo(now, quietUntil, best);
+      } else this.rival = null;
     } else if (cur) {
       // The one playing is out of range or out of hours.
       if (best && quietUntil - now >= MIN_QUIET) this.switchTo(now, quietUntil, best);
@@ -201,6 +211,22 @@ export class MusicianDirector {
   }
 
   private begin(now: number, until: number, c: Candidate): MusicianVoice {
+    this.rival = null;
+    // Still dying away: up again from the level it has, and from the bar it is at.
+    const k = this.leaving.findIndex((v) => v.track.id === c.track.id);
+    if (k >= 0) {
+      const [back] = this.leaving.splice(k, 1);
+      const has = envAt(back!, now);
+      return Object.assign(back!, {
+        pan: c.pan,
+        gain: musicianGain(c),
+        strength: c.strength,
+        since: now - has * FADE_IN,
+        until,
+        leaving: -1,
+        hold: 1,
+      });
+    }
     return {
       track: c.track,
       pan: c.pan,

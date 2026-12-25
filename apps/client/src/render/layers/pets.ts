@@ -657,6 +657,7 @@ export function petsLayer(): PetsLayer {
   return {
     id: 'pets',
     motion: 'moving',
+    town: true,
     counts,
     setNear(distance) {
       near = distance;
@@ -692,7 +693,7 @@ export function petsLayer(): PetsLayer {
               mode: d.mode,
             });
         // The folk near the focus, once, so each dog looks over a short list.
-        const frame = c.mirror.agents.latest;
+        const frame = c.mirror.folk;
         const reach = spotRange(16, q.distance) + GATE_REACH;
         folk.length = 0;
         for (let o = 0; o + AGENT_STRIDE <= frame.length; o += AGENT_STRIDE) {

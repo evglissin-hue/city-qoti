@@ -52,6 +52,9 @@ function makeSession(opts: { place?: (tile: number) => string | undefined } = {}
     residents,
     buildings: new Map(),
     agents: { latest: agents([]) },
+    get folk() {
+      return this.agents.latest;
+    },
     placeAt: (tile: number) => {
       const id = opts.place?.(tile);
       return id ? { id } : undefined;

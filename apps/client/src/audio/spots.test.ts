@@ -5,7 +5,11 @@ import { DuckStack } from './duck';
 import { MusicianDirector, envAt, type Candidate } from './musicians';
 import {
   HEARD,
+  LIVE_DWELL,
+  LIVE_FADE,
+  LIVE_LINGER,
   LIVE_MARGIN,
+  LIVE_ON,
   MAX_ONE_OFFS,
   SpotMixer,
   SpotPlayer,
@@ -207,33 +211,66 @@ describe('the spot mixer: live music', () => {
 
   it('makes the loudest music spot live, and only that one sounds', () => {
     const w = world({ 'snd-a': 30, 'snd-b': 30, 'snd-c': 30 });
-    const p = w.step([tune('a', 6), tune('b', 2), spot('c', { x: 3 })], 0);
+    w.step([tune('a', 6), tune('b', 2), spot('c', { x: 3 })], 0);
+    const p = w.step([tune('a', 6), tune('b', 2), spot('c', { x: 3 })], LIVE_DWELL);
     expect(p.live).toBe('b');
     expect(p.loops.map((l) => l.key)).toEqual(['b', 'c']);
   });
 
+  it('is not taken over by a fiddler one only passes, or hears from the far end of the street', () => {
+    const w = world({ 'snd-a': 30 });
+    expect(w.step([tune('a', 3)], 0).live).toBeNull();
+    expect(w.step([tune('a', 1)], 1).live).toBeNull();
+    expect(w.step([tune('a', 9)], 2).live).toBeNull();
+    expect(w.step([], 2.4).live).toBeNull();
+    // Half a minute at the edge of hearing is not standing by him either.
+    const far = tune('a', 15.5);
+    expect(spotLevel(far, LOOK).level).toBeGreaterThan(HEARD);
+    expect(spotLevel(far, LOOK).level).toBeLessThan(LIVE_ON);
+    for (let t = 3; t < 33; t++) expect(w.step([far], t).live).toBeNull();
+  });
+
+  it('is one tune and not three when one steps round the corner and back', () => {
+    const w = world({ 'snd-a': 30 });
+    w.step([tune('a', 2)], 0);
+    expect(w.step([tune('a', 2)], 3).live).toBe('a');
+    // Gone into the woods: the soundtrack waits, in case.
+    expect(w.step([], 4).live).toBe('a');
+    expect(w.step([], 8).live).toBe('a');
+    expect(w.step([tune('a', 2)], 8.5).live).toBe('a');
+    // Gone for good.
+    expect(w.step([], 9).live).toBe('a');
+    expect(w.step([], 8.4 + LIVE_LINGER).live).toBe('a');
+    expect(w.step([], 8.6 + LIVE_LINGER).live).toBeNull();
+  });
+
   it('keeps the live one unless another is 1.5 times as loud, or the live one ends', () => {
     const w = world({ 'snd-a': 30, 'snd-b': 30 });
+    w.step([tune('a', 4), tune('b', 8)], -LIVE_DWELL);
     expect(w.step([tune('a', 4), tune('b', 8)], 0).live).toBe('a');
     // b closes in but is not yet 1.5 times as loud as a.
     const la = (x: number) => spotLevel(tune('a', x), LOOK).level;
     expect(la(3.5) * LIVE_MARGIN).toBeGreaterThan(la(4));
     expect(w.step([tune('a', 5), tune('b', 4)], 0.5).live).toBe('a');
-    // Now it is well over.
-    expect(w.step([tune('a', 9), tune('b', 2)], 1).live).toBe('b');
+    // Now it is well over, and stays there.
+    expect(w.step([tune('a', 9), tune('b', 2)], 1).live).toBe('a');
+    expect(w.step([tune('a', 9), tune('b', 2)], 1 + LIVE_DWELL).live).toBe('b');
     // And it stays b while a draws level.
-    expect(w.step([tune('a', 2), tune('b', 2.2)], 1.5).live).toBe('b');
+    expect(w.step([tune('a', 2), tune('b', 2.2)], 5).live).toBe('b');
     // b goes out of hearing: a takes over.
-    expect(w.step([tune('a', 2)], 2).live).toBe('a');
-    expect(w.step([], 2.5).live).toBeNull();
+    expect(w.step([tune('a', 2)], 6).live).toBe('b');
+    expect(w.step([tune('a', 2)], 6 + LIVE_DWELL).live).toBe('a');
+    expect(w.step([], 9 + LIVE_LINGER).live).toBeNull();
   });
 
   it('waits for a loop to be decoded before the soundtrack gives way to it', () => {
     const w = world();
     const t = tune('a', 2);
     expect(w.step([t], 0).live).toBeNull();
+    expect(w.step([t], 10).live).toBeNull();
     w.have.set('snd-a', 30);
-    expect(w.step([t], 0.5).live).toBe('a');
+    expect(w.step([t], 10.5).live).toBeNull();
+    expect(w.step([t], 10.5 + LIVE_DWELL).live).toBe('a');
   });
 
   it('makes a `once` music spot live while it plays, and lets go when it ends', () => {
@@ -255,7 +292,8 @@ describe('the spot mixer: live music', () => {
     const piece = tune('piece', 6, { play: 'once' });
     expect(w.step([piece], 0).live).toBe('piece');
     const loop = tune('loop', 0.5);
-    const p = w.step([piece, loop], 1);
+    expect(w.step([piece, loop], 1).live).toBe('piece');
+    const p = w.step([piece, loop], 1 + LIVE_DWELL);
     expect(p.live).toBe('loop');
     expect(p.drop).toEqual(['piece']);
   });
@@ -346,7 +384,8 @@ describe('two tunes never sound at once', () => {
       // Levels: the duck follows its target; the live source fades in and out.
       const t = ducks.target();
       duckLevel += (t.level - duckLevel) * (1 - Math.exp(-STEP / t.tau));
-      liveGain = live ? Math.min(1, liveGain + STEP / 1.5) : Math.max(0, liveGain - STEP / 1.5);
+      const heard = plan.heard.some((h) => h.key === plan.live);
+      liveGain = heard ? Math.min(1, liveGain + STEP / LIVE_FADE) : Math.max(0, liveGain - STEP / LIVE_FADE);
       const trackLevel = pieceOn ? (bandOn ? 1 : duckLevel) : 0;
 
       const audible = [trackLevel, liveGain, musicianLevel].filter((l) => l > AUDIBLE).length;

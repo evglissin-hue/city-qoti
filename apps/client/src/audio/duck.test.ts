@@ -33,9 +33,9 @@ describe('the duck stack', () => {
     d.release('letter');
     expect(d.target()).toEqual({ level: 1, tau: 0.6 });
     d.hold('live');
-    expect(d.target()).toEqual({ level: 0, tau: 1 });
+    expect(d.target()).toEqual({ level: 0, tau: 1.4 });
     d.release('live');
-    expect(d.target()).toEqual({ level: 1, tau: 1 });
+    expect(d.target()).toEqual({ level: 1, tau: 2.8 });
   });
 
   it('counts holds per reason and clamps a stray release at zero', () => {
@@ -109,6 +109,7 @@ describe('the duck stack', () => {
     for (const r of ['card', 'letter', 'rank-up', 'raid'] as const)
       expect(DUCKS[r]).toEqual({ level: 0.3, attack: 0.15, release: 0.6 });
     expect(DUCKS.stinger).toEqual({ level: 0.2, attack: 0.1, release: 0.8 });
-    expect(DUCKS.live).toEqual({ level: 0, attack: 1, release: 1 });
+    // (P15: a street's tune takes over slowly and hands back more slowly still.)
+    expect(DUCKS.live).toEqual({ level: 0, attack: 1.4, release: 2.8 });
   });
 });

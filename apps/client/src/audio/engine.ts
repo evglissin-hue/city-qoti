@@ -17,6 +17,7 @@ import { setFestivalBeat } from '../render/festivalDance';
 import { festivalSite } from '../render/festivalSite';
 import { festivalFlags, type MusicContext } from './director';
 import { DuckStack } from './duck';
+import { Ear } from './ear';
 import { buildAmbienceHighpass, buildMasterChain, buildMusicEq, buildReverb } from './mixbus';
 import { LoopLoader, LoopVoice, MusicianDirector, candidates, gainAt, loopTracks } from './musicians';
 import { MusicPlayer } from './music';
@@ -62,8 +63,9 @@ export type Bus = 'music' | 'ambience' | 'effects';
 const AMBIENCE_RESERVE = 5;
 /** Seconds between ambience mixes. */
 const AMBIENCE_EVERY = 0.5;
-/** Time constant of an ambience voice's fade, seconds (about a second to settle). */
-const AMBIENCE_FADE = 0.3;
+/** Time constant of an ambience voice's fade, seconds, and how long one gone quiet is kept (its fade and to spare). */
+const AMBIENCE_FADE = 1;
+const AMBIENCE_KEPT = 6;
 
 interface AmbienceVoice {
   src: AudioBufferSourceNode;
@@ -186,6 +188,8 @@ export class AudioEngine implements AudioApi {
   /** The valley's music seed (the same on both seats), set on attach. */
   private seed = 0;
   private focus: { x: number; z: number; zoom: number } | null = null;
+  /** Where the mix listens from: after the camera, not with it. */
+  private readonly ear = new Ear();
   private readonly cleanup: (() => void)[] = [];
   /** Main-thread milliseconds spent in the last few updates, for the budget check. */
   readonly cost: number[] = [];
@@ -605,10 +609,11 @@ export class AudioEngine implements AudioApi {
 
   private mix(hour: number, season: number, night: number): void {
     const m = this.source!.mirror;
-    const look = this.source!.look();
-    const f =
-      look ?? (this.focus ? { x: this.focus.x, z: this.focus.z, yaw: 0, distance: this.focus.zoom } : null);
-    if (!f) return;
+    const look =
+      this.source!.look() ??
+      (this.focus ? { x: this.focus.x, z: this.focus.z, yaw: 0, distance: this.focus.zoom } : null);
+    if (!look) return;
+    const f = this.ear.step(look, this.ctx.currentTime);
     const weather = m.weather.value;
     const fest = m.festival.value;
     const site = fest?.live ? festivalSite(fest) : null;
@@ -658,6 +663,7 @@ export class AudioEngine implements AudioApi {
       heardFrom,
       fest?.live ?? false,
       (t) => this.loops.get(t) !== undefined,
+      live,
     );
     this.playMusicians(players.voices, now);
     this.levels = mixAmbience(scene, {
@@ -696,7 +702,7 @@ export class AudioEngine implements AudioApi {
       if (v.quietSince < 0) {
         v.quietSince = now;
         v.gain.gain.setTargetAtTime(0, now, AMBIENCE_FADE);
-      } else if (now - v.quietSince > 3) this.dropVoice(id);
+      } else if (now - v.quietSince > AMBIENCE_KEPT) this.dropVoice(id);
     }
     // Now and then in a storm, thunder rolls in (not over snow).
     if (weather?.today === 'storm' && season !== 3 && now > this.nextThunder) {
