@@ -43,10 +43,12 @@ describe('the note on what is new: what a browser is shown', () => {
     expect(unreadNews(LOG, null, true)).toEqual([LOG[0]]);
   });
 
-  it('shows what came since the last one read, at most three', () => {
+  it('shows everything that came since the last one read, up to a week of them', () => {
     expect(unreadNews(LOG, '2027-03-01', true)).toEqual([]);
     expect(unreadNews(LOG, '2027-02-01', true)).toEqual([LOG[0]]);
     expect(unreadNews(LOG, '2026-12-01', true)).toEqual(LOG.slice(0, 3));
+    const long = Array.from({ length: 12 }, (_, i) => entry(`2028-01-${String(20 - i).padStart(2, '0')}`));
+    expect(unreadNews(long, '2027-12-31', true)).toEqual(long.slice(0, 7));
   });
 
   it('reads a date it no longer lists by the calendar', () => {
@@ -92,6 +94,23 @@ describe('the note on what is new: the letter', () => {
     expect(session.ui.whatsNew.value).toBeNull();
     expect(readSeen()).toBe(WHATS_NEW[0]!.date);
     expect(unreadNews(WHATS_NEW, readSeen(), true)).toEqual([]);
+  });
+
+  it('writes out the newest day and folds the ones before it, none of them left out', async () => {
+    const { session } = mockVillageSession();
+    session.ui.whatsNew.value = WHATS_NEW.slice(0, 4);
+    view = await mount(h(WhatsNewPanel, { session }));
+    const folded = [...view.root.querySelectorAll('details')];
+    expect(folded.map((d) => d.querySelector('summary')!.textContent)).toEqual(
+      WHATS_NEW.slice(1, 4).map((e) => shortDay(e.date)),
+    );
+    for (const d of folded) expect(d.hasAttribute('open')).toBe(false);
+    for (const line of WHATS_NEW[3]!.lines) expect(folded[2]!.textContent).toContain(line);
+    // On its own a day needs no fold and no date.
+    session.ui.whatsNew.value = [WHATS_NEW[0]!];
+    view.unmount();
+    view = await mount(h(WhatsNewPanel, { session }));
+    expect(view.root.querySelectorAll('details')).toHaveLength(0);
   });
 
   it('counts as read when Escape or File all puts it away', () => {

@@ -117,6 +117,30 @@ ul.letter-notes {
   font-style: italic;
 }
 
+/* The words go round the stamp, however wide the letter is. */
+.whats-new .letter-salutation::before {
+  content: '';
+  float: right;
+  width: 66px;
+  height: 76px;
+}
+
+/* The days before the newest, in the note on what is new: a line each until it is opened. */
+details.letter-folded {
+  margin: 0 0 6px;
+}
+
+details.letter-folded > summary {
+  width: fit-content;
+  cursor: pointer;
+  font-style: italic;
+  color: var(--cloth-sky);
+}
+
+details.letter-folded[open] > summary {
+  margin-bottom: 6px;
+}
+
 .letter-signoff {
   margin-top: 14px;
   font-style: italic;

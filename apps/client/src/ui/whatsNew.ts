@@ -14,6 +14,17 @@ export interface NewsEntry {
 /** Newest first. */
 export const WHATS_NEW: readonly NewsEntry[] = [
   {
+    date: '2026-12-27',
+    lines: [
+      'T turns the card over and leaves the view alone. F and G tilt it. I had been blaming my neck.',
+      'Fog goes home at about ten and comes back with the lamps. It also stands aside for anybody holding a tool.',
+      'Yards have given up their corners and wander into the grass like the rest of us. In winter they go under the snow.',
+      'The green will have its oak, however full the town is. It may be a walk. Oaks are worth a walk.',
+      'The small map has noticed the seasons. It was summer on it in January, and I said nothing for weeks.',
+      'The days you missed are folded up under this one. There are rather a lot of them. I notice things.',
+    ],
+  },
+  {
     date: '2026-12-26',
     lines: [
       'Look in at a lamp tonight: there is a flame in it, and four panes to keep the wind off. I counted two hundred and lost my place.',
@@ -81,8 +92,12 @@ export const WHATS_NEW: readonly NewsEntry[] = [
   },
 ];
 
-/** How many entries one note holds: a player back after a long while gets the latest, not the archive. */
-const MOST = 3;
+/**
+ * How many entries one note holds: a player back after a long while gets the latest, not the archive. Only the
+ * newest is written out; the others are folded in the letter by their dates (`WhatsNewPanel`), so a week of
+ * them is still one page.
+ */
+const MOST = 7;
 
 /** The date of the newest entry this browser has read. */
 const SEEN_KEY = 'qoti.whatsNew.seen';
