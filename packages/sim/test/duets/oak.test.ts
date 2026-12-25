@@ -2,7 +2,7 @@
 // and a spadeful is judged by how it leaned on the screen of whoever threw it.
 import { content, DUETS, OAK } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
-import { DAYS_PER_SEASON } from '../../src/constants';
+import { DAYS_PER_SEASON, MAP_SIZE } from '../../src/constants';
 import type { Duet, WorldState } from '../../src/contracts';
 import { TREE_MATURE, TREE_SPECIES, treeStage, treeValue } from '../../src/map/layers';
 import { greenOak } from '../../src/rules/duets';
@@ -47,6 +47,25 @@ describe('the hole on the green', () => {
       }
     s.tick = at(4, 21);
     expect(does(s, { t: 'duet.begin', act: 'oak' })).toBe('NOT_YET');
+  });
+
+  it('is dug past the last houses when the town has built on all the ground by its hall', () => {
+    const s = greenVillage();
+    const hall = s.buildings.find((b) => b.def === 'town-hall')!;
+    for (let z = hall.z - 26; z <= hall.z + 29; z++)
+      for (let x = hall.x - 26; x <= hall.x + 29; x++) {
+        const t = z * MAP_SIZE + x;
+        if (x >= 0 && z >= 0 && x < MAP_SIZE && z < MAP_SIZE && !s.map.occupant[t]) s.map.lot[t] = 1;
+      }
+    look(s);
+    const [id, , tile] = s.duets.ready[0]!;
+    expect(id).toBe('oak');
+    const off = Math.max(
+      Math.abs((tile % MAP_SIZE) - hall.x),
+      Math.abs(Math.floor(tile / MAP_SIZE) - hall.z),
+    );
+    expect(off).toBeGreaterThan(24);
+    expect(off).toBeLessThanOrEqual(OAK.reach + 4);
   });
 
   it('is not dug in the snow', () => {
