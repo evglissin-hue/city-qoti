@@ -7,7 +7,7 @@ import { standingAnimal } from './kits/animals';
 import * as props from './kits/props';
 import { EXTRA_KINDS, extraGeometry, residentGeometry, SPECIES_IDS } from './kits/residents';
 import { palette2 } from './palette';
-import { createPatternArray, PATTERN_ONE } from './patterns';
+import { createPatternArray, PATTERN_ONE, RELIEF } from './patterns';
 import {
   NOISE_LAYER,
   PATTERN_LAYERS,
@@ -203,7 +203,12 @@ describe('pattern array (V1.0)', () => {
     const data = tex.image.data as Uint8Array;
     expect(data.length).toBe(256 * 256 * PATTERN_LAYERS * 4);
     for (let i = 0; i < data.length; i += 4) {
-      if (data[i] !== PATTERN_ONE || data[i + 1] !== 0 || data[i + 2] !== 0 || data[i + 3] !== 0) {
+      if (
+        data[i] !== PATTERN_ONE ||
+        data[i + 1] !== 0 ||
+        data[i + 2] !== RELIEF.level ||
+        data[i + 3] !== RELIEF.level
+      ) {
         throw new Error(`texel ${i / 4} is not flat`);
       }
     }
