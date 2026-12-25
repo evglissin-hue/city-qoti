@@ -4,18 +4,29 @@
 // Chronicle line without taking an id, and never moves money or goods. Hiding is per seat.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
-import { GUIDE_LAST_DAY, LEDGER_CATEGORIES, TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/constants';
-import type { Building, WorldState } from '../../src/contracts';
+import { evaluate } from '../../src/conditions';
+import {
+  GUIDE_LAST_DAY,
+  LEAN_IDS,
+  LEDGER_CATEGORIES,
+  TICKS_PER_DAY,
+  TICKS_PER_HOUR,
+} from '../../src/constants';
+import type { Building, LeanId, WorldState } from '../../src/contracts';
 import { Road, Water } from '../../src/map/layers';
 import { createValley, defaultSettings } from '../../src/state/create';
 import { hashState } from '../../src/state/hash';
 import { deserialize, serialize } from '../../src/state/serialize';
 import { startGuide } from '../../src/state/seasons';
+import { worldIndex } from '../../src/state/worldIndex';
 import { emptyCounters } from '../../src/state/zones';
 import { onFoundingPath } from '../../src/systems/economy/start';
-import { advanceGuide, guide, guideFinished, stepDone } from '../../src/systems/guide';
+import { advanceGuide, guide, GUIDE_EVERY, guideFinished, stepDone } from '../../src/systems/guide';
+import { plantedDeed, takeBack } from '../../src/systems/wilds/deeds';
+import { recount } from '../../src/systems/guide/counts';
 import { runningBalance } from '../../src/systems/guide/goals';
-import { createTickCtx } from '../../src/turn';
+import { applyTurn, createTickCtx } from '../../src/turn';
+import { canPaintRoad } from '../../src/rules/road';
 import { buildView } from '../../src/view';
 import { guideView } from '../../src/view/seasons';
 import { hamletFixture } from '../fixtures/hamlet';
@@ -24,6 +35,9 @@ import { rejection, run, S } from '../helpers';
 
 const steps = content.guide.steps;
 const at = (id: string) => steps.findIndex((s) => s.id === id);
+/** The tasks of an ordinary valley (the fixture is one), in the content's order. */
+const lists = content.guide.lists!;
+const mine = steps.filter((s) => lists.ordinary!.includes(s.id));
 const cat = (id: string) => LEDGER_CATEGORIES.findIndex((c) => c.id === id);
 
 /** A market-garden farmstead (3x3), a farm on Farmland. */
@@ -64,7 +78,7 @@ function pond(s: WorldState, x: number, z: number, n: number): void {
 
 /** A decor piece at the middle of a tile. */
 function piece(s: WorldState, def: string, x: number, z: number): void {
-  addDecorAt(s, def, x * 256 + 128, z * 256 + 128);
+  addDecorAt(s, def, x + 0.5, z + 0.5);
 }
 
 /** Plenty of Food in the first store: three days and more for everyone. */
@@ -112,9 +126,11 @@ function bare(s: WorldState): WorldState {
 }
 
 describe('the first days guide: each goal', () => {
-  it('has five tasks for the Ledger, five for the Hearth and one for both, each with a title, a note and a hint', () => {
+  it('has five tasks for the Ledger, five for the Hearth and one for both in an ordinary valley, each with a title, a note and a hint', () => {
+    // The first tasks there were stay first: a valley keeps its ticks by their places.
+    expect(steps.slice(0, mine.length)).toEqual(mine);
     // The two lists (docs/build/cycle-p8-first-hour.md, The lists).
-    expect(steps.map((s) => `${s.lens}:${s.id}`)).toEqual([
+    expect(mine.map((s) => `${s.lens}:${s.id}`)).toEqual([
       'ledger:lane-to-gate',
       'ledger:first-homes',
       'ledger:timber',
@@ -340,9 +356,9 @@ describe('the first days guide: the system', () => {
     const sent = ctx.events.filter((e) => e.e === 'guide.step');
     expect(sent).toHaveLength(1);
     const g = sent[0]!.e === 'guide.step' ? sent[0]!.g : null;
-    expect(g!.fresh).toEqual(steps.map((s) => s.id));
+    expect(g!.fresh).toEqual(mine.map((s) => s.id));
     expect(state.guide.over).toBe(true);
-    expect(state.guide.step).toBe(steps.length);
+    expect(state.guide.step).toBe(mine.length);
     expect(state.guide.doneTicks).toHaveLength(steps.length);
     expect(guideFinished(state.guide)).toBe(true);
     // Nothing paid, nothing given, no id taken.
@@ -354,9 +370,10 @@ describe('the first days guide: the system', () => {
     expect(line.text).toMatch(/Tobias Merriweather/);
     expect(line.id).toBe(nextId - 0.5);
     const view = guideView(state);
-    expect(view).toMatchObject({ id: 'farewell', over: true, step: steps.length, of: steps.length });
+    expect(view).toMatchObject({ id: 'farewell', over: true, step: mine.length, of: mine.length });
     expect(view.letter).toBe(content.guide.farewell);
-    expect(view.tasks!.every((t) => t.done)).toBe(true);
+    expect(view.tasks!.every((t) => t.done || t.skipped)).toBe(true);
+    expect(view.tasks!.filter((t) => t.done)).toHaveLength(mine.length);
     // Quiet after.
     const later = createTickCtx(state);
     expect(advanceGuide(state, later)).toBe(false);
@@ -396,7 +413,7 @@ describe('the first days guide: the system', () => {
     expect(state.guide.doneTicks[wish]).toBeGreaterThan(0);
     const view = guideView(state);
     expect(view.step).toBe(1);
-    expect(view.of).toBe(steps.length);
+    expect(view.of).toBe(mine.length);
     expect(view.done.map((d, i) => (d ? steps[i]!.id : '')).filter(Boolean)).toEqual(['first-wish']);
     // The first open task in list order leads the view, for readers of the one-step guide.
     expect(view.id).toBe('lane-to-gate');
@@ -436,17 +453,17 @@ describe('the first days guide: the system', () => {
     const state = bare(town().state);
     state.seats = state.seats.slice(0, 1);
     const open = guideView(state);
-    expect(open.of).toBe(steps.length - 1);
+    expect(open.of).toBe(mine.length - 1);
     expect(open.tasks!.find((t) => t.id === 'together')).toMatchObject({ done: false, skipped: true });
     everythingDone(state);
     state.village.plansApproved = 0;
     expect(advanceGuide(state, createTickCtx(state))).toBe(true);
     expect(state.guide.over).toBe(true);
     expect(guideFinished(state.guide)).toBe(true);
-    expect(state.guide.step).toBe(steps.length - 1);
+    expect(state.guide.step).toBe(mine.length - 1);
     expect(state.guide.doneTicks[at('together')]).toBe(-1);
     const view = guideView(state);
-    expect(view).toMatchObject({ id: 'farewell', step: steps.length - 1, of: steps.length - 1 });
+    expect(view).toMatchObject({ id: 'farewell', step: mine.length - 1, of: mine.length - 1 });
     expect(view.tasks!.find((t) => t.id === 'together')).toMatchObject({ done: false, skipped: true });
     // A partner who joins before the end gets the task back.
     const pair = bare(town().state);
@@ -454,7 +471,7 @@ describe('the first days guide: the system', () => {
     advanceGuide(pair, createTickCtx(pair));
     pair.seats = town().state.seats;
     expect(guideView(pair).tasks!.find((t) => t.id === 'together')!.skipped).toBeUndefined();
-    expect(guideView(pair).of).toBe(steps.length);
+    expect(guideView(pair).of).toBe(mine.length);
   });
 
   it('writes guide-done-solo in a one-seat valley and guide-done in a pair, in every variant', () => {
@@ -552,9 +569,11 @@ describe('the first days guide: the system', () => {
 
   it('hides per seat; progress is shared', () => {
     const { state } = town();
+    advanceGuide(state, createTickCtx(state));
+    const done = state.guide.step;
     expect(rejection(run(state, { t: 'guide.setHidden', on: true }, 1))).toBeUndefined();
     expect(state.guide.hidden.slice(0, 2)).toEqual([false, true]);
-    expect(state.guide.step).toBe(0);
+    expect(state.guide.step).toBe(done);
     expect(rejection(run(state, { t: 'guide.setHidden', on: false }, 1))).toBeUndefined();
     expect(state.guide.hidden[1]).toBe(false);
   });
@@ -562,6 +581,112 @@ describe('the first days guide: the system', () => {
 
 // The v3 to v4 migration is gone with every migration before version 6 (an older valley is
 // refused), so this checks the over flag it set, not the migration.
+describe('the first days guide: how far along', () => {
+  const said = (state: WorldState, id: string) => guideView(state).tasks!.find((t) => t.id === id)!.count;
+  const count = (state: WorldState, id: string) => {
+    recount(state);
+    return said(state, id);
+  };
+
+  it('is what he counted when he last looked round: a view of the town does not count again', () => {
+    const s = bare(town().state);
+    expect(said(s, 'first-path')).toEqual([0, 6]);
+    footpath(s, 60, 90, 4);
+    expect(said(s, 'first-path')).toEqual([0, 6]);
+    expect(recount(s)).toBe(true);
+    expect(said(s, 'first-path')).toEqual([4, 6]);
+    expect(recount(s)).toBe(false);
+    // A valley opened from its save has him look round before anything is said.
+    expect(said(deserialize(serialize(s)), 'first-path')).toEqual([4, 6]);
+  });
+
+  it('counts the tasks that are a number of something, up to what they want, and no others', () => {
+    const s = bare(town().state);
+    expect(count(s, 'first-path')).toEqual([0, 6]);
+    footpath(s, 60, 90, 4);
+    expect(count(s, 'first-path')).toEqual([4, 6]);
+    footpath(s, 60, 90, 9);
+    expect(count(s, 'first-path')).toEqual([6, 6]);
+    piece(s, 'flower-bed', 60, 92);
+    expect(count(s, 'first-flowers')).toEqual([1, 3]);
+    homeOnLot(s, 78, 47);
+    expect(count(s, 'first-homes')).toEqual([1, 2]);
+    pond(s, 60, 94, 3);
+    expect(count(s, 'first-pond')).toEqual([3, 4]);
+    stockFood(s);
+    expect(count(s, 'food-in-store')).toEqual([3, 3]);
+    // One of a thing is done or it is not; and what another kind of valley is asked is nobody's business here.
+    for (const id of ['timber', 'first-seat', 'first-wish', 'plain-trees'])
+      expect(count(s, id), id).toBeUndefined();
+    // Once ticked there is nothing left to count.
+    advanceGuide(s, createTickCtx(s));
+    expect(count(s, 'first-path')).toBeUndefined();
+  });
+
+  it('says so when a count moves, and only then', () => {
+    const s = bare(town().state);
+    s.buildings = s.buildings.filter((b) => b.def !== 'foresters-lodge');
+    const check = () => {
+      const ctx = createTickCtx(s);
+      guide.tick(s, ctx);
+      s.tick += GUIDE_EVERY;
+      return ctx.events.filter((e) => e.e === 'guide.step');
+    };
+    check();
+    expect(check()).toHaveLength(0);
+    footpath(s, 60, 90, 2);
+    const said = check();
+    expect(said).toHaveLength(1);
+    expect(said[0]!.e === 'guide.step' && said[0]!.g.fresh).toBeUndefined();
+    expect(check()).toHaveLength(0);
+    // The last of it ticks the task, in one event.
+    footpath(s, 60, 90, 6);
+    const last = check();
+    expect(last).toHaveLength(1);
+    expect(last[0]!.e === 'guide.step' && last[0]!.g.fresh).toEqual(['first-path']);
+    expect(check()).toHaveLength(0);
+  });
+
+  it('ticks what was asked for in the turn it is done, with the clock stopped too', () => {
+    const s = createValley('meadow', { ...defaultSettings(), mode: 'standard', guide: true });
+    s.time.desired = [0, 0];
+    const ctx = createTickCtx(s);
+    const before = s.tick;
+    // Six paces out over open ground beside the founding path's far end.
+    const [x0, z0, x1, z1] = s.meta.startArea;
+    const free = (x: number, z: number) => {
+      const i = z * S + x;
+      return !s.map.road[i] && !s.map.water[i] && !s.map.occupant[i] && !onFoundingPath(s, x, z);
+    };
+    let run: [number, number][] = [];
+    for (let z = z0 - 8; run.length < 6 && z < z1 + 8; z++)
+      for (let x = x0 - 8; run.length < 6 && x < x1; x++) {
+        const row = [0, 1, 2, 3, 4, 5].map((k): [number, number] => [x + k, z]);
+        if (row.every(([rx, rz]) => free(rx, rz)) && canPaintRoad(worldIndex(s).reader, 'path', row).ok)
+          run = row;
+      }
+    expect(run).toHaveLength(6);
+    const paint = (tiles: [number, number][], seq: number) =>
+      applyTurn(
+        s,
+        { t: s.lastTurn + 1, cmds: [{ seat: 0, seq, cmd: { t: 'road.paint', kind: 'path', tiles } }] },
+        ctx,
+      );
+    paint(run.slice(0, 3), 1);
+    expect(guideView(s).tasks!.find((t) => t.id === 'first-path')!.count).toEqual([3, 6]);
+    expect(ctx.events.filter((e) => e.e === 'guide.step')).toHaveLength(1);
+    paint(run, 2);
+    const last = ctx.events.filter((e) => e.e === 'guide.step').at(-1)!;
+    expect(last.e === 'guide.step' && last.g.fresh).toEqual(['first-path']);
+    expect(s.tick).toBe(before);
+  });
+
+  it('looks every couple of seconds, not every hour', () => {
+    expect(guide.every).toBe(GUIDE_EVERY);
+    expect(GUIDE_EVERY).toBeLessThanOrEqual(TICKS_PER_HOUR / 5);
+  });
+});
+
 describe('a guide that is over', () => {
   it('never shows again, even when every goal holds', () => {
     const s = town().state;
@@ -575,5 +700,225 @@ describe('a guide that is over', () => {
     }
     expect(buildView(s).town).toBeDefined();
     expect(buildView(s).town?.guide).toBeUndefined();
+  });
+});
+
+// --- By the kind of valley ----------------------------------------------------------------------
+
+/** A straight river down the fixture's map, two tiles wide, its west bank at x = 99. */
+function river(s: WorldState): void {
+  for (let z = 0; z < S; z++) for (const x of [100, 101]) s.map.water[z * S + x] = Water.river;
+}
+
+/** The fixture as a valley of a kind, with what such a valley is founded with. */
+function valleyOf(lean: LeanId): WorldState {
+  const state = bare(town().state);
+  state.settings.lean = lean;
+  const mark = content.leanById.get(lean)?.landmark?.decor;
+  if (mark) piece(state, mark, 90, 70);
+  return state;
+}
+
+describe('the first days guide: by the kind of valley', () => {
+  it('has a list and a word of welcome for each lean and for an ordinary valley, and every task on some list', () => {
+    const kinds = ['ordinary', ...LEAN_IDS];
+    const known = new Set(steps.map((s) => s.id));
+    expect(known.size).toBe(steps.length);
+    for (const kind of kinds) {
+      expect(lists[kind], kind).toBeDefined();
+      expect(content.guide.hello![kind], kind).toBeDefined();
+      const list = lists[kind]!;
+      expect(new Set(list).size, kind).toBe(list.length);
+      for (const id of list) expect(known.has(id), `${kind}: ${id}`).toBe(true);
+      // Short enough to be got through, something for both of you from the start, and the pair's own task last.
+      const lens = list.map((id) => steps[at(id)]!.lens);
+      expect(lens.filter((l) => l === 'ledger').length, kind).toBeGreaterThanOrEqual(4);
+      expect(lens.filter((l) => l === 'hearth').length, kind).toBeGreaterThanOrEqual(4);
+      expect(list.length, kind).toBeLessThanOrEqual(11);
+      expect(new Set(lens.slice(0, 2)), kind).toEqual(new Set(['ledger', 'hearth']));
+      expect(list.at(-1), kind).toBe('together');
+      const hello = content.guide.hello![kind]!;
+      expect(hello.length, kind).toBeLessThanOrEqual(150);
+      expect(hello, kind).not.toMatch(/—/);
+    }
+    for (const s of steps)
+      expect(
+        kinds.some((k) => lists[k]!.includes(s.id)),
+        s.id,
+      ).toBe(true);
+    // No two kinds are asked for the same things.
+    expect(new Set(kinds.map((k) => [...lists[k]!].sort().join())).size).toBe(kinds.length);
+  });
+
+  it('says what to do now in a sentence or two, for every turn a task has', () => {
+    for (const s of steps) {
+      expect(s.coach, s.id).toBeDefined();
+      const { take, use, join, wait } = s.coach!;
+      const said = [take, use, join, wait].filter((line) => line !== undefined);
+      expect(said.length, s.id).toBeGreaterThan(0);
+      for (const line of said) {
+        expect(line.length, `${s.id}: ${line}`).toBeLessThanOrEqual(130);
+        expect(line, s.id).toMatch(/[.]$/);
+        expect(line, s.id).not.toMatch(/—|!/);
+      }
+    }
+  });
+
+  it('has something short to say at every tick', () => {
+    expect(content.guide.ticked!.length).toBeGreaterThanOrEqual(5);
+    for (const line of content.guide.ticked!) {
+      expect(line.length, line).toBeLessThanOrEqual(64);
+      expect(line, line).not.toMatch(/—|!/);
+    }
+  });
+
+  it('puts only its own tasks on a valley, in its own order, and points at its own ground', () => {
+    const state = valleyOf('shrine');
+    const view = guideView(state);
+    expect(view.id).toBe('shrine-path');
+    expect(view.of).toBe(lists.shrine!.length);
+    const shown = view.tasks!.filter((t) => !t.skipped).sort((a, b) => a.place! - b.place!);
+    expect(shown.map((t) => t.id)).toEqual(lists.shrine);
+    expect(shown[0]!.point).toEqual({ tool: 'path', tile: [90, 70] });
+    expect(shown.find((t) => t.id === 'shrine-light')!.point).toEqual({
+      tool: 'decor',
+      variant: 'lantern',
+      tile: [90, 70],
+    });
+    // Another kind's task is off its lists and points nowhere.
+    expect(view.tasks!.find((t) => t.id === 'river-seat')).toMatchObject({ skipped: true, done: false });
+    expect(view.tasks!.find((t) => t.id === 'river-seat')!.point).toBeUndefined();
+
+    const wet = valleyOf('river');
+    river(wet);
+    const bank = guideView(wet).tasks!.find((t) => t.id === 'river-fishery')!.point!;
+    expect(bank).toMatchObject({ tool: 'building', variant: 'fishery' });
+    expect(bank.tile![0]).toBe(99);
+  });
+
+  it('does not tick another kind of task, whatever is standing', () => {
+    const state = valleyOf('river');
+    river(state);
+    // Everything a shrine would want, in a valley of the river.
+    piece(state, 'old-shrine', 90, 70);
+    piece(state, 'lantern', 91, 70);
+    piece(state, 'bench', 98, 70);
+    const ctx = createTickCtx(state);
+    advanceGuide(state, ctx);
+    const e = ctx.events.find((x) => x.e === 'guide.step');
+    const fresh = e?.e === 'guide.step' ? e.g.fresh! : [];
+    expect(fresh).toContain('river-seat');
+    expect(fresh).not.toContain('shrine-light');
+    expect(fresh).not.toContain('first-seat');
+  });
+
+  it('is through when its own list is, and marks the rest as left out', () => {
+    const state = valleyOf('garden');
+    everythingDone(state);
+    for (let i = 0; i < 6; i++) piece(state, 'flower-bed', 60 + i, 96);
+    piece(state, 'bench', 88, 72);
+    // A footpath from the end of the lane to the summerhouse.
+    for (let z = 51; z <= 68; z++) state.map.road[z * S + 90] = Road.path;
+    const ctx = createTickCtx(state);
+    advanceGuide(state, ctx);
+    const open = lists.garden!.filter((id) => !((state.guide.doneTicks[at(id)] ?? 0) > 0));
+    expect(open).toEqual([]);
+    expect(state.guide.over).toBe(true);
+    expect(guideFinished(state.guide)).toBe(true);
+    expect(state.guide.step).toBe(lists.garden!.length);
+    expect(state.guide.doneTicks[at('river-path')]).toBe(-1);
+    expect(guideView(state)).toMatchObject({ id: 'farewell', of: lists.garden!.length });
+  });
+
+  it('reads a guide that finished when there were fewer tasks as finished, and one that ran out as not', () => {
+    const was = mine.length;
+    expect(guideFinished({ ...town().state.guide, over: true, doneTicks: new Array(was).fill(5) })).toBe(
+      true,
+    );
+    expect(guideFinished({ ...town().state.guide, over: false, doneTicks: new Array(was).fill(5) })).toBe(
+      false,
+    );
+    expect(guideFinished({ ...town().state.guide, over: true, doneTicks: [5, 0, 5] })).toBe(false);
+  });
+});
+
+describe('the first days guide: the goals of one kind of valley', () => {
+  /** (Not `stepDone`: a task that is another kind of valley's counts as done.) */
+  const goal = (state: WorldState, id: string) => evaluate(state, steps[at(id)]!.goal);
+
+  it('river-fishery: a fishery, not another workplace, with its door on a lane to the gate', () => {
+    const s = valleyOf('river');
+    for (let x = 0; x < 40; x++) s.map.road[50 * S + x] = Road.lane;
+    s.buildings = s.buildings.filter((b) => b.def !== 'foresters-lodge');
+    placeFree(s, 'quarry', 78, 47);
+    expect(goal(s, 'river-fishery')).toBe(false);
+    placeFree(s, 'fishery', 82, 48);
+    expect(goal(s, 'river-fishery')).toBe(true);
+  });
+
+  it('river-path, garden-path, shrine-path: a footpath that one can walk from the gate to the place', () => {
+    const s = valleyOf('shrine');
+    for (let x = 0; x < 40; x++) s.map.road[50 * S + x] = Road.lane;
+    expect(goal(s, 'shrine-path')).toBe(false);
+    // A stretch at the shrine that begins nowhere does not count.
+    footpath(s, 80, 70, 9);
+    expect(goal(s, 'shrine-path')).toBe(false);
+    // Joined to the lane at (80, 50), it does.
+    for (let z = 51; z < 70; z++) s.map.road[z * S + 80] = Road.path;
+    expect(goal(s, 'shrine-path')).toBe(true);
+    const wet = valleyOf('river');
+    for (let x = 0; x < 40; x++) wet.map.road[50 * S + x] = Road.lane;
+    river(wet);
+    footpath(wet, 91, 50, 5);
+    expect(goal(wet, 'river-path')).toBe(false);
+    footpath(wet, 91, 50, 8);
+    expect(goal(wet, 'river-path')).toBe(true);
+  });
+
+  it('river-seat, garden-seat, shrine-seat, shrine-light: the right piece, near the place', () => {
+    const s = valleyOf('shrine');
+    piece(s, 'bench', 60, 60);
+    piece(s, 'lantern', 60, 61);
+    expect(goal(s, 'shrine-seat')).toBe(false);
+    expect(goal(s, 'shrine-light')).toBe(false);
+    piece(s, 'bench', 92, 73);
+    expect(goal(s, 'shrine-seat')).toBe(true);
+    expect(goal(s, 'shrine-light')).toBe(false);
+    piece(s, 'lantern', 88, 70);
+    expect(goal(s, 'shrine-light')).toBe(true);
+    // The summerhouse is a thing to sit in, but it was there already.
+    const g = valleyOf('garden');
+    expect(goal(g, 'garden-seat')).toBe(false);
+    piece(g, 'bench', 94, 70);
+    expect(goal(g, 'garden-seat')).toBe(true);
+    const w = valleyOf('river');
+    river(w);
+    piece(w, 'bench', 95, 40);
+    expect(goal(w, 'river-seat')).toBe(false);
+    piece(w, 'bench', 98, 40);
+    expect(goal(w, 'river-seat')).toBe(true);
+  });
+
+  it('plain-trees and works-trees: as many as were planted, and one pulled up again does not count', () => {
+    const s = valleyOf('plain');
+    for (let i = 0; i < 2; i++) plantedDeed(s, 64 * S + 60 + i);
+    expect(goal(s, 'plain-trees')).toBe(false);
+    plantedDeed(s, 64 * S + 62);
+    expect(goal(s, 'plain-trees')).toBe(true);
+    expect(goal(s, 'works-trees')).toBe(false);
+    takeBack(s, 'planted');
+    expect(goal(s, 'plain-trees')).toBe(false);
+  });
+
+  it('plain-farm and works-shop: a farmstead with a hand in it, a workshop with a trade', () => {
+    const s = valleyOf('plain');
+    const farm = marketGarden(s, 80, 52);
+    expect(goal(s, 'plain-farm')).toBe(false);
+    farm.rt!.workers.push(s.residents[0]!.id);
+    expect(goal(s, 'plain-farm')).toBe(true);
+    // The fixture's bakery is a workshop with a trade.
+    expect(goal(s, 'works-shop')).toBe(true);
+    for (const b of s.buildings) if (b.def === 'workshop') b.stage = 'construction';
+    expect(goal(s, 'works-shop')).toBe(false);
   });
 });

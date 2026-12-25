@@ -119,8 +119,12 @@ describe('new valleys', () => {
     expect(flood).toBeGreaterThan(0);
     expect(w.rng.length).toBe(RNG_STREAMS.length * 4);
     expect(seasonReportView(w)).toMatchObject({ season: 0, year: 0, hearth: [], ledger: [] });
-    // A valley no partner has joined yet leaves the together task off the lists.
-    expect(guideView(w)).toMatchObject({ step: 0, of: content.guide.steps.length - 1, over: false });
+    // A valley no partner has joined yet leaves the together task off its lists.
+    expect(guideView(w)).toMatchObject({
+      step: 0,
+      of: content.guide.lists!.ordinary!.length - 1,
+      over: false,
+    });
     expect(guideView(w).tasks).toHaveLength(content.guide.steps.length);
   });
 

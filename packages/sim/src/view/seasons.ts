@@ -38,12 +38,15 @@ import type {
   WeatherView,
   WorldState,
 } from '../contracts';
+import { decorTileX, decorTileZ } from '../conditions/geo';
 import { findById } from '../state/entities';
 import { placeState, shownName } from '../state/evenings';
+import { landmarkPiece } from '../state/lean';
 import { seasonAt } from '../state/seasons';
 import { dayIndex } from '../systems/economy/time';
 import { twistsOffered } from '../systems/festivals/twists';
-import { guideFinished, taskSkipped, taskTicked } from '../systems/guide/tasks';
+import { taskCount } from '../systems/guide/counts';
+import { guideFinished, taskPlace, taskSkipped, taskTicked } from '../systems/guide/tasks';
 import { scoutHook } from '../systems/threats/scoutHook';
 import { placeIndex } from '../systems/places';
 import { comingDoors } from '../systems/projects/turnout';
@@ -54,6 +57,7 @@ import { floodExposed } from './bank';
 import { pressureBand } from './season/threat';
 import { raidsPossible } from '../systems/threats/pressure';
 import { windOf } from '../systems/weather/wind';
+import { isRiver } from '../systems/wilds/land';
 
 const goodId = (i: number): string => content.goods[i]?.id ?? '';
 const tileXZ = (t: number): [number, number] => [t % MAP_SIZE, Math.floor(t / MAP_SIZE)];
@@ -363,15 +367,41 @@ export function trialView(state: WorldState): TrialView | null {
   };
 }
 
-/** A guide point's place on this valley's map: the start area, the valley gate or a storehouse. */
-function guideTile(state: WorldState, place: 'start' | 'gate' | 'storehouse'): [number, number] | undefined {
+/**
+ * A guide point's place on this valley's map: the start area, the valley gate, a storehouse, the river bank nearest
+ * the hall, or what the valley was founded with (a valley with neither has them at the hall).
+ */
+function guideTile(state: WorldState, place: NonNullable<GuidePoint['tile']>): [number, number] | undefined {
   if (place === 'gate') return [...state.meta.valleyGate];
-  if (place === 'start') {
-    const [x0, z0, x1, z1] = state.meta.startArea;
-    return [Math.floor((x0 + x1) / 2), Math.floor((z0 + z1) / 2)];
+  const [x0, z0, x1, z1] = state.meta.startArea;
+  const start: [number, number] = [Math.floor((x0 + x1) / 2), Math.floor((z0 + z1) / 2)];
+  if (place === 'start') return start;
+  if (place === 'landmark') {
+    const mark = landmarkPiece(state);
+    return mark ? [decorTileX(mark), decorTileZ(mark)] : start;
   }
+  if (place === 'bank') return nearestBank(state, start) ?? start;
   const b = state.buildings.find((x) => content.buildingById.get(x.def)?.tags?.includes('storehouse'));
   return b ? [b.x, b.z] : undefined;
+}
+
+/** The dry tile beside the river nearest a tile, or undefined in a valley without one. */
+function nearestBank(state: WorldState, from: [number, number]): [number, number] | undefined {
+  const { water } = state.map;
+  let best: [number, number] | undefined;
+  let near = Infinity;
+  for (let z = 1; z < MAP_SIZE - 1; z++)
+    for (let x = 1; x < MAP_SIZE - 1; x++) {
+      const i = z * MAP_SIZE + x;
+      const dx = x - from[0];
+      const dz = z - from[1];
+      const d = dx * dx + dz * dz;
+      if (d >= near || water[i]) continue;
+      if (![i - 1, i + 1, i - MAP_SIZE, i + MAP_SIZE].some((j) => isRiver(water[j]!))) continue;
+      near = d;
+      best = [x, z];
+    }
+  return best;
 }
 
 /** A task's Show me target, resolved to this valley's tiles. */
@@ -382,14 +412,18 @@ function guidePoint(state: WorldState, p: GuidePoint | undefined): GuideView['po
   return { ...rest, ...(at && { tile: at }) };
 }
 
-/** Every task of the guide's lists, in the content guide's order. */
+/** Every task there is, in the content guide's order, with its place on this valley's lists. */
 function guideTasks(state: WorldState): GuideTaskView[] {
   const g = state.guide;
   return content.guide.steps.map((s, i) => {
-    const point = guidePoint(state, s.point);
+    const place = taskPlace(state, i);
+    // (Another kind of valley's task points nowhere here.)
+    const point = place < 0 ? undefined : guidePoint(state, s.point);
     const done = (g.doneTicks[i] ?? 0) > 0;
-    // Left off the lists: the together task of a lone seat, or one the finished guide closed.
-    const skipped = !done && (taskSkipped(state, i) || taskTicked(g, i));
+    // Left off the lists: another kind of valley's, the together task of a lone seat, or one the finished guide
+    // closed.
+    const skipped = place < 0 || (!done && (taskSkipped(state, i) || taskTicked(g, i)));
+    const count = taskCount(state, i);
     return {
       id: s.id,
       lens: s.lens,
@@ -398,8 +432,20 @@ function guideTasks(state: WorldState): GuideTaskView[] {
       ...(point && { point }),
       done,
       ...(skipped && { skipped }),
+      ...(place >= 0 && { place }),
+      ...(count && { count }),
     };
   });
+}
+
+/** The first open task in the order this valley takes them up, by its index in the content's list; -1 with none. */
+function openTask(tasks: readonly GuideTaskView[]): number {
+  let open = -1;
+  for (let i = 0; i < tasks.length; i++) {
+    const t = tasks[i]!;
+    if (!t.done && !t.skipped && (open < 0 || t.place! < tasks[open]!.place!)) open = i;
+  }
+  return open;
 }
 
 /**
@@ -412,11 +458,11 @@ export function guideView(state: WorldState): GuideView {
   // Once every task is done, the surveyor's farewell hands over to Pippa Quill's letters.
   if (guideFinished(g)) return guideFarewell(state);
   const tasks = guideTasks(state);
-  const open = tasks.findIndex((t) => !t.done && !t.skipped);
+  const open = openTask(tasks);
   const s = steps[open < 0 ? steps.length - 1 : open];
   const point = guidePoint(state, s?.point);
   return {
-    step: tasks.filter((t) => t.done).length,
+    step: tasks.filter((t) => t.done && !t.skipped).length,
     of: tasks.filter((t) => !t.skipped).length,
     id: s?.id ?? '',
     lens: s?.lens ?? 'both',

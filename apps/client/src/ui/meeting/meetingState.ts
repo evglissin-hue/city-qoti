@@ -171,6 +171,12 @@ export function whenWords(day: number, today: number): string {
   return n <= 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n === 2 ? 'two' : n === 3 ? 'three' : n} days`;
 }
 
+/** When the hall opens: "The hall opens at two today", "The hall opens in two days, at two". */
+export function opensWords(day: number, today: number): string {
+  const when = whenWords(day, today);
+  return `The hall opens ${day - today > 1 ? `${when}, at two` : `at two ${when}`}`;
+}
+
 /** Until when it can be settled: "until the end of tomorrow", or the last day's own words. */
 export function untilWords(m: Meeting, tick: number): string {
   const n = m.closes - dayOf(tick);
@@ -193,10 +199,10 @@ export function edgeWords(o: {
   const me = seats.find((s) => s.mine);
   const them = seats.find((s) => !s.mine);
   if (!o.open) {
-    const when = whenWords(m.opens, dayOf(o.tick));
+    const opens = opensWords(m.opens, dayOf(o.tick));
     return them
-      ? `The hall opens at two ${when}. Read your brief, and think of something to say.`
-      : `The hall opens at two ${when}. They will both be here.`;
+      ? `${opens}. Read your brief, and think of something to say.`
+      : `${opens}. They will both be here.`;
   }
   if (!them || m.dealt.length === 0) {
     if (!o.heard) return 'Hear them both first. Each has left you a card.';

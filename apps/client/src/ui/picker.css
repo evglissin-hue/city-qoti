@@ -78,6 +78,15 @@
   color: var(--ink-soft);
 }
 
+/* Two rows of why, and the whole of it in the card's hover: at six the tray took half the window on a first
+   morning. */
+.brush-line.brush-why {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 .density {
   display: flex;
   gap: 5px;

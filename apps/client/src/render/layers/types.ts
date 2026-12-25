@@ -41,6 +41,11 @@ export interface RenderLayer {
    * `LIVE_BLOOM_EVERY` idle frames instead, so the glow keeps its halo (post.ts, `LeanFrame.finish`).
    */
   glowing?(): boolean;
+  /**
+   * Its figures are the town's (folk, carts, the beasts of the yards): its `frame` is given the town's own time,
+   * which stands still while the game is paused (render/townTime.ts). The rest of the valley goes on.
+   */
+  town?: true;
   init(ctx: LayerContext): void;
   update(change: MirrorChange): void;
   /** Per-frame work; returns true when the frame needs to be drawn. */

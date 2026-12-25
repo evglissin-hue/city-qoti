@@ -4,6 +4,57 @@ What changed, newest first. A release is an iteration, dated the day its last pi
 
 Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/whatsNew.ts`) gets a few lines for anything they will notice.
 
+## 2026-12-30: P16 The first hour
+
+- New Valley is a choice one can see: three large picture cards, a fishing, farming, workshop, garden or shrine village, each with the survey map of the very valley on offer stuck on like a stamp, and marks out of five for its water, soil, woods, stone and room (P16).
+- What is easy there, what to mind and what one would do first is read out for the card under the pointer, and the button says what it founds: "Found Bramblewick in Rowanmead" (P16).
+- A valley opens on a postcard of two sentences, not on a letter; and after it asks for one thing at a time, in one sentence (P16).
+- What is asked for goes by the valley: a fishery and a path to the water by a river, a quarry in the works, flowers and the lake in a garden, a light on the hill for a shrine. Sixteen new tasks, six lists (P16).
+- The ground is chalked where the thing asked for would go, a pin or a chip leads there, and the button to press is outlined until it is pressed (P16).
+- Two in a new valley are asked for two different things: a half of the list each, with a line on what the other one is at. Whoever is alone has the whole of it (P16).
+- The second player starts in the Ledger on the first visit too, as was always meant (P16).
+- A building in hand turns itself: its door to the road where one runs past, or whichever way round it fits, until R is pressed. Following the pointer with it costs a hundredth of what it did (P16).
+- A road can be drawn from a building itself, and starts at its door; where something is in the way it bends the other way or goes round, where it used to be refused (P16).
+- A task is ticked the moment it is done, with the clock stopped too, and says how far it is until then: "4 of 6" (P16).
+- The river has the sky in it at dusk and in the golden hour, blue close by and rose far off, where it was mixed to the color of a dirt road (P16).
+- Mown hay lies in rows of stalks, half green, with ragged sides, where it lay like strips of tape; and a gust over the grass takes the light the grass has, where it flashed orange after the sun had gone (P16).
+- A ribbon for something that happened under a cherry tree stands beside it; it had nowhere to hang, and was drawn nowhere (P16).
+
+## 2026-12-29: P15 Feet, wings and tunes
+
+- Folk walk. Each at a stroll of their own and none in step, where they used to run the town's length level with one another; a load is picked up where it lies, couples and babies keep together, and whoever is late home comes home late (P15).
+- A pause is a pause: folk, carts and the beasts of the yards hold still in the middle of a step, and nobody is heard walking. The river, the trees, the smoke and the birds go on (P15).
+- Birds never stop in the air. A pause, the slow dusk and an evening walk no longer reach them, and 3x no longer hurries them (P15).
+- Sound comes after the camera and not with it: tunes, crowds and crickets come and go over seconds, a fiddler has to be stood by before the soundtrack gives way to him, and stepping round the corner and back is one tune and not three (P15).
+- Trees and grass look less like cut paper from close to: hardly a line round a leaf, leaves inside the crown where there was a smooth green ball, and grass that grows out of the ground it stands on (P15).
+- People walk to their place in a dance or a doorstep scene, and walk back after, where they used to slide (P15).
+
+## 2026-12-28: V10 Lamp, lawn and lintel
+
+- Lamplight goes where a lamp could throw it: it stops at walls, comes round corners, reaches twice as far where nothing is in its way, and falls out of a window in the window's own shape (V10).
+- Whoever walks past a lamp at night throws a long soft shadow that swings round them, and so do dogs, carts and the two of you on the evening walk (V10).
+- Brick, tile, slate, thatch and stone have a relief that takes the sun from where it stands: in the last hour of the day every tile on a roof is a tile (V10).
+- The years show: damp at a wall's foot, streaks, faded paint, lichen, and on an old front a place where the plaster has let go of its bricks (V10).
+- The town's greens have tufts, daisies, clover and dandelions in them, each in its months, as far as one can see (V10).
+- Long grass and small weeds grow along every wall and fence, where no scythe gets, and lawns grow up to the house (V10).
+- A stroke of white lies just inside the ink, on the side the light comes from (V10).
+- A sign painter has been round the blank walls: eighteen old advertisements on the sides of shops and the backs of inns, worn thin, with the bricks showing through (V10).
+- On Low the picture at rest is drawn once and kept, sharper than while it moves, as on every other preset; a rest there costs half of what it did (V10).
+- By night a gust on the meadow no longer looks like laths dropped in the grass (V10).
+
+## 2026-12-27: P14 Ten small things
+
+- T turns the card over and nothing else; F and G tilt the view, and a test holds the camera's keys apart from every other (P14).
+- A tooltip is a glance: the evening's gaps tell three and count the rest, and no card in the game grows past five lines and a count (P14).
+- Fog lifts for the working day and comes back at dusk, and thins at once for whoever has a tool out (P14).
+- A yard's edge wanders into the turf instead of being ruled, and in winter the valley's own snow lies over it (P14).
+- The green's oak finds its ground past the last houses when a Town has built on all of it by the hall (P14).
+- The title loads 232 KB of script, a fifth of what it did: the simulation and the renderer come when a valley is opened (P14).
+- The hill's turn and the meeting's seal can be heard on a laptop, and a hand and a stamp on the table are a little louder (P14).
+- Tobias's note writes out the newest day and folds the ones before it, up to a week, and goes round its stamp (P14).
+- The small map turns with the year: gold in autumn, white under snow, ice on a frozen river (P14).
+- The card on the table keeps its whole sentence on a narrow window, and the hall "opens in two days, at two" (P14).
+
 ## 2026-12-26: V9 Stone, boat and beast
 
 - What people make looks made: lamps with a flame behind four panes, dry stone walls, benches of six kinds, casks and crates and tied sacks, loaded carts with sprung shafts, wells, market stalls with a belly in the awning (V9A).

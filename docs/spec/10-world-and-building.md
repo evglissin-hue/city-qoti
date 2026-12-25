@@ -73,7 +73,7 @@ C2A implements all steps behind `generateValley(seed, settings)`, with a softer 
 | Street | I2 | walkers, carts (faster) | 4 coins + 1 stone | noise; needs Cobbles innovation |
 | Avenue | I5 | trams, carts | later | |
 
-- **Painting.** Drag from A to B; the client proposes a straight or L-shaped route (`road.paint` carries the tile list, max 256 tiles). The sim validates each tile and paints valid ones; if any tile is invalid, the whole command is rejected with the first failing tile. Neighboring tiles in a run may differ by at most one level (`TOO_STEEP`). Sandbox clears forest trees under new roads.
+- **Painting.** Drag from A to B; the client proposes a straight or L-shaped route (`road.paint` carries the tile list, max 256 tiles). *As built (P16, `input/route.ts`)*: a building at either end stands for its door; where the L cannot be laid it is bent the other way, else the way round what is in the way is proposed (within 8 tiles to the side, over dry ground, at most about twice as far), and only then is it red; from the first F of a drag it stays as it is bent. The sim validates each tile and paints valid ones; if any tile is invalid, the whole command is rejected with the first failing tile. Neighboring tiles in a run may differ by at most one level (`TOO_STEEP`). Sandbox clears forest trees under new roads.
 - **Bridges.** A road over water is a bridge: up to 6 consecutive water tiles, both ends on land, height of ends 0 or 1. Cost x3 [I1].
 - **Removal.** Free; refunds 50% of coin cost [I1].
 - **Connections** are computed, not stored: the renderer draws joins from neighbor road tiles.

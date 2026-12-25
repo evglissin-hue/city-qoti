@@ -239,12 +239,12 @@ describe('the lamplighter lights the lamps one by one (R3F)', () => {
     const r = run(mirrorWith(view()), SETTLE + 30);
     r.step(SETTLE + 30);
     const pools = [...r.env.lightWriter.discs()].filter(
-      (d) => d.radius === 1.4 || d.radius === 2.4 || d.radius === 1.6,
+      (d) => d.radius === 2.8 || d.radius === 4.4 || d.radius === 3,
     );
     // Lanterns 1 and 2 (1.4) and the lamp post's two arms (2.4); the hanging lantern (1.6) unlit.
-    expect(pools.filter((d) => d.radius === 1.4)).toHaveLength(2);
-    expect(pools.filter((d) => d.radius === 2.4)).toHaveLength(2);
-    expect(pools.filter((d) => d.radius === 1.6)).toHaveLength(0);
+    expect(pools.filter((d) => d.radius === 2.8)).toHaveLength(2);
+    expect(pools.filter((d) => d.radius === 4.4)).toHaveLength(2);
+    expect(pools.filter((d) => d.radius === 3)).toHaveLength(0);
   });
 
   it('follows a pinned hour (a debug shot, a photo) rather than the Mirror', () => {
@@ -299,7 +299,7 @@ describe('fires and candle-lit homes (R3F)', () => {
     const r = run(m, SETTLE + 40);
     r.env.windowShare.value = 0;
     r.step(SETTLE + 40);
-    const spill = [...r.env.lightWriter.discs()].filter((d) => d.radius === 0.95);
+    const spill = [...r.env.lightWriter.discs()].filter((d) => d.toward);
     // Only the candle home's windows (all of them) spill with the share at 0.
     expect(spill.length).toBeGreaterThan(0);
     expect(spill.every((d) => d.z < 47)).toBe(true);
@@ -399,12 +399,12 @@ describe('a lamp that moves (R3F)', () => {
     const m = mirrorWith(view());
     const r = run(m, SETTLE + 40);
     r.step(SETTLE + 40);
-    const before = [...r.env.lightWriter.discs()].find((d) => d.radius === 1.4 && d.x < 41.5)!;
+    const before = [...r.env.lightWriter.discs()].find((d) => d.radius === 2.8 && d.x < 41.5)!;
     m.decor.set(1, decor(1, 'lantern', 40.5, 50.5));
     r.layer.update({ full: false, buildings: false, decor: true, rects: new Map() } as never);
     const s = r.step(SETTLE + 41);
     expect(s.changed).toBe(true);
-    const after = [...r.env.lightWriter.discs()].filter((d) => d.radius === 1.4).map((d) => d.z);
+    const after = [...r.env.lightWriter.discs()].filter((d) => d.radius === 2.8).map((d) => d.z);
     expect(after.some((z) => Math.abs(z - (before.z + 10)) < 0.01)).toBe(true);
   });
 });

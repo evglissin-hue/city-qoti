@@ -147,7 +147,7 @@ export function hensLayer(): HensLayer {
 
   /** Whoever is walking or driving by sends the ones in the way out of it. */
   function scatter(): void {
-    const a = ctx!.mirror.agents?.latest;
+    const a = ctx!.mirror.folk;
     if (!a) return;
     for (const h of hens) {
       if (h.mode === 'flee') continue;
@@ -205,6 +205,7 @@ export function hensLayer(): HensLayer {
   return {
     id: 'hens',
     motion: 'moving',
+    town: true,
     get count() {
       return hens.length;
     },

@@ -4,7 +4,7 @@
 // built (its vertex colors), so it costs nothing to draw. Ivy is the kit's own (`params.aged` 2 turns
 // it on, districtLook in kits/district.ts).
 import type { BufferGeometry } from 'three';
-import { SURFACE } from './surface';
+import { AGE_STEP, SURFACE } from './surface';
 
 /** Moss: a damp olive green (#66733a), mixed into a roof's north faces by age. Linear, as vertex colors are. */
 export const MOSS = [0.133, 0.171, 0.042] as const;
@@ -52,7 +52,9 @@ export function weatherGeometry(
   if (!pos || !nor || !col || !surf) return g;
   for (let i = 0; i < pos.count; i++) {
     if (glow && glow.getX(i) > 0) continue;
-    const s = surf.getX(i);
+    const s = surf.getX(i) % AGE_STEP;
+    // The kit shader finds its age there and lays streaks, lichen and bare brick by it (materials.ts, `qPatina`).
+    if (ROOFS.has(s) || WALLS.has(s)) surf.setX(i, s + AGE_STEP * Math.min(2, aged));
     let k = 0;
     let to: readonly [number, number, number] | null = null;
     if (ROOFS.has(s)) {

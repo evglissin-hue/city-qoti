@@ -654,7 +654,20 @@ function wateringCanNear(s: ShapeBuilder, x: number, y: number, z: number): void
   );
 }
 
-/** A flat ground patch (packed earth, gravel, chips), drawn just above the grass. */
+/** How high a yard's shoulder and its crown stand over the turf, which its rim meets (tiles). */
+const YARD = { shoulder: 0.0065, crown: 0.008 } as const;
+/** Pieces the rim of a yard goes round it in: one each quarter of a tile, up to so many. */
+const YARD_STEP = 0.26;
+const YARD_PIECES = 22;
+/** The turf a yard's edge is scuffed into. */
+const SCUFFED = 0x9aa05e;
+
+/**
+ * Worked ground: packed earth, gravel, chips. It is a low crown that runs out into the turf, scuffed green at
+ * its rim, which wanders in bays and tongues: no yard is a rug with cut corners. (In snow it sinks and the
+ * ground's own snow lies over it: materials.ts, `KIT_SINK_VERTEX`.) From far off it is one flat fan of a
+ * dozen, and wanders all the same.
+ */
 function groundPatchNear(
   s: ShapeBuilder,
   x0: number,
@@ -664,22 +677,60 @@ function groundPatchNear(
   hex: number,
   rnd: () => number,
 ): void {
-  const y = 0.006;
-  const r = 0.12;
-  // A softened rectangle: corners cut so the patch does not look like a rug.
-  const pts: V3[] = [
-    [x0 + r, y, z0],
-    [x1 - r, y, z0],
-    [x1, y, z0 + r],
-    [x1, y, z1 - r],
-    [x1 - r, y, z1],
-    [x0 + r, y, z1],
-    [x0, y, z1 - r],
-    [x0, y, z0 + r],
-  ];
-  const c: V3 = [(x0 + x1) / 2, y, (z0 + z1) / 2];
-  for (let i = 0; i < pts.length; i++)
-    s.tri(c, pts[i]!, pts[(i + 1) % pts.length]!, vary(hex, rnd, 0.4), [0, 1, 0]);
+  // Eight shades, as it always drew, so that what is drawn after a yard keeps its own luck.
+  const shades = Array.from({ length: 8 }, () => vary(hex, rnd, 0.4));
+  const seed = (shades[0]! % 997) * 0.37;
+  const w = x1 - x0;
+  const d = z1 - z0;
+  const band = Math.min(0.2, w * 0.24, d * 0.24);
+  const round = 2 * (w + d) - 8 * band;
+  const step = Math.max(YARD_STEP, round / (s.low ? 8 : YARD_PIECES));
+  // Once round the yard: where on its edge, and the way out from there. A side is an even number of pieces.
+  const walk: { x: number; z: number; ox: number; oz: number }[] = [];
+  const side = (ax: number, az: number, bx: number, bz: number, ox: number, oz: number): void => {
+    const n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / step / 2)) * 2;
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1);
+      walk.push({ x: ax + (bx - ax) * t, z: az + (bz - az) * t, ox, oz });
+    }
+  };
+  // (Each side stops a band short of the corner, which the next one cuts: no two of them cross inside it.)
+  side(x0 + band, z0, x1 - band, z0, 0, -1);
+  side(x1, z0 + band, x1, z1 - band, 1, 0);
+  side(x1 - band, z1, x0 + band, z1, 0, 1);
+  side(x0, z1 - band, x0, z0 + band, -1, 0);
+  const wander = (x: number, z: number): number =>
+    0.05 * Math.sin(x * 5.3 + z * 4.1 + seed) +
+    0.034 * Math.sin(x * 11.9 - z * 9.7 + seed * 1.7) +
+    0.018 * Math.sin(x * 27.1 + z * 23.3 + seed * 2.3);
+  // Never past the lot's own ground: the next tile may lie at another height.
+  const out = walk.map((p) => Math.min(0.045, wander(p.x, p.z) - 0.02));
+  const at = (i: number, inward: number, y: number): V3 => {
+    const p = walk[i]!;
+    return [p.x + p.ox * (out[i]! - inward), y, p.z + p.oz * (out[i]! - inward)];
+  };
+  const c: V3 = [(x0 + x1) / 2, YARD.crown, (z0 + z1) / 2];
+  const up: V3 = [0, 1, 0];
+  const n = walk.length;
+  const shade = (i: number): number => shades[Math.floor(((i % n) * 8) / n)]!;
+  if (s.low) {
+    for (let i = 0; i < n; i++)
+      s.tri(c, at(i, band * 0.3, YARD.crown), at((i + 1) % n, band * 0.3, YARD.crown), shade(i), up);
+    return;
+  }
+  // The rim's points two to one of the shoulder's: the rim is what wanders.
+  for (let i = 0; i < n; i += 2) {
+    const j = (i + 1) % n;
+    const k = (i + 2) % n;
+    const [a, b] = [shade(i), shade(k)];
+    const edge = (of: number): number => mixHex(shade(of), SCUFFED, 0.42);
+    const [si, sk] = [at(i, band, YARD.shoulder), at(k, band, YARD.shoulder)];
+    const [ri, rj, rk] = [at(i, 0, 0), at(j, 0, 0), at(k, 0, 0)];
+    s.triN(c, si, sk, up, shades[0]!, a, b);
+    s.triN(si, ri, rj, up, a, edge(i), edge(j));
+    s.triN(si, rj, sk, up, a, edge(j), b);
+    s.triN(sk, rj, rk, up, b, edge(j), edge(k));
+  }
 }
 
 /** A woven wattle fence along a line: stakes, and wands woven in and out of them. */

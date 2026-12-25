@@ -216,9 +216,18 @@ export interface CameraOrbit {
 }
 
 /**
+ * The keys held down to move the view. They are the camera's alone: one press must never do two
+ * things, so nothing else in the valley may answer to them (`app/keys.test.ts`).
+ */
+export const CAMERA_KEYS: readonly string[] = [
+  ...['w', 'a', 's', 'd', 'arrowup', 'arrowleft', 'arrowdown', 'arrowright'],
+  ...['q', 'e', 'f', 'g', '+', '=', '-', '_'],
+];
+
+/**
  * Orbit-style camera around a ground target. Mouse: right-drag rotates, middle-drag pans, wheel
  * zooms. Trackpad: two-finger pan, pinch zoom, Shift+two-finger rotate. Keys: WASD or arrows pan,
- * Q and E rotate, T and G tilt, + and - zoom. Left clicks belong to tools.
+ * Q and E rotate, F and G tilt, + and - zoom. Left clicks belong to tools.
  */
 export class CameraController {
   private readonly view: View = {
@@ -340,7 +349,8 @@ export class CameraController {
     }
     on(window, 'keydown', (e) => {
       if (this.asleep || isTyping(e) || e.metaKey || e.ctrlKey || e.altKey) return;
-      this.keys.add(e.key.toLowerCase());
+      const key = e.key.toLowerCase();
+      if (CAMERA_KEYS.includes(key)) this.keys.add(key);
     });
     on(window, 'keyup', (e) => this.keys.delete(e.key.toLowerCase()));
     on(window, 'blur', () => this.keys.clear());
@@ -461,15 +471,20 @@ export class CameraController {
   }
 
   /**
-   * The ground point that puts (x, z) `dx` pixels right of the screen's center at the goal's
-   * yaw and distance (a letter on the left, the town beside it). Moving the look point left along
-   * the screen's right axis moves everything on screen to the right.
+   * The ground point that puts (x, z) `dx` pixels right of the screen's center, and `up` pixels above it, at the
+   * goal's view (a card on the left, the town beside it; a tray along the bottom, the site above it). Moving the
+   * look point left along the screen's right axis moves everything on screen to the right, and moving it toward the
+   * eye moves everything up; the ground lies away from the eye, so it takes more of it to go up than across.
    */
-  offsetFocus(x: number, z: number, dx: number): { x: number; z: number } {
+  offsetFocus(x: number, z: number, dx: number, up = 0): { x: number; z: number } {
     const height = this.el.clientHeight || 1;
     const perPixel = (2 * this.goal.distance * Math.tan(MathUtils.degToRad(FOV / 2))) / height;
-    const yaw = this.goal.yaw;
-    return { x: x - Math.cos(yaw) * dx * perPixel, z: z + Math.sin(yaw) * dx * perPixel };
+    const { yaw, pitch } = this.goal;
+    const back = (up * perPixel) / Math.max(0.2, Math.sin(pitch));
+    return {
+      x: x - Math.cos(yaw) * dx * perPixel + Math.sin(yaw) * back,
+      z: z + Math.sin(yaw) * dx * perPixel + Math.cos(yaw) * back,
+    };
   }
 
   /** The view the camera is settling on (its goal), to put back after a tea break. */
@@ -720,7 +735,7 @@ export class CameraController {
     }
     if (k.has('q')) this.rotateBy(1.6 * dt, 0);
     if (k.has('e')) this.rotateBy(-1.6 * dt, 0);
-    if (k.has('t')) this.rotateBy(0, 0.9 * dt);
+    if (k.has('f')) this.rotateBy(0, 0.9 * dt);
     if (k.has('g')) this.rotateBy(0, -0.9 * dt);
     if (k.has('+') || k.has('=')) this.zoomBy(Math.exp(-1.4 * dt));
     if (k.has('-') || k.has('_')) this.zoomBy(Math.exp(1.4 * dt));

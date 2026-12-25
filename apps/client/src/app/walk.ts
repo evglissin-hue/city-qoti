@@ -104,9 +104,9 @@ class WalkHost {
     this.cleanup.length = 0;
   }
 
-  /** The folk out of doors, from the latest agent frame. */
+  /** The folk out of doors, where they are drawn. */
   private outdoors(): OutdoorFolk[] {
-    const L = this.session.mirror.agents.latest;
+    const L = this.session.mirror.folk;
     const out: OutdoorFolk[] = [];
     for (let o = 0; o + AGENT_STRIDE <= L.length; o += AGENT_STRIDE)
       out.push({ id: L[o + AgentField.id]!, x: L[o + AgentField.x]!, z: L[o + AgentField.z]! });

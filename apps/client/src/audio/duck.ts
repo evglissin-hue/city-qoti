@@ -20,8 +20,8 @@ export const DUCKS: Readonly<Record<DuckReason, DuckSpec>> = {
   raid: { level: 0.3, attack: 0.15, release: 0.6 },
   // A recorded fanfare plays over a quieter bed than a letter does, and lets it back slowly.
   stinger: { level: 0.2, attack: 0.1, release: 0.8 },
-  // A live tune in the world: the soundtrack fades out and back over about 3 s.
-  live: { level: 0, attack: 1, release: 1 },
+  // A live tune in the world: the soundtrack slips out over about 4 s, and takes twice that to come back.
+  live: { level: 0, attack: 1.4, release: 2.8 },
   // Out on the evening walk the town is what is heard: the tune comes down as the two of you do.
   walk: { level: 0.45, attack: 1.6, release: 2 },
 };

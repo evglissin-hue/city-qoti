@@ -1,6 +1,153 @@
-/* The first days guide: the list, the surveyor's notes and Show me. While it runs its list is the card
-   on the table (ui/table/table.css has the stock it is printed on): a tick box a job, in the lane's
-   ink. */
+/* The first days guide: the postcard he leaves, the card that asks for one thing at a time, his notes and the
+   pointer. While it runs the card is the card on the table (ui/table/table.css has the stock it is printed on):
+   a tick box a job, in the lane's ink. */
+
+/* --- The postcard -------------------------------------------------------------------------------- */
+
+.game-ui .guide-postcard,
+.guide-postcard {
+  position: fixed;
+  z-index: 14;
+  left: clamp(14px, 5vw, 92px);
+  top: 50%;
+  width: min(calc(392px * var(--ui-scale)), calc(100vw - 28px));
+  transform: translateY(-54%);
+  pointer-events: auto;
+  animation: postcard-in 560ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+@keyframes postcard-in {
+  from {
+    opacity: 0;
+    transform: translate(-40px, -46%) rotate(-5deg);
+  }
+}
+
+/* The airmail edge is round the whole of it, and the card lies a little crooked. */
+.postcard-edge {
+  padding: 9px;
+  border: 1.6px solid var(--ink-line);
+  border-radius: 7px;
+  background: repeating-linear-gradient(
+    115deg,
+    var(--paint-coral) 0 13px,
+    var(--paint-white) 13px 23px,
+    var(--paint-river) 23px 36px,
+    var(--paint-white) 36px 46px
+  );
+  box-shadow:
+    0 2.6px 0 color-mix(in srgb, var(--ink-line) 82%, transparent),
+    4px 14px 24px color-mix(in srgb, var(--blue-7) 34%, transparent);
+  transform: rotate(-1.1deg);
+}
+
+.postcard-sheet {
+  position: relative;
+  padding: 15px 18px 14px;
+  border-radius: 2px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-print);
+}
+
+/* What a village of this kind comes to: the picture it was chosen by. */
+.postcard-picture {
+  height: calc(136px * var(--ui-scale));
+  margin: -15px -18px 0;
+  overflow: hidden;
+  border-bottom: 1.6px solid var(--ink-line);
+  border-radius: 2px 2px 0 0;
+  background: var(--paint-leaf);
+}
+
+.postcard-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 56%;
+  user-select: none;
+}
+
+/* The stamp is stuck over the picture's edge. */
+.postcard-sheet .guide-postage {
+  top: calc(112px * var(--ui-scale));
+  right: 16px;
+}
+
+/* In a low window the picture gives way, so that the card clears the bars above and below it. */
+@media (max-height: 700px) {
+  .postcard-picture {
+    height: calc(88px * var(--ui-scale));
+  }
+
+  .postcard-sheet .guide-postage {
+    top: calc(64px * var(--ui-scale));
+  }
+}
+
+.postcard-heading {
+  display: flex;
+  align-items: center;
+  min-height: 60px;
+  margin: 0 88px 7px 0;
+  font-family: var(--font-sign);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.postcard-words {
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: 1.42;
+}
+
+.postcard-half {
+  margin: 7px 0 0;
+  font-size: var(--text-md);
+  line-height: 1.4;
+}
+
+.postcard-signed {
+  margin: 8px 0 0;
+  font-size: var(--text-md);
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.postcard-ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin-top: 16px;
+}
+
+.postcard-ways .primary {
+  padding: 8px 20px 9px;
+  font-size: var(--text-lg);
+}
+
+.postcard-ways .postcard-skip {
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-family: var(--font-note);
+  font-size: var(--text-base);
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.postcard-ways .postcard-skip:hover:not(:disabled) {
+  background: none;
+  color: var(--ink);
+}
+
+/* --- The card --------------------------------------------------------------------------------------- */
 
 .guide-card {
   --lane-ink: var(--hearth);
@@ -33,9 +180,21 @@
   color: var(--lane-ink);
 }
 
-/* The job in hand, while its tool or its book is out: its box, its name and how it is done. */
+/* The job in hand, while a tray or a book wants the corner: its box, and the whole of what to do. */
 .guide-in-hand {
   color: var(--lane-ink);
+}
+
+.table-corner .table-card .guide-in-hand .card-text {
+  -webkit-line-clamp: none;
+  font-size: var(--text-md);
+  line-height: 1.26;
+  color: var(--ink);
+  opacity: 1;
+}
+
+.guide-in-hand .guide-along {
+  margin: 3px 0 0;
 }
 
 .guide-in-hand .guide-tick {
@@ -90,15 +249,179 @@
   color: var(--ink);
 }
 
-.guide-chip,
-.guide-page-button {
-  box-shadow: none;
+/* The one thing to do. It comes in from below as the last one goes. */
+.guide-step {
+  padding: 9px 5px 9px 4px;
+  animation: guide-step-in 380ms ease-out;
+}
+
+@keyframes guide-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+}
+
+.guide-step .guide-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.guide-step .guide-title .guide-tick {
+  margin-top: 2px;
+}
+
+.guide-step .guide-say {
+  margin: 5px 0 0 25px;
+  font-size: var(--text-base);
+  line-height: 1.34;
+  animation: guide-step-in 300ms ease-out;
+}
+
+.guide-step.ticked .guide-title {
+  color: var(--ink-soft);
+}
+
+.guide-step.ticked .guide-say {
+  font-style: italic;
+  color: var(--sage-deep);
+}
+
+/* How far along: a mark for each of a few, filled in as they are done. */
+.guide-along {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 7px 0 0 25px;
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.guide-pips {
+  display: flex;
+  gap: 3.5px;
+}
+
+.guide-pips i {
+  width: 9px;
+  height: 9px;
+  border: 1.4px solid var(--lane-ink);
+  border-radius: 50%;
+  transition: background 200ms ease;
+}
+
+.guide-pips i.done {
+  background: var(--lane-ink);
+}
+
+.guide-paused {
+  margin: 7px 0 0 25px;
+  font-size: var(--text-md);
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.guide-step .guide-buttons {
+  margin: 10px 0 0 25px;
+}
+
+/* What the town is seeing to meanwhile: small, and nobody's worry. */
+.guide-under-way {
+  margin: 0;
+  padding: 5px 6px 5px 29px;
+  border-top: 1px solid color-mix(in srgb, var(--ink-line) 24%, transparent);
+  list-style: none;
+  font-size: var(--text-md);
+  font-style: italic;
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
+
+.guide-under-way li {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* (A smoking chimney of a mark: three dots, going up.) */
+.guide-under-way li::before {
+  content: '';
+  position: absolute;
+  left: -22px;
+  top: 0.32em;
+  width: 11px;
+  height: 11px;
+  border: 1.5px dashed currentColor;
+  border-radius: 50%;
+  animation: guide-turn 9s linear infinite;
+}
+
+@keyframes guide-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.guide-so-far {
+  flex: none;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.table-corner .table-card .guide-list-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 5px 4px 4px;
+  border-top: 1px solid color-mix(in srgb, var(--ink-line) 24%, transparent);
+  border-radius: 0;
+  font-family: var(--font-print);
+  font-size: var(--text-md);
+  font-style: italic;
+  text-align: left;
+  color: var(--ink-soft);
+}
+
+.table-corner .table-card .guide-list-line:hover:not(:disabled) {
+  border-top: 1px solid color-mix(in srgb, var(--ink-line) 24%, transparent);
+  color: var(--ink);
+}
+
+.table-corner .table-card .guide-letter-line {
+  padding: 5px 4px 6px 29px;
+  font-family: var(--font-print);
+  font-size: var(--text-md);
+  font-style: italic;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .guide-tasks {
   margin: 0;
   padding: 3px 0;
   list-style: none;
+}
+
+/* On one list for both lenses each job keeps the ink of its own. */
+.guide-task.lane-hearth {
+  --lane-ink: var(--hearth);
+}
+
+.guide-task.lane-ledger {
+  --lane-ink: var(--ledger);
+}
+
+.guide-task.lane-both {
+  --lane-ink: var(--cloth-plum);
 }
 
 .table-corner .table-card .guide-row {
@@ -113,7 +436,7 @@
   text-align: left;
 }
 
-.table-corner .table-card .guide-row:hover:not(:disabled) .guide-title {
+.table-corner .table-card .guide-row:hover:not(:disabled) .guide-row-title {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -132,7 +455,7 @@
 }
 
 /* Ticked by hand, with the surveyor's own pencil. */
-.guide-task.done .guide-tick::after {
+.guide-tick.ticked::after {
   content: '';
   position: absolute;
   left: 3px;
@@ -145,38 +468,20 @@
   transform: rotate(40deg);
 }
 
-.table-corner .table-card .guide-task.done .guide-title {
+.table-corner .table-card .guide-task.done .guide-row-title {
   color: var(--ink-soft);
   text-decoration: line-through;
   text-decoration-color: color-mix(in srgb, var(--ink) 55%, transparent);
   text-decoration-thickness: 1.5px;
 }
 
-.guide-title {
+.guide-row-title {
   min-width: 0;
-}
-
-.guide-next {
-  margin-left: auto;
-  font-size: var(--text-sm);
-  font-weight: 400;
-  font-style: italic;
-  color: var(--lane-ink);
-}
-
-.guide-more {
-  padding: 0 6px 6px 29px;
-}
-
-.guide-hint {
-  margin: 0 0 6px;
-  font-size: var(--text-md);
-  line-height: 1.3;
-  color: var(--ink-soft);
 }
 
 .guide-buttons {
   display: flex;
+  align-items: center;
   gap: 7px;
 }
 
@@ -193,6 +498,22 @@
 
 .table-corner .table-card .guide-button.show {
   background: var(--paint-gold);
+}
+
+/* The reason why is there for whoever wants it, and does not ask to be pressed. */
+.table-corner .table-card .guide-button.quiet,
+.table-corner .table-card .guide-button.quiet:hover:not(:disabled) {
+  padding: 2px 6px 3px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.table-corner .table-card .guide-button.quiet:hover:not(:disabled) {
+  color: var(--ink);
 }
 
 .table-corner .table-card .guide-button:hover:not(:disabled) {
@@ -212,11 +533,14 @@
 }
 
 /* A tick lands: the box fills with a small flourish. */
+.guide-step.ticked .guide-tick,
+.guide-in-hand .guide-tick.ticked,
 .guide-task.fresh .guide-tick {
   animation: guide-tick 700ms ease-out;
 }
 
-.guide-task.fresh .guide-row {
+.guide-task.fresh .guide-row,
+.guide-step.ticked {
   animation: guide-row-glow 2.4s ease-out;
 }
 
@@ -239,13 +563,6 @@
   100% {
     background: transparent;
   }
-}
-
-.guide-ticked {
-  margin: 0 6px 4px;
-  font-size: var(--text-md);
-  font-style: italic;
-  color: var(--sage-deep);
 }
 
 .guide-partner {
@@ -273,6 +590,19 @@
   color: var(--lane-ink);
 }
 
+.guide-partner-at {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.guide-partner-count {
+  flex: none;
+  font-weight: 700;
+}
+
 .guide-caret {
   width: 0;
   height: 0;
@@ -282,6 +612,7 @@
   transition: transform 150ms ease;
 }
 
+.guide-list-line[aria-expanded='true'] .guide-caret,
 .guide-partner-line[aria-expanded='true'] .guide-caret {
   transform: rotate(90deg);
 }
@@ -395,11 +726,8 @@
   background: var(--lane);
 }
 
-/*
- * The surveyor's notes stand to the left, so what they describe stands in the light beside
- * them (on the first morning the camera puts the hamlet there, `frameTownBeside`). The wash is
- * deepest behind the sheet and clears over the town.
- */
+/* The surveyor's notes stand to the left, and what they are about stays in the light beside them: the wash is
+   deepest behind the sheet and clears over the town. */
 .letter-backdrop.guide-backdrop {
   place-items: center start;
   padding-left: clamp(16px, 6vw, 112px);
@@ -420,45 +748,7 @@
   color: var(--sage-deep);
 }
 
-.guide-pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin-top: 10px;
-  font-size: var(--text-md);
-  color: var(--ink-soft);
-}
-
-.guide-page-button {
-  width: 32px;
-  height: 29px;
-  padding: 0;
-  font-size: var(--text-xl);
-  line-height: 1;
-  cursor: pointer;
-}
-
-.guide-page-count {
-  min-width: 82px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.guide-skip {
-  margin-right: auto;
-  padding: 4px 2px;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  font-family: var(--font-note);
-  color: var(--ink-soft);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-/* Show me. */
+/* The pointer. */
 .game-ui > .guide-layer,
 .guide-layer {
   position: fixed;
@@ -466,11 +756,6 @@
   z-index: 25;
   pointer-events: none;
   animation: guide-fade-in 250ms ease-out;
-  transition: opacity 800ms ease;
-}
-
-.guide-layer.fading {
-  opacity: 0;
 }
 
 @keyframes guide-fade-in {
@@ -484,7 +769,6 @@
   border: 3.5px solid var(--paint-gold);
   border-radius: var(--radius-block);
   box-shadow: 0 0 0 1.5px var(--ink-line);
-  animation: guide-pulse 1.6s ease-in-out infinite;
 }
 
 /* A small paper label with a short caret toward the control. */
@@ -537,7 +821,15 @@
   border-radius: 50%;
   background: color-mix(in srgb, var(--paint-gold) 40%, transparent);
   box-shadow: 0 0 0 1.5px var(--ink-line);
+}
+
+/* It calls for a while, and then only stands there. */
+.guide-layer.calling :is(.guide-outline, .guide-ring) {
   animation: guide-pulse 1.6s ease-in-out infinite;
+}
+
+.guide-layer:not(.calling) .guide-ring {
+  opacity: 0.7;
 }
 
 .guide-pin {
@@ -545,6 +837,9 @@
   width: 20px;
   height: 28px;
   margin: -34px 0 0 -10px;
+}
+
+.guide-layer.calling .guide-pin {
   animation: guide-bob 1.6s ease-in-out infinite;
 }
 
@@ -632,20 +927,33 @@
   }
 }
 
-:root.reduced-motion .guide-outline,
-:root.reduced-motion .guide-ring,
-:root.reduced-motion .guide-pin,
-:root.reduced-motion .guide-task.fresh .guide-tick,
-:root.reduced-motion .guide-task.fresh .guide-row {
+:root.reduced-motion
+  :is(
+    .guide-postcard,
+    .guide-outline,
+    .guide-ring,
+    .guide-pin,
+    .guide-step,
+    .guide-say,
+    .guide-tick,
+    .guide-row,
+    .guide-under-way li::before
+  ) {
   animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .guide-outline,
-  .guide-ring,
-  .guide-pin,
-  .guide-task.fresh .guide-tick,
-  .guide-task.fresh .guide-row {
+  :is(
+    .guide-postcard,
+    .guide-outline,
+    .guide-ring,
+    .guide-pin,
+    .guide-step,
+    .guide-say,
+    .guide-tick,
+    .guide-row,
+    .guide-under-way li::before
+  ) {
     animation: none;
   }
 }

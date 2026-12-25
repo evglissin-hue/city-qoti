@@ -16,7 +16,17 @@ import {
 import { placeHash } from '../../state/placeHash';
 import { ChunkDirt } from '../chunkDirt';
 import { createWorldEnv, type WorldEnv } from '../env';
-import { floraOf, grown, herbIndex, yearDay, type Flora, type Plant } from '../flora';
+import {
+  floraOf,
+  grown,
+  herbIndex,
+  uncutAt,
+  yearDay,
+  type Flora,
+  type PlanReader,
+  type Plant,
+} from '../flora';
+import { groundPlan, STANDS, type GroundPlan } from '../groundPlan';
 import { MOWN } from '../ground';
 import { herbTexture, paintHerbs } from '../herbSheet';
 import { viewDisc } from '../nearDetail';
@@ -24,6 +34,7 @@ import { LIGHT_MAP_GLSL, lightMapUniforms } from '../lightMap';
 import { chunkOf, plantingBoard, type PlantingBoard } from '../plantingBoard';
 import { GROUND_FELT, SurfaceTiles, surfaceY } from '../surface';
 import { swardOf } from '../sward';
+import { stickersFor } from '../stickers';
 import { LAID_BACK_GLSL } from '../turf';
 import { WIND_GLSL, windUniforms } from '../wind';
 import { chunkNear, FILL_MARGIN, FillRule } from './meadow';
@@ -79,27 +90,32 @@ export function buildFloraChunk(
   cz: number,
   /** Tiles with decor on or next to them (nothing wild grows there). */
   decor: ReadonlySet<number>,
+  /** Where things stand, for what grows at their feet. */
+  plan: PlanReader | null = null,
 ): Float32Array {
   const x0 = cx * CHUNK_SIZE;
   const z0 = cz * CHUNK_SIZE;
   const out: number[] = [];
   const plants: Plant[] = [];
   tiles.cache(x0 - 2, z0 - 2, x0 + CHUNK_SIZE + 1, z0 + CHUNK_SIZE + 1);
+  const keep = (list: readonly Plant[]): void => {
+    for (const p of list)
+      out.push(
+        p.x,
+        surfaceY(tiles, p.x, p.z),
+        p.z,
+        HERBS[p.herb]!.tall * p.size,
+        p.herb,
+        p.shape,
+        p.tone,
+        (p.flip ? -1 : 1) * (p.before ? 2 : 1),
+        p.until,
+      );
+  };
   for (let z = z0; z < z0 + CHUNK_SIZE; z++)
     for (let x = x0; x < x0 + CHUNK_SIZE; x++) {
-      if (decor.has(z * MAP_SIZE + x)) continue;
-      for (const p of flora.plantsAt(x, z, plants))
-        out.push(
-          p.x,
-          surfaceY(tiles, p.x, p.z),
-          p.z,
-          HERBS[p.herb]!.tall * p.size,
-          p.herb,
-          p.shape,
-          p.tone,
-          (p.flip ? -1 : 1) * (p.before ? 2 : 1),
-          p.until,
-        );
+      if (!decor.has(z * MAP_SIZE + x)) keep(flora.plantsAt(x, z, plants));
+      if (plan) keep(uncutAt(flora.map, plan, STANDS, x, z, plants));
     }
   tiles.uncache();
   return Float32Array.from(out);
@@ -389,6 +405,8 @@ export function floraLayer(): RenderLayer {
   let flora: Flora | null = null;
   let board: PlantingBoard | null = null;
   let stopWatching: (() => void) | null = null;
+  let plan: GroundPlan | null = null;
+  let stopPlan: (() => void) | null = null;
   let sheet: DataTexture | null = null;
   let mesh: Mesh | null = null;
   let geometry: InstancedBufferGeometry | null = null;
@@ -472,6 +490,8 @@ export function floraLayer(): RenderLayer {
       flora = floraOf(c.mirror.layers, swardOf(c.mirror.layers));
       decor = decorClear(c.mirror.decor.values());
       board = plantingBoard(c.mirror);
+      plan = groundPlan(c.mirror);
+      stopPlan = plan.watch((rect) => dirt.markRect(rect, 0));
       stopWatching = board.watch((i) => {
         const [x, z] = [(i % CHUNKS_PER_SIDE) * CHUNK_SIZE, Math.floor(i / CHUNKS_PER_SIDE) * CHUNK_SIZE];
         bedDirt.markRect([x, z, x, z], 0);
@@ -495,6 +515,13 @@ export function floraLayer(): RenderLayer {
         ring = danced;
         clearDecor();
       }
+      // The sheet is painted over the first frames, a few plants in each, wherever the eye is: the ground's
+      // stickers are off it too (stickers.ts).
+      if (!sheet && !env.skipScene && paintHerbs(PAINTED_PER_FRAME)) {
+        sheet = herbTexture();
+        stickersFor(env).uHerbs.value = sheet;
+        return true;
+      }
       const eye = (REACH * env.detailDistance) / 80;
       const [c, f] = [env.camera.position, env.focus];
       viewDisc(c.x, c.y, c.z, f.x, f.y, f.z, eye, DISC.ahead, DISC.radius, disc);
@@ -511,10 +538,8 @@ export function floraLayer(): RenderLayer {
         mesh.visible = false;
         return true;
       }
-      if (!sheet) {
-        // The sheet is painted over the first frames, a few plants in each.
-        if (!paintHerbs(PAINTED_PER_FRAME)) return false;
-        sheet = herbTexture();
+      if (!sheet) return false;
+      if (!mesh) {
         geometry = cardGeometry();
         geometry.instanceCount = 0;
         material = createFloraMaterial(env, sheet, reach);
@@ -552,7 +577,7 @@ export function floraLayer(): RenderLayer {
       for (const i of taken)
         chunks.set(
           i,
-          buildFloraChunk(flora, tiles, i % CHUNKS_PER_SIDE, Math.floor(i / CHUNKS_PER_SIDE), decor),
+          buildFloraChunk(flora, tiles, i % CHUNKS_PER_SIDE, Math.floor(i / CHUNKS_PER_SIDE), decor, plan),
         );
       if (taken.length) pending = true;
       if (pending && taken.length < CHUNKS_PER_FRAME && sown.length < BEDS_PER_FRAME) {
@@ -572,6 +597,7 @@ export function floraLayer(): RenderLayer {
     },
     dispose() {
       stopWatching?.();
+      stopPlan?.();
       if (mesh) ctx?.scene.remove(mesh);
       geometry?.dispose();
       material?.dispose();

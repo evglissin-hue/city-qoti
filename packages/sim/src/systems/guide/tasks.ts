@@ -1,10 +1,26 @@
-// The first days guide's lists: which tasks are ticked, which are left off, and whether the
-// guide finished. Pure reads, shared by the guide system and its view.
+// The first days guide's lists: which tasks a valley has, in what order, which are ticked, which are left
+// off, and whether the guide finished. Pure reads, shared by the guide system and its view.
 import { content } from '@qoti/content';
 import type { GuideState, WorldState } from '../../contracts';
 
 /** The task left off the lists in a valley with one seat: it needs a partner to answer. */
 export const TOGETHER_STEP = 'together';
+
+/** The kind of valley a list is for, by its lean: the lean itself where it has one, else 'ordinary'. */
+export function guideKind(lean: string | undefined): string {
+  return lean !== undefined && content.guide.lists?.[lean] ? lean : 'ordinary';
+}
+
+/** The step ids on a valley's lists, in the order they are taken up. */
+export function guideOrder(lean: string | undefined): readonly string[] {
+  return content.guide.lists?.[guideKind(lean)] ?? content.guide.steps.map((s) => s.id);
+}
+
+/** The place of the task at `index` on this valley's lists, or -1 when it is another kind of valley's. */
+export function taskPlace(state: WorldState, index: number): number {
+  const id = content.guide.steps[index]?.id;
+  return id === undefined ? -1 : guideOrder(state.settings.lean).indexOf(id);
+}
 
 /** A valley only one seat has ever joined (a solo valley, or a partner who never came). */
 export function soloValley(state: WorldState): boolean {
@@ -16,15 +32,22 @@ export function taskTicked(g: GuideState, index: number): boolean {
   return (g.doneTicks[index] ?? 0) !== 0;
 }
 
-/** Whether the task at `index` is off the lists for now: the together task in a valley of one seat. */
+/**
+ * Whether the task at `index` is off the lists for now: another kind of valley's, or the together task in a valley
+ * of one seat.
+ */
 export function taskSkipped(state: WorldState, index: number): boolean {
+  if (taskPlace(state, index) < 0) return true;
   return content.guide.steps[index]?.id === TOGETHER_STEP && soloValley(state);
 }
 
-/** Every task is ticked or was left out: the guide finished (it did not time out). */
+/**
+ * Every task is ticked or was left out: the guide finished (it did not time out). Finishing marks every task there is,
+ * so a guide that finished before there were as many has fewer marks and no gap in them.
+ */
 export function guideFinished(g: GuideState): boolean {
-  const n = content.guide.steps.length;
-  if (n === 0) return false;
-  for (let i = 0; i < n; i++) if (!taskTicked(g, i)) return false;
-  return true;
+  const first = content.guide.steps.findIndex((s) => s.id === TOGETHER_STEP) + 1;
+  if (first === 0 || g.doneTicks.length < first) return false;
+  if (!g.over && g.doneTicks.length < content.guide.steps.length) return false;
+  return g.doneTicks.every((t) => t !== 0);
 }

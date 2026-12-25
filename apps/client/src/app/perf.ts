@@ -70,7 +70,7 @@ export interface PerfRow {
   idle: PerfPart;
   /**
    * The still frame's own cost (the camera at rest, every frame drawing the still frame
-   * again, the shadow map left alone); absent on Low, which has no still-frame cache.
+   * again, the shadow map left alone); absent on a preset without the still-frame cache.
    */
   still?: PerfPart;
 }

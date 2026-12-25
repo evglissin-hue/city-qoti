@@ -61,7 +61,7 @@ describe('V4.0: the still frame says what changed', () => {
 
 describe('V4.0: the refinement contracts', () => {
   it('takes the preset sample counts of 17-presentation.md (tune)', () => {
-    expect(QUALITY_PRESETS.low.refineSamples).toBe(0);
+    expect(QUALITY_PRESETS.low.refineSamples).toBe(4);
     expect(QUALITY_PRESETS.medium.refineSamples).toBe(8);
     expect(QUALITY_PRESETS.high.refineSamples).toBe(16);
     expect(QUALITY_PRESETS.ultra.refineSamples).toBe(32);
@@ -175,9 +175,15 @@ describe('V4A: the governor', () => {
     expect(refineGoal(roomy({ movingFrameMs: null, gpuMs: null, sampleGpuMs: null }))).toBe(16);
   });
 
-  it('develops nothing on Low, which has no still-frame cache, not even for a photo', () => {
-    expect(refineGoal(roomy({ quality: 'low', presetSamples: 0 }))).toBe(0);
-    expect(refineGoal(roomy({ quality: 'low', presetSamples: 0, photo: true }))).toBe(0);
+  it('develops a little on Low, where the frames leave room for it, and a photo in full', () => {
+    const { refineSamples: presetSamples } = QUALITY_PRESETS.low;
+    expect(presetSamples).toBeGreaterThan(0);
+    expect(presetSamples).toBeLessThan(QUALITY_PRESETS.medium.refineSamples);
+    expect(refineGoal(roomy({ quality: 'low', presetSamples }))).toBe(presetSamples);
+    expect(refineGoal(roomy({ quality: 'low', presetSamples, movingFrameMs: 40 }))).toBe(0);
+    expect(refineGoal(roomy({ quality: 'low', presetSamples, movingFrameMs: 40, photo: true }))).toBe(
+      PHOTO_SAMPLES,
+    );
   });
 
   it('develops nothing with ?debug&refine=0, not even for a photo', () => {

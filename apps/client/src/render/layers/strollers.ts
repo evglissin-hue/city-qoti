@@ -66,10 +66,13 @@ import { registerSoundSpots } from '../soundSpots';
 import { groundY } from '../surface';
 import { dressFor, FIGURE_SCALE, Pool, type WalkersOut } from './agents';
 import type { DogCompany } from './pets';
+import { lampShades } from './lampShades';
 import type { LayerContext, RenderLayer } from './types';
 
 /** A lantern's pool of light: warm, and wide enough for two people to walk in. */
 const LIGHT = { radius: 3.1, color: 0xffc46e, intensity: 0.95 } as const;
+/** How far over the street a lantern hangs from a walker's hand (tiles), about. */
+const HANGS = 0.115;
 /** How far a lantern goes before its light is drawn again (tiles). */
 const LIGHT_STEP = 0.02;
 /** How bright it is in the hand by day and by night. */
@@ -482,6 +485,8 @@ export function strollersLayer(): StrollersLayer {
       );
     // The lantern hangs from the hand that the walk keeps still.
     b.lamp.set(HAND_R[0] - 0.003, HAND_R[1] - 0.036, HAND_R[2] + 0.004).applyMatrix4(m);
+    // By a street lamp's light they have a long one too, that swings round them as they pass it.
+    lampShades(ctx!.mirror).push(f.x, ground, f.z, 0.29 * kx, 0.052 * kx);
     if (shadows) {
       const r = 0.25 * kx;
       m.makeScale(r, 1, r).setPosition(f.x, ground + 0.012, f.z);
@@ -519,7 +524,15 @@ export function strollersLayer(): StrollersLayer {
           was.intensity !== intensity ||
           was.radius !== radius
         )
-          discs[i] = { x: b.lamp.x, z: b.lamp.z, radius, color: LIGHT.color, intensity };
+          // (It hangs low, so whatever one passes throws a long shadow from it, and the shadows go by.)
+          discs[i] = {
+            x: b.lamp.x,
+            z: b.lamp.z,
+            radius,
+            color: LIGHT.color,
+            intensity,
+            high: HANGS * 1.5,
+          };
         i++;
       }
       const halo = glow[g];
@@ -709,6 +722,22 @@ export function strollersLayer(): StrollersLayer {
         blending: AdditiveBlending,
         fog: false,
       });
+      // The glow is a card turned to the eye, and its lower half goes into the street: it is let fade before it
+      // gets there, or the light at one's feet is cut off along a line.
+      glowMaterial.onBeforeCompile = (shader) => {
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nvarying float vRise;')
+          .replace(
+            '#include <project_vertex>',
+            '#include <project_vertex>\nvRise = (modelMatrix * vec4(transformed, 1.0)).y - modelMatrix[3].y;',
+          );
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', '#include <common>\nvarying float vRise;')
+          .replace(
+            '#include <opaque_fragment>',
+            `diffuseColor.a *= smoothstep(${(-HANGS).toFixed(3)}, 0.0, vRise);\n#include <opaque_fragment>`,
+          );
+      };
       const quad = new PlaneGeometry(1, 1);
       const star = starTexture();
       textures.push(star);

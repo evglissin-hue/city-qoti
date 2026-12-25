@@ -21,6 +21,8 @@ export interface Room {
   covered: boolean;
   /** The window is so narrow that the card lies over the toolbar and starts out folded. */
   narrow: boolean;
+  /** Under such a tray: how far from the window's lower edge a thing lies that lies on the tray, in px. */
+  onTray?: number;
 }
 
 /** What there is to go by: the window, the toolbar's row, the tray over it, the map, and the interface's size. */
@@ -45,11 +47,16 @@ export function roomFor({ w, h, row, tray, map, scale }: Measured): Room {
   const under = map && map.left < CORNER.left + width + 6 ? Math.min(row.top, map.top) : row.top;
   const bottom = Math.round(narrow ? h - under + CORNER.gap - 3 : CORNER.bottom);
   const covered = !!tray && (narrow || tray.left < CORNER.left + width + 6);
-  return { width, bottom, covered, narrow };
+  const onTray = covered && { onTray: Math.round(h - tray.top + CORNER.gap - 3) };
+  return { width, bottom, covered, narrow, ...onTray };
 }
 
 const same = (a: Room, b: Room) =>
-  a.width === b.width && a.bottom === b.bottom && a.covered === b.covered && a.narrow === b.narrow;
+  a.width === b.width &&
+  a.bottom === b.bottom &&
+  a.covered === b.covered &&
+  a.narrow === b.narrow &&
+  a.onTray === b.onTray;
 
 function measure(bar: HTMLElement | null): Measured {
   const rect = (el: Element | null | undefined): Rect | null => {

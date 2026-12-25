@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "description": "Procedural geometry, palette and materials for the style kit.",
   "exports": {
     ".": "./src/index.ts"

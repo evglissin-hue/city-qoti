@@ -48,7 +48,7 @@ describe('the flora layer', () => {
     const [june, january] = [up(7.5), up(20.5)];
     expect(june.length).toBeGreaterThan(40);
     expect(january.length).toBeLessThan(june.length);
-    expect(january.every((id) => ['rush', 'skeleton', 'tussock', 'heather'].includes(id))).toBe(true);
+    expect(january.every((id) => ['rush', 'skeleton', 'tussock', 'heather', 'tuft'].includes(id))).toBe(true);
   });
 
   it('takes only what is near, and says when it has no room', () => {

@@ -14,7 +14,16 @@ import { onShelf } from '../shelf';
 import { tableObjects } from '../table/objects';
 import { mount, settle, type Mounted } from '../test/dom';
 import { MeetingPanel } from './Meeting';
-import { againWords, chairs, clearTable, edgeWords, filled, sideWords, stampSeen } from './meetingState';
+import {
+  againWords,
+  chairs,
+  clearTable,
+  edgeWords,
+  filled,
+  opensWords,
+  sideWords,
+  stampSeen,
+} from './meetingState';
 
 /** The second day of a summer, at three. */
 const DAY = 7;
@@ -172,6 +181,14 @@ describe('a hand on the table', () => {
     place.click();
     expect(submitted).toEqual([]);
     expect(view.get('meeting-edge').textContent).toContain('The hall opens at two today');
+  });
+});
+
+describe('when the hall opens', () => {
+  it('is said as one would say it', () => {
+    expect(opensWords(4, 4)).toBe('The hall opens at two today');
+    expect(opensWords(5, 4)).toBe('The hall opens at two tomorrow');
+    expect(opensWords(6, 4)).toBe('The hall opens in two days, at two');
   });
 });
 

@@ -15,6 +15,7 @@ import { StreamRng, streamIndex } from './rng/streams';
 import { canPaintRoad } from './rules/road';
 import { effectiveSpeed, ticksThisTurn } from './speed';
 import { duetTurn } from './systems/duets';
+import { guideAfter } from './systems/guide';
 import { recountAfter } from './systems/hand/recount';
 import { keepsakesAfter } from './systems/keepsakes';
 import { worldIndex } from './state/worldIndex';
@@ -117,6 +118,8 @@ export function applyTurn(state: WorldState, turn: Turn, ctx: TickCtx): void {
     recountAfter(state, ctx);
     // And what was just taken up or put back may be where something once happened.
     keepsakesAfter(state, ctx);
+    // In the first days the surveyor is standing there: what was asked for is ticked as it is done.
+    guideAfter(state, ctx);
   }
   const speed = effectiveSpeed(state);
   if (speed !== before) ctx.events.push({ e: 'clock', c: clockView(state) });

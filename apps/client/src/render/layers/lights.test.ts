@@ -106,23 +106,25 @@ describe('the lights layer sources', () => {
     const lanterns = sources.get('lanterns') ?? [];
     const fires = sources.get('fires') ?? [];
     expect(lanterns.length).toBeGreaterThan(0);
-    expect(lanterns[0]).toMatchObject({ radius: 2.4, intensity: 1.25, color: LAMP_COLORS.old });
-    expect(lanterns.some((d) => d.radius === 3.0)).toBe(false);
+    expect(lanterns[0]).toMatchObject({ radius: 4.4, intensity: 1.25, color: LAMP_COLORS.old });
+    expect(lanterns.some((d) => d.radius === 7.5)).toBe(false);
     expect(fires.length).toBeGreaterThan(0);
-    expect(fires[0]).toMatchObject({ radius: 3.0, intensity: 1.3, color: 0xff9548 });
+    expect(fires[0]).toMatchObject({ radius: 7.5, intensity: 1.4, color: 0xff9548 });
   });
 
   it('lights the bakery oven by day and evening, not in the small hours', () => {
     const on = run(m, 12).sources.get('ovens') ?? [];
     expect(on).toHaveLength(1);
-    expect(on[0]).toMatchObject({ radius: 1.9, intensity: 0.95, color: 0xff8f45 });
+    expect(on[0]).toMatchObject({ radius: 3.2, intensity: 0.95, color: 0xff8f45 });
     expect(run(m, 2).sources.get('ovens') ?? []).toHaveLength(0);
   });
 
   it('spills light under lit windows, thinner above the ground floor', () => {
     const lit = run(m, 21, 1).sources.get('windows') ?? [];
     expect(lit.length).toBeGreaterThan(0);
-    expect(lit.every((d) => d.radius === 0.95 && (d.intensity === 0.16 || d.intensity === 0.1))).toBe(true);
+    expect(lit.every((d) => d.intensity === 0.34 || d.intensity === 0.2)).toBe(true);
+    // Each lies before its own wall, the way the window faces.
+    expect(lit.every((d) => Math.hypot(...d.toward!) === 1)).toBe(true);
     expect(run(m, 21, 0).sources.get('windows') ?? []).toHaveLength(0);
   });
 
@@ -131,7 +133,7 @@ describe('the lights layer sources', () => {
     shop.buildings.set(1, building(1, 'market-stall', 10, 10));
     const evening = run(shop, 19).sources.get('shops') ?? [];
     expect(evening).toHaveLength(1);
-    expect(evening[0]).toMatchObject({ radius: 3, intensity: 0.6 });
+    expect(evening[0]).toMatchObject({ radius: 3.8, intensity: 0.6 });
     expect(run(shop, 12).sources.get('shops') ?? []).toHaveLength(0);
   });
 

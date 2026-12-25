@@ -63,8 +63,15 @@ export interface ExtraFigure {
 /** What every provider reads in a frame (one object, refilled each frame). */
 export interface PoseFrame {
   mirror: Mirror;
-  /** The local clock in seconds: for smooth motion only, it is not shared between the two players. */
+  /**
+   * The town's own time in seconds (townTime.ts), held while the game is paused: for smooth motion only, it is not
+   * shared between the two players.
+   */
   now: number;
+  /** The page's clock in seconds as the band keeps it, held through a pause too (festivalDance.ts); `now` without it. */
+  beat?: number;
+  /** Whether a resident out of doors is drawn where the sim has them by now, or is still on their way (pace.ts). */
+  there?(id: number): boolean;
   /** The residents in the sim's agent frame (outdoors) this frame; the rest are indoors. */
   outdoors: ReadonlySet<number>;
 }

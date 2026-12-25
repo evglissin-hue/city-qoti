@@ -29,6 +29,9 @@
 .tips-card {
   display: grid;
   gap: 3px;
+  /* However long its lines are, a tip leaves the valley in sight. */
+  max-height: 60vh;
+  overflow: hidden;
   animation: tips-in 110ms ease-out;
 }
 

@@ -153,6 +153,7 @@ export class Session {
   };
   private lastSpeed: Speed = 1;
   private profileSynced = false;
+  private seatMet = false;
   private nextToast = 1;
   private resyncTimes: number[] = [];
   private readonly onPageHide = () => {
@@ -315,12 +316,9 @@ export class Session {
     if (!held) this.mirror.load(view);
     if (!this.renderer) this.mount();
     if (this.connection) this.connection.status.value = 'live';
-    // Start in the lens this seat prefers; Tab still swaps freely afterwards.
-    const mine = view.seats.find((v) => v.seat === this.seat);
-    if (mine) this.ui.lens.value = mine.lens;
     if (!held) {
       this.profileSynced = false;
-      this.syncProfile();
+      this.meetSeat();
     }
     const firstVisit = this.phase.value !== 'ready';
     this.phase.value = 'ready';
@@ -342,6 +340,8 @@ export class Session {
     if (!this.container) return;
     const renderer = new Renderer(this.container, this.mirror, initialQuality());
     renderer.setPen(loadSettings().inkLines);
+    // Somebody plays here, so a pause is one.
+    renderer.env.town.holds = true;
     this.renderer = renderer;
     // Frame times from ordinary play go to the builders (Settings turns it off). A browser run
     // by a test harness (`?frames` keeps it on, for the e2e that checks it) sends none.
@@ -390,6 +390,8 @@ export class Session {
       globalKey: (e) => this.globalKey(e),
       undo: () => this.undoLast(),
     });
+    // Fog steps back from whatever is being built.
+    this.tools.active.subscribe((id) => this.renderer?.setWorking(id !== 'inspect'));
     // Photo mode tells the renderer when it starts and ends.
     this.ui.photo.subscribe((on) => photoApi(this)?.setPhoto?.(on));
     // The signs over buildings step back in photo mode (above) and in a tea break.
@@ -554,14 +556,18 @@ export class Session {
   }
 
   /**
-   * Bring this seat's name and color in line with the saved profile. A seat new to the valley
-   * only appears once the room's join turn has run, after the welcome, so this waits for it.
+   * Starts in the lens this seat prefers, once (Tab swaps freely afterwards, and a line that drops
+   * and comes back changes nothing), and brings its name and color in line with the saved profile.
+   * A seat new to the valley only appears once the room's join turn has run, after the welcome, so
+   * this waits for it.
    */
-  private syncProfile(): void {
+  private meetSeat(): void {
     if (this.profileSynced) return;
     const mine = this.mirror.seats.value.find((v) => v.seat === this.seat);
     if (!mine) return;
     this.profileSynced = true;
+    if (!this.seatMet) this.ui.lens.value = mine.lens;
+    this.seatMet = true;
     const update = profileUpdate(loadProfile(), mine);
     if (update) this.submit({ t: 'seat.setProfile', ...update, lens: mine.lens }, false);
   }
@@ -616,7 +622,7 @@ export class Session {
 
   private afterUpdate(change: MirrorChange): void {
     const now = Date.now();
-    if (change.seats) this.syncProfile();
+    if (change.seats) this.meetSeat();
     if (change.buildings || change.village || change.rankUp || change.full) this.checkUnlocks();
     this.checkShelf();
     for (const key of change.added) if (!this.debug.firstSeen.has(key)) this.debug.firstSeen.set(key, now);

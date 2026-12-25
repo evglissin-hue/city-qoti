@@ -2,7 +2,7 @@
 // nail still through them, which open the room at the hall. It is there while a petition is up, and after
 // that until this seat has seen the stamp come down, since a partner's hand may bring it down first.
 import type { Session } from '../../app/session';
-import { chairs, dayOf, filled, sealedAt, stampSeen, titleOf, whenWords } from './meetingState';
+import { chairs, dayOf, filled, opensWords, sealedAt, stampSeen, titleOf } from './meetingState';
 import { customById } from '@qoti/content';
 
 /** The petition is up, or it was settled while nobody here was looking. */
@@ -27,8 +27,7 @@ export function petitionTitle(session: Session): string {
   const now = view?.now;
   if (!now) return 'The town meeting';
   const title = titleOf(now, town);
-  if (!view.open)
-    return `A petition: ${title}. The hall opens at two ${whenWords(now.opens, dayOf(m.tick.value))}.`;
+  if (!view.open) return `A petition: ${title}. ${opensWords(now.opens, dayOf(m.tick.value))}.`;
   const seats = chairs(now, m.seats.value, session.seat);
   const them = seats.find((s) => !s.mine && s.hand !== null);
   const mine = seats.find((s) => s.mine && s.hand !== null);

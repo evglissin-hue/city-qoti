@@ -130,6 +130,7 @@ import { eraEveningAt } from './eraMoment';
 import { createFigureMaterial, createWorldMaterial } from './material';
 import { pickTileFromRay } from './picking';
 import { setPen } from './pen';
+import { smallPrint } from './smallPrint';
 import { untilDeveloped } from './photoSave';
 import { LeanFrame, type RestLens } from './post';
 import { buildingDetailNow, closeUpNow, pixelRatios, QUALITY_PRESETS, type Quality } from './quality';
@@ -225,6 +226,8 @@ function dprCapFromUrl(): number | undefined {
  * them and draws only the moving layers. The sun's shadow map renders only when it has to
  * (shadows.ts), and dynamic resolution judges only moving frames (resolution.ts).
  */
+/** How much of the fog stays on the ground while a tool is out. */
+const WORKING_FOG = 0.3;
 /** The paler air the far land hazes toward from the street, and how much of it (lighting.ts). */
 const PALE_AIR = new Color(0xeef2f4);
 
@@ -772,6 +775,16 @@ export class Renderer implements RenderApi {
   /** How wet the ground is after a shower, eased like the look. */
   private wetNow = 0;
 
+  /** A tool is out: whoever builds in fog or driving snow has it lifted off the ground (`setWorking`). */
+  private working = false;
+
+  /** Thins the fog while a tool is in hand, so a lot, a lane and what stands on them can be told apart. */
+  setWorking(on: boolean): void {
+    if (on === this.working) return;
+    this.working = on;
+    this.invalidate();
+  }
+
   /** Eases the weather's look and drops the still frame when a step shows. */
   private weatherAt = -1;
 
@@ -788,9 +801,12 @@ export class Renderer implements RenderApi {
     // A rain day has a morning, a shower and an evening (render/air.ts).
     const winter = this.env.shown.season === 3;
     this.hours = weatherOfDay(weatherLookFor(kind, drought, winter), kind, this.airDay, this.env.shown.hour);
-    const to = this.hours.look;
+    const look = this.hours.look;
+    const to = this.working && look.fog > 0 ? { ...look, fog: look.fog * WORKING_FOG } : look;
     const wetTo = this.hours.wet;
-    const ice = w?.frozen || pin === 'frozen' ? 1 : 0;
+    // (A day pinned in another season has no ice on its river, whatever the valley was put away with.)
+    const thawed = this.lookOverride.season !== null && this.lookOverride.season !== 3;
+    const ice = pin === 'frozen' || (w?.frozen && !thawed) ? 1 : 0;
     const f = this.env.frozen;
     let iced = false;
     if (f.value !== ice) {
@@ -802,7 +818,9 @@ export class Renderer implements RenderApi {
     }
     const wetFrom = this.wetNow;
     this.wetNow += Math.sign(wetTo - wetFrom) * Math.min(Math.abs(wetTo - wetFrom), dt * 0.25);
-    if (!easeWeather(this.weatherNow, to, dt) && wetFrom === this.wetNow) return iced;
+    // (It lifts for a tool in about a second, where the weather itself takes its time.)
+    const rate = to === look ? undefined : 0.7;
+    if (!easeWeather(this.weatherNow, to, dt, rate) && wetFrom === this.wetNow) return iced;
     const n = this.weatherNow;
     const e = this.env;
     e.wet.value = Math.max(n.rain, this.wetNow);
@@ -978,7 +996,7 @@ export class Renderer implements RenderApi {
     const line = this.strollScene.line;
     if (!line) return [];
     const at = line.at(this.strollScene.step);
-    const L = this.mirror.agents.latest;
+    const L = this.mirror.folk;
     const near: [number, number][] = [];
     for (let o = 0; o + AGENT_STRIDE <= L.length; o += AGENT_STRIDE) {
       const d = Math.hypot(L[o + AgentField.x]! - at.x, L[o + AgentField.z]! - at.z);
@@ -1139,8 +1157,9 @@ export class Renderer implements RenderApi {
       if (!resting) this.stepAir(dt);
     }
     let dirty = moved;
+    const town = this.env.town.step(dt, this.mirror.clock.value.speed, now / 1000);
     for (const layer of this.layers) {
-      if (!layer.frame?.(dt)) continue;
+      if (!layer.frame?.(layer.town ? town : dt)) continue;
       dirty = true;
       if (layer.motion !== 'moving') this.statics.note(layer.id, layer.shadowless === true);
     }
@@ -1413,9 +1432,17 @@ export class Renderer implements RenderApi {
       width: this.container.clientWidth || 1,
       height: this.container.clientHeight || 1,
       night: this.night.value,
+      light: this.lightOnPage(),
       // Fog takes the paint first, and lines left standing alone would be a coloring book.
       strength: this.penStrength * (1 - 0.65 * this.env.fog.value * Math.min(1, this.viewDistance / 30)),
     });
+  }
+
+  /** Where the sun or the moon stands on the page: to the right and up of its middle. */
+  private lightOnPage(): [number, number] {
+    const e = this.camera.matrixWorld.elements;
+    const s = this.env.sunDir.value;
+    return [s.x * e[0]! + s.y * e[1]! + s.z * e[2]!, s.x * e[4]! + s.y * e[5]! + s.z * e[6]!];
   }
 
   /** The player's pen (Settings), 0 (put down) to 1. */
@@ -1736,6 +1763,7 @@ export class Renderer implements RenderApi {
     const lamps = lampQuality(this.env);
     lamps.uLampWater.value = preset.lampWater ? 1 : 0;
     lamps.uRooms.value = preset.rooms ? 1 : 0;
+    smallPrint(this.env).value = preset.smallPrint ? 1 : 0;
     this.env.motion = preset.ambientMotion;
     this.detailBase.decor = preset.decorDistance;
     this.env.critters = preset.critters;
@@ -1823,9 +1851,9 @@ export class Renderer implements RenderApi {
     return { id: this.followId, phase: w.phase, inPhase: w.inPhase, at: w.lastSeen };
   }
 
-  /** The sim's heading and gait for a resident out of doors (the latest agent frame), or null. */
+  /** The heading and gait of a resident out of doors, as drawn, or null. */
   private simWay(id: number): SimWay | null {
-    const L = this.mirror.agents.latest;
+    const L = this.mirror.folk;
     for (let o = 0; o + AGENT_STRIDE <= L.length; o += AGENT_STRIDE) {
       if (L[o + AgentField.id] !== id) continue;
       const anim = L[o + AgentField.anim]!;

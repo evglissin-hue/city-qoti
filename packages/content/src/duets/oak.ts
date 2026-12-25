@@ -29,9 +29,13 @@ export const OAK = {
   treads: 4,
   /** Tiles from the stem to the chalk: what it will stand over when it is grown. */
   ring: 1.3,
-  /** Clear tiles each way from the hole, and how far from the hall that is looked for. */
+  /**
+   * Clear tiles each way from the hole, and how far from the hall that is looked for: the nearest there is,
+   * past the last houses if it comes to that. (A Town of four hundred has none within two dozen tiles, so
+   * its oak never came and nobody was told why.)
+   */
   ground: 2,
-  reach: 24,
+  reach: 44,
   /** Counts of nothing before anybody says so, and before everybody goes home. */
   waits: 90,
   idle: 420,

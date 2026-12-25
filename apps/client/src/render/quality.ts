@@ -51,6 +51,11 @@ export interface QualityPreset {
   /** Lamplight from the light map trembling on the river (none on Low). */
   lampWater: boolean;
   /**
+   * The small print of the picture, read off sheets that are there anyway: the plants of short grass laid on the
+   * ground (`render/stickers.ts`), and streaks, lichen and bare brick on walls and roofs (`qPatina`).
+   */
+  smallPrint: boolean;
+  /**
    * The meadow carpet's reach in tiles around the view's focus (`layers/meadow.ts`): soft
    * blades over grass and meadow within it, melting into the painted ground toward its edge. 0 is
    * none (Low keeps the tufts).
@@ -70,7 +75,7 @@ export interface QualityPreset {
   endpaperSize: 1024 | 2048;
   /**
    * The samples the still frame develops to at rest (`render/refine.ts`, the cache's
-   * `refine`): 0 keeps today's still frame (Low has no cache at all). *(tune)* against both laptops;
+   * `refine`): 0 keeps the plain still frame. *(tune)* against both laptops;
    * Medium falls back to 0 if its sample frames do not fit Kat's laptop (30-roadmap.md, V4).
    */
   refineSamples: number;
@@ -94,6 +99,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     stillScale: 2,
     rooms: true,
     lampWater: true,
+    smallPrint: true,
     meadowCarpet: 45,
     nearDetail: 1.3,
     dressing: 'all',
@@ -109,19 +115,21 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     figureNear: 0,
     decorDistance: 40,
     renderScale: 0.75,
-    stillCache: false,
+    // Drawn once at rest and kept, sharper than a moving frame: the machines on Low gain the most by it.
+    stillCache: true,
     stillAo: false,
     buildingDetail: 40,
     bloom: false,
     critters: 'none',
-    stillScale: 0.75,
+    stillScale: 1.25,
     rooms: false,
     lampWater: false,
+    smallPrint: false,
     meadowCarpet: 0,
     nearDetail: 0,
     dressing: 'some',
     endpaperSize: 1024,
-    refineSamples: 0,
+    refineSamples: 4,
   },
   medium: {
     // Playtest round three: 1.5 on a Retina screen looked soft. Moving frames draw at 1 (with
@@ -142,6 +150,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     stillScale: 2,
     rooms: true,
     lampWater: true,
+    smallPrint: true,
     meadowCarpet: 30,
     nearDetail: 1,
     dressing: 'all',
@@ -166,6 +175,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     stillScale: 3,
     rooms: true,
     lampWater: true,
+    smallPrint: true,
     meadowCarpet: 60,
     nearDetail: 1.6,
     dressing: 'all',
@@ -205,7 +215,7 @@ export function closeUpNow(was: boolean, distance: number, following: boolean): 
  * (before dynamic resolution) and `still` for frames while it rests. `cap` overrides the moving cap
  * (`?debug&dpr=2`, to compare caps on one screen). P2-F: with `closeUp` (the camera near the ground
  * or following a resident) moving frames aim halfway between the two, so a close look stays sharp
- * in motion; presets without a still cache (Low) are unchanged, and the device ratio still caps it.
+ * in motion; Low, which moves at less than a whole pixel, keeps to it, and the device ratio still caps it.
  */
 export function pixelRatios(
   preset: QualityPreset,
@@ -216,7 +226,7 @@ export function pixelRatios(
   const dpr = devicePixelRatio > 0 ? devicePixelRatio : 1;
   const base = Math.min(dpr, cap ?? preset.renderScale);
   const still = preset.stillCache ? Math.max(base, Math.min(dpr, preset.stillScale)) : base;
-  const moving = closeUp ? (base + still) / 2 : base;
+  const moving = closeUp && preset.renderScale >= 1 ? (base + still) / 2 : base;
   return { moving, still };
 }
 

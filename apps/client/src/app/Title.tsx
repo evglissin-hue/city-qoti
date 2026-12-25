@@ -28,6 +28,7 @@ import { startTitleTheme } from './title/theme';
 import { Imported, Valleys } from './title/Valleys';
 import { Wordmark } from './title/Wordmark';
 import './title/title.css';
+import './title/valleyStep.css';
 
 type Step = 'menu' | 'new' | 'valleys' | 'imported';
 

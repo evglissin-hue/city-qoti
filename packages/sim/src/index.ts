@@ -434,6 +434,7 @@ export {
   phraseOf,
   STROKES,
 } from './rules/duets';
+export { onFoundingPath } from './systems/economy/start';
 export { bridgeAt, bridgeLong, bridgeTile, longestBridge, type BridgeRun } from './rules/bridgeRun';
 export { alongOf, asideOf, lampRow, type LampPiece, type LampRow } from './rules/lampRow';
 export { coldHomes, hungryHomes } from './systems/hand/rules/pass-closed';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createPatternArray, lastPatternMs, PATTERN_ONE } from './patterns';
+import { createPatternArray, lastPatternMs, PATTERN_ONE, RELIEF } from './patterns';
 import { NOISE_LAYER, PATTERN_LAYERS, ROOM_LAYER, ROOM_LAYERS, SURFACE } from './surface';
 
 const SIZE = 256;
@@ -44,6 +44,44 @@ describe('pattern generators (V1A)', () => {
     }
   });
 
+  it('leans every which way and on the whole not at all, and goes level as it gets small', () => {
+    /** The root mean square and the mean of a layer's slopes, averaged over squares of `n` texels a side. */
+    const slopes = (id: number, n: number): { rms: number; mean: number } => {
+      const l = layerOf(data, id);
+      let [sq, sum, count] = [0, 0, 0];
+      for (const c of [2, 3])
+        for (let y = 0; y < SIZE; y += n)
+          for (let x = 0; x < SIZE; x += n) {
+            let v = 0;
+            for (let j = 0; j < n; j++)
+              for (let i = 0; i < n; i++) v += l[((y + j) * SIZE + x + i) * 4 + c]! - RELIEF.level;
+            v /= n * n * RELIEF.unit;
+            sq += v * v;
+            sum += v;
+            count++;
+          }
+      return { rms: Math.sqrt(sq / count), mean: sum / count };
+    };
+    for (const id of [
+      SURFACE.plaster,
+      SURFACE.brick,
+      SURFACE.stone,
+      SURFACE.timber,
+      SURFACE.tile,
+      SURFACE.slate,
+      SURFACE.thatch,
+      SURFACE.cobble,
+      SURFACE.flags,
+      SURFACE.stucco,
+      SURFACE.woodGrain,
+    ]) {
+      const near = slopes(id, 1);
+      expect(near.rms, `layer ${id}`).toBeGreaterThan(0.05);
+      expect(Math.abs(near.mean), `layer ${id}`).toBeLessThan(0.05);
+      expect(slopes(id, 32).rms, `layer ${id} from afar`).toBeLessThan(near.rms * 0.75);
+    }
+  });
+
   it('averages close to neutral, so a pattern never darkens or lightens a surface overall', () => {
     for (let id = 1; id < PATTERN_LAYERS; id++) {
       if (id === SURFACE.flowers || id === NOISE_LAYER) continue;
@@ -75,7 +113,6 @@ describe('pattern generators (V1A)', () => {
         for (let i = 0; i < l.length; i += 4) {
           lo = Math.min(lo, l[i]!);
           hi = Math.max(hi, l[i]!);
-          expect(l[i + 3], `layer ${id} keeps A empty`).toBe(0);
         }
         // A visible pattern, never a texture pack: some spread, nothing near black or white.
         expect(hi - lo, `layer ${id}`).toBeGreaterThan(15);

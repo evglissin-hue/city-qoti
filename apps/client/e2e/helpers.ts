@@ -186,7 +186,11 @@ export async function takeTool(page: Page, id: string): Promise<void> {
   if (!(await own.isVisible())) {
     const group = toolGroups.find((g) => g.members.some(([tool]) => tool === id));
     if (!group) throw new Error(`tool ${id} is in no group and not on the bar`);
-    await page.getByTestId(`tool-group-${group.id}`).click();
+    const opener = page.getByTestId(`tool-group-${group.id}`);
+    // (The second seat starts in the Ledger, and half the tools are the Hearth's.)
+    if (group.lens !== 'shared' && !(await opener.isVisible()))
+      await page.getByTestId(`lens-${group.lens}`).click();
+    await opener.click();
   }
   if ((await own.getAttribute('aria-pressed')) !== 'true') await own.click();
 }

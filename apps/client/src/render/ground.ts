@@ -19,6 +19,8 @@ import { drawDef } from './defs';
 import { floraOf, type Flora } from './flora';
 import { haymakingOf, hayState, type Haymaking } from './haymaking';
 import { GROUND_AO_GLSL, groundAoFor } from './groundAo';
+import { PLAN_GLSL, planFor } from './planRead';
+import { STICKER_GLSL, stickersFor } from './stickers';
 import { buildWalk, RainMemory } from './groundPaths';
 import { meadowPaint } from './meadowPaint';
 import { fieldTone } from './patchwork';
@@ -750,6 +752,14 @@ vec3 qBank(vec2 wp, vec3 turf, vec3 sh, float above, float town, bool pond) {
   return col;
 }
 
+// The swathes a lawn was cut in, on some greens and not on others. px: a pixel in tiles.
+vec3 qLawnOf(vec3 col, vec2 wp, QTurf t, QSward s, float px) {
+  float cut = smoothstep(0.42, 0.6, t.broad.a * 0.7 + t.broad.r * 0.3) * s.mown * (1.0 - smoothstep(0.12, 0.3, px));
+  if (cut < 0.02) return col;
+  float across = (qLieTurn(t.blot, t.broad) * wp).y + (t.blot.b - 0.5) * 0.35;
+  return col * (1.0 + 0.075 * sin(across * 7.4) * cut);
+}
+
 vec3 qGround(vec3 base) {
   vec2 wp = vQWorld.xz;
   gQDx = dFdx(vQWorld);
@@ -788,24 +798,30 @@ vec3 qGround(vec3 base) {
   // Turf, in the valley and on the hill (rock and mountain are turf with the rock coming up through it).
   bool grassy = terrain < 2.5 || (terrain > 3.5 && terrain < 5.5);
   QTurf turf = qReadTurf(wp, gQDx.xz, gQDy.xz);
+  // How near a wall, a fence, a post or a trunk stands (groundPlan.ts); from far off nobody sees what that does.
+  float near = px < 0.085 ? qPlanNear(wp, 1.6) * (1.0 - smoothstep(0.055, 0.085, px)) : 0.0;
   float bare = 0.0;
   if (grassy) {
     vec4 cover = texture(uMaps, vec3(mapUv, ${SWARD_LAYER.toFixed(1)}));
     QSward s = qSwardAt(turf, gd, cover);
+    qUncut(turf, s, near);
     gQLies = vec3(cover.a * 2.0 - 1.0, (1.0 - s.heath) * (1.0 - s.mown), max(s.heath, s.tall * 0.7));
     // Soil you can see: clover on rich ground, a little bare earth on thin; the tile's tint carries most of it.
     col = mix(col, col * vec3(0.8, 0.93, 0.76), clamp(soil * 1.6 - 0.35, 0.0, 1.0) * 0.5 * smoothstep(0.62, 0.8, turf.blot.a));
     col = mix(col, col * vec3(1.12, 0.98, 0.78), clamp(-soil * 1.6 - 0.35, 0.0, 1.0) * 0.6 * smoothstep(0.5, 0.8, turf.blot.b));
     col = qSwardColor(turf, s, col);
     // The dabs; under long grass its pile, dark between the leaves, and on the short its small tufts.
-    col = qDabsOf(turf.fine, turf.laid, col, 1.0 - 0.35 * s.mown);
+    col = qDabsOf(turf.fine, turf.laid, col, 1.0 - 0.2 * s.mown);
+    if (s.mown > 0.02) col = qLawnOf(col, wp, turf, s, px);
     col *= 1.0 + (turf.fine.b - 0.5) * vec3(0.95, 0.85, 0.6) * s.tall;
     col *= 1.0 + (turf.fine.a - 0.5) * (0.4 + 0.5 * s.heath) * (1.0 - s.tall);
     // Flowers in drifts: the paint of them, where they are too far to stand there themselves. (Not where the
     // town mows: a lawn has its daisies, one by one.)
     vec4 bloom = texture(uMaps, vec3(mapUv, ${FLOWER_LAYER.toFixed(1)}));
     bloom.a *= (1.0 - smoothstep(0.08, 0.45, s.mown)) * (1.0 - 0.5 * uNight);
+    float low = (1.0 - smoothstep(0.08, 0.5, s.tall)) * (1.0 - s.heath) * (1.0 - s.wet) * (1.0 - 0.9 * uSnow);
     if (bloom.a > 0.01) col = qInFlower(col, bloom, turf, wp, gQDx.xz, gQDy.xz, distance(cameraPosition, vQWorld));
+    if (low > 0.02) qStickers(col, wp, turf.blot, gQDx.xz, gQDy.xz, low, distance(cameraPosition, vQWorld), px);
     // The hill's rock, slab by slab, a pen's line of shade where the turf laps over it.
     vec4 rock = qBareRock(wp, gQDx.xz, gQDy.xz, turf, cover.g);
     bare = rock.a;
@@ -906,6 +922,8 @@ vec3 qGround(vec3 base) {
   }
   if (shore) col = qBank(wp, col, base, above, town, vQSurf > 2.5);
 
+  // And right at the foot of whatever stands there, the dark line it stands on.
+  ao *= 1.0 - 0.36 * smoothstep(0.16, 0.66, near);
   // The ground AO texture, soft pools beside walls, in courtyards and narrow streets, under
   // crowns (gentler under a building's own lot, see groundAo.ts LOT_LIFT).
   if (!water && !built && !(terrain > 6.5 && terrain < 7.5) && above > 0.08)
@@ -1075,6 +1093,8 @@ export function createGroundMaterial(tex: GroundTextures, env: WorldEnv): MeshLa
       uPuddle: tex.puddle,
       uBlossom: env.blossom,
       uGroundAo: groundAoFor(env),
+      uPlan: planFor(env),
+      ...stickersFor(env),
       uMaps: { value: tex.maps },
       ...meadowPaint(),
       ...turfUniforms(env),
@@ -1137,6 +1157,8 @@ export function createGroundMaterial(tex: GroundTextures, env: WorldEnv): MeshLa
           STONE_GLSL,
           GROUND_HELPERS,
           GROUND_AO_GLSL,
+          PLAN_GLSL,
+          STICKER_GLSL,
           ROAD_GLSL,
           GROUND_FRAGMENT,
         ].join('\n'),

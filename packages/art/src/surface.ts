@@ -47,6 +47,11 @@ export const NOISE_LAYER = 19;
  * mark, not a row of the table: the last of the free ids.
  */
 export const WARM_SURFACE = 31;
+/**
+ * A weathered wall's or roof's face has its age over its surface's id (weathering.ts): this much for each step, 1
+ * settled and 2 old. Over every id and every leaf card (32 to 63), and three steps of it still fit a byte.
+ */
+export const AGE_STEP = 64;
 /** World size of one tile of the noise layer. */
 export const NOISE_SCALE = 64;
 /**

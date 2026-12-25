@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { GUIDE_QUERY } from './helpers';
 import { GUIDE_SEED } from './seeds';
 
-// The first frame of a new valley: the welcome letter stands to the left and the camera puts the
-// hamlet it describes (the hall, the storehouse, the cottages) in the room beside it, at the two
+// The first frame of a new valley: the surveyor's postcard lies to the left and the camera puts the
+// hamlet it is about (the hall, the storehouse, the cottages) in the room beside it, at the two
 // common laptop sizes. Starting the day gives the town back the middle of the screen.
 
 interface Spot {
@@ -43,21 +43,20 @@ for (const [width, height] of [
     await page.getByTestId('seed').fill(GUIDE_SEED);
     await page.getByTestId('found-valley').click();
 
-    const letter = page.getByTestId('guide-letter');
+    const letter = page.getByTestId('guide-welcome');
     await expect(letter).toBeVisible({ timeout: 120_000 });
-    await expect(letter).toHaveAttribute('data-step', 'welcome');
     const box = (await letter.boundingBox())!;
     const plain = (s: Spot) => s.x > box.x + box.width && s.x < width && s.y > 0 && s.y < height;
 
-    // Every building of the hamlet, the hall first among them, stands in the open right of the letter.
+    // Every building of the hamlet, the hall first among them, stands in the open right of the postcard.
     await expect
       .poll(async () => (await spots(page)).filter((s) => !plain(s)).map((s) => s.def), { timeout: 20_000 })
       .toEqual([]);
     const hamlet = await spots(page);
     expect(hamlet.map((s) => s.def)).toContain('town-hall');
 
-    // Starting the day: the letter goes and the town glides back to the middle of the view.
-    await page.getByTestId('guide-letter-close').click();
+    // Starting the day: the postcard goes and the town glides back to the middle of the view.
+    await page.getByTestId('guide-start').click();
     await expect(letter).toBeHidden();
     await expect
       .poll(

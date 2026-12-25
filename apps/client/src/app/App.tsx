@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { DEBUG } from './debugFlag';
 import type { GameView as GameViewType } from './GameView';
-import { createFixtureValley, FIXTURE, FIXTURE_KINDS, type FixtureKind } from './fixture';
 import { readPlayHash, setPlayHash, takeInviteFromUrl } from './invite';
 import { findRecent } from './recent';
 import type { SessionTarget } from './session';
@@ -16,6 +15,9 @@ if (DEBUG) {
   );
 }
 takeInviteFromUrl();
+
+/** ?debug&fixture=hamlet (=village, =winter, =raid, =grown, =town): one of the sim's own valleys (fixture.ts). */
+const FIXTURE = DEBUG ? new URLSearchParams(location.search).get('fixture') : null;
 
 function resumeTarget(): SessionTarget | null {
   const id = readPlayHash();
@@ -47,10 +49,13 @@ export function App() {
   // Set by the chapter card's "Found a new valley", so the title opens on a fresh seed.
   const [fresh, setFresh] = useState(false);
 
-  // ?debug&fixture=hamlet (=village, =winter, =raid): straight into a fresh copy of the sim's fixture.
+  // With a fixture, straight into a fresh copy of it. (It brings the whole sim, so it loads only when asked for.)
   useEffect(() => {
-    if (play || !DEBUG || !FIXTURE_KINDS.includes(FIXTURE as FixtureKind)) return;
-    void createFixtureValley('Thistlecombe', FIXTURE as FixtureKind).then((v) => {
+    if (play || !FIXTURE) return;
+    void import('./fixture').then(async ({ createFixtureValley, FIXTURE_KINDS }) => {
+      const kind = FIXTURE_KINDS.find((k) => k === FIXTURE);
+      if (!kind) return;
+      const v = await createFixtureValley('Thistlecombe', kind);
       setPlayHash(v.valleyId);
       setPlay({
         target: { valleyId: v.valleyId, seat: v.seat, token: v.token, mode: v.mode },

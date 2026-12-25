@@ -83,7 +83,7 @@ const CARD_SIGNAL: Record<string, string> = {
   'story-letter': 'storyLetter',
   'whats-new': 'whatsNew',
 };
-import { topGroundLayer } from '../ui/groundHighlight';
+import { groundTiles, topGroundLayer } from '../ui/groundHighlight';
 
 export interface GoldenScript {
   seed: string;
@@ -536,6 +536,11 @@ export function installDebugHook(getSession: () => Session | null): void {
     groundHighlight: () => {
       const session = s();
       return session ? topGroundLayer(session) : null;
+    },
+    /** The tiles the surveyor has chalked out for the card of the first days, or null. */
+    chalk: () => {
+      const session = s();
+      return session ? groundTiles(session, 'chalk') : null;
     },
     /**
      * A cider's thread recorded in the real sim (a debug worker message): fruit from an orchard

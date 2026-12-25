@@ -318,7 +318,7 @@ describe('while the first days run', () => {
     const mock = sitDown(null);
     mock.session.mirror.guide.value = mockGuide;
     view = await mount(both(mock.session));
-    await view.click('guide-letter-close');
+    await view.click('guide-start');
     expect(view.root.querySelectorAll('.table-corner')).toHaveLength(1);
     expect(face()).toBe('guide');
     expect(view.get('guide-card')).toBeTruthy();
@@ -331,9 +331,8 @@ describe('while the first days run', () => {
     mock.session.ui.panel.value = 'chronicle';
     await settle();
     expect(face()).toBe('strip');
-    // Under the book it keeps the job in hand: its name, and how it is done.
-    const task = mockGuide.tasks!.find((t) => t.lens === 'hearth' && !t.done)!;
-    expect(view.get('guide-in-hand').textContent).toBe(`${task.title}${task.hint}`);
+    // Under the book it keeps the job in hand: what has just been ticked, or what to do next.
+    expect(view.get('guide-in-hand').textContent).toBe('Take the lane to work and Lay a footpath');
   });
 
   it('tells a seat that put its list away why there is no card yet', async () => {

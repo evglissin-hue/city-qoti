@@ -2,9 +2,12 @@ import { content } from '@qoti/content';
 import { createWorld, defaultSettings, generateValley, LEAN_IDS, valleyNameFor } from '@qoti/sim';
 import { normalizeSettings } from '@qoti/protocol';
 import { describe, expect, it } from 'vitest';
+import { hasGoodIcon } from '../../ui/goodIcons';
+import { iconIds } from '../../ui/icons';
 import { createBody, type NewValleyForm } from './actions';
 import { leanCopy } from './leanCopy';
-import { dealAround, dealValleys, OFFERED } from './picker';
+import { EMBLEMS, ORDINARY_EMBLEM, PICTURES, SURVEY_MARKS } from './kinds';
+import { dealAround, dealValleys, offerFor, OFFERED, wordsFor } from './picker';
 import { cardInput } from './valleyCardInput';
 
 const form = (over: Partial<NewValleyForm> = {}): NewValleyForm => ({
@@ -16,6 +19,8 @@ const form = (over: Partial<NewValleyForm> = {}): NewValleyForm => ({
   guide: true,
   ...over,
 });
+
+const stepTitle = (id: string) => content.guide.steps.find((s) => s.id === id)!.title;
 
 /** A fixed sequence for the deal's shuffle, and seeds counted up. */
 function dealer() {
@@ -58,15 +63,57 @@ describe('P12H: the three valleys on offer', () => {
     expect(new Set(offers.map((o) => o.lean)).size).toBe(OFFERED);
   });
 
-  it('says how to found a valley with no lean, in words no lean is named by', () => {
-    expect(leanCopy.plainNote).toContain('an ordinary valley, no lean');
-    // The player's chair, P12: "a plain seed" sat under a card headed PLAIN. No note under the cards
-    // uses a lean's name as an everyday word.
+  it('never lays two valleys of one name side by side, kept one and all', () => {
+    const d = dealer();
+    for (let k = 0; k < 200; k++) {
+      const offers = dealValleys(d.seed, d.rand);
+      expect(new Set(offers.map((o) => o.name)).size).toBe(OFFERED);
+      const again = dealAround(offers[1]!, d.seed, d.rand);
+      expect(again[0]).toEqual(offers[1]);
+      expect(new Set(again.map((o) => o.name)).size).toBe(OFFERED);
+      expect(new Set(again.map((o) => o.lean)).size).toBe(OFFERED);
+    }
+    // A dealer with a single seed up his sleeve still deals three, and does not go round for ever.
+    expect(dealValleys(() => 'only', d.rand)).toHaveLength(OFFERED);
+  });
+
+  it('has a kind, an emblem, a picture and a first thing to do for every lean', () => {
+    for (const lean of LEAN_IDS) {
+      const o = offerFor('card-1', lean);
+      const words = wordsFor(o);
+      expect(words.kind, lean).toBe(leanCopy.kinds[lean]);
+      expect(words.kind.endsWith('village'), lean).toBe(true);
+      expect(PICTURES[lean], lean).toMatch(/\.webp/);
+      expect(iconIds, lean).toContain(EMBLEMS[lean]);
+      expect(
+        [words.good, words.mind].every((t) => t.length > 20),
+        lean,
+      ).toBe(true);
+      // The first days guide's own first three, by their titles.
+      const steps = content.guide.lists![lean]!.slice(0, 3).map((id) => stepTitle(id));
+      expect(words.first, lean).toEqual(steps);
+    }
+    expect(iconIds).toContain(ORDINARY_EMBLEM);
+    for (const icon of Object.values(SURVEY_MARKS))
+      expect(icon.startsWith('good:') ? hasGoodIcon(icon.slice(5)) : iconIds.includes(icon), icon).toBe(true);
+  });
+
+  it('reads an ordinary valley out until one is picked, in words no lean is named by', () => {
+    const words = wordsFor(null);
+    expect(words.lean).toBeUndefined();
+    expect(words.kind).toBe('An ordinary valley');
+    expect(words.first).toEqual(content.guide.lists!.ordinary!.slice(0, 3).map((id) => stepTitle(id)));
+    expect(leanCopy.firstThings(['Build a fishery', 'Lay a path to the water', 'Set out a bench'])).toBe(
+      'Build a fishery, then lay a path to the water, then set out a bench.',
+    );
+    // The player's chair, P12: "a plain seed" sat under a card headed PLAIN. Nothing said of the
+    // ordinary valley uses a lean's name as an everyday word.
+    const { kind, name, good, mind } = leanCopy.ordinary;
     for (const lean of content.leans)
-      for (const text of [leanCopy.plainNote, leanCopy.pickedNote, leanCopy.deal, leanCopy.pickHeading])
+      for (const text of [kind, name, mind, leanCopy.deal, leanCopy.pickHeading])
         expect(text.toLowerCase()).not.toMatch(new RegExp(`\\b${lean.name.toLowerCase()}\\b`));
     expect(leanCopy.knownFor(['Honey', 'Cider', 'Jam'])).toBe('Known for honey, cider, and jam');
-    for (const text of [leanCopy.plainNote, leanCopy.pickedNote, leanCopy.deal, leanCopy.pickHeading])
+    for (const text of [kind, name, good, mind, leanCopy.deal, leanCopy.pickHeading])
       expect(text).not.toMatch(/\u2014|!/);
   });
 });

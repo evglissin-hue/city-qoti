@@ -1,7 +1,7 @@
 import { TICKS_PER_HOUR, type BuildingView } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import { BellRinger, type BellReads } from '../audio/bells';
-import { SpotMixer, type SpotLook } from '../audio/spots';
+import { LIVE_LINGER, SpotMixer, type SpotLook } from '../audio/spots';
 import {
   momentSpots,
   tickAt,
@@ -114,8 +114,11 @@ describe("the moments' music and sounds", () => {
     m.step(spots, look(60, 60), 55, { band: false, loopCap: 6 });
     p = m.step(spots, look(141, 141), 70, { band: false, loopCap: 6 });
     expect(p.fire.filter((f) => f.music).map((f) => f.key)).toEqual([key]);
-    // Walking off mid-piece fades it out and frees the soundtrack.
-    p = m.step(spots, look(60, 60), 75, { band: false, loopCap: 6 });
+    // Walking off mid-piece fades it out, and frees the soundtrack once it is clear nobody is coming back.
+    p = m.step(spots, look(60, 60), 72, { band: false, loopCap: 6 });
+    expect(p.live).toBe(key);
+    expect(p.heard.some((h) => h.key === key)).toBe(false);
+    p = m.step(spots, look(60, 60), 72 + LIVE_LINGER, { band: false, loopCap: 6 });
     expect(p.live).toBeNull();
     expect(p.drop).toContain(key);
   });

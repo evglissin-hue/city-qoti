@@ -14,6 +14,49 @@ export interface NewsEntry {
 /** Newest first. */
 export const WHATS_NEW: readonly NewsEntry[] = [
   {
+    date: '2026-12-30',
+    lines: [
+      'I used to hand people a letter at the gate. It is a postcard now. Several founders have thanked me for saying less.',
+      'One thing at a time, and I chalk the ground where it goes. The chalk washes off. The cottages do not.',
+      'A river and a shrine on a hill do not want the same first morning. I have stopped pretending that they do.',
+      'You can look three valleys over before you pick one. There are pictures. I am not in any of them. I did ask.',
+      'Two of you get half my list each. I tick a thing off when it is done now, not when I next look up from my tea.',
+      'A house turns its own door to the road, and a road goes round a shed. R and F are for people who know better.',
+    ],
+  },
+  {
+    date: '2026-12-29',
+    lines: [
+      'Everybody has stopped running. I asked why they ever did. Nobody could remember, and two of them were out of breath.',
+      'When you stop the clock the whole street stops with it, one foot up. I practiced. I fell into a hedge.',
+      'Geese do not stop for anybody. I have looked into it. They were very short with me.',
+      'Leave the fiddler for the woods and he fades out behind you. Come straight back and he has not lost his place.',
+      'I have looked up into the cherry trees by the shop. There are leaves all the way in.',
+    ],
+  },
+  {
+    date: '2026-12-28',
+    lines: [
+      'A lamp lights this side of a wall now and not the other. I had stopped noticing. The wall had not.',
+      'After dark you throw a shadow at every lamp you pass. Mine is taller than I am and walks better.',
+      'Somebody has painted DO NOT PAINT ON THIS WALL on a wall, in letters a yard high. I have written to them about it.',
+      'There are daisies on the green, and clover. Nobody sowed them. Nobody has owned up either.',
+      'The grass is long along every wall, where a scythe cannot get. I have told people it is a policy.',
+      'An old front or two has let go of its plaster. There were bricks under it all along, which is a relief.',
+    ],
+  },
+  {
+    date: '2026-12-27',
+    lines: [
+      'T turns the card over and leaves the view alone. F and G tilt it. I had been blaming my neck.',
+      'Fog goes home at about ten and comes back with the lamps. It also stands aside for anybody holding a tool.',
+      'Yards have given up their corners and wander into the grass like the rest of us. In winter they go under the snow.',
+      'The green will have its oak, however full the town is. It may be a walk. Oaks are worth a walk.',
+      'The small map has noticed the seasons. It was summer on it in January, and I said nothing for weeks.',
+      'The days you missed are folded up under this one. There are rather a lot of them. I notice things.',
+    ],
+  },
+  {
     date: '2026-12-26',
     lines: [
       'Look in at a lamp tonight: there is a flame in it, and four panes to keep the wind off. I counted two hundred and lost my place.',
@@ -81,8 +124,12 @@ export const WHATS_NEW: readonly NewsEntry[] = [
   },
 ];
 
-/** How many entries one note holds: a player back after a long while gets the latest, not the archive. */
-const MOST = 3;
+/**
+ * How many entries one note holds: a player back after a long while gets the latest, not the archive. Only the
+ * newest is written out; the others are folded in the letter by their dates (`WhatsNewPanel`), so a week of
+ * them is still one page.
+ */
+const MOST = 7;
 
 /** The date of the newest entry this browser has read. */
 const SEEN_KEY = 'qoti.whatsNew.seen';

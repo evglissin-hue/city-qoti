@@ -23,13 +23,19 @@ import { NOISE_LAYER, PATTERN_LAYERS, SURFACE } from './surface';
  * What each texel holds (RGBA8):
  * - R: a luminance multiplier, 128 meaning 1 (0 is black, 255 just under 2).
  * - G: the accent mask, 0 to 255, mixing toward the surface's accent color (mortar, stripes).
- * - B: a secondary value, such as the hue of a flower.
- * - A: the color mask, used by the flowers layer only (its RGB is then the flower's color).
+ * - B and A: the relief, how the surface leans here along u and along v: the slope of its height, 128 level,
+ *   each step 1/127 (`RELIEF`). It comes with the same read as the luminance, so a brick, a tile and a
+ *   thatcher's course take the sun from wherever it stands and cost nothing; and far off a mipmap's slopes
+ *   average to level, so the relief goes as it gets too small to see.
+ * - But on grass B is the hue of a flower, and on the flowers A is the mask (RGB then the flower's color).
  */
 export const PATTERN_CHANNELS = { luminance: 0, accent: 1, secondary: 2, mask: 3 } as const;
 
 /** R value that leaves a color as it is. */
 export const PATTERN_ONE = 128;
+
+/** B and A of a level place in a layer that has a relief, and what one unit of slope adds to them. */
+export const RELIEF = { level: 128, unit: 127 } as const;
 
 /** Default edge of one layer in texels. */
 export const PATTERN_SIZE = 256;
@@ -58,7 +64,10 @@ export function createPatternArray(size = PATTERN_SIZE, fill: PatternFill = 'pat
     generatePatterns(data, size);
     lastMs = typeof performance === 'undefined' ? 0 : performance.now() - t0;
   } else {
-    for (let i = 0; i < data.length; i += 4) data[i] = PATTERN_ONE;
+    for (let i = 0; i < data.length; i += 4) {
+      data[i] = PATTERN_ONE;
+      data[i + 2] = data[i + 3] = RELIEF.level;
+    }
   }
   const tex = new DataArrayTexture(data, size, size, PATTERN_LAYERS);
   tex.format = RGBAFormat;
@@ -161,6 +170,10 @@ const smooth = (a: number, b: number, x: number): number => {
 /** A cheap bump on [0, 1]: 0 at the ends, 1 in the middle (a parabola, close to sin(pi x)). */
 const bump = (x: number): number => 4 * x * (1 - x);
 
+/** How far inside a joint `w` wide a place is, 0 in the joint to 1 past its shoulder (`f` across the block, 0 to 1). */
+const shoulder = (f: number, joint: number, w: number): number =>
+  Math.min(smooth(joint, joint + w, f), smooth(1, 1 - w, f));
+
 /** A running bond: `rows` courses of `cols` blocks, every other course shifted by `shift` of a block. */
 interface Bond {
   row: number;
@@ -182,21 +195,41 @@ function bond(x: number, y: number, cols: number, rows: number, shift = 0.5): Bo
 type Texel = (x: number, y: number, i: number) => void;
 
 /**
- * Fills every layer. Each layer's function writes R (luminance, 1 is neutral), G (accent mask),
- * B (secondary) and A (color mask) into `out` for the texel at (x, y), with `i` its index in the
- * layer's noise fields.
+ * Fills every layer. Each layer's function writes R (luminance, 1 is neutral) and G (accent mask) into
+ * `out` for the texel at (x, y), with `i` its index in the layer's noise fields, and `h`, how high the
+ * surface stands there: in units of 1/256 of the layer's own side, so a slope is a slope whatever the
+ * layer's scale. (The grass and the flowers write B and A themselves, and lie level.)
  */
 export function generatePatterns(data: Uint8Array, size: number): void {
   const n = size * size;
-  const out = { r: 1, g: 0, b: 0, a: 0 };
+  const out = { r: 1, g: 0, b: 0, a: 0, h: 0 };
   // A clamped view rounds and clamps each byte as it is written (the same on every engine).
   const c8 = new Uint8ClampedArray(data.buffer, data.byteOffset, data.length);
+  const height = new Float64Array(n);
+  // From the height a texel to either side to a slope, in the steps of a byte.
+  const lean = ((size / 256) * RELIEF.unit) / 2;
+  /** The slopes of the heights last written, into B and A of a layer. The layer repeats, so its edges meet. */
+  const relief = (off: number): void => {
+    for (let py = 0; py < size; py++) {
+      const row = py * size;
+      const above = ((py + 1) % size) * size;
+      const below = ((py + size - 1) % size) * size;
+      for (let px = 0; px < size; px++) {
+        const right = px + 1 === size ? 0 : px + 1;
+        const left = px === 0 ? size - 1 : px - 1;
+        const o = off + (row + px) * 4;
+        c8[o + 2] = RELIEF.level + (height[row + right]! - height[row + left]!) * lean;
+        c8[o + 3] = RELIEF.level + (height[above + px]! - height[below + px]!) * lean;
+      }
+    }
+  };
   const put = (layer: number, fn: Texel | null): void => {
     const off = layer * n * 4;
     if (!fn) {
       for (let i = 0; i < n; i++) c8[off + i * 4] = PATTERN_ONE;
       return;
     }
+    const own = layer === SURFACE.grass || layer === SURFACE.flowers || layer === NOISE_LAYER;
     for (let py = 0; py < size; py++) {
       const y = (py + 0.5) / size;
       for (let px = 0; px < size; px++) {
@@ -204,53 +237,81 @@ export function generatePatterns(data: Uint8Array, size: number): void {
         out.g = 0;
         out.b = 0;
         out.a = 0;
+        out.h = 0;
         const i = py * size + px;
         fn((px + 0.5) / size, y, i);
         const o = off + i * 4;
         c8[o] = out.r * 127.5;
         c8[o + 1] = out.g * 255;
-        c8[o + 2] = out.b * 255;
-        c8[o + 3] = out.a * 255;
+        height[i] = out.h;
+        if (own) {
+          c8[o + 2] = out.b * 255;
+          c8[o + 3] = out.a * 255;
+        }
       }
     }
+    if (!own) relief(off);
   };
   const cells = (cx: number, cy: number, seed: number): Float64Array => table(cx, cy, seed);
 
   // Plain: flat.
   put(SURFACE.plain, null);
 
-  // Plaster: two scales of mottling, broad patches and a fine grain.
+  // Plaster: two scales of mottling, broad patches and a fine grain; laid on by hand, so never flat.
   {
     const broad = fbm(size, 4, 4, 4, 11);
     const grain = fbm(size, 48, 48, 2, 13);
     put(SURFACE.plaster, (_x, _y, i) => {
       out.r = 1 + (broad[i]! - 0.5) * 0.3 + (grain[i]! - 0.5) * 0.12;
+      out.h = broad[i]! * 9 + grain[i]! * 0.6;
     });
   }
 
   // Brick: 16 courses of 6 stretchers (0.075 by 0.2 of a tile at the table's scale), staggered half
-  // a brick, a tone per brick, slightly darker edges, mortar in G.
+  // a brick, a tone per brick, slightly darker edges, mortar in G. Each brick stands out of its mortar and
+  // was bedded a hair askew of its neighbors.
   {
     const tone = cells(6, 16, 21);
+    const askew = cells(6, 16, 23);
+    const nod = cells(6, 16, 24);
+    const swell = fbm(size, 4, 4, 2, 25);
     const grain = fbm(size, 32, 32, 2, 22);
     put(SURFACE.brick, (x, y, i) => {
       const b = bond(x, y, 6, 16);
       const mortar = b.fy < 0.13 || b.fx < 0.035;
       const edge = b.fy < 0.2 || b.fx < 0.06 || b.fy > 0.94 ? 0.92 : 1;
-      out.r = (0.84 + 0.32 * tone[b.row * 6 + b.col]!) * edge * (1 + (grain[i]! - 0.5) * 0.14);
+      const k = b.row * 6 + b.col;
+      out.r = (0.84 + 0.32 * tone[k]!) * edge * (1 + (grain[i]! - 0.5) * 0.14);
       out.g = mortar ? 1 : 0;
+      const proud = Math.min(shoulder(b.fy, 0.06, 0.16), shoulder(b.fx, 0.01, 0.06));
+      out.h =
+        proud * (2.4 + (b.fx - 0.5) * (askew[k]! - 0.5) * 12 + (b.fy - 0.5) * (nod[k]! - 0.5) * 6) +
+        grain[i]! * 1.2 +
+        swell[i]! * 7;
     });
   }
 
-  // Stone ashlar: 8 courses of 4 blocks, darker joints, a tone and a little relief per block.
+  // Stone ashlar: 8 courses of 4 blocks, darker joints, a tone per block; each dressed by hand, its face a
+  // little full in the middle and its arrises rounded off.
   {
     const tone = cells(4, 8, 31);
+    const askew = cells(4, 8, 33);
+    const nod = cells(4, 8, 34);
     const grain = fbm(size, 16, 16, 3, 32);
     put(SURFACE.stone, (x, y, i) => {
       const b = bond(x, y, 4, 8);
       const joint = b.fy < 0.07 || b.fx < 0.035;
       const lip = b.fy > 0.9 ? 1.05 : 1;
-      out.r = joint ? 0.68 : (0.88 + 0.22 * tone[b.row * 4 + b.col]!) * lip * (1 + (grain[i]! - 0.5) * 0.18);
+      const k = b.row * 4 + b.col;
+      out.r = joint ? 0.68 : (0.88 + 0.22 * tone[k]!) * lip * (1 + (grain[i]! - 0.5) * 0.18);
+      const proud = Math.min(shoulder(b.fy, 0.03, 0.13), shoulder(b.fx, 0.015, 0.07));
+      out.h =
+        proud *
+          (2.6 +
+            1.6 * bump(b.fx) * bump(b.fy) +
+            (b.fx - 0.5) * (askew[k]! - 0.5) * 14 +
+            (b.fy - 0.5) * (nod[k]! - 0.5) * 9) +
+        grain[i]! * 6;
     });
   }
 
@@ -260,27 +321,43 @@ export function generatePatterns(data: Uint8Array, size: number): void {
     const streak = noise(size, 64, 1, 42);
     put(SURFACE.timber, (_x, _y, i) => {
       out.r = (1 + (grain[i]! - 0.5) * 0.36) * (streak[i]! > 0.82 ? 0.88 : 1);
+      out.h = grain[i]! * 3.4 - (streak[i]! > 0.82 ? 0.5 : 0);
     });
   }
 
   // Clay tile: 16 courses of 10 tiles (0.07 of a tile per course at the table's scale), a shadow
-  // line under each course, joints, a tone per tile and a curve shaded across every tile.
+  // line under each course, joints, a tone per tile and a curve shaded across every tile. Each lies on the
+  // one below it, so its foot stands proud; none lies quite as the next does, and an old roof sags.
   {
     const tone = cells(10, 16, 51);
+    const askew = cells(10, 16, 53);
+    const nod = cells(10, 16, 54);
+    const sag = fbm(size, 3, 3, 2, 55);
     const grain = fbm(size, 32, 32, 2, 52);
     put(SURFACE.tile, (x, y, i) => {
       const b = bond(x, y, 10, 16);
       const curve = 0.86 + 0.18 * bump(b.fx);
       const course = b.fy > 0.86 ? 0.68 : 0.8 + 0.28 * smooth(1, 0.15, b.fy);
       const joint = b.fx < 0.04 ? 0.86 : 1;
-      out.r =
-        course * curve * joint * (0.86 + 0.28 * tone[b.row * 10 + b.col]!) * (1 + (grain[i]! - 0.5) * 0.1);
+      const k = b.row * 10 + b.col;
+      out.r = course * curve * joint * (0.86 + 0.28 * tone[k]!) * (1 + (grain[i]! - 0.5) * 0.1);
+      out.h =
+        2.4 * bump(b.fx) +
+        3 * (1 - b.fy) +
+        (b.fx - 0.5) * (askew[k]! - 0.5) * 6 +
+        (b.fy - 0.5) * (nod[k]! - 0.5) * 4 +
+        grain[i]! * 0.8 +
+        sag[i]! * 9;
     });
   }
 
-  // Slate: smaller courses (20 of 12), a dark line under each, a tone per slate.
+  // Slate: smaller courses (20 of 12), a dark line under each, a tone per slate. Split, not cast: flat, and
+  // each at a lean of its own, so that some catch the sky and some do not.
   {
     const tone = cells(12, 20, 61);
+    const askew = cells(12, 20, 63);
+    const nod = cells(12, 20, 64);
+    const sag = fbm(size, 3, 3, 2, 65);
     const grain = fbm(size, 32, 32, 2, 62);
     put(SURFACE.slate, (x, y, i) => {
       const b = bond(x, y, 12, 20);
@@ -289,6 +366,13 @@ export function generatePatterns(data: Uint8Array, size: number): void {
         (b.fx < 0.05 ? 0.86 : 1) *
         (0.88 + 0.24 * tone[b.row * 12 + b.col]!) *
         (1 + (grain[i]! - 0.5) * 0.08);
+      const k = b.row * 12 + b.col;
+      out.h =
+        2 * (1 - b.fy) +
+        (b.fx - 0.5) * (askew[k]! - 0.5) * 7 +
+        (b.fy - 0.5) * (nod[k]! - 0.5) * 4 +
+        grain[i]! * 0.8 +
+        sag[i]! * 8;
     });
   }
 
@@ -300,6 +384,7 @@ export function generatePatterns(data: Uint8Array, size: number): void {
       const fy = y * 8 - Math.floor(y * 8);
       out.r =
         (0.8 + 0.36 * fibers[i]!) * (0.88 + 0.12 * smooth(0, 0.45, fy)) * (1 + (clumps[i]! - 0.5) * 0.24);
+      out.h = fibers[i]! * 1.6 + 3 * (1 - fy) + clumps[i]! * 13;
     });
   }
 
@@ -318,6 +403,9 @@ export function generatePatterns(data: Uint8Array, size: number): void {
           : (0.84 + 0.32 * tone[b.row * 8 + b.col]!) *
             (1.06 - 0.5 * (fx * fx + fy * fy)) *
             (1 + (grain[i]! - 0.5) * 0.1);
+      out.h =
+        Math.max(0, 1 - 4 * (fx * fx + fy * fy)) * 5 +
+        shoulder(b.fx, 0.02, 0.14) * shoulder(b.fy, 0.02, 0.14) * 2;
     });
   }
 
@@ -345,6 +433,7 @@ export function generatePatterns(data: Uint8Array, size: number): void {
     put(SURFACE.dirt, (x, y, i) => {
       const p = pebbles[Math.floor(y * 64) * 64 + Math.floor(x * 64)]!;
       out.r = (1 + (ground[i]! - 0.5) * 0.3) * (p > 0.95 ? 1.14 : p < 0.05 ? 0.86 : 1);
+      out.h = ground[i]! * 7 + (p > 0.95 ? 0.8 : 0);
     });
   }
 
@@ -356,6 +445,7 @@ export function generatePatterns(data: Uint8Array, size: number): void {
     const clusters = fbm(size, 6, 6, 3, 131);
     put(SURFACE.leaf, (_x, _y, i) => {
       out.r = 1 + (clusters[i]! - 0.5) * 0.4;
+      out.h = clusters[i]! * 11;
     });
   }
 
@@ -365,6 +455,7 @@ export function generatePatterns(data: Uint8Array, size: number): void {
     put(SURFACE.zinc, (x, _y, i) => {
       const fx = x * 8 - Math.floor(x * 8);
       out.r = (fx < 0.04 ? 0.82 : fx < 0.08 ? 1.08 : 1) * (1 + (mottle[i]! - 0.5) * 0.08);
+      out.h = (1 - smooth(0.02, 0.09, Math.abs(fx - 0.05))) * 2.6 + mottle[i]! * 4;
     });
   }
 
@@ -378,18 +469,27 @@ export function generatePatterns(data: Uint8Array, size: number): void {
     const soil = fbm(size, 8, 8, 3, 161);
     put(SURFACE.field, (_x, y, i) => {
       const fv = y * 4 - Math.floor(y * 4);
-      out.r = (1 + (smooth(0, 0.5, fv) * smooth(1, 0.5, fv) - 0.47) * 0.5) * (1 + (soil[i]! - 0.5) * 0.2);
+      const ridge = smooth(0, 0.5, fv) * smooth(1, 0.5, fv);
+      out.r = (1 + (ridge - 0.47) * 0.5) * (1 + (soil[i]! - 0.5) * 0.2);
+      out.h = ridge * 8 + soil[i]! * 7;
     });
   }
 
   // Flags: 4 by 4 slabs, staggered by a little over a third, with joints.
   {
     const tone = cells(4, 4, 171);
+    const askew = cells(4, 4, 173);
+    const nod = cells(4, 4, 174);
     const grain = fbm(size, 16, 16, 2, 172);
     put(SURFACE.flags, (x, y, i) => {
       const b = bond(x, y, 4, 4, 0.37);
       const joint = b.fy < 0.045 || b.fx < 0.045;
-      out.r = joint ? 0.72 : (0.92 + 0.15 * tone[b.row * 4 + b.col]!) * (1 + (grain[i]! - 0.5) * 0.1);
+      const k = b.row * 4 + b.col;
+      out.r = joint ? 0.72 : (0.92 + 0.15 * tone[k]!) * (1 + (grain[i]! - 0.5) * 0.1);
+      out.h =
+        Math.min(shoulder(b.fx, 0.02, 0.08), shoulder(b.fy, 0.02, 0.08)) *
+          (2.6 + (b.fx - 0.5) * (askew[k]! - 0.5) * 10 + (b.fy - 0.5) * (nod[k]! - 0.5) * 10) +
+        grain[i]! * 3;
     });
   }
 
@@ -424,12 +524,19 @@ export function generatePatterns(data: Uint8Array, size: number): void {
     });
   }
 
-  // The noise layer: low-frequency fbm for meadow patches and weathering.
+  // The noise layer: in R low-frequency fbm for meadow patches and weathering, and beside it what the years
+  // want of the same read (materials.ts, qPatina): the runs rain leaves down a wall in G, the rounds lichen
+  // grows in in B, and in A a slow field whose middle line is where old plaster cracks.
   {
     const low = fbm(size, 4, 4, 4, 191);
+    const runs = fbm(size, 26, 2, 3, 193);
+    const rounds = fbm(size, 20, 20, 2, 195);
+    const crack = fbm(size, 7, 9, 4, 197);
     put(NOISE_LAYER, (_x, _y, i) => {
       out.r = low[i]! * 2;
-      out.a = 1;
+      out.g = runs[i]!;
+      out.b = rounds[i]!;
+      out.a = crack[i]!;
     });
   }
 
@@ -458,6 +565,7 @@ export function generatePatterns(data: Uint8Array, size: number): void {
         r *= d < 0.05 ? 0.66 : d < 0.22 ? 1.08 - 0.22 * smooth(0.22, 0.05, d) : 1;
       }
       out.r = r;
+      out.h = streaks[i]! * 5 + lines[i]! * 0.9;
     });
   }
 
@@ -470,6 +578,7 @@ export function generatePatterns(data: Uint8Array, size: number): void {
     put(SURFACE.paintedWood, (_x, _y, i) => {
       out.r = 1 + (strokes[i]! - 0.5) * 0.14 + (tone[i]! - 0.5) * 0.12;
       out.g = smooth(0.68, 0.73, wear[i]!);
+      out.h = strokes[i]! * 2.4 + tone[i]! * 4 - out.g * 0.8;
     });
   }
 
@@ -480,6 +589,7 @@ export function generatePatterns(data: Uint8Array, size: number): void {
     put(SURFACE.wroughtIron, (x, y, i) => {
       const p = spots[Math.floor(y * 64) * 64 + Math.floor(x * 64)]!;
       out.r = (1 + (mottle[i]! - 0.5) * 0.46) * (p > 0.94 ? 1.22 : 1);
+      out.h = mottle[i]! * 7;
     });
   }
 
@@ -496,6 +606,7 @@ export function generatePatterns(data: Uint8Array, size: number): void {
       const g = grit[Math.floor(y * 128) * 128 + Math.floor(x * 128)]!;
       out.r = ring * (1 + (firing[i]! - 0.5) * 0.34) * (g > 0.96 ? 0.92 : g < 0.03 ? 1.06 : 1);
       out.g = smooth(0.6, 0.78, bloom[i]!) * 0.8;
+      out.h = bump(fy) * 1.2 + firing[i]! * 3;
     });
   }
 
@@ -517,6 +628,7 @@ export function generatePatterns(data: Uint8Array, size: number): void {
       const lit = 0.8 + 0.3 * bump(over ? fx : fy);
       const slub = over ? warp[ix]! : weft[iy]!;
       out.r = lit * (1 + (slub - 0.5) * 0.14) * (1 + (dye[i]! - 0.5) * 0.2);
+      out.h = dye[i]! * 9;
     });
   }
 
@@ -530,6 +642,7 @@ export function generatePatterns(data: Uint8Array, size: number): void {
       const joint = b.fy < 0.05 || b.fx < 0.02;
       const lit = b.fy > 0.93 ? 1.03 : 1;
       out.r = (joint ? 0.9 : lit) * (1 + (broad[i]! - 0.5) * 0.12 + (grain[i]! - 0.5) * 0.05);
+      out.h = Math.min(shoulder(b.fy, 0.01, 0.08), shoulder(b.fx, 0.004, 0.04)) * 1.8 + broad[i]! * 8;
     });
   }
 

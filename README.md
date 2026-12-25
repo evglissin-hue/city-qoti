@@ -2,7 +2,7 @@
 
 A cozy two-player town builder for the browser. Two players on two laptops grow a hamlet in a storybook river valley into a lively little city over many evenings. One lane is the town's heart, the Hearth: residents and their wishes, places to gather, festivals, nature. The other is its Ledger: zoning, the carrier, trade and the town's balances. They need each other, there are real stakes and no game over, and a light defense layer tests the town a few times a year. A solo valley plays both lanes.
 
-Status (2026-12-19): the hamlet, the village and the seasons (I0 to I3), the zones-first redesign with its evening round, masters and Town Book (R1 to R3), the Painted Miniature look (V1 to V4), the Old Age soundtrack (M1) and the polish rounds P1 to P12 are merged into `main`. A broad quality pass (P13) is on its own branch. Next is I4, the Town, whose briefs are drafted (see the [roadmap](docs/spec/30-roadmap.md) and the [changelog](CHANGELOG.md)).
+Status (2026-12-25): the hamlet, the village and the seasons (I0 to I3), the zones-first redesign with its evening round, masters and Town Book (R1 to R3), the Town and the Age of Steam (I4 wave one, V5), the look from the Painted Miniature to poster paint, pen and enamel with its two nature rounds (V1 to V9), the features for two (E1), the Old Age soundtrack (M1) and the polish rounds P1 to P13 are merged into `main`. What is open is on the [build board](docs/build/README.md), what comes after in the [roadmap](docs/spec/30-roadmap.md), what changed in the [changelog](CHANGELOG.md).
 
 - Spec: [docs/spec/README.md](docs/spec/README.md) (start with the [principles](docs/spec/01-principles.md))
 - Build board and cycle briefs: [docs/build/README.md](docs/build/README.md)
@@ -23,7 +23,7 @@ Open http://localhost:5173 and pick a valley:
 - **Solo.** Click **A quiet solo valley**. It runs entirely in the browser (IndexedDB), works with the relay stopped and survives a reload.
 - **Continue.** The title offers the valley you played last (**Pick up where you left off**) and lists the others; the seat tokens stay in this browser only.
 
-Controls: a middle drag or two fingers move across the valley (WASD or the arrows too), the wheel or a pinch zooms (+ and - too), a right drag turns the view (Q and E turn, T and G tilt), left click uses the current tool, R turns the piece you are placing. Space pauses, 1 to 3 set your speed, Tab swaps between the Hearth and the Ledger, Esc or a right click puts the tool down, Ctrl+Z undoes, F8 sends the builders a note with a picture of the view, and ? shows every key, the books' letters included.
+Controls: a middle drag or two fingers move across the valley (WASD or the arrows too), the wheel or a pinch zooms (+ and - too), a right drag turns the view (Q and E turn, F and G tilt), left click uses the current tool, R turns the piece you are placing. Space pauses, 1 to 3 set your speed, Tab swaps between the Hearth and the Ledger, Esc or a right click puts the tool down, Ctrl+Z undoes, F8 sends the builders a note with a picture of the view, and ? shows every key, the books' letters included.
 
 Add `?debug` to the URL for the dev overlay and the `window.__qoti` test hook.
 

@@ -9,6 +9,7 @@ import { HERB_SHAPES, HERBS, type HerbId } from '@qoti/art';
 import { DAYS_PER_SEASON, MAP_SIZE, Terrain } from '@qoti/sim';
 import { hash2 } from './coords';
 import { haymakingOf, type Haymaking } from './haymaking';
+import { daisies } from './lawn';
 import { EdgeKind, edgePieces, fieldRows, type EdgePiece } from './patchwork';
 import { RIM_TILES } from './surface';
 import { homeDistance, mownAmount, patch, STRIKE, type Sward } from './sward';
@@ -31,6 +32,9 @@ const DAYS: Partial<Record<HerbId, readonly [number, number, number, number]>> =
   'cow-parsley': [3.2, 4.8, 8.2, 9.6],
   buttercup: [3.6, 5.2, 9.2, 10.6],
   daisy: [1, 2.4, 12.5, 15],
+  dandelion: [1.4, 2.6, 8.6, 10.4],
+  'daisy-drift': [1, 2.4, 12.5, 15],
+  'clover-mat': [5, 6.4, 12.6, 14.6],
   clover: [5, 6.4, 12.6, 14.6],
   'ox-eye': [5.4, 6.6, 9.8, 11.4],
   foxglove: [5.6, 6.8, 9.8, 11],
@@ -240,7 +244,7 @@ export class Flora {
   private readonly pieces: EdgePiece[] = [];
 
   constructor(
-    private readonly L: FloraLayers,
+    readonly map: FloraLayers,
     private readonly sward: Sward,
     readonly hay: Haymaking,
   ) {
@@ -257,7 +261,7 @@ export class Flora {
     const x = (cx + 0.12 + 0.76 * h(901)) * DRIFT_CELL;
     const z = (cz + 0.12 + 0.76 * h(902)) * DRIFT_CELL;
     if (x >= N || z >= N || h(903) > DRIFTED) return null;
-    const { terrain, tree, water } = this.L;
+    const { terrain, tree, water } = this.map;
     const [tx, tz] = [Math.floor(x), Math.floor(z)];
     const i = tz * N + tx;
     const t = terrain[i]!;
@@ -366,7 +370,7 @@ export class Flora {
 
   /** Whether wild plants may grow on a tile: dry, unbuilt, nobody's plot, no way over it. */
   private wild(x: number, z: number): boolean {
-    const L = this.L;
+    const L = this.map;
     const i = z * N + x;
     return !L.water[i] && !L.occupant[i] && !L.road[i] && !L.lot?.[i] && L.terrain[i] !== Terrain.water;
   }
@@ -438,7 +442,7 @@ export class Flora {
     out.length = 0;
     // (On the rim the ground is painted as the hills beyond, layers/horizon.ts.)
     if (!this.wild(x, z) || Math.min(x, z, N - 1 - x, N - 1 - z) < RIM_TILES + 3) return out;
-    const L = this.L;
+    const L = this.map;
     const i = z * N + x;
     const h = (salt: number): number => hash2(x, z, salt);
     let before = false;
@@ -492,6 +496,23 @@ export class Flora {
     }
     if (field) return out;
     const wildness = 1 - mown;
+    // The lawn's own: its daisies, and clover and buttercups where nobody has been for a week.
+    if (mown > 0.08 && !tree) {
+      const thick = daisies(x + 0.5, z + 0.5) * Math.min(1, mown * 1.6) * room;
+      for (let n = 0; n < 6; n++)
+        if (h(1101 + n * 7) < thick * 5.5 - n) put('daisy', ...spot(1102 + n * 7), 1104 + n * 7, 0.86);
+      const odd = patch(x, z, 5, 1160);
+      if (h(1161) < smoothstep(0.52, 0.8, odd) * 0.9) put('clover', ...spot(1162), 1164, 0.7);
+      if (h(1166) < smoothstep(0.55, 0.85, 1 - odd) * 0.7)
+        put(h(1170) < 0.5 ? 'dandelion' : 'buttercup', ...spot(1167), 1169, h(1170) < 0.5 ? 1 : 0.6);
+    }
+    // And short turf anywhere is never level: small tufts stand out of it, in companies.
+    if (!tree && tall < 0.6 && hill < 0.6) {
+      const company = smoothstep(0.42, 0.82, patch(x, z, 4.4, 1180) * 0.75 + patch(x, z, 17, 1181) * 0.25);
+      const want = (0.16 + 2.3 * company) * (1 - 0.55 * mown) * (1 - tall) * room;
+      for (let n = 0; n < 3; n++)
+        if (h(1182 + n * 7) < want - n) put('tuft', ...spot(1183 + n * 7), 1185 + n * 7, 1.15);
+    }
     // What stands along an old hedge or wall: its own shade and what the plow and the scythe miss.
     if (wildness > 0.85 && !tree)
       for (const p of edgePieces(x, z, this.pieces)) {
@@ -554,6 +575,100 @@ export class Flora {
     }
     return out;
   }
+}
+
+/** What stands about, as the ground plan has it (groundPlan.ts). */
+export interface PlanReader {
+  /** 0 open ground, a floor's byte, or from `STANDS` up something standing, taller for more. */
+  at(x: number, z: number): number;
+}
+
+/** What comes up at the foot of a wall by which side of it one is: in its sun, in its shade; and by low things. */
+const IN_SUN = [
+  ['tuft', 0.44, 1.7],
+  ['spikes', 0.06, 0.44],
+  ['daisy', 0.18, 0.9],
+  ['buttercup', 0.1, 0.62],
+  ['yarrow', 0.07, 0.6],
+  ['ox-eye', 0.06, 0.62],
+  ['dock', 0.05, 0.42],
+  ['poppy', 0.04, 0.6],
+] as const satisfies readonly (readonly [HerbId, number, number])[];
+const IN_SHADE = [
+  ['tuft', 0.42, 1.7],
+  ['fern', 0.26, 0.62],
+  ['nettle', 0.18, 0.44],
+  ['dock', 0.08, 0.42],
+  ['spikes', 0.06, 0.44],
+] as const satisfies readonly (readonly [HerbId, number, number])[];
+const BY_A_FENCE = [
+  ['tuft', 0.54, 1.5],
+  ['spikes', 0.06, 0.42],
+  ['daisy', 0.18, 0.9],
+  ['buttercup', 0.12, 0.6],
+  ['clover', 0.1, 0.8],
+] as const satisfies readonly (readonly [HerbId, number, number])[];
+/** The way the sun is at noon, seen from a wall's foot (z). */
+const SUNWARD = 1;
+/** The share of the places at something's foot that has a plant in it: at most, in the thick of a clump. */
+const UNCUT = 0.36;
+
+/**
+ * What no scythe gets at: the grass and the small weeds at the foot of every wall, along a fence, round a post, a
+ * bench's legs and a trunk. Each place is an eighth of a tile beside something that stands (never on a
+ * yard's floor), a few in a hundred of them, in clumps with bare wall between.
+ */
+export function uncutAt(
+  layers: Pick<FloraLayers, 'terrain' | 'water' | 'road'>,
+  plan: PlanReader,
+  stands: number,
+  x: number,
+  z: number,
+  out: Plant[] = [],
+): Plant[] {
+  out.length = 0;
+  const i = z * N + x;
+  if (layers.water[i] || layers.road[i] || layers.terrain[i] === Terrain.field) return out;
+  for (let v = 0; v < 8; v++)
+    for (let u = 0; u < 8; u++) {
+      const [px, pz] = [x + (u + 0.5) / 8, z + (v + 0.5) / 8];
+      if (plan.at(px, pz) !== 0) continue;
+      let tallest = 0;
+      let [sx, sz] = [0, 0];
+      for (const [dx, dz] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ] as const) {
+        const top = plan.at(px + dx / 8, pz + dz / 8);
+        if (top < stands || top <= tallest) continue;
+        tallest = top;
+        [sx, sz] = [dx, dz];
+      }
+      if (!tallest) continue;
+      const [gx, gz] = [x * 8 + u, z * 8 + v];
+      const h = (salt: number): number => hash2(gx, gz, salt);
+      const clump = smoothstep(0.35, 0.85, patch(gx, gz, 7, 1301));
+      if (h(1302) >= UNCUT * (0.12 + 0.88 * clump)) continue;
+      const wall = tallest >= stands + 60;
+      const mix = !wall ? BY_A_FENCE : sz === SUNWARD ? IN_SHADE : IN_SUN;
+      let roll = h(1303);
+      const [id, , size] = mix.find(([, share]) => (roll -= share) < 0) ?? mix[0]!;
+      out.push({
+        herb: INDEX.get(id)!,
+        shape: Math.floor(h(1304) * HERB_SHAPES),
+        // Close in to what it grows by.
+        x: px + sx * 0.03 + (h(1305) - 0.5) * 0.06,
+        z: pz + sz * 0.03 + (h(1306) - 0.5) * 0.06,
+        size: size * (0.72 + 0.56 * h(1307)),
+        tone: 0.9 + 0.2 * h(1308),
+        flip: h(1309) < 0.5,
+        before: true,
+        until: 0,
+      });
+    }
+  return out;
 }
 
 const kept = new WeakMap<object, Flora>();

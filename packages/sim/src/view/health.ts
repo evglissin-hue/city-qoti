@@ -49,6 +49,7 @@ import { LEVEL_DOWN_DAYS } from '../systems/levels';
 import { isResting } from '../systems/levels/resting';
 import { servedToday, specializedDay } from '../systems/levels/specialized';
 import { currentPlan, isFestivalDay } from '../systems/festivals/api';
+import { taskPlace } from '../systems/guide/tasks';
 import { gapAchievable } from '../systems/gaps/achievable';
 import { darkDoorFront, darkDoorStore, doorWatched, lanternFitsBy } from '../systems/gaps/darkDoor';
 import { homesHeldNow } from '../systems/growth';
@@ -1374,13 +1375,14 @@ export class HealthWatch {
     }
     for (const id of [...this.deadSince.keys()]) if (!wishes.has(id)) this.deadSince.delete(id);
 
-    // The guide's open tasks (every one, they tick in any order) and any waiting story step: the
-    // same walk as a wish's target.
+    // The guide's open tasks (every one on this valley's lists, they tick in any order) and any
+    // waiting story step: the same walk as a wish's target.
     const tasks = new Set<number>();
     if (!state.guide.over) {
       for (let i = 0; i < content.guide.steps.length; i++) {
         const gStep = content.guide.steps[i]!;
-        if ((state.guide.doneTicks[i] ?? 0) !== 0 || achievable(state, gStep.goal)) continue;
+        if ((state.guide.doneTicks[i] ?? 0) !== 0 || taskPlace(state, i) < 0) continue;
+        if (achievable(state, gStep.goal)) continue;
         tasks.add(i);
         const since = this.guideSince.get(i) ?? now;
         this.guideSince.set(i, since);

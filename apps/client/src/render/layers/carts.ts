@@ -391,6 +391,7 @@ export function cartsLayer(): CartsLayer {
   return {
     id: 'carts',
     motion: 'moving',
+    town: true,
     setNear(distance) {
       near = distance;
       ctx?.invalidate();
@@ -425,17 +426,21 @@ export function cartsLayer(): CartsLayer {
       }
       wheels = new FramePool(c.scene, cartWheelGeometry(), mat);
       // The carts' wheels and hooves, and (the agent frames being read here) the footsteps.
+      // (Nobody is heard walking through a pause.)
       const damp = () => wetDamp(c.mirror.weather.value?.today);
+      const held = () => (c.env?.town.rate ?? 1) < 0.5;
       offSpots.push(
-        registerSoundSpots('carts', (q) => cartSoundSpots(tracks, serial, damp(), q)),
+        registerSoundSpots('carts', (q) => (held() ? [] : cartSoundSpots(tracks, serial, damp(), q))),
         registerSoundSpots('footsteps', (q) =>
-          footstepSpots(
-            c.mirror.agents.latest,
-            c.mirror,
-            (c.env?.snow.value ?? 0) > 0.5 || c.mirror.weather.value?.today === 'snow',
-            damp(),
-            q,
-          ),
+          held()
+            ? []
+            : footstepSpots(
+                c.mirror.folk,
+                c.mirror,
+                (c.env?.snow.value ?? 0) > 0.5 || c.mirror.weather.value?.today === 'snow',
+                damp(),
+                q,
+              ),
         ),
       );
       const resident = kitById.get('resident');

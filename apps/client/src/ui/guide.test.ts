@@ -1,5 +1,5 @@
-// Where Show me points, when it is done, each seat's list, the notes, the clock's wait for
-// the welcome, and where the off-screen chip may sit.
+// Each seat's list, the notes, the words by the kind of valley, the clock's wait for the welcome, and where
+// the off-screen chip may sit. What the card asks for at any moment is tested in ui/firstDays.
 import { content } from '@qoti/content';
 import {
   createWorld,
@@ -19,19 +19,13 @@ import {
   holdsClock,
   letterParts,
   listCount,
-  notePages,
+  helloFor,
   noteText,
-  placeName,
-  pointDone,
-  pointTargets,
-  soloGuide,
+  remark,
   soloLetter,
   withPartner,
-  type GuideUiNow,
   type Rect,
 } from './guide';
-import { lenses, overlays } from './lenses';
-import { panels } from './panels';
 
 const step = (point: GuideView['point'], lens: GuideView['lens'] = 'ledger'): GuideView => ({
   step: 0,
@@ -46,97 +40,21 @@ const step = (point: GuideView['point'], lens: GuideView['lens'] = 'ledger'): Gu
   over: false,
 });
 
-/** The content's tasks as the sim lists them: `done` by id, the together task skipped when solo. */
-function view(done: string[] = [], solo = false): GuideView {
+/** The tasks of one kind of valley as the sim lists them: `done` by id, the together task skipped when solo. */
+function view(done: string[] = [], solo = false, kind = 'ordinary'): GuideView {
+  const list = content.guide.lists![kind]!;
   const tasks: GuideTaskView[] = content.guide.steps.map((s) => ({
     id: s.id,
     lens: s.lens,
     title: s.title ?? s.id,
     hint: s.hint,
     done: done.includes(s.id),
-    ...(solo && s.lens === 'both' && { skipped: true }),
+    ...(list.includes(s.id)
+      ? { place: list.indexOf(s.id), ...(solo && s.lens === 'both' && { skipped: true }) }
+      : { skipped: true }),
   }));
   return { ...step(undefined), tasks, done: tasks.map((t) => t.done) };
 }
-
-const ui = (o: Partial<GuideUiNow> = {}): GuideUiNow => ({
-  lens: 'ledger',
-  panel: null,
-  overlay: null,
-  tool: 'inspect',
-  overlayListOpen: false,
-  ...o,
-});
-
-describe('Show me', () => {
-  it('points at the tool, or at the lens it lives in, until it is in hand', () => {
-    const g = step({ tool: 'lane' });
-    expect(pointTargets(g, ui())).toEqual(['tool-lane', 'tool-group-roads', 'lens-ledger']);
-    expect(pointTargets(g, ui({ tool: 'lane' }))).toEqual([]);
-    expect(pointDone(g, ui({ tool: 'lane' }))).toBe(true);
-  });
-
-  it('points at a book until it is open', () => {
-    const g = step({ panel: 'wishes' }, 'hearth');
-    expect(pointTargets(g, ui({ lens: 'ledger' }))).toEqual(['book-wishes', 'lens-hearth']);
-    // In its own lens the Books button points the way while the shelf is shut.
-    expect(pointTargets(g, ui({ lens: 'hearth' }))).toEqual(['book-wishes', 'books']);
-    expect(pointTargets(g, ui({ lens: 'hearth', panel: 'wishes' }))).toEqual([]);
-  });
-
-  it('points at the overlay menu, then the overlay, in its lens', () => {
-    const g = step({ overlay: 'charm' }, 'hearth');
-    expect(pointTargets(g, ui({ lens: 'ledger' }))).toEqual(['lens-hearth']);
-    expect(pointTargets(g, ui({ lens: 'hearth' }))).toEqual(['overlays']);
-    expect(pointTargets(g, ui({ lens: 'hearth', overlayListOpen: true }))).toEqual([
-      'overlay-charm',
-      'overlays',
-    ]);
-    expect(pointTargets(g, ui({ lens: 'hearth', overlay: 'charm' }))).toEqual([]);
-  });
-
-  it("a 'both' task points through the seat's own lens", () => {
-    expect(pointTargets(step({ tool: 'building' }, 'both'), ui({ lens: 'hearth' }))).toEqual([
-      'tool-building',
-      'lens-hearth',
-    ]);
-  });
-
-  it('a Hearth task asked for from the Ledger ends at the Hearth switch', () => {
-    for (const s of content.guide.steps.filter((x) => x.lens === 'hearth' && x.point?.tool)) {
-      const targets = pointTargets({ lens: s.lens, point: { tool: s.point!.tool! } }, ui({ lens: 'ledger' }));
-      expect(targets.at(-1), s.id).toBe('lens-hearth');
-    }
-  });
-
-  it("names only tools, books and overlays the client has (the content's points)", () => {
-    // The zone brush for the homes, Workshops and the first workshop.
-    // And the Hearth's own tasks: a footpath, flowers, a seat from Decor, a pond.
-    const tools = ['building', 'decor', 'flowers', 'lane', 'path', 'plan', 'pond', 'zone'];
-    for (const s of content.guide.steps) {
-      const p = s.point;
-      if (!p) continue;
-      if (p.tool) expect(tools, s.id).toContain(p.tool);
-      if (p.panel)
-        expect(
-          panels.map((x) => x.id),
-          s.id,
-        ).toContain(p.panel);
-      if (p.overlay)
-        expect(
-          overlays.map((x) => x.id),
-          s.id,
-        ).toContain(p.overlay);
-    }
-    expect(lenses.map((l) => l.id)).toEqual(['hearth', 'ledger']);
-  });
-
-  it('names every place a task points at on the map', () => {
-    for (const s of content.guide.steps.filter((x) => x.point?.tile))
-      expect(placeName(s.id), s.id).not.toBe('Over here');
-    expect(placeName('lane-to-gate')).toBe('The valley gate');
-  });
-});
 
 describe('the lists', () => {
   it('each seat has five of its own at minute one, and the together task last on both', () => {
@@ -150,20 +68,32 @@ describe('the lists', () => {
     expect(guideList(g, 'hearth')[0]!.id).toBe('first-path');
   });
 
-  it('a lone seat sees five on each list, and is told so', () => {
+  it('has five on each half until somebody joins, and says what the other one is at', () => {
     const g = view(['first-path'], true);
-    expect(soloGuide(g)).toBe(true);
-    expect(soloGuide(view())).toBe(false);
     expect(listCount(guideList(g, 'hearth'))).toEqual({ done: 1, of: 5 });
-    expect(guideCopy.partner('ledger', 1, 5, true)).toBe('Your Ledger list: 1 of 5');
-    expect(guideCopy.partner('ledger', 1, 5, false)).toBe("The Ledger's list: 1 of 5");
+    expect(guideCopy.partner('Kat', 'Lay a footpath')).toBe('Kat: Lay a footpath');
+    expect(guideCopy.partner('Kat')).toBe('Kat: all done');
+  });
+
+  it('a founder alone keeps the whole of it, in the order this kind of valley takes it up', () => {
+    for (const kind of ['ordinary', 'river', 'plain', 'works', 'garden', 'shrine']) {
+      const list = guideList(view([], true, kind)).map((t) => t.id);
+      expect(list, kind).toEqual(content.guide.lists![kind]!.filter((id) => id !== 'together'));
+      // A pair shares it out between them, in the same order, and does the last together.
+      const pair = view([], false, kind);
+      const both = [...guideList(pair, 'hearth'), ...guideList(pair, 'ledger')].map((t) => t.id);
+      expect([...new Set(both)].sort(), kind).toEqual([...content.guide.lists![kind]!].sort());
+      expect(guideList(pair, 'ledger').at(-1)!.id, kind).toBe('together');
+      // Nobody gets the short half of it.
+      for (const lens of ['hearth', 'ledger'] as const)
+        expect(guideList(pair, lens).length, `${kind}, ${lens}`).toBeGreaterThanOrEqual(5);
+    }
   });
 
   it('puts the together task back the moment a partner joins, before the next view', () => {
     const g = view(['first-path'], true);
     expect(withPartner(g, 1)).toBe(g);
     const two = withPartner(g, 2);
-    expect(soloGuide(two)).toBe(false);
     expect(listCount(guideList(two, 'ledger'))).toEqual({ done: 0, of: 6 });
     expect(withPartner({ ...g, over: true }, 2).tasks).toBe(g.tasks);
   });
@@ -172,15 +102,13 @@ describe('the lists', () => {
     const w = createWorld('guide-lists', defaultSettings());
     const g = guideView(w);
     expect(g.tasks?.map((t) => t.id)).toEqual(content.guide.steps.map((s) => s.id));
+    expect(guideList(g).map((t) => t.id)).toEqual(content.guide.lists!.ordinary!.slice(0, -1));
     expect(guideList(g, 'hearth').every((t) => !t.done && t.title.length > 0)).toBe(true);
   });
 
-  it('every task has a title, a note and a hint, and the notes page from the welcome', () => {
+  it('every task has a title, a note and a hint, and the welcome is there to be read', () => {
     const g = view();
-    const pages = notePages(guideList(g, 'ledger'));
-    expect(pages[0]).toBe('welcome');
-    expect(pages).toHaveLength(7);
-    for (const id of pages) {
+    for (const id of ['welcome', ...content.guide.steps.map((s) => s.id)]) {
       const n = noteText(id, g);
       expect(n.letter.length, id).toBeGreaterThan(40);
       if (id !== 'welcome') expect(n.hint.length, id).toBeGreaterThan(0);
@@ -190,9 +118,27 @@ describe('the lists', () => {
     }
   });
 
-  it('a tick names the tasks warmly', () => {
-    expect(guideCopy.ticked(['Lay a footpath'])).toBe('Tobias ticks off: Lay a footpath.');
-    expect(guideCopy.ticked(['A', 'B', 'C'])).toBe('Tobias ticks off: A, B and C.');
+  it('a tick names the tasks, and says a different thing each time', () => {
+    expect(guideCopy.ticked(['Lay a footpath'])).toBe('Lay a footpath');
+    expect(guideCopy.ticked(['A', 'B', 'C'])).toBe('A, B and C');
+    const said = [1, 2, 3, 4, 5].map(remark);
+    expect(new Set(said).size).toBe(5);
+    expect(said.every((x) => x.length > 0)).toBe(true);
+    // Ticks past the end of what he has to say begin again.
+    expect(remark(1 + content.guide.ticked!.length)).toBe(said[0]);
+  });
+});
+
+describe('the welcome', () => {
+  it('goes by the kind of valley, with the name of the town in it', () => {
+    expect(helloFor(undefined, 'Puddleby')).toContain('Puddleby');
+    const said = [undefined, 'river', 'plain', 'works', 'garden', 'shrine'].map((k) =>
+      helloFor(k, 'Puddleby'),
+    );
+    expect(new Set(said).size).toBe(6);
+    for (const line of said) expect(line).not.toMatch(/[{}]|—/);
+    // A kind nobody has written for is spoken to as any valley.
+    expect(helloFor('desert', 'Puddleby')).toBe(said[0]);
   });
 });
 

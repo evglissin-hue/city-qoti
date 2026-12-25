@@ -17,6 +17,7 @@ import {
   PlaneGeometry,
   Vector3,
 } from 'three';
+import { lampShades } from './lampShades';
 import type { LayerContext, RenderLayer } from './types';
 
 /** A blob's darkness, as the residents' (agents.ts). */
@@ -117,6 +118,7 @@ export class BlobSink {
     const max = (env?.detailDistance ?? 80) * BLOB_DISTANCE_SHARE;
     const fadeFrom = max * 0.85;
     cam.setFromMatrixPosition(ctx.camera.matrixWorld);
+    const shades = lampShades(ctx.mirror);
     const d = c.blobs;
     const out = mesh.instanceMatrix.array as Float32Array;
     let n = 0;
@@ -127,6 +129,7 @@ export class BlobSink {
       const z = d[o + 2]!;
       const dist = Math.hypot(x - cam.x, y - cam.y, z - cam.z);
       if (dist >= max) continue;
+      shades.push(x, y, z, (d[o + 3]! + d[o + 4]!) * 0.7, Math.min(d[o + 3]!, d[o + 4]!) * 0.55);
       const k = dist > fadeFrom ? 1 - (dist - fadeFrom) / (max - fadeFrom) : 1;
       const rx = d[o + 3]! * 2 * k;
       const rz = d[o + 4]! * 2 * k;

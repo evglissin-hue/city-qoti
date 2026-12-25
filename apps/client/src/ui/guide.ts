@@ -1,48 +1,60 @@
-// The first days guide on screen (reworked in P8A; docs/build/cycle-p8-first-hour.md). Pure
-// helpers the Guide panel reads: each seat's list, the notes to page through, what Show me points at
-// and when it has done its job, where the off-screen chip may sit, when the clock waits for the
-// welcome, and the words the guide uses outside its letters. No DOM writes here.
+// The first days guide on screen (docs/spec/17-presentation.md, The first hour). Pure helpers its cards read:
+// each seat's list, the notes, where the off-screen chip may sit, when the clock waits for the welcome, and the
+// words the guide uses outside what content says. What the card asks for at any moment is ui/firstDays/coach.ts. No
+// DOM writes here.
 import { content } from '@qoti/content';
 import type { GuideTaskView, GuideView, Lens } from '@qoti/sim';
 import { givenName } from './letters';
-import { toolGroups } from './toolGroups';
-
-const LENS_NAME: Record<Lens, string> = { hearth: 'Hearth', ledger: 'Ledger' };
 
 export const guideCopy = {
   /** New valley checkbox and the Settings line. */
-  show: 'Show the founding guide',
-  showHint: 'a County surveyor writes for the first few days',
+  show: 'Show me the ropes',
+  showHint: 'a County surveyor points things out for the first few days',
+  settingsLine: 'Show the founding guide',
   settingsHint: 'Just for you; your partner keeps theirs.',
   /** The Settings line in a solo valley, where there is no partner to keep theirs. */
   settingsHintSolo: 'Put it away or bring it back any time.',
-  /** The list card. */
-  heading: "Tobias's list",
+  /** The postcard. */
+  welcomeTo: (town: string) => `Welcome to ${town}`,
+  welcomeFrom: 'A postcard from the County surveyor',
+  signed: 'Tobias Merriweather, County Surveyor',
+  start: 'Show me how',
+  skip: 'I know my way',
+  skipHint: 'He can be called back from Settings.',
+  /** On the postcard of each of a pair: which half of the list is theirs. */
+  half: {
+    hearth: "There is a list each. Yours is the Hearth's: paths, flowers and somewhere to sit.",
+    ledger: "There is a list each. Yours is the Ledger's: lanes, land and larder.",
+  } as Record<Lens, string>,
+  /** The card. */
+  heading: 'First days',
   count: (done: number, of: number) => `${done} of ${of}`,
   pill: (done: number, of: number) => `First days ${done}/${of}`,
-  partner: (lens: Lens, done: number, of: number, solo: boolean) =>
-    solo
-      ? `Your ${LENS_NAME[lens]} list: ${done} of ${of}`
-      : `The ${LENS_NAME[lens]}'s list: ${done} of ${of}`,
-  next: 'next',
-  showMe: 'Show me',
-  why: 'Why',
-  fold: 'Fold the list',
-  unfold: 'Open the list',
-  ticked: (titles: string[]) => `Tobias ticks off: ${joinAnd(titles)}.`,
-  farewell: 'The surveyor signs off',
+  /** The line about the partner: what they are at, or that they have done all of theirs. */
+  partner: (name: string, at?: string) => (at ? `${name}: ${at}` : `${name}: all done`),
+  takeMe: 'Take me there',
+  showWhere: 'Show me where',
+  why: 'Why?',
+  list: 'The whole list',
+  letter: 'Read his letter',
+  underWay: 'Under way',
+  paces: (n: number) => (n === 1 ? 'One pace to go.' : `${n} paces to go.`),
+  paused: 'The clock is stopped. Press play, and it will come along.',
+  fold: 'Fold the card',
+  unfold: 'Open the card',
+  ticked: (titles: string[]) => joinAnd(titles),
   lane: { hearth: 'Hearth', ledger: 'Ledger', both: 'Both of you' } as Record<GuideView['lens'], string>,
-  open: 'Read the letter',
-  /** The note sheet. */
+  /** The pointer's paper labels. */
+  over: { hearth: 'Over to the Hearth', ledger: 'Over to the Ledger' } as Record<Lens, string>,
+  play: 'Press play',
+  thisOne: 'This one',
+  inHere: 'In here',
+  overHere: 'Over here',
+  /** The notes. */
   welcome: 'The welcome',
-  note: (n: number, of: number) => `Note ${n} of ${of}`,
-  prev: 'Previous note',
-  nextNote: 'Next note',
-  /** On the welcome. */
-  skip: 'Skip the guide',
-  skipHint: 'You can bring it back in Settings.',
+  farewell: 'The surveyor signs off',
+  open: 'Read the letter',
   close: 'Back to it',
-  startDay: 'Start the day',
   done: 'Thank you, Tobias',
 } as const;
 
@@ -64,21 +76,14 @@ export function guideShown(g: GuideView | null, seat: number): g is GuideView {
   return !g.over || g.id === 'farewell';
 }
 
-/** Anything Show me can point for: a task, or the one-step view's open task. */
-export interface Pointable {
-  lens: GuideView['lens'];
-  point?: GuideView['point'];
-}
-
-/** The task's lens for this seat: a 'both' task is in whichever lens the seat is in. */
-export function stepLens(t: Pointable, lens: Lens): Lens {
-  return t.lens === 'both' ? lens : t.lens;
-}
-
-/** A seat's list: its lens's tasks in content order, then the ones on both lists; skipped ones off. */
-export function guideList(g: GuideView, lens: Lens): GuideTaskView[] {
-  const tasks = (g.tasks ?? []).filter((t) => !t.skipped);
-  return [...tasks.filter((t) => t.lens === lens), ...tasks.filter((t) => t.lens === 'both')];
+/**
+ * The tasks on a list, in the order this kind of valley takes them up; skipped ones off. A pair has a half each, by
+ * lens, with what they do together on both (ui/firstDays/partner.ts); without a lens it is the whole of it.
+ */
+export function guideList(g: GuideView, lens?: Lens): GuideTaskView[] {
+  return (g.tasks ?? [])
+    .filter((t) => !t.skipped && (!lens || t.lens === lens || t.lens === 'both'))
+    .sort((a, b) => (a.place ?? 0) - (b.place ?? 0));
 }
 
 /** Done and total on a list. */
@@ -100,23 +105,13 @@ export function withPartner(g: GuideView, seats: number): GuideView {
   return { ...g, tasks, of: tasks.filter((t) => !t.skipped).length };
 }
 
-/** No partner has ever joined: the together task is off the lists while that holds. */
-export function soloGuide(g: GuideView): boolean {
-  return (g.tasks ?? []).some((t) => t.lens === 'both' && t.skipped);
-}
-
 /** The other lens. */
 export function otherLens(lens: Lens): Lens {
   return lens === 'hearth' ? 'ledger' : 'hearth';
 }
 
-/** The pages of the note sheet for a list: the welcome, then each task's note. */
-export function notePages(list: readonly GuideTaskView[]): string[] {
-  return ['welcome', ...list.map((t) => t.id)];
-}
-
 /**
- * A page's letter text (with `{town}` and `{seat}` unfilled) and its P.S. In a solo valley (`solo`)
+ * A note's letter text (with `{town}` and `{seat}` unfilled) and its P.S. In a solo valley (`solo`)
  * the surveyor writes to the one founder: see `soloLetter`.
  */
 export function noteText(
@@ -160,77 +155,16 @@ export function founderName(name: string | undefined, typed?: string): string {
   return givenName(name) ?? givenName(typed) ?? 'founder';
 }
 
-const PLACE_NAMES: Record<'start' | 'gate' | 'storehouse', string> = {
-  gate: 'The valley gate',
-  start: 'The town hall',
-  storehouse: 'The storehouse',
-};
-
-/** The name of the place a task points at on the map, for the edge chip. */
-export function placeName(taskId: string): string {
-  const tile = content.guide.steps.find((s) => s.id === taskId)?.point?.tile;
-  return tile ? PLACE_NAMES[tile] : 'Over here';
+/** What he says as a valley opens, by the kind it is, with the town's name in it. */
+export function helloFor(lean: string | undefined, town: string): string {
+  const { hello } = content.guide;
+  return (hello?.[lean ?? 'ordinary'] ?? hello?.ordinary ?? '').split('{town}').join(town);
 }
 
-/** What the interface shows right now, for deciding where Show me points and when it is done. */
-export interface GuideUiNow {
-  lens: Lens;
-  panel: string | null;
-  overlay: string | null;
-  tool: string | null;
-  overlayListOpen: boolean;
-}
-
-/**
- * The element Show me points at, as data-testid values in order of preference: the thing itself
- * when it is on screen, else the way to it (the overlay menu, the other lens's switch). Empty when
- * the point is a tile only, or done.
- */
-export function pointTargets(t: Pointable, ui: GuideUiNow): string[] {
-  const p = t.point;
-  if (!p || pointDone(t, ui)) return [];
-  const lens = stepLens(t, ui.lens);
-  const lensSwitch = `lens-${lens}`;
-  // A tool in a group is on its shelf once the group is out, else the group's button points
-  // the way; a book is on the Books shelf once it is open, else the Books button does.
-  if (p.tool) {
-    // The zone brushes have no button of their own; they are on the Build picker's shelf.
-    const via = REACHED_THROUGH[p.tool];
-    if (via) return [`tool-${via}`, lensSwitch];
-    const group = toolGroups.find((g) => g.members.some(([id]) => id === p.tool));
-    return [`tool-${p.tool}`, ...(group ? [`tool-group-${group.id}`] : []), lensSwitch];
-  }
-  if (p.panel) return [`book-${p.panel}`, ui.lens === lens ? 'books' : lensSwitch];
-  if (p.overlay) {
-    if (ui.lens !== lens) return [lensSwitch];
-    return ui.overlayListOpen ? [`overlay-${p.overlay}`, 'overlays'] : ['overlays'];
-  }
-  return [];
-}
-
-/** Tools with no toolbar button, by the button that leads to them. */
-const REACHED_THROUGH: Record<string, string> = { zone: 'building' };
-
-/** Show me has done its job: the tool is in hand, the book is open or the overlay is showing. */
-export function pointDone(t: Pointable, ui: GuideUiNow): boolean {
-  const p = t.point;
-  if (!p) return true;
-  if (p.tool) return ui.tool === p.tool;
-  if (p.panel) return ui.panel === p.panel;
-  if (p.overlay) return ui.overlay === p.overlay;
-  return false;
-}
-
-/** The paper label beside an outlined control: what it is to the task, in a word or three. */
-export function targetLabel(testid: string, t: Pointable): string {
-  if (testid === 'lens-hearth') return 'Over to the Hearth';
-  if (testid === 'lens-ledger') return 'Over to the Ledger';
-  const p = t.point;
-  const itself =
-    (p?.tool && testid === `tool-${p.tool}`) ||
-    (p?.panel && testid === `book-${p.panel}`) ||
-    (p?.overlay && testid === `overlay-${p.overlay}`);
-  return itself ? 'This one' : 'In here';
+/** What he says as he ticks one off: a different thing each time, in turn. */
+export function remark(done: number): string {
+  const said = content.guide.ticked ?? [];
+  return said.length === 0 ? '' : said[(Math.max(1, done) - 1) % said.length]!;
 }
 
 /**

@@ -244,6 +244,13 @@ function world(ranks: ReadonlySet<string>) {
       }
       if (c.code === 'guideFarmland') return zoneOpen('farms') ? null : 'Farmland cannot be zoned';
       if (c.code === 'guideHomes') return zoneOpen('homes-low') ? null : 'Homes cannot be zoned';
+      if (c.code === 'guideLane' && c.ref !== undefined)
+        return reachable.has(c.ref) ? null : `no player can place a ${c.ref}`;
+      if (c.code === 'guideDecorAt') return targetOk({ tag: c.ref!.split('@')[0]! });
+      if (c.code === 'guideFarmWorked')
+        return trades.some((t) => t.building === 'farmstead') ? null : 'no farmstead';
+      if (c.code === 'guideWorkshop')
+        return trades.some((t) => t.building === 'workshop') ? null : 'no workshop can open';
       if (c.code === 'guideFoodWorked')
         return reachable.has('fishery') || trades.some((t) => t.building === 'farmstead')
           ? null

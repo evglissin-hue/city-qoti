@@ -96,6 +96,24 @@ export function slipStack(gaps: readonly Pick<GapView, 'id' | 'tile'>[]): Map<nu
   return out;
 }
 
+/** Gaps told in full on the evening's row; the Town Book has the rest. */
+export const GAPS_TOLD = 3;
+
+/**
+ * The evening's gaps for the row's hover: the first few in the order their pins stand in, and a count
+ * of the others. A grown village has eighteen of an evening, which was a card taller than the window.
+ */
+export function gapsInBrief(open: readonly GapView[]): string[] {
+  const rank = new Map(gapMarks(open).map((m) => [m.id, m.tier]));
+  const told = [...open].sort(
+    (a, b) => rank.get(a.id)! - rank.get(b.id)! || b.openedDay - a.openedDay || a.id - b.id,
+  );
+  const more = told.length - GAPS_TOLD;
+  // One more gap is as short as saying so.
+  if (more <= 1) return told.map((g) => g.text);
+  return [...told.slice(0, GAPS_TOLD).map((g) => g.text), `And ${more} more.`];
+}
+
 /** Both lenses' rows for the open gaps and the ones closed today. */
 export function gapAlerts(m: Mirror, who: AlertContext): Alert[] {
   const view = m.gaps.value;
@@ -115,7 +133,7 @@ export function gapAlerts(m: Mirror, who: AlertContext): Alert[] {
       icon: 'lantern',
       text: `${view.open.length} gaps this evening`,
       short: `${view.open.length} gaps this evening`,
-      title: `${view.open.map((g) => g.text).join('\n')}\nClick to open the Town Book.`,
+      title: `${gapsInBrief(view.open).join('\n')}\nClick to open the Town Book.`,
       action: { kind: 'panel', panel: 'town-book' },
     });
   }

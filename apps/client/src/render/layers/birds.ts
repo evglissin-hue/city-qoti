@@ -42,6 +42,8 @@ import {
   rookOnField,
   shootingStarAt,
   skeinSlot,
+  SOAR_HOME,
+  SOAR_OUT,
   storkAt,
   storkChimney,
   storkSoar,
@@ -55,6 +57,7 @@ import {
   type StorkState,
   type SwallowFlock,
 } from '../birdsPlan';
+import { BirdsTime } from '../birdsTime';
 import { hash2 } from '../coords';
 import { drawDef } from '../defs';
 import {
@@ -83,8 +86,9 @@ import type { LayerContext, RenderLayer } from './types';
  * river. The rooks of the valley sleep in the tall trees by the town: out at first light, home at dusk,
  * round the wood once with a great deal to say. A kestrel hangs over open ground, a barn owl sits on a
  * gable at night looking about it, and in the cold months a robin has somebody's spade. Everything comes from the shared Mirror
- * through seeded hashes (render/birdsPlan.ts), on the Mirror's own clock, so both seats see the
- * same birds in the same places; only wingbeats run on the local clock. The nest and its pair show
+ * through seeded hashes (render/birdsPlan.ts), on a time of the birds' own (render/birdsTime.ts: the wall's
+ * clock for their loops, the Mirror's for their hours), so both seats see the same birds in the same places and
+ * none of them ever stops in the air; only wingbeats run on the local clock. The nest and its pair show
  * on every preset; swallows and geese follow `QualityPreset.critters` (none on Low). A moving layer
  * of a few instanced draws, asking for frames only while a bird is in view.
  */
@@ -98,6 +102,8 @@ const STORK_REACH = 90;
 export const ROOKS: Record<'none' | 'some' | 'all', number> = { none: 0, some: 12, all: 20 };
 /** A rook's size: twice life, or it is a speck from over the town. */
 const ROOK_SIZE = 1;
+/** The birds' day ends just short of midnight, whatever errand they were on. */
+const LAST_HOUR = 23.99;
 /** How far from the town's middle the rooks' wood is looked for, and how far their fields are from it (tiles). */
 const ROOKERY = [9, 46] as const;
 
@@ -242,8 +248,9 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
   const storks = new Map<string, StorkPools>();
   const fliers = new Map<FlierKind, FlierPools>();
   let figureNear = 0;
-  /** Seconds on the Mirror's clock, eased so motion is smooth between turns. */
-  let clock = -1;
+  /** The time they keep, and whether anybody was up on an errand by the hour last frame. */
+  const time = new BirdsTime();
+  let aloft = false;
   let local = 0;
   let lastDrawn = false;
   let flocks: SwallowFlock[] = [];
@@ -437,7 +444,7 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
 
   /** The mate in the air: out on a wide circle and home again. */
   function drawSoaring(pl: StorkPools, c: Chimney, st: StorkState): void {
-    const turn = clock * 0.16;
+    const turn = time.air * 0.16;
     const a = storkSoar(st, seed, turn);
     const b = storkSoar(st, seed, turn + 0.03);
     const top = c.y + NEST_HEIGHT + 0.25;
@@ -470,15 +477,15 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
   function drawSwallows(f: SwallowFlock, pl: FlierPools): void {
     if (!ctx) return;
     for (let i = 0; i < f.n; i++) {
-      const a = swallowAt(i, f.seed, clock, f.low);
-      const b = swallowAt(i, f.seed, clock + 0.06, f.low);
+      const a = swallowAt(i, f.seed, time.air, f.low);
+      const b = swallowAt(i, f.seed, time.air + 0.06, f.low);
       const x = f.x + a.x;
       const z = f.z + a.z;
       const y = groundY(ctx.mirror, x, z) + a.y;
       const dx = b.x - a.x;
       const dz = b.z - a.z;
       const heading = Math.atan2(dx, dz);
-      const c = swallowAt(i, f.seed, clock + 0.12, f.low);
+      const c = swallowAt(i, f.seed, time.air + 0.12, f.low);
       const turn = Math.atan2(c.x - b.x, c.z - b.z) - heading;
       const bank = Math.max(-0.9, Math.min(0.9, Math.atan2(Math.sin(turn), Math.cos(turn)) * 9));
       const climb = Math.atan2(b.y - a.y, Math.hypot(dx, dz) || 1e-3);
@@ -612,7 +619,7 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
       if (st.at === 'away') {
         // Two in three of them are on their field, walking it over; the rest have business elsewhere.
         if (i % 3 === 2 || Math.hypot(field.x - f.x, field.z - f.z) > 45) continue;
-        const w = rookOnField(i, seed, clock);
+        const w = rookOnField(i, seed, time.air);
         const [x, z] = [field.x + w.x, field.z + w.z];
         if (
           ctx.mirror.occupant(Math.floor(x), Math.floor(z)) ||
@@ -644,6 +651,7 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
         pl.perch!.push(base);
         continue;
       }
+      aloft = true;
       const a = rookFlight(i, seed, st.u, st.home, field, branch, wood);
       const b = rookFlight(i, seed, Math.min(1, st.u + 0.008), st.home, field, branch, wood);
       const [dx, dz] = [b.x - a.x, b.z - a.z];
@@ -668,7 +676,7 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
   function drawKestrel(at: { x: number; z: number; seed: number }): void {
     if (!ctx) return;
     const pl = flierPools('kestrel');
-    const k = kestrelPath(at.seed, clock);
+    const k = kestrelPath(at.seed, time.air);
     const [x, z] = [at.x + k.x, at.z + k.z];
     const y = groundY(ctx.mirror, x, z) + k.y;
     birdsShown.kestrel++;
@@ -687,7 +695,7 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
       z,
       k.heading,
       k.dive,
-      k.doing === 'slide' ? 0.2 * Math.sin(clock * 0.9) : 0,
+      k.doing === 'slide' ? 0.2 * Math.sin(time.air * 0.9) : 0,
       1.2,
     );
     pl.body.push(base);
@@ -713,7 +721,7 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     const pl = flierPools('owl');
     birdsShown.owl++;
     if (out < 0) {
-      const look = owlLook(seed, clock);
+      const look = owlLook(seed, time.air);
       const face = hash(3, 29) * 6.283;
       place(at.x, at.y - 0.004, at.z, face, 0.03 * Math.sin(local * 0.9), 0, 1.3);
       pl.perch!.push(base);
@@ -734,7 +742,7 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
       return { x, z, y: at.y + 0.1 + (Math.max(low, at.y - 0.4) - at.y) * k };
     };
     const [a, b] = [way(out), way(Math.min(1, out + 0.006))];
-    place(a.x, a.y, a.z, Math.atan2(b.x - a.x, b.z - a.z), 0, 0.22 * Math.sin(clock * 0.8), 1.3);
+    place(a.x, a.y, a.z, Math.atan2(b.x - a.x, b.z - a.z), 0, 0.22 * Math.sin(time.air * 0.8), 1.3);
     pl.body.push(base);
     pushWings(
       pl.wing,
@@ -786,7 +794,7 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     spade.begin();
     place(at.x, at.y, at.z, hash(at.seed, 37) * 6.283, 0.1, 0.06, 1);
     spade.push(base);
-    const r = robinPath(at.seed, clock, SPADE_TOP);
+    const r = robinPath(at.seed, time.air, SPADE_TOP);
     const [x, z] = [at.x + r.x, at.z + r.z];
     const y = r.doing === 'ground' ? groundY(ctx.mirror, x, z) + r.y : at.y + r.y;
     place(x, y, z, r.heading, r.bow, 0, 1.25);
@@ -858,11 +866,11 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     return true;
   }
 
-  /** The hour the birds keep: the Mirror's own clock (eased between turns), or a pinned hour. */
+  /** The hour the birds keep, or a pinned hour. (What they are up in the air for does not outlast the day.) */
   function hours(): ShownTime {
     const tick = ctx!.mirror.tick.value;
     const t = shownTime(tick, ctx!.env!.shown);
-    if (!t.pinned) t.hour += (clock - tick / TICKS_PER_SECOND) / (TICKS_PER_HOUR / TICKS_PER_SECOND);
+    if (!t.pinned) t.hour = Math.min(t.hour + (time.tick - tick) / TICKS_PER_HOUR, LAST_HOUR);
     return t;
   }
 
@@ -870,11 +878,16 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     if (!ctx?.env) return false;
     const env = ctx.env;
     local += (birdsSkip.hold ? 0 : dt) + birdsSkip.seconds;
-    // The Mirror's clock in seconds, eased: it steps a turn at a time.
-    const target = ctx.mirror.tick.value / TICKS_PER_SECOND + birdsSkip.seconds;
+    time.step({
+      dt,
+      wall: (performance.timeOrigin + performance.now()) / 1000,
+      tick: ctx.mirror.tick.value,
+      aloft,
+      hold: birdsSkip.hold,
+      skip: birdsSkip.seconds,
+    });
     birdsSkip.seconds = 0;
-    if (clock < 0 || Math.abs(target - clock) > 1.5) clock = target;
-    else clock += dt * (ctx.mirror.clock.value.speed || 0) + (target - clock) * Math.min(1, dt * 2);
+    aloft = false;
     if (chimneyDirty) {
       chimney = storkChimney(chimneysOf(ctx.mirror), seed);
       chimneyDirty = false;
@@ -901,6 +914,8 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
       drawOnNest(pl, chimney, 0, state, state.brooding);
       if (state.away && env.critters !== 'none') drawSoaring(pl, chimney, state);
       else if (!state.away) drawOnNest(pl, chimney, 1, state, false);
+      // (Out on its circle it can stay as long as it likes; leaving and coming home are by the hour.)
+      if (state.away && (state.u < SOAR_OUT || state.u > SOAR_HOME)) aloft = true;
       clatterOn = state.clatter && boutAt(local) > 0;
       birdsSpots.clatter = state.clatter && boutAt(local) >= 1;
     }
@@ -961,7 +976,10 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
         const pick = homes[Math.floor(hash2(night, seed, 1021) * homes.length)];
         gable = pick ? gableOf(mm, pick.id) : null;
       }
-      if (gable && Math.hypot(gable.x - fx, gable.z - fz) < STORK_REACH) drawOwl(gable, owl.out);
+      if (gable && Math.hypot(gable.x - fx, gable.z - fz) < STORK_REACH) {
+        drawOwl(gable, owl.out);
+        if (owl.out >= 0) aloft = true;
+      }
     }
     if (lively !== 'none' && robinAbout(now.season, now.day, now.hour)) {
       const rk = `${Math.floor(fx / 6)}|${Math.floor(fz / 6)}|${today}`;
@@ -976,11 +994,15 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
       for (const f of flocks) drawSwallows(f, pl);
     }
     skein = env.critters === 'none' ? null : geeseAt(now.season, now.day, now.hour, now.year, seed);
-    if (skein) drawGeese(skein, flierPools('goose'));
+    if (skein) {
+      drawGeese(skein, flierPools('goose'));
+      aloft = true;
+    }
     for (const pl of storks.values()) for (const pool of storkParts(pl)) pool.finish();
     for (const pl of fliers.values()) for (const pool of parts(pl)) pool.finish();
     spade?.finish();
     starOn = drawStar(now);
+    if (starOn) aloft = true;
     const drawn = starOn || Object.values(birdsShown).some((n) => n > 0);
     const changed = drawn || lastDrawn;
     lastDrawn = drawn;

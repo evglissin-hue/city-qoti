@@ -105,7 +105,7 @@ function toolLens(session: Session, tool: string, variant: string | undefined): 
 }
 
 /** Opens a book on its page, in the lens it belongs to. */
-function openBook(session: Session, id: string, page: string | undefined): void {
+export function openBook(session: Session, id: string, page?: string): void {
   const ui = session.ui;
   const lens = panels.find((p) => p.id === id)?.lens;
   if (lens === 'hearth' || lens === 'ledger') ui.lens.value = lens;
@@ -148,7 +148,7 @@ function showRow(key: string): void {
 }
 
 /** Takes a tool out, in the lens it is worked in. */
-function takeOut(session: Session, { tool, variant }: AskTool): void {
+export function takeOut(session: Session, { tool, variant }: AskTool): void {
   const id = toolOf(tool, variant);
   const lens = toolLens(session, id, variant);
   if (lens) session.ui.lens.value = lens;

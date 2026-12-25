@@ -3,8 +3,11 @@
 City Qoti runs on Cloudflare as one Worker: it serves the game pages and keeps each valley in a
 Durable Object (a small database per valley). The free plan is enough for two players.
 
-Once the steps below are done, every change merged into `main` goes online by itself in a few
-minutes. Nobody needs to run anything by hand.
+Every change merged into `main` goes online by itself in a few minutes: Cloudflare's own build
+(**Workers & Pages**, city-qoti, **Settings**, **Builds**) watches the branch, builds it and
+deploys it. It does not wait for GitHub's checks, so merge only what is green. The steps below
+set up the other way, a deploy from GitHub Actions; until its two secrets exist that job skips
+everything and still shows a green mark.
 
 ## One-time setup (about 15 minutes)
 

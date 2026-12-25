@@ -662,7 +662,7 @@ export const leisurePoses: PoseProvider = {
         else r.d = Math.max(0, Math.min(r.d, total) - dt * LEISURE_PACE);
         r.walked += dt * LEISURE_PACE;
         if (r.d <= 0) runs.delete(id);
-      } else if (r.d < total) {
+      } else if (r.d < total && (r.d > 0 || r.plan.from !== 'out' || (f.there?.(id) ?? true))) {
         r.d = Math.min(total, r.d + dt * LEISURE_PACE);
         r.walked += dt * LEISURE_PACE;
       }

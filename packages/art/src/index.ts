@@ -577,6 +577,7 @@ export {
   type PatternFill,
 } from './patterns';
 export {
+  AGE_STEP,
   NOISE_LAYER,
   NOISE_SCALE,
   PATTERN_LAYERS,

@@ -1,7 +1,8 @@
 import { HERBS, type HerbId } from '@qoti/art';
 import { MAP_SIZE, Terrain } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
-import { Flora, grown, yearDay, type Plant } from './flora';
+import { Flora, grown, uncutAt, yearDay, type Plant } from './flora';
+import { FLOOR, STANDS } from './groundPlan';
 import { Haymaking } from './haymaking';
 import { RIM_TILES } from './surface';
 import { Sward } from './sward';
@@ -132,5 +133,57 @@ describe('what grows where', () => {
     const [heart, rim] = [flowers.filter((p) => thick(p) > 0.8), flowers.filter((p) => thick(p) < 0.45)];
     expect(heart.length).toBeGreaterThan(rim.length);
     expect(mean(heart)).toBeGreaterThan(mean(rim) * 1.15);
+  });
+});
+
+describe('what no scythe gets at', () => {
+  /** A house four eighths into its tile with a yard along its west side, a fence across the tiles south of it. */
+  const plan = {
+    at(x: number, z: number): number {
+      if (x > 20.5 && x < 23 && z > 20 && z < 23) return 255;
+      if (x > 19.5 && x <= 20.5 && z > 20 && z < 23) return FLOOR;
+      if (Math.abs(z - 24.56) < 0.06) return STANDS + 30;
+      return 0;
+    },
+  };
+  const all = (m = hillMap()): { p: Plant; x: number; z: number }[] => {
+    const out: { p: Plant; x: number; z: number }[] = [];
+    for (let z = 17; z < 27; z++)
+      for (let x = 17; x < 27; x++) for (const p of uncutAt(m, plan, STANDS, x, z)) out.push({ p, x, z });
+    return out;
+  };
+
+  it('stands beside what stands there, on open ground, never on a floor', () => {
+    const got = all();
+    expect(got.length).toBeGreaterThan(12);
+    for (const { p } of got) {
+      expect(plan.at(p.x, p.z), `${id(p)} at ${p.x.toFixed(2)}, ${p.z.toFixed(2)}`).not.toBe(FLOOR);
+      const near = [0.2, 0.1].some((d) =>
+        [
+          [d, 0],
+          [-d, 0],
+          [0, d],
+          [0, -d],
+        ].some(([dx, dz]) => plan.at(p.x + dx!, p.z + dz!) >= STANDS),
+      );
+      expect(near, `${id(p)} at ${p.x.toFixed(2)}, ${p.z.toFixed(2)}`).toBe(true);
+    }
+  });
+
+  it("is ferns and nettles in a wall's shade, and never in its sun", () => {
+    // (The sun is to the south, the way z grows.)
+    const got = all();
+    const shade = got.filter(({ p }) => p.z < 20.05 && p.x > 20.6);
+    const sun = got.filter(({ p }) => p.z > 22.95 && p.z < 23.3 && p.x > 20.6);
+    expect(shade.length + sun.length).toBeGreaterThan(3);
+    for (const { p } of sun) expect(['fern', 'nettle']).not.toContain(id(p));
+    for (const { p } of shade) expect(['daisy', 'poppy', 'ox-eye', 'yarrow']).not.toContain(id(p));
+  });
+
+  it('grows on no road, in no water and in no field', () => {
+    const m = hillMap();
+    for (let x = 17; x < 27; x++) m.road[at(x, 24)] = 1;
+    for (let x = 17; x < 27; x++) m.terrain[at(x, 23)] = Terrain.field;
+    expect(all(m).filter(({ z }) => z === 24 || z === 23)).toHaveLength(0);
   });
 });

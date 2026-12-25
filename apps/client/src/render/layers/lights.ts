@@ -54,20 +54,20 @@ import type { LayerContext, RenderLayer } from './types';
  * cold fire throws no light.
  */
 
-/** How far and how bright each decor kit's lamp throws (kit id from `artKitId`). */
-// A quarter brighter than V2A's, with the tighter pool shape (`discFalloff`), and small lamps
-// throw less far (a grown village stands its lanterns a tile and a half apart along every street,
-// so V2A's 2-tile pools met in one wash): bright under the lamp, dark between lamps.
-const LAMP_SHAPE: Readonly<Record<string, readonly [radius: number, intensity: number]>> = {
-  bunting: [1.0, 0.35],
+/** How far and how bright each decor kit's lamp throws, and how wide its bright heart is (kit id from `artKitId`). */
+// Light reaches as far as it does (four tiles from a lamp post, before a wall or a trunk keeps it off), and
+// most of it falls close: bright under the lamp, dark between lamps, so that a town with a lantern every tile
+// and a half along its streets glows and never floods.
+const LAMP_SHAPE: Readonly<Record<string, readonly [radius: number, intensity: number, heart: number]>> = {
+  bunting: [1.6, 0.35, 0.3],
   // One mantle on a tall column: a wider, steadier pool than a lantern's, under the lamp post's two.
-  'gas-lamp': [2.2, 1.2],
-  'hanging-lantern': [1.6, 0.95],
-  'lamp-post': [2.4, 1.25],
-  lantern: [1.4, 1.0],
-  'old-town-lantern': [1.6, 0.95],
+  'gas-lamp': [4.0, 1.2, 0.54],
+  'hanging-lantern': [3.0, 0.95, 0.4],
+  'lamp-post': [4.4, 1.25, 0.58],
+  lantern: [2.8, 1.0, 0.36],
+  'old-town-lantern': [3.0, 0.95, 0.4],
 };
-const LAMP_DEFAULT: readonly [number, number] = [1.6, 1.0];
+const LAMP_DEFAULT: readonly [number, number, number] = [2.8, 1.0, 0.38];
 
 /** Buildings with a fire at the door, sorted. */
 export const OVEN_KITS: readonly string[] = ['bakery', 'brick-kiln', 'pie-shop', 'smithy'];
@@ -96,7 +96,9 @@ export function shopLit(kit: string, hour: number): boolean {
 const FIRE_COLOR = 0xff9548;
 const OVEN_COLOR = 0xff8f45;
 /** A brazier's fire, smaller than the bonfire's. */
-const BRAZIER_POOL: readonly [radius: number, intensity: number] = [2.0, 1.0];
+const BRAZIER_POOL: readonly [radius: number, intensity: number, heart: number] = [4.8, 1.25, 0.62];
+/** The bonfire's: the whole green has a share of it. */
+const BONFIRE_POOL: readonly [radius: number, intensity: number, heart: number] = [7.5, 1.4, 1.0];
 
 // --- The supplies' clock -------------------------------------------------------------------
 
@@ -411,7 +413,7 @@ export function lightsLayer(): LightsLayer {
       const kit = def ? artKitId(def.art) : '';
       const fire = FIRE_KITS.includes(kit);
       const town = isTownLamp(d.def);
-      const [radius, intensity] = LAMP_SHAPE[kit] ?? LAMP_DEFAULT;
+      const [radius, intensity, heart] = LAMP_SHAPE[kit] ?? LAMP_DEFAULT;
       decorMatrix(mirror, d.fx, d.fz, d.rot, m);
       // The lamp's own era, its district's, else the valley's (one era a piece, read at its foot).
       p.set(0, 0, 0).applyMatrix4(m);
@@ -420,16 +422,18 @@ export function lightsLayer(): LightsLayer {
       const discs: LightDisc[] = [];
       for (const l of lights) {
         p.set(l[0], l[1], l[2]).applyMatrix4(m);
-        if (kit === 'bonfire') discs.push({ x: p.x, z: p.z, radius: 3.0, color: FIRE_COLOR, intensity: 1.3 });
-        else if (fire)
+        if (fire) {
+          const [reach, bright, wide] = kit === 'bonfire' ? BONFIRE_POOL : BRAZIER_POOL;
           discs.push({
             x: p.x,
             z: p.z,
-            radius: BRAZIER_POOL[0],
+            radius: reach,
             color: FIRE_COLOR,
-            intensity: BRAZIER_POOL[1],
+            intensity: bright,
+            heart: wide,
+            high: 0.5,
           });
-        else discs.push({ x: p.x, z: p.z, radius, color, intensity });
+        } else discs.push({ x: p.x, z: p.z, radius, color, intensity, heart });
         if (LIGHT_LOOP)
           all.push({ x: p.x, y: groundY(mirror, p.x, p.z) + 0.05, z: p.z, strength: 0.8, pane: null });
       }
@@ -467,14 +471,23 @@ export function lightsLayer(): LightsLayer {
           const disc = {
             x: cx - fx * 0.25,
             z: cz - fz * 0.25,
-            radius: 1.9,
+            radius: 3.2,
             color: OVEN_COLOR,
             intensity: 0.95,
+            heart: 0.46,
+            high: 0.4,
           };
           ovens.push({ kit, disc });
         }
         if (shop) {
-          const disc = { x: cx + fx * 0.1, z: cz + fz * 0.1, radius: 3.0, color, intensity: 0.6 };
+          const disc = {
+            x: cx + fx * 0.1,
+            z: cz + fz * 0.1,
+            radius: 3.8,
+            color,
+            intensity: 0.6,
+            heart: 0.72,
+          };
           shops.push({ kit, disc });
         }
       }
@@ -494,8 +507,18 @@ export function lightsLayer(): LightsLayer {
         const pane = new Vector3(p.x - ox * 0.026, p.y, p.z - oz * 0.026);
         const gx = p.x + ox * 0.3;
         const gz = p.z + oz * 0.3;
-        // Upper floors spill less than the ground floor.
-        const disc: LightDisc = { x: gx, z: gz, radius: 0.95, color, intensity: l[1] < 0.9 ? 0.16 : 0.1 };
+        // It lies before the wall in the window's own shape; an upper floor's falls farther out, and less of it.
+        const low = l[1] < 0.9;
+        const out = low ? 0.02 : 0.3;
+        const disc: LightDisc = {
+          x: p.x + ox * out,
+          z: p.z + oz * out,
+          radius: 1.75,
+          color,
+          intensity: low ? 0.34 : 0.2,
+          high: l[1],
+          toward: [ox, oz],
+        };
         windows.push({ building: b.id, pane, disc });
         if (LIGHT_LOOP) all.push({ x: gx, y: groundY(mirror, gx, gz) + 0.05, z: gz, strength: 0.2, pane });
       }

@@ -4,7 +4,7 @@ import { rejectText } from '../../ui/messages';
 import type { ToolContext } from '../context';
 import { INPUT_COPY } from '../copy';
 import { cursorHint } from '../hint';
-import { proposeRoute } from '../route';
+import { atTheDoor, roadBetween } from '../route';
 import type { Tool } from '../tool';
 
 // Streets need the Cobbles innovation (content `requires`), in standard valleys.
@@ -36,12 +36,18 @@ const LOOKS: Record<
   },
 };
 
-/** Drag from A to B: the tool proposes a straight or L-shaped run and paints it on release. */
+/**
+ * Drag from A to B: the tool proposes a straight or L-shaped run and paints it on release. Where that is blocked it
+ * bends the other way, or goes round; from the first F of a drag it goes as it is bent. A building at either end stands
+ * for its door.
+ */
 export function roadTool(kind: RoadKind): (ctx: ToolContext) => Tool {
   return (ctx) => {
     let start: [number, number] | null = null;
     let last: [number, number] | null = null;
     let flip = false;
+    /** Bent by hand in this drag. */
+    let asked = false;
     let cx = 0;
     let cy = 0;
 
@@ -52,6 +58,19 @@ export function roadTool(kind: RoadKind): (ctx: ToolContext) => Tool {
       if (!needs || ctx.mirror.settings.value.mode !== 'standard') return null;
       if (ctx.mirror.town.value?.unlocked.includes(kind)) return null;
       return INPUT_COPY.streetLocked(content.innovationById.get(needs)?.name ?? needs);
+    }
+
+    /** The run from where the drag began, worked out once for a tile and for how the ground is. */
+    let runKey = '';
+    let run: [number, number][] = [];
+    function runTo(end: [number, number]): [number, number][] {
+      const m = ctx.mirror;
+      const key = `${start!.join()}:${end.join()}:${flip}:${asked}:${m.layerRevision}:${m.decorRevision}`;
+      if (key !== runKey) {
+        runKey = key;
+        run = roadBetween(m, kind, start!, end, flip, asked);
+      }
+      return run;
     }
 
     function preview(tiles: [number, number][]) {
@@ -81,21 +100,22 @@ export function roadTool(kind: RoadKind): (ctx: ToolContext) => Tool {
         cx = p.clientX;
         cy = p.clientY;
         if (!p.tile) return;
-        last = [p.tile.x, p.tile.z];
-        preview(start ? proposeRoute(start, last, flip) : [last]);
+        last = atTheDoor(ctx.mirror, [p.tile.x, p.tile.z]);
+        preview(start ? runTo(last) : [last]);
       },
       pointerDown(p) {
         cx = p.clientX;
         cy = p.clientY;
         if (!p.tile) return;
-        start = [p.tile.x, p.tile.z];
+        start = atTheDoor(ctx.mirror, [p.tile.x, p.tile.z]);
         last = start;
+        asked = false;
         preview([start]);
       },
       pointerUp(p) {
         if (!start) return;
-        const end: [number, number] = p.tile ? [p.tile.x, p.tile.z] : (last ?? start);
-        const tiles = proposeRoute(start, end, flip);
+        const end = p.tile ? atTheDoor(ctx.mirror, [p.tile.x, p.tile.z]) : (last ?? start);
+        const tiles = runTo(end);
         start = null;
         const check = preview(tiles);
         if (check.ok) ctx.submit({ t: 'road.paint', kind, tiles });
@@ -105,7 +125,8 @@ export function roadTool(kind: RoadKind): (ctx: ToolContext) => Tool {
       key(e) {
         if (e.key === 'f' || e.key === 'F') {
           flip = !flip;
-          if (start && last) preview(proposeRoute(start, last, flip));
+          asked = true;
+          if (start && last) preview(runTo(last));
           return true;
         }
         if (e.key === 'Escape' && start) {

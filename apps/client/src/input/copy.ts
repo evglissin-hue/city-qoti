@@ -58,7 +58,7 @@ export const INPUT_COPY = {
   zoneHint: 'Drag a box to zone it. Shift+drag unzones.',
   zonePreview: (n: number, road: string) =>
     n === 0
-      ? 'No road frontage here yet. Lots only grow along a lane or street.'
+      ? 'No road beside it yet. Lots only grow along a road or a path.'
       : `Room for about ${n} ${n === 1 ? 'lot' : 'lots'} along the ${road}. The surveyor has the final say.`,
   /** Playtest round five: the building cursor always says how to turn it. */
   turnHint: 'R turns it; the arrow marks the door.',

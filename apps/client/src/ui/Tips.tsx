@@ -12,6 +12,8 @@ import './tips.css';
 export const TIP_DWELL = 350;
 /** After a card closes, another opens at once for this long (ms): a run along a row of chips. */
 export const TIP_CHAIN = 600;
+/** The most lines a card prints before it says how many more there are: a tip is a glance, not a page. */
+export const TIP_LINES = 5;
 /** Where the `title` waits while its card shows. */
 export const HELD = 'data-tip-held';
 
@@ -95,6 +97,12 @@ export function parseTip(raw: string, heading?: string): TipText {
   // A heading alone reads as the body; a heading that the body repeats goes.
   if (out.heading && out.body[0]?.replace(/\.$/, '') === out.heading) out.body.shift();
   return out;
+}
+
+/** The first lines of a tip and how many it leaves out (never one: that line is as short as saying so). */
+export function tipLines(body: readonly string[]): { lines: string[]; more: number } {
+  if (body.length <= TIP_LINES + 1) return { lines: [...body], more: 0 };
+  return { lines: body.slice(0, TIP_LINES), more: body.length - TIP_LINES };
 }
 
 /** Where a card of `w` by `h` goes for an element at `r` in a `vw` by `vh` window. */
@@ -307,6 +315,7 @@ function TipCard({ shown }: { shown: TipShown }) {
   const ref = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState<{ left: number; top: number; below: boolean } | null>(null);
   const t = parseTip(shown.text, shown.heading);
+  const { lines, more } = tipLines(t.body);
   useLayoutEffect(() => {
     const card = ref.current;
     if (!card) return;
@@ -336,7 +345,7 @@ function TipCard({ shown }: { shown: TipShown }) {
           {t.key && <kbd class="tips-key">{t.key}</kbd>}
         </div>
       )}
-      {t.body.map((line, i) =>
+      {lines.map((line, i) =>
         // With no heading the key cap sits at the end of the first line.
         !t.heading && t.key && i === 0 ? (
           <div key={i} class="tips-head">
@@ -349,6 +358,7 @@ function TipCard({ shown }: { shown: TipShown }) {
           </p>
         ),
       )}
+      {more > 0 && <p class="tips-line muted">and {more} more</p>}
       {!t.heading && t.key && t.body.length === 0 && (
         <div class="tips-head">
           <kbd class="tips-key">{t.key}</kbd>

@@ -49,6 +49,8 @@ export const river: LeanDef = {
   name: 'River',
   line: '{valley}: a broad, slow river, and more fish than sense',
   knownFor: 'Known for fish, and for knowing what to do with smoke.',
+  good: 'Fish from the first morning. Nobody has ever gone hungry beside that much river.',
+  mind: 'The banks are low, and some springs the river comes up to see what you have built.',
   goods: ['fish', 'smoked-fish'],
   worldgen: { riverWidth: 6, lowBank: 7 },
 };
@@ -58,6 +60,8 @@ export const plain: LeanDef = {
   name: 'Plain',
   line: '{valley}: deep loam from bank to hill, and nothing between the wheat and the sky',
   knownFor: 'Known for grain, bread and cheese, in that order of a morning.',
+  good: 'Good soil wherever you put a spade in. There is no easier place to feed a town.',
+  mind: 'Everybody will want to farm. Somebody has to be talked into making the chairs.',
   goods: ['grain', 'bread', 'cheese'],
   worldgen: { fertilityFloor: 80, floorHeight: 7 },
 };
@@ -67,6 +71,8 @@ export const works: LeanDef = {
   name: 'Works',
   line: '{valley}: stone underfoot, clay in the banks, and woods older than the County',
   knownFor: 'Known for furniture, cloth, brick and toys, and the noise of all four.',
+  good: 'Stone, clay and old timber close to the hall. Whatever you mean to build is lying about.',
+  mind: 'It is loud work. Think about supper early, and about where people are to sleep.',
   goods: ['furniture', 'cloth', 'brick', 'toys'],
   worldgen: { deposits: 2, oldWood: 0.5 },
 };
@@ -76,6 +82,8 @@ export const garden: LeanDef = {
   name: 'Garden',
   line: '{valley}: a still lake, old trees, and meadows that bloom without being asked',
   knownFor: 'Known for honey, cider, jam and cordial, and for visitors who stay for all four.',
+  good: 'People come every week to walk round the lake, and leave some of their money behind.',
+  mind: 'They come for how it looks. Keep it that way, and put the sawmill somewhere else.',
   goods: ['honey', 'cider', 'jam', 'cordial'],
   worldgen: { lake: 48, oldWood: 0.35, meadow: 0.42, meadowHeight: 5 },
   landmark: {
@@ -91,6 +99,8 @@ export const shrine: LeanDef = {
   name: 'Shrine',
   line: '{valley}: an old shrine on the hill, and a spring the County has lost the paperwork for',
   knownFor: 'Known for candles and mead, which the pilgrims buy in that order.',
+  good: 'Pilgrims come up the hill every week, and buy a candle or two on the way down.',
+  mind: 'It is a long way up. They will want a path, a light, and somewhere to sit.',
   goods: ['candles', 'mead'],
   worldgen: { shrineSpring: 6 },
   landmark: {

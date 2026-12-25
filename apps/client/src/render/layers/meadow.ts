@@ -17,6 +17,7 @@ import { fpToWorld, hash2 } from '../coords';
 import { createWorldEnv, MAX_GROUND_LIGHTS, NOISE_GLSL, type WorldEnv } from '../env';
 import { GroundTextures } from '../ground';
 import { GROUND_AO_GLSL, groundAoFor } from '../groundAo';
+import { PLAN_GLSL, planFor } from '../planRead';
 import { groundTexturesFor } from '../groundRead';
 import { meadowPaint } from '../meadowPaint';
 import { NEAR_GLSL, viewDisc } from '../nearDetail';
@@ -149,8 +150,9 @@ export function nearPatchGeometry(): InstancedBufferGeometry {
 }
 
 /**
- * True when a tile carries the carpet: grass, meadow or a grassy bank, no water, nothing built on it, and no road
- * wider than a lane. P5C the verge: a path or a lane is painted narrower than its tile, so its tile
+ * True when a tile carries the carpet: grass, meadow or a grassy bank, no water and no road wider than a lane.
+ * A lot has it too, up to the walls and round the yard: which places in it are floor or wall is the shader's
+ * to ask of the ground plan. P5C the verge: a path or a lane is painted narrower than its tile, so its tile
  * keeps the carpet and the shader clears the blades off the trodden middle (`qBlade`); before, the
  * path lay in a bald strip a tile and a half wide. A street's kerbs fill its tile: no carpet there.
  */
@@ -167,7 +169,6 @@ export function keepsTile(layers: Mirror['layers'], i: number, floor?: ReadonlyS
       (t === Terrain.sand && !shingleAt(layers.water, i % MAP_SIZE, Math.floor(i / MAP_SIZE)))) &&
     layers.road[i]! <= VERGE_ROAD_MAX &&
     !layers.water[i] &&
-    !layers.occupant[i] &&
     !floor?.has(i)
   );
 }
@@ -434,11 +435,13 @@ ${WASH_GLSL}
 ${TURF_GLSL}
 ${STONE_GLSL}
 ${LAID_BACK_GLSL}
-// How far over its root a vertex is, and the ground's own way up there.
+// How far over its root a vertex is, and the ground's own way up there; and how near a house it grows.
 float qRise = 0.0;
+float qTame = 0.0;
 vec3 qGroundUp = vec3(0.0, 1.0, 0.0);
 ${NEAR_GLSL}
 ${GROUND_AO_GLSL}
+${PLAN_GLSL}
 ${LIGHT_MAP_GLSL}
 ${WIND_GLSL}
 
@@ -545,8 +548,9 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   vec4 dat = texelFetch(uGroundData, ti, 0);
   float road = floor(dat.r * 255.0 + 0.5);
   float flags = floor(dat.a * 255.0 + 0.5);
-  bool blocked = road > ${VERGE_ROAD_MAX.toFixed(1)} || mod(flags, 2.0) >= 1.0 || mod(floor(flags / 4.0), 2.0) >= 1.0;
-  if (blocked) return;
+  if (road > ${VERGE_ROAD_MAX.toFixed(1)} || mod(flags, 2.0) >= 1.0) return;
+  // On a lot it grows wherever no floor is laid and nothing stands (groundPlan.ts).
+  if (mod(floor(flags / 4.0), 2.0) >= 1.0 && qPlanLaid(root) > 0.5) return;
   float verge = road > 0.5 ? qVerge(ti, uv, road, flags) : 1.0;
   if (verge < 0.02) return;
 
@@ -560,6 +564,8 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   turf.fine = vec4(0.5);
   turf.laid = vec4(0.5);
   QSward s = qSwardAt(turf, gd, cover);
+  qTame = s.mown;
+  if (s.mown > 0.01) qUncut(turf, s, qPlanNear(root, 1.6));
   // The rock is bare.
   if (cover.g > 0.02 && qBareRock(root, vec2(0.0), vec2(0.0), turf, cover.g).a > 0.4) return;
   float clump = turf.blot.b * 0.6 + turf.blot.a * 0.4;
@@ -729,6 +735,8 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   // to its foot, so foot and tip average a touch under 1).
 #ifdef Q_NEAR
   vec3 foot = c * mix(mix(0.84, 0.66, longK), 0.8, s.mown);
+  // A blade grows out of the paint it stands on. Cut off dark at the ground, it is a strip of paper stood on end.
+  vec3 paint = c * 0.96;
 #else
   // (The broad blades rise out of the paint they stand on: a dark foot to each is a field of slashes.)
   vec3 foot = c * mix(mix(0.94, 0.86, longK), 0.86, s.mown);
@@ -762,11 +770,15 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
 #endif
   if (snowK > 0.0) {
     vec3 white = qSrgb(vec3(0.95, 0.94, 0.91));
+#ifdef Q_NEAR
+    paint = mix(paint, white * 0.96, snowK);
+#endif
     foot = mix(foot, white * 0.9, snowK * (1.0 - 0.4 * s.tall));
     top = mix(top, white, min(1.0, snowK * 1.1) * (1.0 - 0.55 * s.tall));
   }
 #ifdef Q_NEAR
-  col = mix(foot, top, qT);
+  // (The middle of it stands in the pile's shade, the tip in the light.)
+  col = qT < 0.3 ? mix(paint, foot, 0.3) : qT < 0.8 ? mix(foot, top, 0.58) : top;
   // Clover: a cooler, deeper green than the grass round it, leaf by leaf a little apart.
   if (kind > 2.5) col = mix(foot, top, 0.5) * vec3(0.8, 0.97, 0.78) * (0.92 + 0.16 * r2);
 #else
@@ -824,6 +836,7 @@ export function createMeadowMaterial(
       uMaps: { value: tex.maps },
       ...turfUniforms(env),
       uGroundAo: groundAoFor(env),
+      uPlan: planFor(env),
       ...meadowPaint(),
       uReach: reach,
       uTime: env.staticTime,
@@ -854,7 +867,9 @@ export function createMeadowMaterial(
         '#include <project_vertex>',
         [
           '#include <project_vertex>',
-          'gl_Position.z = qLaidBack(gl_Position, qPos, vec3(qXz.x, qPos.y - qRise, qXz.y), qGroundUp);',
+          // (The pen keeps off it from close to, and in a town, where it stands along every wall, from closer still:
+          // inked, it is a scribble, and up against the eye cut paper.)
+          'gl_Position.z = qLaidBackFrom(gl_Position, qPos, vec3(qXz.x, qPos.y - qRise, qXz.y), qGroundUp, mix(vec2(1.4, 4.0), vec2(0.6, 1.6), qTame));',
         ].join('\n'),
       );
     shader.fragmentShader = shader.fragmentShader

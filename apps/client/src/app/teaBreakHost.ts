@@ -242,9 +242,9 @@ export class TeaBreakHost {
     }
   }
 
-  /** Where a resident is in the latest agent frame, or null while they are indoors. */
+  /** Where a resident is out of doors, as drawn, or null while they are indoors. */
   private whereIs(id: number): { x: number; z: number } | null {
-    const L = this.session.mirror.agents.latest;
+    const L = this.session.mirror.folk;
     for (let o = 0; o + AGENT_STRIDE <= L.length; o += AGENT_STRIDE)
       if (L[o + AgentField.id] === id) return { x: L[o + AgentField.x]!, z: L[o + AgentField.z]! };
     return null;

@@ -38,7 +38,7 @@ test('the second step has a way back, and Escape too; nothing is created and fie
 }) => {
   await page.goto('/?quality=low');
   await page.getByTestId('new-solo').click();
-  await expect(page.getByTestId('found-valley')).toHaveText('Found the valley');
+  await expect(page.getByTestId('found-valley')).toHaveText('Found Qoti in an ordinary valley');
   await page.getByTestId('town-name').fill('Keepsake');
   await page.getByTestId('title-back').click();
   await expect(page.getByTestId('new-solo')).toBeVisible();
@@ -50,7 +50,7 @@ test('the second step has a way back, and Escape too; nothing is created and fie
   await expect(page.getByTestId('town-name')).toHaveValue('Keepsake');
   await expect(page.getByTestId('found-valley')).toContainText('invite a friend');
   await page.getByTestId('mode-solo').click();
-  await expect(page.getByTestId('found-valley')).toHaveText('Found the valley');
+  await expect(page.getByTestId('found-valley')).toHaveText('Found Keepsake in an ordinary valley');
   await page.getByTestId('mode-online').click();
   await expect(page.getByTestId('found-valley')).toContainText('invite a friend');
   await page.keyboard.press('Escape');

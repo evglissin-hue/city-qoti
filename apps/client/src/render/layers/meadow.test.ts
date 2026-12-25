@@ -73,8 +73,9 @@ describe('which tiles the carpet keeps', () => {
     L.road[at(11, 5)] = 4;
     const kept = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].filter((x) => keepsTile(L, at(x, 5)));
     // A sandy bank is painted as grass, so it keeps the carpet (tile 7); shingle does not. The hill's rock is
-    // turf with the rock coming up through it, and the shader keeps blades off the bare of it (tile 8).
-    expect(kept).toEqual([0, 1, 7, 8, 9, 10]);
+    // turf with the rock coming up through it, and the shader keeps blades off the bare of it (tile 8). A lot
+    // has its lawn up to the walls, which the shader finds on the ground plan (tile 4).
+    expect(kept).toEqual([0, 1, 4, 7, 8, 9, 10]);
   });
 
   it('keeps a grassy bank and leaves its shingle clear (P8F)', () => {
@@ -141,7 +142,7 @@ describe('which tiles the carpet keeps', () => {
     L.occupant[at(20, 20)] = 3;
     L.water[at(25, 25)] = Water.pond;
     const c = buildMeadowChunk(new SurfaceTiles(m), m, 1, 1);
-    expect(c.count).toBe(CHUNK_SIZE * CHUNK_SIZE - 3);
+    expect(c.count).toBe(CHUNK_SIZE * CHUNK_SIZE - 2);
     expect(c.data.length).toBe(c.count * FLOATS_PER_TILE);
     const seen = new Set<number>();
     for (let t = 0; t < c.count; t++) {
@@ -157,7 +158,7 @@ describe('which tiles the carpet keeps', () => {
     }
     expect(seen.size).toBe(c.count);
     expect(seen.has(at(17, 17))).toBe(false);
-    expect(seen.has(at(20, 20))).toBe(false);
+    expect(seen.has(at(20, 20))).toBe(true);
     expect(seen.has(at(25, 25))).toBe(false);
   });
 

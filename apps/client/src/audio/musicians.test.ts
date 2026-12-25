@@ -186,11 +186,11 @@ describe('only while the soundtrack rests', () => {
     expect(play(new MusicianDirector(), 0, MIN_QUIET).voices).toHaveLength(1);
   });
 
-  it('fades in over 2 s and is silent by the gap end, its fade out starting 3 s before', () => {
+  it('fades in over 3 s and is silent by the gap end, its fade out starting 3 s before', () => {
     const v = play(new MusicianDirector(), 10, 50).voices[0]!;
     expect(envAt(v, 10)).toBe(0);
     expect(envAt(v, 10 + FADE_IN / 2)).toBeCloseTo(0.5, 6);
-    expect(envAt(v, 12)).toBe(1);
+    expect(envAt(v, 13)).toBe(1);
     expect(envAt(v, 50 - FADE_OUT - 0.01)).toBe(1);
     expect(envAt(v, 50 - FADE_OUT / 2)).toBeCloseTo(0.5, 6);
     expect(envAt(v, 50)).toBe(0);
@@ -225,7 +225,7 @@ describe('only while the soundtrack rests', () => {
 });
 
 describe('never two at once', () => {
-  it('crossfades a change of musician over at most 2 s, then only one remains', () => {
+  it('crossfades a change of musician over 4.5 s, then only one remains', () => {
     const d = new MusicianDirector();
     play(d, 0, 100, MARKET);
     play(d, 5, 100, MARKET);
@@ -233,9 +233,58 @@ describe('never two at once', () => {
     expect(mix.voices.map((v) => v.track.place)).toEqual(['market', 'green']);
     const [out, inn] = mix.voices as [(typeof mix.voices)[0], (typeof mix.voices)[0]];
     expect(envAt(out, 6)).toBe(1);
-    expect(envAt(out, 8)).toBe(0);
-    expect(envAt(inn, 8)).toBe(1);
-    expect(play(d, 8.1, 100, GREEN).voices.map((v) => v.track.place)).toEqual(['green']);
+    expect(envAt(out, 8.25)).toBeCloseTo(0.5, 6);
+    expect(envAt(out, 10.5)).toBe(0);
+    expect(envAt(inn, 9)).toBe(1);
+    expect(play(d, 10.6, 100, GREEN).voices.map((v) => v.track.place)).toEqual(['green']);
+  });
+
+  it('is won by another only once they have been the stronger for a while', () => {
+    const d = new MusicianDirector();
+    const by = (now: number, green: number) =>
+      d
+        .step(
+          now,
+          100,
+          [
+            { track: GREEN, strength: green, pan: 0 },
+            { track: MARKET, strength: 0.5, pan: 0 },
+          ].sort((a, b) => b.strength - a.strength),
+          false,
+        )
+        .voices.map((v) => v.track.place);
+    expect(by(0, 0.1)).toEqual(['market']);
+    // A look over at the green and back again changes nobody's tune.
+    expect(by(5, 0.9)).toEqual(['market']);
+    expect(by(6.5, 0.9)).toEqual(['market']);
+    expect(by(7, 0.4)).toEqual(['market']);
+    expect(by(8, 0.9)).toEqual(['market']);
+    expect(by(10, 0.9)).toEqual(['market']);
+    expect(by(10.5, 0.9)).toEqual(['market', 'green']);
+  });
+
+  it('goes on from where it is when one comes back while it is dying away', () => {
+    const d = new MusicianDirector();
+    play(d, 0, 100, MARKET);
+    const before = play(d, 5, 100, MARKET).voices[0]!;
+    // Off into the woods, where nobody plays, and back after two seconds.
+    d.step(6, 100, [], false);
+    const back = play(d, 8, 100, MARKET).voices;
+    expect(back).toHaveLength(1);
+    expect(back[0]).toBe(before);
+    const level = envAt(back[0]!, 8);
+    expect(level).toBeCloseTo(1 - 2 / 4.5, 6);
+    expect(envAt(back[0]!, 8.5)).toBeGreaterThan(level);
+    expect(envAt(back[0]!, 10)).toBe(1);
+  });
+
+  it('makes way gently for a tune in the street, and at once for a piece', () => {
+    const d = new MusicianDirector();
+    play(d, 0, 100, MARKET);
+    play(d, 5, 100, MARKET);
+    const v = d.step(6, null, [], false, () => true, true).voices[0]!;
+    expect(envAt(v, 6 + ABRUPT_FADE)).toBeGreaterThan(0.7);
+    expect(envAt(v, 8.25)).toBe(0);
   });
 
   it('keeps the one playing unless another is clearly stronger', () => {
@@ -303,7 +352,7 @@ describe('the tavern murmur', () => {
     const d = new MusicianDirector();
     const tavern = TRACKS[0]!;
     play(d, 0, 100, tavern);
-    expect(play(d, 1, 100, tavern).tavernMusic).toBeCloseTo(0.5, 6);
+    expect(play(d, 1.5, 100, tavern).tavernMusic).toBeCloseTo(0.5, 6);
     expect(play(d, 3, 100, tavern).tavernMusic).toBe(1);
     expect(play(new MusicianDirector(), 3, 100, MARKET).tavernMusic).toBe(0);
   });

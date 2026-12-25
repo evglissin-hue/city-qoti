@@ -856,6 +856,113 @@ function tussock(e: Easel, r: Rnd, v: number): void {
   }
 }
 
+/** A fan of short leaves out of one heart at (x, y), `k` tall, deep at the foot and bright where they end. */
+function fan(e: Easel, r: Rnd, x: number, y: number, k: number, n: number, w: number): void {
+  for (let i = 0; i < n; i++) {
+    // From the middle out, so the outer leaves lie over the inner ones' feet.
+    const t = ((i * 2 + 1) / n) % 1;
+    const lean = ((t - 0.5) * 1.15 + sway(r, 0.12)) * k;
+    const h = (0.86 * k - Math.abs(lean) * 0.62) * (0.72 + 0.28 * r());
+    e.line(
+      [
+        [x + lean * 0.16, y],
+        [x + lean * 0.34, y + h * 0.5],
+        [x + lean * 0.7, y + h * 0.88],
+        [x + lean, y + h * (1 - (Math.abs(lean) * 0.18) / k)],
+      ],
+      w,
+      w * 0.24,
+      vary(0x41702f, r, 1),
+      vary(i % 3 ? 0xb4da66 : 0x86b850, r, 1.3),
+    );
+  }
+}
+
+/** A tuft of lawn grass. */
+const tuft: Paint = (e, r, v) => fan(e, r, 0, 0, 1, 11 + v * 3, 0.052);
+
+/**
+ * Places in a patch of small things as it lies on the ground, seen from over it: a rough oval, the far ones
+ * first so that the near stand before them.
+ */
+function patchOf(r: Rnd, n: number, high: number): P2[] {
+  const out: P2[] = [];
+  for (let k = 0; k < n; k++) {
+    const a = k * 2.39996 + r() * 0.5;
+    const d = Math.sqrt((k + 0.5) / n) * (0.82 + 0.22 * r());
+    out.push([Math.cos(a) * d * 0.4, 0.05 + (0.5 + 0.5 * Math.sin(a) * d) * high]);
+  }
+  return out.sort((p, q) => q[1] - p[1]);
+}
+
+/** A company of tufts, as they come up together where the mower turns. */
+const tufts: Paint = (e, r, v) => {
+  for (const [x, y] of patchOf(r, 6 + v, 0.6)) fan(e, r, x, y, 0.2 + 0.13 * r(), 7, 0.021);
+};
+
+/** A drift of daisies: a dozen and more small white suns over their flat leaves. */
+const daisyDrift: Paint = (e, r, v) => {
+  const at = patchOf(r, 15 + v * 4, 0.74);
+  for (const [x, y] of at) if (r() < 0.6) fan(e, r, x + sway(r, 0.05), y - 0.05, 0.12, 5, 0.017);
+  e.petal = true;
+  for (const [x, y] of at) {
+    const k = 0.8 + 0.4 * r();
+    e.oval(x, y, 0.04 * k, 0.029 * k, 0xffffff, 0xe6d9e2);
+    e.oval(x, y + 0.002, 0.014 * k, 0.011 * k, 0xfccf3a, 0xe0a42c);
+  }
+  e.petal = false;
+};
+
+/** A mat of clover: leaves in threes with a pale mark, and a few heads over them. */
+const cloverMat: Paint = (e, r, v) => {
+  for (const [x, y] of patchOf(r, 26, 0.66))
+    for (const a of [UP, UP + 2.1, UP - 2.1])
+      e.leaf(x, y, a, 0.062, 0.056, 0x3f7844, vary(0x74a852, r, 1.2), 0.62);
+  const heads = patchOf(r, 6 + v, 0.68);
+  for (const [x, y] of heads)
+    e.line(
+      [
+        [x, y - 0.03],
+        [x, y + 0.05],
+      ],
+      0.012,
+      0.01,
+      STEM_DEEP,
+      STEM,
+    );
+  e.petal = true;
+  for (const [x, y] of heads)
+    e.oval(x, y + 0.06, 0.036, 0.032, v === 1 ? 0xf3ecdf : 0xdf93c0, v === 1 ? 0xc9b7ab : 0xa8588f);
+  e.petal = false;
+};
+
+/** Dandelions: a flat star of toothed leaves, two or three suns over it, and a clock. */
+function dandelion(e: Easel, r: Rnd, v: number): void {
+  rosette(e, r, 7, 0.34, 0.09, 0x46743a, 0x7fae4e);
+  const heads: P2[] = v
+    ? [
+        [-0.2, 0.62],
+        [0.14, 0.8],
+        [0.3, 0.44],
+      ]
+    : [
+        [0.16, 0.58],
+        [-0.14, 0.76],
+      ];
+  heads.forEach(([x, y], k) => {
+    stem(e, r, x * 0.25, x, y);
+    e.petal = true;
+    if (k === heads.length - 1 && v !== 1) {
+      e.oval(x, y, 0.15, 0.15, 0xf4f3ec, 0xcfd3cf);
+      e.oval(x, y, 0.035, 0.035, 0x9b8a63);
+    } else {
+      e.petals(x, y, 0.15, 15, 0.055, 0.62, 0xffd63a, 0xe9a41f, r());
+      e.oval(x, y + 0.004, 0.06, 0.042, 0xf8bf28, 0xdf9620);
+    }
+    e.petal = false;
+  });
+}
+
 /** Soft rush: dark upright spears, a brown tassel under the tip of some. */
 function rush(e: Easel, r: Rnd, v: number): void {
   for (let k = 0; k < 24; k++) {
@@ -1033,6 +1140,13 @@ export const HERBS = [
   { id: 'dock', tall: 0.42, tint: 0xa8633f, paint: dock },
   { id: 'fern', tall: 0.26, tint: 0x6b9a4c, paint: fern },
   ...GARDEN_HERBS,
+  // What a lawn has in it.
+  { id: 'tuft', tall: 0.15, tint: 0x86b850, paint: tuft },
+  { id: 'dandelion', tall: 0.14, tint: 0xf6c832, paint: dandelion },
+  // And in companies, as it lies to somebody who looks down on it (the client's stickers).
+  { id: 'tufts', tall: 0.46, tint: 0x7fb04c, paint: tufts, laid: true },
+  { id: 'daisy-drift', tall: 0.5, tint: 0xf4f0ee, paint: daisyDrift, laid: true },
+  { id: 'clover-mat', tall: 0.44, tint: 0x6b9d56, paint: cloverMat, laid: true },
 ] as const satisfies readonly Herb[];
 
 export type HerbId = (typeof HERBS)[number]['id'];

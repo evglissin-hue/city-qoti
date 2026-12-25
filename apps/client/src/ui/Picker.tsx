@@ -312,7 +312,7 @@ function BrushCard({
           ) : (
             <>
               <DemandMeter bar={bar} ink={zoneInk(zone.id)} zoneName={zone.name} />
-              <span class="brush-line" data-testid={`brush-why-${brush.kind}`}>
+              <span class="brush-line brush-why" data-testid={`brush-why-${brush.kind}`}>
                 {bar?.why[0] ?? 'Quiet for now.'}
               </span>
             </>

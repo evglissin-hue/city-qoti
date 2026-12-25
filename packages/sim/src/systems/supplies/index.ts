@@ -12,8 +12,11 @@ import { isStandard } from '../../state/hamlet';
 import { suppliesView } from '../../view/supplies';
 import { dailyOffset } from '../economy/time';
 import { drawFires, FIRE_HOUR, FIRE_MINUTE, rollRound, settle } from './settle';
-// The fourth gap's rules register themselves with supplies/api.ts as this loads.
-import './gapChecks';
+import { registerGapRules } from './gapChecks';
+
+// The fourth gap's rules go to supplies/api.ts as this loads. (Called by name: an import for its effect alone
+// is what a build leaves out of a package that says it has none, package.json `sideEffects`.)
+registerGapRules();
 
 /** The settling's offset in the day's ticks (17:30), a multiple of the system's half hour. */
 export const SUPPLIES_OFFSET = dailyOffset(

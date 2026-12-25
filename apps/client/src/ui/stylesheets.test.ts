@@ -141,6 +141,7 @@ describe('the stylesheets read the theme', () => {
     const MEANT = new Map([
       ['.chip-row', 'the cards’ own row of chips, which the place card sets a line in'],
       ['.cover-bar', 'the same bar in the top bar and in the Balances, which dresses its own'],
+      ['.lane-both', 'which lens a thing is of: one color, set by whoever wears it'],
       ['.lane-hearth', 'which lens a thing is of: one color, set by whoever wears it'],
       ['.lane-ledger', 'which lens a thing is of: one color, set by whoever wears it'],
       ['.np-bark', 'one paint of the title’s painting and its gate'],
