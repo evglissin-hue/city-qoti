@@ -4,6 +4,16 @@ What changed, newest first. A release is an iteration, dated the day its last pi
 
 Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/whatsNew.ts`) gets a few lines for anything they will notice.
 
+## 2026-12-30: P16 The first hour
+
+- New Valley is a choice one can see: three large picture cards, a fishing, farming, workshop, garden or shrine village, each with the survey map of the very valley on offer stuck on like a stamp, and marks out of five for its water, soil, woods, stone and room (P16).
+- What is easy there, what to mind and what one would do first is read out for the card under the pointer, and the button says what it founds: "Found Bramblewick in Rowanmead" (P16).
+- A valley opens on a postcard of two sentences, not on a letter; and after it asks for one thing at a time, in one sentence (P16).
+- What is asked for goes by the valley: a fishery and a path to the water by a river, a quarry in the works, flowers and the lake in a garden, a light on the hill for a shrine. Sixteen new tasks, six lists (P16).
+- The ground is chalked where the thing asked for would go, a pin or a chip leads there, and the button to press is outlined until it is pressed (P16).
+- A task is ticked the moment it is done, with the clock stopped too, and says how far it is until then: "4 of 6" (P16).
+- A ribbon for something that happened under a cherry tree stands beside it; it had nowhere to hang, and was drawn nowhere (P16).
+
 ## 2026-12-29: P15 Feet, wings and tunes
 
 - Folk walk. Each at a stroll of their own and none in step, where they used to run the town's length level with one another; a load is picked up where it lies, couples and babies keep together, and whoever is late home comes home late (P15).

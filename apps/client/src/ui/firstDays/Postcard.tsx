@@ -1,9 +1,10 @@
-// The surveyor's welcome: a picture postcard's worth of it, set down beside the town it is about. A sentence or two
-// that go by the kind of valley, and two ways on: to be shown, one thing at a time, or to be left alone. It covers
-// nothing and holds nobody up; the clock waits for it (ui/panels/Guide.tsx), and so does whoever wants to look round
-// first.
+// The surveyor's welcome: a picture postcard, set down beside the town it is about. On it is what a village of this kind
+// comes to, the picture it was chosen by (app/title/kinds.ts); then a sentence or two that go by the kind of valley,
+// and two ways on: to be shown, one thing at a time, or to be left alone. It covers nothing and holds nobody up; the
+// clock waits for it (ui/panels/Guide.tsx), and so does whoever wants to look round first.
 import { useEffect, useRef } from 'preact/hooks';
 import type { Session } from '../../app/session';
+import { pictureOf } from '../../app/title/kinds';
 import { isTyping } from '../../input/typing';
 import { cardQueue } from '../cards';
 import { guideCopy, helloFor } from '../guide';
@@ -51,6 +52,9 @@ export function Postcard({
     >
       <div class="postcard-edge">
         <div class="postcard-sheet">
+          <div class="postcard-picture" aria-hidden="true">
+            <img src={pictureOf(lean)} alt="" decoding="async" draggable={false} />
+          </div>
           <span class="postage guide-postage" aria-hidden="true">
             <SurveyorStamp />
           </span>

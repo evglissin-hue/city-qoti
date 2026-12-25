@@ -60,11 +60,9 @@ export const copy = {
     // The menu before the form.
     newOnlineSub: 'Found a town, then send a friend the link.',
     newSoloSub: 'Just you, the river, and nobody to rush you.',
-    stepOnline: 'A valley for two',
-    stepSolo: 'A quiet solo valley',
     modeLabel: 'Who is coming',
-    foundOnline: 'Found it, then invite a friend',
-    foundSolo: 'Found the valley',
+    foundIn: (town: string, valley: string) => `Found ${town} in ${valley}`,
+    thenInvite: 'then invite a friend',
     back: 'Back',
     joinKicker: 'An invitation',
     arriveAs: (name: string) => `You will arrive as ${name}.`,

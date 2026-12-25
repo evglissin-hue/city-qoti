@@ -2208,6 +2208,9 @@ export interface LeanDef {
   line: string;
   /** One line on what it is known for. */
   knownFor: string;
+  /** What is easy here, and what has to be minded: a sentence each, for whoever is choosing. */
+  good: string;
+  mind: string;
   /** The goods it is known for (content good ids); P12I's standing counts them double. */
   goods: readonly string[];
   worldgen: LeanWorldgen;

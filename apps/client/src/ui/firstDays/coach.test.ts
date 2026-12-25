@@ -3,10 +3,12 @@
 import { content } from '@qoti/content';
 import {
   buildView,
+  canPlaceBuilding,
   createValley,
   defaultSettings,
   LEAN_IDS,
   Road,
+  type Rot4,
   type BuildingView,
   type GuideTaskView,
   type LeanId,
@@ -101,6 +103,24 @@ describe('a turn', () => {
       'use',
     );
     expect(turnOf(m, task('lane-to-gate'), { ...FREE, tool: 'building', variant: 'well' }).kind).toBe('take');
+  });
+
+  it('waits for a first work to be chosen, and chalks the site of whichever it is', () => {
+    const t = task('lane-to-gate');
+    // The shelf opens with a stall held out: nobody chose that, and no stall stands where a fishery would.
+    const opened = turnOf(m, t, { ...FREE, tool: 'building', variant: 'market-stall' });
+    expect(opened).toMatchObject({ kind: 'take', take: { variant: 'fishery' } });
+    expect(opened.targets[0]).toBe('variant-fishery');
+    const sites = ['fishery', 'quarry', 'foresters-lodge'].map((variant) => {
+      const turn = turnOf(m, t, { ...FREE, tool: 'building', variant });
+      expect(turn.kind, variant).toBe('use');
+      const def = content.buildingById.get(variant)!;
+      const site = turn.chalk as unknown as { x: number; z: number; rot: Rot4 };
+      expect(canPlaceBuilding(m, def, site.x, site.z, site.rot).ok, variant).toBe(true);
+      expect(turn.chalk!.tiles, variant).toHaveLength(def.size[0] * def.size[1]);
+      return `${site.x},${site.z}`;
+    });
+    expect(new Set(sites).size).toBe(3);
   });
 
   it('counts as the valley has it, or as the simulation last said where that is further', () => {

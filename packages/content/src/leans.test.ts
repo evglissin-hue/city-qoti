@@ -14,8 +14,13 @@ describe('P12H leans', () => {
 
   it('speaks in the house voice: one line each, no em dash, no exclamation', () => {
     for (const l of content.leans) {
-      for (const text of [l.name, l.line, l.knownFor, l.landmark?.visitorsLine ?? '']) {
+      for (const text of [l.name, l.line, l.knownFor, l.good, l.mind, l.landmark?.visitorsLine ?? '']) {
         expect(text, l.id).not.toMatch(/\u2014|!/);
+      }
+      // Whoever is choosing reads these three at a time (New Valley): two short sentences each at most.
+      for (const text of [l.good, l.mind]) {
+        expect(text.length, `${l.id}: ${text}`).toBeLessThanOrEqual(90);
+        expect(text.endsWith('.'), l.id).toBe(true);
       }
       expect(l.line.startsWith('{valley}: '), l.id).toBe(true);
       expect(l.line.length, l.id).toBeLessThanOrEqual(96);

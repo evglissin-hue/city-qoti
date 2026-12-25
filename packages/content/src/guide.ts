@@ -4,7 +4,7 @@ import type { ChronicleTemplate, GuideDef } from './types';
 // (docs/build/cycle-p8-first-hour.md). A County surveyor writes one welcome letter, then leaves each
 // player a short list: small things for the Ledger (the working town) and for the Hearth (the part
 // folk write home about), plus one to do together. Which ones, and in what order, goes by the kind of
-// valley (`lists`). They tick in any order, the hour their goal holds; the card puts one at a time, in
+// valley (`lists`). They tick in any order, as soon as their goal holds; the card puts one at a time, in
 // the words of its `coach`: what to take up, what to do with it, and what is left to the town. A task has
 // a `title` (a few words, something to do), a `letter` (the surveyor's note, for whoever asks why: a
 // salutation, one or two lines, a signature, split by \n) and a `hint` (what counts). Goals are

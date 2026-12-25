@@ -762,10 +762,6 @@ button.tf-link:hover:not(:disabled) {
 
 /* ---------- the steps: a page on its board ---------- */
 
-.title-front[data-step='new'] .tf-surface {
-  width: min(calc(43rem + var(--tf-x)), 100%);
-}
-
 .title-front:not([data-step='menu']) .tf-surface {
   padding-right: var(--tf-x);
 }
@@ -833,67 +829,9 @@ button.tf-link:hover:not(:disabled) {
   padding: 0.8rem 1.4rem 0;
 }
 
-/* Who is coming: two tabs on the page's edge. */
-.tf-switch {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.45rem;
-  padding: 0.6rem 1.4rem 0;
-  border-bottom: 2px solid var(--ink-line);
-  background: var(--paper-deep);
-}
-
-.tf-switch button,
-.tf-switch button:hover:not(:disabled),
-.tf-switch button:active:not(:disabled) {
-  margin-bottom: -2px;
-  padding: 0.4rem 0.6rem 0.5rem;
-  border: 2px solid var(--ink-line);
-  border-radius: 8px 8px 0 0;
-  background: color-mix(in srgb, var(--ink-line) 10%, var(--paper-deep));
-  box-shadow: none;
-  color: var(--ink-soft);
-  transform: none;
-}
-
-.tf-switch button:hover:not(:disabled) {
-  color: var(--ink);
-  background: var(--paper-light);
-}
-
-.tf-switch button.active,
-.tf-switch button.active:hover:not(:disabled) {
-  border-bottom-color: var(--paper);
-  background: var(--paper);
-  color: var(--ink);
-  font-weight: 700;
-}
-
 .tf-form {
   display: grid;
   gap: 0.85rem;
-}
-
-.tf-section {
-  margin: 0;
-  font-family: var(--font-sign);
-  font-size: var(--text-lg);
-  font-weight: 700;
-  line-height: 1.15;
-}
-
-.tf-more-options summary {
-  cursor: pointer;
-  font-family: var(--font-sign);
-  font-size: var(--text-base);
-}
-
-.tf-more-options > * + * {
-  margin-top: 0.65rem;
-}
-
-.tf-more-options .tf-dial {
-  margin-top: 0.85rem;
 }
 
 .tf-dial {
@@ -1106,113 +1044,6 @@ button.tf-row-open:hover:not(:disabled) {
   z-index: 5;
 }
 
-/* ---------- three valleys to pick from: painted maps, side by side ---------- */
-
-.tf-valleys-offered {
-  display: grid;
-  gap: 0.5rem;
-}
-
-.tf-valley-cards {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.7rem;
-}
-
-button.tf-valley-card {
-  display: grid;
-  grid-template-rows: auto auto auto 1fr auto;
-  align-content: start;
-  gap: 0.2rem;
-  padding: 0 0.65rem 0.7rem;
-  overflow: hidden;
-  border-radius: 7px;
-  background: var(--paper-light);
-  color: var(--ink);
-  font-family: var(--font-note);
-  text-align: left;
-  white-space: normal;
-}
-
-button.tf-valley-card:hover:not(:disabled) {
-  background: var(--paint-white);
-}
-
-button.tf-valley-card.active,
-button.tf-valley-card.active:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--paint-gold) 34%, var(--paper-light));
-  box-shadow:
-    0 0 0 3px var(--paint-gold),
-    0 0 0 5px var(--ink-line);
-  transform: none;
-}
-
-.tf-valley-map {
-  position: relative;
-  aspect-ratio: 1.16;
-  margin: 0 -0.65rem 0.3rem;
-  overflow: hidden;
-  border-bottom: 2px solid var(--ink-line);
-  background: var(--paint-leaf);
-}
-
-.tf-valley-map canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity 300ms ease-out;
-}
-
-.tf-valley-map.is-ready canvas {
-  opacity: 1;
-}
-
-.tf-valley-survey {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-style: italic;
-  font-size: var(--text-md);
-  color: var(--ink);
-}
-
-.tf-valley-card-name {
-  font-family: var(--font-sign);
-  font-size: var(--text-lg);
-  font-weight: 700;
-  line-height: 1.1;
-}
-
-.tf-valley-lean {
-  font-size: var(--text-sm);
-  font-weight: 700;
-  line-height: 1.2;
-  color: var(--sage-deep);
-}
-
-.tf-valley-line {
-  font-size: var(--text-sm);
-  line-height: 1.32;
-  color: var(--ink-soft);
-}
-
-.tf-valley-goods {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.2rem;
-  margin-top: 0.25rem;
-}
-
-.tf-valleys-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.2rem 0.8rem;
-}
-
 /* ---------- dusk ---------- */
 
 /* The pages take the lamp's own paper, the window and the lantern are lit, and the painted boards go
@@ -1248,12 +1079,6 @@ button.tf-valley-card.active:hover:not(:disabled) {
 
   .tf-surface {
     padding-right: 10px;
-  }
-}
-
-@media (max-width: 560px) {
-  .tf-valley-cards {
-    grid-template-columns: 1fr;
   }
 }
 

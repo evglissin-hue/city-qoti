@@ -3,14 +3,14 @@
 // or a before and after. It drives the dev client (`npm run dev` in another terminal) with Playwright
 // and writes to shots/ at the repository root (ignored by git; docs/build/screenshots/README.md).
 //
-//   npm run shots                     every scene but stills
+//   npm run shots                     every scene but stills and kinds
 //   npm run shots -- grown books      some scenes
 //   npm run shots -- --list           the scenes and what each shows
 //   npm run shots -- grown --tag before --quality high --size 1440x900
 //
-// `stills` is the one scene that writes into the tree: the title's two pictures of the real
-// renderer (apps/client/src/app/title/stills/, about a hundred KB each), redrawn when the look of
-// the grown village changes.
+// `stills` and `kinds` write into the tree: the title's two pictures of the real renderer, and the
+// five on the New Valley cards (apps/client/src/app/title/stills/, about a hundred KB each), redrawn
+// when the look of the game changes.
 //
 // Do not edit client, art or sim source while a run is going: the dev server reloads the page on
 // every change, and the run fails halfway ("Execution context was destroyed") or, worse, mixes
@@ -19,6 +19,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { KINDS, lay } from './kinds.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const { chromium } = createRequire(join(root, 'package.json'))('playwright');
@@ -85,7 +86,10 @@ const SCENES = {
   'band-night': "the bandstand's evening set on a band night",
   town: "the Town's pages on the debug fixture: the board, the trial, the era's title card, districts, a contract, smoke",
   stills: "redraws the title's two stills into apps/client/src/app/title/stills/ (writes into the tree)",
+  kinds: 'redraws the five pictures on the New Valley cards into the same place (writes into the tree)',
 };
+/** The scenes that write into the tree, so a run of everything leaves them out. */
+const INTO_THE_TREE = ['stills', 'kinds'];
 
 function parse(argv) {
   const o = { scenes: [], base: 'http://localhost:5173', quality: 'medium', size: [1440, 900], tag: '' };
@@ -99,7 +103,7 @@ function parse(argv) {
     else if (a.startsWith('--')) throw new Error(`Unknown option ${a}`);
     else o.scenes.push(a);
   }
-  if (o.scenes.length === 0) o.scenes = Object.keys(SCENES).filter((s) => s !== 'stills');
+  if (o.scenes.length === 0) o.scenes = Object.keys(SCENES).filter((s) => !INTO_THE_TREE.includes(s));
   for (const s of o.scenes) if (!(s in SCENES)) throw new Error(`Unknown scene ${s} (--list names them)`);
   return o;
 }
@@ -708,25 +712,73 @@ const run = {
         content: '.tf-surface, .tf-hillock, .title-still { visibility: hidden !important; }',
       });
       await p.waitForTimeout(20_000);
-      const png = await p.screenshot({ type: 'png' });
-      const webp = await p.evaluate(async (b64) => {
-        const img = new Image();
-        img.src = `data:image/png;base64,${b64}`;
-        await img.decode();
-        const c = document.createElement('canvas');
-        c.width = 1600;
-        c.height = 900;
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        return c.toDataURL('image/webp', 0.66).split(',')[1];
-      }, png.toString('base64'));
-      const file = join(root, 'apps/client/src/app/title/stills', `${light}.webp`);
-      mkdirSync(dirname(file), { recursive: true });
-      writeFileSync(file, Buffer.from(webp, 'base64'));
-      console.log(`  ${file} (${Math.round(Buffer.from(webp, 'base64').length / 1024)} KB)`);
+      await intoTheTree(p, light, [1600, 900], 0.66);
+      await p.close();
+    }
+  },
+  async kinds() {
+    for (const [lean, k] of Object.entries(KINDS)) {
+      const p = await page([1152, 864]);
+      const look = `&season=${k.season}&day=${k.day}&weather=clear`;
+      await p.goto(`${opts.base}/?debug&quality=high&noguide&fixedres&refine=all${look}`);
+      await p.getByTestId('open-file').setInputFiles(join(root, `tools/shots/towns/${lean}.qoti`));
+      await p.getByTestId('open-imported-solo').click({ timeout: 60_000 });
+      await live(p);
+      await p.evaluate(() => window.__qoti.submit({ t: 'time.setSpeed', speed: 0 }));
+      await p.addStyleTag({ content: '.game-ui, .debug-overlay { display: none !important; }' });
+      await p.evaluate(lay, { spec: k.lay, allLamps: !!k.allLamps });
+      await p.evaluate(
+        ([hour, view]) => {
+          const q = window.__qoti;
+          // Photo mode lets the camera lower than play does, so the hills stand behind the town.
+          q.ui().photo.value = true;
+          q.setHour(hour);
+          q.view({ ...q.view(), ...view });
+        },
+        [k.hour, k.view],
+      );
+      await developed(p);
+      await intoTheTree(p, lean, [960, 720], 0.74);
       await p.close();
     }
   },
 };
+
+/** Waits until the still view has gathered every sample it is going to (minutes, without a GPU). */
+async function developed(p) {
+  let last = -1;
+  for (let same = 0; same < 3;) {
+    await p.waitForTimeout(1000);
+    const s = await p.evaluate(() => window.__qoti.stats());
+    const done = s.mode === 'idle' && s.sampleGoal > 0 && s.samples >= s.sampleGoal;
+    same = done && s.stillRenders === last ? same + 1 : 0;
+    last = s.stillRenders;
+  }
+}
+
+/** The page as a WebP small enough to ship (the browser encodes it, so nothing more needs installing). */
+async function intoTheTree(p, name, [w, h], quality) {
+  const png = await p.screenshot({ type: 'png' });
+  const webp = await p.evaluate(
+    async ([b64, cw, ch, q]) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${b64}`;
+      await img.decode();
+      const c = document.createElement('canvas');
+      c.width = cw;
+      c.height = ch;
+      const g = c.getContext('2d');
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(img, 0, 0, cw, ch);
+      return c.toDataURL('image/webp', q).split(',')[1];
+    },
+    [png.toString('base64'), w, h, quality],
+  );
+  const file = join(root, 'apps/client/src/app/title/stills', `${name}.webp`);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, Buffer.from(webp, 'base64'));
+  console.log(`  ${file} (${Math.round(Buffer.from(webp, 'base64').length / 1024)} KB)`);
+}
 
 for (const s of opts.scenes) {
   console.log(`${s}: ${SCENES[s]}`);

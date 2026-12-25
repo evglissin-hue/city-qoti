@@ -1,0 +1,758 @@
+/* New Valley: which one it is to be. The step takes the whole window: three picture cards laid on the living
+   valley, and one board under them with what there is to know of the one looked at, who is coming, and the button
+   that founds it. The other steps keep to their page on the left (title.css). */
+
+.title-front[data-step='new'] .tf-surface {
+  width: min(100%, max(82rem, 128vh));
+  margin-inline: auto;
+  padding-inline: var(--tf-x);
+}
+
+/* The name shares its band with the question, so the cards have the height. */
+.title-front[data-step='new'] .tf-head {
+  position: absolute;
+  top: var(--tf-m);
+  left: var(--tf-x);
+}
+
+.title-front[data-step='new'] .tf-head .name-painting {
+  height: 5.6rem;
+  margin: 0;
+}
+
+.title-front[data-step='new'] .tf-body {
+  flex: 1 1 auto;
+  margin: 0 -10px;
+  padding: 0 10px;
+}
+
+/* A quiet evening falls on the valley behind the cards, so they and the question stand clear of it. */
+.title-front[data-step='new'] .tf-surface::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(
+    color-mix(in srgb, var(--blue-7) 46%, transparent),
+    color-mix(in srgb, var(--blue-7) 20%, transparent) 40%,
+    color-mix(in srgb, var(--blue-7) 34%, transparent)
+  );
+  pointer-events: none;
+}
+
+.title-front[data-step='new'] .tf-new-step {
+  display: grid;
+  grid-template-rows: auto auto auto;
+  align-content: safe center;
+  justify-items: stretch;
+  gap: clamp(0.5rem, 1.9vh, 1.6rem);
+  min-height: 100%;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  animation: none;
+}
+
+.title-front[data-step='new'] .tf-new-step h2 {
+  justify-self: center;
+  align-self: center;
+  margin: 0.95rem 0 0.35rem;
+  padding: 0.5rem 1.7rem 0.62rem;
+  border: 2px solid var(--ink-line);
+  border-radius: 11px;
+  box-shadow:
+    inset 0 2px 0 var(--enamel-light),
+    inset 0 -2px 0 var(--enamel-deep),
+    inset 0 0 0 3px var(--enamel),
+    inset 0 0 0 4.2px var(--keyline-soft),
+    0 4px 0 color-mix(in srgb, var(--ink-line) 70%, transparent);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* ---------- the cards ---------- */
+
+.tf-valley-choices {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.tf-valley-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.8rem, 1.6vw, 1.5rem);
+}
+
+button.tf-valley-card {
+  --kind: var(--paint-straw);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 2px solid var(--ink-line);
+  border-radius: 11px;
+  background: var(--paper-light);
+  box-shadow:
+    0 5px 0 var(--ink-line),
+    0 16px 30px color-mix(in srgb, var(--blue-7) 42%, transparent);
+  color: var(--ink);
+  font-family: var(--font-note);
+  text-align: left;
+  white-space: normal;
+  transition:
+    transform 180ms cubic-bezier(0.2, 0.9, 0.3, 1.2),
+    box-shadow 180ms ease;
+  animation: tf-card-in 460ms cubic-bezier(0.2, 0.9, 0.3, 1.08) both;
+}
+
+button.tf-valley-card:nth-child(2) {
+  animation-delay: 70ms;
+}
+
+button.tf-valley-card:nth-child(3) {
+  animation-delay: 140ms;
+}
+
+/* Dealt from below, one after another. */
+@keyframes tf-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(46px) rotate(2.5deg);
+  }
+}
+
+button.tf-valley-card:hover:not(:disabled) {
+  background: var(--paper-light);
+  transform: translateY(-5px);
+}
+
+button.tf-valley-card.active,
+button.tf-valley-card.active:hover:not(:disabled),
+button.tf-valley-card.active:active:not(:disabled) {
+  background: var(--paper-light);
+  box-shadow:
+    0 0 0 4px var(--paint-gold),
+    0 0 0 6px var(--ink-line),
+    0 9px 0 4px var(--ink-line),
+    0 20px 34px color-mix(in srgb, var(--blue-7) 46%, transparent);
+  transform: translateY(-5px);
+}
+
+button.tf-valley-card:focus-visible {
+  outline: 3px solid var(--focus-on-enamel);
+  outline-offset: 7px;
+}
+
+button.tf-valley-card[data-lean='river'] {
+  --kind: var(--paint-sky);
+}
+
+button.tf-valley-card[data-lean='works'] {
+  --kind: color-mix(in srgb, var(--paint-coral) 72%, var(--paint-white));
+}
+
+button.tf-valley-card[data-lean='garden'] {
+  --kind: var(--paint-rose);
+}
+
+button.tf-valley-card[data-lean='shrine'] {
+  --kind: color-mix(in srgb, var(--paint-plum) 46%, var(--paint-white));
+}
+
+.tf-valley-picture {
+  position: relative;
+  display: block;
+  height: clamp(7.5rem, calc(47vh - 9.6rem), 26rem);
+  overflow: hidden;
+  border-radius: 8px 8px 0 0;
+  background: var(--kind);
+}
+
+.tf-valley-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition:
+    opacity 260ms ease-out,
+    transform 1600ms cubic-bezier(0.2, 0.6, 0.3, 1);
+  user-select: none;
+}
+
+.tf-valley-picture img.is-loaded {
+  opacity: 1;
+}
+
+/* What the picture is of stays in it however flat the window makes the card. */
+.tf-valley-card[data-lean='plain'] .tf-valley-picture img {
+  object-position: 50% 24%;
+}
+
+.tf-valley-card[data-lean='river'] .tf-valley-picture img {
+  object-position: 50% 60%;
+}
+
+.tf-valley-card[data-lean='shrine'] .tf-valley-picture img {
+  object-position: 50% 58%;
+}
+
+.tf-valley-card:is(:hover, :focus-visible, .active) .tf-valley-picture img {
+  transform: scale(1.05);
+}
+
+/* The survey of that very valley: a stamp on the picture's corner, perforated round. */
+.tf-valley-map {
+  --tooth: 7px;
+  position: absolute;
+  top: 0.65rem;
+  right: 0.75rem;
+  display: grid;
+  width: clamp(4.4rem, 28%, 8rem);
+  aspect-ratio: 1;
+  padding: 5px;
+  background:
+    radial-gradient(circle at center, transparent 2.2px, var(--paint-white) 2.6px) 50% 50% / var(--tooth)
+      var(--tooth) round,
+    linear-gradient(var(--paint-white), var(--paint-white)) 50% 50% / calc(100% - var(--tooth))
+      calc(100% - var(--tooth)) no-repeat;
+  filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--blue-7) 48%, transparent));
+  transform: rotate(4deg);
+}
+
+.tf-valley-map canvas,
+.tf-valley-survey {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.tf-valley-map canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 1.4px solid var(--ink-line);
+  background: var(--paint-leaf);
+  opacity: 0;
+  transition: opacity 300ms ease-out;
+}
+
+.tf-valley-map.is-ready canvas {
+  opacity: 1;
+}
+
+.tf-valley-survey {
+  place-self: center;
+  font-size: var(--text-xs);
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+/* The one picked is ticked. */
+.tf-valley-chosen {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.65rem;
+  display: grid;
+  place-items: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  border: 2px solid var(--ink-line);
+  border-radius: 50%;
+  background: var(--paint-gold);
+  box-shadow: 0 2.5px 0 var(--ink-line);
+  animation: tf-chosen-in 260ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.tf-valley-chosen svg {
+  width: 1.55rem;
+  height: 1.55rem;
+}
+
+@keyframes tf-chosen-in {
+  from {
+    transform: scale(0.2) rotate(-40deg);
+  }
+}
+
+/* The plate under the picture, in the kind's own paint. */
+.tf-valley-plate {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.75rem 0.42rem 0.6rem;
+  border: solid var(--ink-line);
+  border-width: 2px 0;
+  background: var(--kind);
+}
+
+.tf-valley-plate > .roundel {
+  width: 2.9rem;
+  height: 2.9rem;
+  margin: -1.1rem 0 -0.2rem;
+}
+
+.tf-valley-plate > .roundel svg {
+  width: 2rem;
+  height: 2rem;
+}
+
+.tf-valley-names {
+  flex: 1;
+  min-width: 0;
+}
+
+.tf-valley-kind {
+  display: block;
+  font-family: var(--font-sign);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: 1.08;
+}
+
+.tf-valley-card-name {
+  display: block;
+  font-size: var(--text-md);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.tf-valley-goods {
+  display: flex;
+  flex: none;
+  gap: 0.1rem;
+}
+
+.tf-valley-goods .good-icon,
+.tf-valley-goods svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.tf-valley-line {
+  display: block;
+  flex: 1;
+  padding: 0.5rem 0.85rem 0.15rem;
+  font-size: var(--text-md);
+  line-height: 1.28;
+  text-wrap: pretty;
+}
+
+.tf-valley-line::first-letter {
+  text-transform: uppercase;
+}
+
+/* What the surveyor counted there. */
+.tf-survey {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 0.35rem 0.55rem 0.6rem;
+}
+
+.tf-survey-mark {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-items: center;
+  column-gap: 0.25rem;
+}
+
+.tf-survey-mark :is(.glyph, .good-icon),
+.tf-survey-mark svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.tf-survey-word {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.tf-pips {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  gap: 2.5px;
+  margin-top: 0.15rem;
+}
+
+.tf-pips i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1.3px solid var(--ink-line);
+  border-radius: 50%;
+  background: none;
+  transition: background 240ms ease-out;
+}
+
+.tf-pips i.on {
+  background: var(--ink-line);
+}
+
+.tf-survey:not(.is-ready) .tf-pips {
+  opacity: 0.35;
+}
+
+/* ---------- the fourth choice, and another deal ---------- */
+
+.tf-valleys-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 0.8rem;
+}
+
+button.tf-ordinary {
+  gap: 0.45rem;
+  padding-left: 0.5rem;
+}
+
+button.tf-ordinary .roundel {
+  width: 1.6rem;
+  height: 1.6rem;
+  margin-block: -0.2rem;
+}
+
+button.tf-ordinary svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+button.tf-ordinary.active,
+button.tf-ordinary.active:hover:not(:disabled) {
+  background: var(--paint-gold);
+  box-shadow:
+    inset 0 1.5px 0 color-mix(in srgb, var(--paint-white) 40%, var(--paint-gold)),
+    0 2.5px 0 var(--ink-line);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* ---------- the board ---------- */
+
+.tf-new-board {
+  position: relative;
+  border: 2px solid var(--ink-line);
+  border-radius: 11px;
+  background: var(--paper);
+  box-shadow:
+    0 5px 0 color-mix(in srgb, var(--ink-line) 70%, transparent),
+    0 16px 30px color-mix(in srgb, var(--blue-7) 36%, transparent);
+}
+
+/* What there is to know of the one looked at: always the same height, so nothing under it moves. */
+.tf-valley-sheet {
+  display: grid;
+  grid-template-columns: minmax(8rem, 0.5fr) 3fr;
+  gap: 0 1.2rem;
+  align-items: center;
+  min-height: 5.1rem;
+  padding: 0.55rem 1.2rem 0.6rem;
+}
+
+.tf-sheet-kind {
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  margin: 0;
+  font-family: var(--font-sign);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1.12;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.tf-sheet-kind .glyph,
+.tf-sheet-kind svg {
+  width: 2rem;
+  height: 2rem;
+}
+
+.tf-valley-sheet dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0 1.4rem;
+  align-self: start;
+  margin: 0;
+}
+
+.tf-valley-sheet dt {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-sign);
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.tf-valley-sheet dt .glyph,
+.tf-valley-sheet dt svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.tf-valley-sheet dd {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.32;
+  text-wrap: pretty;
+}
+
+/* Who is coming, and what the town is called. */
+.tf-founders {
+  display: grid;
+  grid-template-columns: auto minmax(17rem, 2fr) minmax(9rem, 1fr);
+  gap: 0.5rem 1.4rem;
+  align-items: end;
+  padding: 0.55rem 1.2rem 0.75rem;
+  border-top: var(--rule);
+}
+
+.tf-founders .tf-you {
+  grid-template-columns: minmax(8rem, 1fr) auto;
+  gap: 0.5rem 1.4rem;
+  align-items: end;
+}
+
+.tf-founders .swatches {
+  min-height: 2.35rem;
+}
+
+.tf-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1.6px solid var(--ink-line);
+  border-radius: var(--radius-block);
+  overflow: hidden;
+  background: var(--paper-light);
+  box-shadow: var(--press);
+}
+
+.tf-switch button,
+.tf-switch button:active:not(:disabled) {
+  padding: 0.38rem 1.1rem 0.46rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+}
+
+.tf-switch button + button {
+  border-left: 1.6px solid var(--ink-line);
+}
+
+.tf-switch button.active,
+.tf-switch button.active:hover:not(:disabled) {
+  background: var(--enamel);
+  color: var(--lettering);
+}
+
+.tf-new-board > .error {
+  margin: 0;
+  padding: 0 1.2rem 0.6rem;
+}
+
+/* The foot: the way back, the two ticks and More, and the button. In a short window it stays in reach. */
+.tf-new-board .tf-step-actions {
+  position: sticky;
+  bottom: 0;
+  padding: 0.65rem 1.2rem 0.8rem;
+  border-radius: 0 0 9px 9px;
+}
+
+.tf-options {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1.3rem;
+}
+
+.tf-options .tf-check {
+  align-items: center;
+}
+
+.tf-options .tf-check input {
+  margin: 0;
+}
+
+.tf-new-board .primary.tf-found {
+  display: grid;
+  flex: none;
+  min-width: min(21rem, 46%);
+  max-width: 60%;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.tf-found small {
+  font-family: var(--font-note);
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+
+/* More folds out over the cards. */
+.tf-more-options {
+  position: relative;
+}
+
+.tf-more-options summary {
+  cursor: pointer;
+  font-family: var(--font-sign);
+  font-size: var(--text-base);
+}
+
+.tf-more-leaf {
+  position: absolute;
+  z-index: 3;
+  bottom: calc(100% + 1.1rem);
+  left: 50%;
+  display: grid;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  width: min(25rem, 82vw);
+  padding: 1rem 1.2rem 1.1rem;
+  border: 2px solid var(--ink-line);
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow:
+    0 4px 0 color-mix(in srgb, var(--ink-line) 60%, transparent),
+    0 18px 34px color-mix(in srgb, var(--blue-7) 42%, transparent);
+  transform: translateX(-50%);
+}
+
+.tf-more-leaf p {
+  margin: 0;
+}
+
+/* ---------- a short window, a narrow one, calm motion ---------- */
+
+@media (max-height: 720px) {
+  .title-front[data-step='new'] .tf-head .name-painting {
+    height: 4.6rem;
+  }
+
+  .title-front[data-step='new'] .tf-new-step h2 {
+    margin-top: 0.4rem;
+    font-size: var(--text-xl);
+  }
+
+  .tf-valley-picture {
+    height: clamp(6.5rem, calc(47vh - 11.4rem), 10.5rem);
+  }
+
+  .title-front[data-step='new'] .tf-new-step {
+    gap: 0.45rem;
+  }
+
+  .tf-valley-choices {
+    gap: 0.6rem;
+  }
+
+  .tf-valley-sheet {
+    padding-block: 0.4rem;
+  }
+
+  .tf-founders {
+    padding-block: 0.4rem 0.6rem;
+  }
+
+  .tf-valley-line {
+    font-size: var(--text-sm);
+  }
+}
+
+@media (max-width: 1080px) {
+  .title-front[data-step='new'] .tf-head {
+    display: none;
+  }
+
+  .tf-valley-goods {
+    display: none;
+  }
+
+  .tf-valley-sheet {
+    grid-template-columns: 1fr;
+  }
+
+  .tf-sheet-kind {
+    display: none;
+  }
+
+  .tf-founders {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .tf-founders .tf-you {
+    grid-column: 1 / -1;
+  }
+}
+
+/* On a phone the cards go by sideways, one at a time, and the rest is a column. */
+@media (max-width: 760px) {
+  .tf-valley-cards {
+    grid-auto-flow: column;
+    grid-auto-columns: min(19rem, 82%);
+    grid-template-columns: none;
+    margin: 0 -10px;
+    padding: 0.5rem 10px 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  button.tf-valley-card {
+    scroll-snap-align: center;
+  }
+
+  .tf-valley-sheet dl {
+    grid-template-columns: 1fr;
+    gap: 0.45rem 0;
+  }
+
+  .tf-founders,
+  .tf-founders .tf-you {
+    grid-template-columns: 1fr;
+  }
+
+  .tf-new-board .tf-step-actions {
+    position: static;
+    flex-wrap: wrap;
+  }
+
+  .tf-options {
+    order: -1;
+    flex-basis: 100%;
+  }
+
+  .tf-new-board .primary.tf-found {
+    flex: 1;
+    max-width: none;
+  }
+
+  .tf-more-leaf {
+    left: 0;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.tf-valley-card,
+  .tf-valley-chosen {
+    animation: none;
+  }
+
+  .tf-valley-card:is(:hover, :focus-visible, .active) .tf-valley-picture img {
+    transform: none;
+  }
+}
+
+.reduced-motion :is(button.tf-valley-card, .tf-valley-chosen) {
+  animation: none;
+}

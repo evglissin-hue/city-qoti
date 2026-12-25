@@ -14,6 +14,17 @@ export interface NewsEntry {
 /** Newest first. */
 export const WHATS_NEW: readonly NewsEntry[] = [
   {
+    date: '2026-12-30',
+    lines: [
+      'I used to hand people a letter at the gate. It is a postcard now. Several founders have thanked me for saying less.',
+      'One thing at a time, and I chalk the ground where it goes. The chalk washes off. The cottages do not.',
+      'A river and a shrine on a hill do not want the same first morning. I have stopped pretending that they do.',
+      'You can look three valleys over before you pick one. There are pictures. I am not in any of them. I did ask.',
+      'I tick a thing off when it is done, these days, and not when I next look up from my tea.',
+      'What happened under the cherry tree has a ribbon beside it at last. It never had anywhere to hang.',
+    ],
+  },
+  {
     date: '2026-12-29',
     lines: [
       'Everybody has stopped running. I asked why they ever did. Nobody could remember, and two of them were out of breath.',

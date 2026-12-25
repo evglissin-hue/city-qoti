@@ -1,5 +1,5 @@
 import { readFileSync, statSync } from 'node:fs';
-import { MAP_SIZE } from '@qoti/sim';
+import { LEAN_IDS, MAP_SIZE } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import { FOV } from '../../input/camera';
 import { lightingAt } from '../../render/lighting';
@@ -142,5 +142,11 @@ describe('the backdrop keeps its promises in source', () => {
     const bytes = ['day', 'dusk'].map((l) => statSync(new URL(`./stills/${l}.webp`, import.meta.url)).size);
     for (const b of bytes) expect(b).toBeLessThan(200_000);
     expect(bytes[0]! + bytes[1]!).toBeLessThan(300_000);
+  });
+
+  it('and so are the five on the New Valley cards, of which three are fetched at a time', () => {
+    const bytes = LEAN_IDS.map((l) => statSync(new URL(`./stills/${l}.webp`, import.meta.url)).size);
+    for (const b of bytes) expect(b).toBeLessThan(150_000);
+    expect(bytes.reduce((a, b) => a + b, 0)).toBeLessThan(600_000);
   });
 });

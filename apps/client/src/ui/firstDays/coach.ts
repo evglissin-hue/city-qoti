@@ -80,8 +80,8 @@ interface Job {
   take?: Take;
   /** Something else in hand that would do as well as `take`. */
   alsoFits?: (h: Hands) => boolean;
-  /** Only asked for the task in hand: looking for a site takes a moment. */
-  chalk?: () => Chalk | null;
+  /** Only asked for the task in hand: looking for a site takes a moment. A site goes by what is to stand on it. */
+  chalk?: (h: Hands) => Chalk | null;
   /** What is chalked out is a way, and the card says how much of it is still to be laid. */
   way?: true;
   count?: [number, number];
@@ -98,6 +98,9 @@ const param = (params: readonly [string, number][] | undefined, name: string, fa
 function isOwnWork(def: BuildingDef | undefined): boolean {
   return !!def?.jobs && def.category !== 'civic' && !def.tags?.includes('storehouse');
 }
+
+/** What a first work can be, as its hint has it. (Not a stall, which the shelf holds out by itself as it opens.) */
+const FIRST_WORKS: readonly string[] = ['fishery', 'quarry', 'foresters-lodge'];
 
 const buildingsWhere = (m: Mirror, is: (b: BuildingView) => boolean): BuildingView[] =>
   [...m.buildings.values()].filter(is);
@@ -222,13 +225,18 @@ function codeJob(m: Mirror, task: GuideTaskView, goal: Extract<Condition, { code
   const { params, ref } = goal;
   const L = m.layers;
   switch (goal.code) {
-    case 'guideLane':
-      return ref
-        ? buildJob(m, ref, (b) => b.def === ref, false)
-        : {
-            ...buildJob(m, 'fishery', (b) => isOwnWork(content.buildingById.get(b.def)), false),
-            alsoFits: (h) => h.tool === 'building' && isOwnWork(content.buildingById.get(h.variant ?? '')),
-          };
+    case 'guideLane': {
+      if (ref) return buildJob(m, ref, (b) => b.def === ref, false);
+      const job = buildJob(m, 'fishery', (b) => isOwnWork(content.buildingById.get(b.def)), false);
+      if (job.stands !== 'todo') return job;
+      const chosen = (h: Hands) =>
+        h.tool === 'building' && FIRST_WORKS.includes(h.variant ?? '') ? h.variant : undefined;
+      return {
+        ...job,
+        alsoFits: (h) => !!chosen(h),
+        chalk: (h) => siteFor(m, content.buildingById.get(chosen(h) ?? 'fishery')!),
+      };
+    }
     case 'guideHomes': {
       const grown = buildingsWhere(m, (b) => !!b.lot && content.buildingById.get(b.def)?.category === 'home');
       const job = zoneJob(m, 'homes-low', 4, grown.length >= param(params, 'built', 2));
@@ -395,7 +403,8 @@ function turnFrom(m: Mirror, task: GuideTaskView, job: Job, h: Hands): Turn {
     return { kind: 'wait', say: say.wait ?? say.use ?? task.hint, targets: [], ...count };
   const take = job.take;
   const inHand = !!take && (holds(h, take) || !!job.alsoFits?.(h));
-  const chalk = job.chalk && kept(m, `${task.id}:${job.stands}`, job.chalk);
+  const held = inHand ? (h.variant ?? '') : '';
+  const chalk = job.chalk && kept(m, `${task.id}:${job.stands}:${held}`, () => job.chalk!(h));
   const rest = {
     ...(take && { take }),
     targets: inHand || !take ? [] : targetsFor(take, h),
