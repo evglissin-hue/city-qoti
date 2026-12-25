@@ -23,6 +23,8 @@ import {
   SURFACES,
   WARM_SURFACE,
 } from './surface';
+import { RELIEF } from './patterns';
+import { AGE_STEP } from './surface';
 import {
   FACE,
   FIGURE,
@@ -1642,6 +1644,9 @@ const KIT_WORLD_VERTEX = /* glsl */ `
 }
 `;
 
+/** How much of a pattern's relief (patterns.ts, `RELIEF`) the light finds: 1 is all of it. *(tune)* */
+const RELIEF_SHOWS = 0.85;
+
 const KIT_FRAGMENT_HEAD = /* glsl */ `
 precision highp sampler2DArray;
 uniform sampler2DArray uPat;
@@ -1679,6 +1684,9 @@ varying vec3 vQPNor;
 ${KIT_FRESNEL_GLSL}
 // Set by qKitSurface for the emissive glint: 1 on glass, 2 on water, else 0.
 float qShiny = 0.0;
+// How far the pattern's relief leans this pixel's normal (world): set by qKitSurface, added to the normal
+// before the lights are summed (patterns.ts, RELIEF).
+vec3 qLean = vec3(0.0);
 // Set by qKitSurface on glass when rooms are on: the little room's color for the window's
 // night glow to light (the client's glow multiplies by it); 1 is the flat glow.
 vec3 qRoomTint = vec3(1.0);
@@ -1688,11 +1696,50 @@ vec3 qKitRoom(vec3 n, vec3 dx, vec3 dy);
 ${PANE_FRAGMENT_HEAD}
 ${PANE_FRAGMENT}
 
+// What the years leave, for nothing out of doors is one color for long: damp climbs from the ground and greens
+// what it stays in, rain draws streaks down a wall, the sun bleaches paint in patches and soot deepens
+// others, old plaster lets go of its bricks, and lichen takes to a roof in rounds. years: 0 on what is new to 1 on
+// what is old. Three reads of the noise at most, none of them a new texture.
+vec3 qPatina(vec3 o, int si, vec2 uv, vec2 gx, vec2 gy, float years) {
+  const vec2 BROAD = vec2(0.17);
+  const vec2 DOWN = vec2(1.1, 0.055);
+  float k = (0.35 + 0.65 * years) * uPatternK;
+  float m = textureGrad(uPat, vec3(uv * BROAD + 0.37 * float(si), ${NOISE_LAYER}.0), gx * BROAD, gy * BROAD).r;
+  if (si == ${SURFACE.tile} || si == ${SURFACE.slate} || si == ${SURFACE.thatch} || si == ${SURFACE.zinc}) {
+    // A roof: deeper and paler by whole patches, as it has been mended, and lichen where it is oldest.
+    o *= mix(vec3(1.0), mix(vec3(0.8, 0.82, 0.88), vec3(1.16, 1.1, 1.0), smoothstep(0.36, 0.64, m)), 0.62 * k);
+    float spots = textureGrad(uPat, vec3(uv * 0.9 + 0.21, ${NOISE_LAYER}.0), gx * 0.9, gy * 0.9).r;
+    float lichen = smoothstep(0.6, 0.68, m * 0.45 + spots * 0.55) * k;
+    vec3 grown = si == ${SURFACE.tile} ? vec3(0.62, 0.47, 0.13) : si == ${SURFACE.thatch} ? vec3(0.2, 0.26, 0.08) : vec3(0.42, 0.45, 0.33);
+    return mix(o, grown, lichen * 0.55);
+  }
+  o = mix(o, o * 1.1 + 0.035, smoothstep(0.53, 0.68, m) * 0.6 * k);
+  o = mix(o, o * vec3(0.78, 0.77, 0.76), smoothstep(0.47, 0.33, m) * 0.65 * k);
+  float runs = textureGrad(uPat, vec3(uv * DOWN + 0.7, ${NOISE_LAYER}.0), gx * DOWN, gy * DOWN).r;
+  o *= 1.0 - 0.2 * smoothstep(0.54, 0.7, runs) * k;
+#ifdef Q_UP
+  // Plaster comes away low down, in a shape with an edge, and the bricks under it are redder than any wall's.
+  if (si == ${SURFACE.plaster}) {
+    float off = m * 0.7 + runs * 0.3 + 0.1 * (1.0 - smoothstep(0.1, 0.9, vQUp)) + 0.05 * years;
+    float bare = smoothstep(0.715, 0.725, off) * step(0.45, years);
+    vec4 b = textureGrad(uPat, vec3(uv * uSurf[${SURFACE.brick}].x, ${SURFACE.brick}.0), gx * uSurf[${SURFACE.brick}].x, gy * uSurf[${SURFACE.brick}].x);
+    vec3 brick = mix(vec3(0.46, 0.17, 0.1) * b.r * 2.0, vec3(0.5, 0.44, 0.36), b.g * 0.8);
+    o = mix(o * (1.0 - 0.35 * smoothstep(0.69, 0.715, off) * step(0.45, years)), brick * 0.86, bare);
+  }
+  float damp = 1.0 - smoothstep(0.0, 0.1 + 0.42 * m, vQUp);
+  o = mix(o, o * vec3(0.6, 0.66, 0.5) + vec3(0.004, 0.012, 0.0), damp * (0.5 + 0.35 * years) * uPatternK);
+#endif
+  return o;
+}
+
 // The pattern laid on a face as the surface table says, the accent, meadow and flowers on grass,
 // weathering from the noise layer, the season tint, then snow on upward faces. Branches only for
 // plain faces (no pattern fetch), glass, water and flowers.
 vec3 qKitSurface(vec3 c) {
+  // (How old the face is rides over its surface's id, in steps of ${AGE_STEP}: weathering.ts.)
   int si = int(vQSurf + 0.5);
+  float years = float(si / ${AGE_STEP}) * 0.5;
+  si -= (si / ${AGE_STEP}) * ${AGE_STEP};
   bool plain = si < 1 || si == ${NOISE_LAYER} || si >= ${SURFACE_LAYERS};
   // Plain faces cost nothing over a flat color unless it snows. The id is the same on every vertex
   // of a face, so this branch never splits a 2 x 2 pixel quad and the derivatives below stay valid.
@@ -1731,11 +1778,16 @@ vec3 qKitSurface(vec3 c) {
   vec2 uv;
   vec2 gx;
   vec2 gy;
+  // The ways u and v run on the face.
+  vec3 along = vec3(1.0, 0.0, 0.0);
+  vec3 rise = vec3(0.0, 0.0, 1.0);
   if (top) {
     uv = Q_PPOS.xz; gx = dx.xz; gy = dy.xz;
   } else {
     float hl = length(pn.xz);
     vec2 t = hl > 1e-3 ? vec2(-pn.z, pn.x) / hl : vec2(1.0, 0.0);
+    along = vec3(t.x, 0.0, t.y);
+    rise = vec3(t.y * -pn.y, hl, t.x * pn.y);
     // Roof courses: v runs along the slope, so a steep and a shallow roof get the same courses.
     float vk = sp.y > 0.5 ? 1.0 / max(hl, 0.35) : 1.0;
     uv = vec2(dot(Q_PPOS.xz, t), Q_PPOS.y * vk);
@@ -1765,7 +1817,15 @@ vec3 qKitSurface(vec3 c) {
     o = mix(o, fc, p.g * 0.85 * uFlowerK * grass);
     // Weathering: broad, soft patches of light and shade on walls, roofs and ground.
     o *= mix(1.0, 0.9 + 0.2 * big, uPatternK * 0.8 * sp.z);
+#ifndef Q_PATTERN_LOCAL
+    if ((si > 0 && si < 8) || si == ${SURFACE.zinc} || si == ${SURFACE.stucco}) o = qPatina(o, si, uv, gx, gy, years);
+#endif
     o *= mix(vec3(1.0), uSeasonTint, sx.y);
+#ifndef Q_PATTERN_LOCAL
+    // (Grass keeps a flower's hue where the others keep their relief.)
+    vec2 slope = (p.ba * 255.0 - ${RELIEF.level}.0) / ${RELIEF.unit}.0;
+    qLean = (along * slope.x + rise * slope.y) * (-${RELIEF_SHOWS.toFixed(2)} * uPatternK * (1.0 - grass) * (1.0 - cover));
+#endif
   }
   // Snow covers the pattern gradually: a dusting lies along the courses of thatch, slate and tile and the
   // roof looks through it; a week of it keeps no more than a hint of them.
@@ -1936,8 +1996,8 @@ export function patchKitShader(
   );
   const fragmentHead = [
     rooms ? '#define Q_ROOMS' : '',
+    up ? '#define Q_UP\nvarying float vQUp;' : '',
     KIT_FRAGMENT_HEAD,
-    up ? 'varying float vQUp;' : '',
     rooms ? KIT_ROOM_FRAGMENT : '',
     lamp ? `${lamp.glsl}\n${KIT_LAMP_FRAGMENT}` : '',
   ].join('\n');
@@ -1951,6 +2011,10 @@ export function patchKitShader(
     .replace(
       '#include <color_fragment>',
       '#include <color_fragment>\ndiffuseColor.rgb = qKitSurface(diffuseColor.rgb);',
+    )
+    .replace(
+      '#include <normal_fragment_maps>',
+      '#include <normal_fragment_maps>\nnormal = normalize(normal + mat3(viewMatrix) * qLean);',
     );
   if (lamp)
     shader.fragmentShader = shader.fragmentShader.replace(
