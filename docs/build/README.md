@@ -139,6 +139,7 @@ One row per cycle. A cycle is one agent session working from one brief on one br
 | E1G The season's riddle | E1, after V7 | parallel (Opus) | `cycle-e1g-riddle.md` | E1A | built 2026-12-24, joined on `cycle/e1-two-at-the-table`: [#103](https://github.com/evglissin-hue/city-qoti/pull/103) |
 | E1H The valley takes a turn | E1, after V7 | parallel (Opus) | `cycle-e1h-wilds.md` | E1A, V8 | built 2026-12-24, joined on `cycle/e1-two-at-the-table`: [#103](https://github.com/evglissin-hue/city-qoti/pull/103) |
 | P14 Ten small things | after V9 | serial (one master) | `cycle-p14-audit-fixes.md` | V9, E1 ([#106](https://github.com/evglissin-hue/city-qoti/pull/106)) | built 2026-12-25 on `cycle/p14-audit-fixes` |
+| V10 Lamp, lawn and lintel | after V9 | serial (one master) | `cycle-v10-lamp-lawn-and-lintel.md` | P14 | built 2026-12-25 on `cycle/v10-lamp-lawn-and-lintel` |
 | E1T A pair at the table | E1, after V7 | after the others (Opus) | `cycle-e1t-pair.md` | E1A to E1H | built 2026-12-25, joined on `cycle/e1-two-at-the-table`: [#103](https://github.com/evglissin-hue/city-qoti/pull/103) |
 | V8A The woods | V8, after V7 | parallel (Opus) | `cycle-v8a-woods.md` | V7 ([#102](https://github.com/evglissin-hue/city-qoti/pull/102)) | built 2026-12-23, joined on `cycle/v8-leaf-and-water`: [#104](https://github.com/evglissin-hue/city-qoti/pull/104) |
 | V8B The river | V8, after V7 | parallel (Opus) | `cycle-v8b-river.md` | V7 | built 2026-12-23, joined on `cycle/v8-leaf-and-water`: [#104](https://github.com/evglissin-hue/city-qoti/pull/104) |

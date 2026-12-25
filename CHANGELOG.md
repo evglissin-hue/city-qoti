@@ -4,6 +4,19 @@ What changed, newest first. A release is an iteration, dated the day its last pi
 
 Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/whatsNew.ts`) gets a few lines for anything they will notice.
 
+## 2026-12-28: V10 Lamp, lawn and lintel
+
+- Lamplight goes where a lamp could throw it: it stops at walls, comes round corners, reaches twice as far where nothing is in its way, and falls out of a window in the window's own shape (V10).
+- Whoever walks past a lamp at night throws a long soft shadow that swings round them, and so do dogs, carts and the two of you on the evening walk (V10).
+- Brick, tile, slate, thatch and stone have a relief that takes the sun from where it stands: in the last hour of the day every tile on a roof is a tile (V10).
+- The years show: damp at a wall's foot, streaks, faded paint, lichen, and on an old front a place where the plaster has let go of its bricks (V10).
+- The town's greens have tufts, daisies, clover and dandelions in them, each in its months, as far as one can see (V10).
+- Long grass and small weeds grow along every wall and fence, where no scythe gets, and lawns grow up to the house (V10).
+- A stroke of white lies just inside the ink, on the side the light comes from (V10).
+- A sign painter has been round the blank walls: eighteen old advertisements on the sides of shops and the backs of inns, worn thin, with the bricks showing through (V10).
+- On Low the picture at rest is drawn once and kept, sharper than while it moves, as on every other preset; a rest there costs half of what it did (V10).
+- By night a gust on the meadow no longer looks like laths dropped in the grass (V10).
+
 ## 2026-12-27: P14 Ten small things
 
 - T turns the card over and nothing else; F and G tilt the view, and a test holds the camera's keys apart from every other (P14).

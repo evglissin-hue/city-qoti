@@ -14,6 +14,17 @@ export interface NewsEntry {
 /** Newest first. */
 export const WHATS_NEW: readonly NewsEntry[] = [
   {
+    date: '2026-12-28',
+    lines: [
+      'A lamp lights this side of a wall now and not the other. I had stopped noticing. The wall had not.',
+      'After dark you throw a shadow at every lamp you pass. Mine is taller than I am and walks better.',
+      'Somebody has painted DO NOT PAINT ON THIS WALL on a wall, in letters a yard high. I have written to them about it.',
+      'There are daisies on the green, and clover. Nobody sowed them. Nobody has owned up either.',
+      'The grass is long along every wall, where a scythe cannot get. I have told people it is a policy.',
+      'An old front or two has let go of its plaster. There were bricks under it all along, which is a relief.',
+    ],
+  },
+  {
     date: '2026-12-27',
     lines: [
       'T turns the card over and leaves the view alone. F and G tilt it. I had been blaming my neck.',

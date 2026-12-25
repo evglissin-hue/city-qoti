@@ -5,13 +5,13 @@
 // draw for all the walls.
 import { artKitId, NOISE_LAYER } from '@qoti/art';
 import type { BuildingView } from '@qoti/sim';
+import type { Matrix4 } from 'three';
 import {
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
   Color,
   LinearMipmapLinearFilter,
-  Matrix4,
   Mesh,
   NoColorSpace,
   Vector3,

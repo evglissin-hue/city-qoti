@@ -49,6 +49,8 @@ Accepted by the owner on 2026-11-10 ("how pretty it is, how cozy it is, and how 
 - **As built (R3F)**: the town's lamps follow the night's supplies (`19-evenings.md`, Supplies). A lamp comes on as the lamplighter reaches it and goes out at 07:00; a lamp with no candle tonight stays dark. The kit draws every town lamp's glass unlit and the lights layer lights it: lighting one is its pool in the light map and a box of lit glass over its pane in one instanced draw, so the lantern's own geometry, its shadow and the decor never change through the evening, and lamps reached between two frames change the map once. A lamp waiting for him has clean cool glass with its candle's wax showing low; one with no candle sooty dark glass; lit glass is warm and burns from dusk at nine tenths of its night glow (the round is at golden hour, when a flame at the night's strength would not be seen). A home with a candle lights every window until 22:00, its panes a little brighter (1.4) and their spill a little wider, so a well supplied street reads brighter home by home while every home keeps its share; the kit material reads a map-sized candle mask a little inside each pane's wall.
 - **As built (V5B)**: a lamp burns the light of its place (`18-eras.md`, The era moment): candles, gas or, later, a bulb, each its own color in the light map and on its glass. A lit flame's glow carries its light in its fraction and the kit material picks one of three flame colors from it, so lit glass stays one instanced draw a light and no lantern's geometry changes when a district or the era turns; the lamps of a place that changed are recolored in one pass and one redraw of the map. A works' smoke is a plume (`render/plumes.ts`): ten soft billows a stack in one instanced draw of at most 240, as thick as the day's smoke and leaning with the sim's wind, in place of that works' chimney ribbons, never gated by the hearth hours and off on Low with the ribbons. The client's one wind (`render/wind.ts`) blows the way the sim's does. On a band night the bandstand's lanterns add one pool to the map for the evening set.
 
+- **As built (V10)**: lamplight goes where a lamp could throw it. The light map walks each light over the ground plan (`render/groundPlan.ts`: where anything stands and how tall, cut from the pieces' own models), so a pool stops at a wall, wraps a corner and has the shadow of a trunk or a bench in it; lamps reach four tiles and most of it still falls close. A lit window's light lies on the ground before it as a patch of the window's shape. Folk, beasts and carts throw long soft shadows from the lamps they pass (`layers/lampShades.ts`). See Small print, below.
+
 ### 2. A painted green world [V2]
 
 *Found*: buildings are painted and nature is still low-poly (faceted crowns, a flat lawn, tufts that read spiky; the owner's note twice, P1 and after).
@@ -322,6 +324,18 @@ V7 painted the town and V8 the land; this is what the hour and the sky do to bot
 - **A storm in winter is a snowstorm** (`weatherLookFor`): flakes driven along the wind as short dabs, thicker where a gust passes, the far hills lost in it, no thunder and nothing left in puddles. The snow lies as after any other fall, nobody puts an umbrella up in it (`weatherAtTick`), and what one hears is the wind.
 - **Fireworks lie in the river** (`bursts.ts`), drawn out toward the viewer and broken by the ripples into dabs of their own color.
 
+## Small print [V10]
+
+The owner, 2026-12-25: "how things could look more detailed, elaborate, and nice without necessarily requiring a super strong machine". What lies between the things: the grass, the faces of walls and roofs, and the dark. Everything here is paid once and kept, or is read off a sheet the frame reads anyway. Brief: `docs/build/cycle-v10-lamp-lawn-and-lintel.md`.
+
+- **Surfaces have a relief** (`RELIEF` in `packages/art/src/patterns.ts`). Each pattern keeps, beside how light it is, how it leans: a brick stands out of its mortar a hair askew of its neighbors, a tile's foot is proud of the course below, a slate lies at a lean of its own, ashlar is rounded at its edges, thatch lies in bundles, setts are domed. The light finds it from wherever the sun or a lamp is, so a roof that is quiet at noon is every one of its tiles at six. It goes with distance as its pattern does. Moving pieces (carts, folk) lie level.
+- **The years show** (`qPatina` in `materials.ts`): damp and green at the foot of a wall, streaks down it, paint bleached in patches and dulled in others, plaster come away from its bricks low down on an old front, lichen in rounds on a roof. New work has a third of it; a settled home and an old one more (`weathering.ts`). Off on Low.
+- **Short grass is full of small plants** (`render/stickers.ts`, `flora.ts`): tufts in companies, daisies and clover in drifts, dandelions and buttercups here and there, each in its months. Near the eye they stand; past twelve tiles they are stickers on the ground, off the same sheet, each facing the eye. Lawns are cut in swathes on some greens. Off on Low.
+- **What no scythe gets at** grows at the foot of every wall, along fences, round posts and trunks: long grass, a fern or a nettle on the shady side, daisies and yarrow in the sun, and never on a yard's floor. Everything that stands has a dark line where it meets the ground.
+- **Painted walls** (`render/wallSigns.ts`): a sign painter has been round the blank sides of working buildings, up to two on a shop, one on a tavern, an inn, a theater, a school, an herbalist's, a workshop, and one townhouse in four. Eighteen signs in his book, taken page by page in the order the buildings went up, so none is seen twice in a small town and none changes when somebody else builds. Straight on the wall or on a panel of color, faded, off in flakes, with the bricks, the damp, the snow and the lamplight coming through. The place is found on the model itself (`render/blankWalls.ts`: the largest flat rectangle with nothing before it), only where one can stand back a street's width, and never on a building whose wall color the players chose. Words are dry and few: TEA, then everything else.
+- **A stroke of white** lies just inside the ink on the light's side of a thing, as an illustrator lays gouache when the ink is dry. Only a picture at rest has it, never leaves, and less of it by night. It follows the Ink lines setting.
+- **Low keeps its picture at rest too.** Until V10 every frame on Low was drawn whole, at three quarters of a pixel, whatever stood still. The still-frame cache serves it as it serves the others: the static layers are drawn once at rest, at up to a pixel and a quarter, and developed over four samples where the machine has the time. In the software renderer an idle frame on Low costs half of what it did.
+
 ## Palette
 
 All colors are tokens in `packages/art/src/palette.ts`. Customization swatches are subsets.
@@ -493,11 +507,11 @@ From V1 (the lean renderer, `20-architecture.md`):
 | | Low | Medium (target) | High | Ultra [V1] |
 |---|---|---|---|---|
 | Render scale, moving | 0.75 of a pixel ratio of 1 | pixel ratio up to 1 | pixel ratio up to 1.5 | pixel ratio up to 2 |
-| Render scale, at rest [V1D] | as moving | pixel ratio up to 2 | pixel ratio up to 2 | the device's, up to 3 |
-| Antialiasing | none | MSAA 4 on the scene pass | MSAA 4 | MSAA 4 |
+| Render scale, at rest [V1D] | pixel ratio up to 1.25 (as moving until V10) | pixel ratio up to 2 | pixel ratio up to 2 | the device's, up to 3 |
+| Antialiasing | none moving, the samples at rest | MSAA 4 on the scene pass | MSAA 4 | MSAA 4 |
 | Sun shadows (cached) | 1024 | 2048 | 4096 | 4096, softest filtering |
 | Ambient occlusion | baked | baked | baked | baked, plus screen-space on still frames |
-| Still-frame cache | off | on | on | on, at the device pixel ratio |
+| Still-frame cache | on (off until V10) | on | on | on, at the device pixel ratio |
 | Post (one final pass) | tilt-shift, grade, tone mapping | + bloom at golden hour and night | as Medium | as Medium |
 | Buildings at full detail within | 40 tiles | 60 | 75 | 110 *(tune)* |
 | Resident detail distance | 30 tiles | 60 | 100 | 140 |
@@ -505,11 +519,12 @@ From V1 (the lean renderer, `20-architecture.md`):
 | Ambient critters | none | some | all | all |
 | Light map [V2] | 2 texels a tile, no water reflection | 4 | 6 | 8 |
 | Rooms behind windows [V2] | off (flat glow) | on | on | on |
+| Small print [V10] (plants on short grass, what the years leave) | off | on | on | on |
 | Meadow carpet within [V2] | none (tufts as today) | 30 tiles | 45 | 60 |
 | Near detail (`nearDetail`, the reach from the eye) [P6F] | none | 18 tiles, 72% of ranks | 20.5, 89% | 22.8, all |
 | Dressing [V3] | signs and stock piles only | all, within the decor distance | all | all |
 | Endpaper map [V3] | 1024 x 1024 | 2048 | 2048 | 2048 |
-| Rest-frame samples [V4] | 0 | 8 | 16 | 32 |
+| Rest-frame samples [V4] | 4 (0 until V10) | 8 | 16 | 32 |
 
 All V2 to V4 values are *(tune)* against the laptop numbers. V2X (2026-11-12) keeps V2's rows as built (light map 2, 4, 6 and 8 texels a tile; rooms off on Low; meadow carpet none, 30, 45, 60) until the owner's and Kat's after tables are in; a row that fails on Kat's laptop on Medium is cut back there.
 

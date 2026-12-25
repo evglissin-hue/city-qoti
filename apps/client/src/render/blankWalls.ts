@@ -73,6 +73,20 @@ function largest(
   return best;
 }
 
+/** What one sees of a model square on from one side: how far out each cell's front is, and what is there. */
+interface Look {
+  nx: number;
+  nz: number;
+  /** Across, to the right as one looks at it. */
+  ax: number;
+  az: number;
+  from: number;
+  cols: number;
+  deep: Float32Array;
+  /** A corner of the piece of paintable, upright wall that is the front there; -1 where it is anything else. */
+  whose: Int32Array;
+}
+
 /** The blank places of a model, at most one to a side, the best first. */
 export function blankWalls(g: BufferGeometry): BlankWall[] {
   const p = g.getAttribute('position');
@@ -84,52 +98,42 @@ export function blankWalls(g: BufferGeometry): BlankWall[] {
   const index = g.index;
   const corners = index ? index.count : p.count;
   const rows = Math.max(1, Math.ceil(Math.min(box.max.y, 4) / CELL));
-  const out: (BlankWall & { worth: number })[] = [];
-  for (const [nx, nz] of SIDES) {
-    // Across the wall, seen from in front of it: to the right.
+  const looks = SIDES.map(([nx, nz]): Look => {
     const ax = nz;
     const az = -nx;
-    const from = Math.min(box.min.x * ax + box.min.z * az, box.max.x * ax + box.max.z * az);
-    const to = Math.max(box.min.x * ax + box.min.z * az, box.max.x * ax + box.max.z * az);
-    const cols = Math.max(1, Math.ceil((to - from) / CELL));
-    const deep = new Float32Array(cols * rows).fill(-Infinity);
-    const whose = new Int32Array(cols * rows).fill(-1);
-    for (let i = 0; i < corners; i += 3) {
-      const a = index ? index.getX(i) : i;
-      const b = index ? index.getX(i + 1) : i + 1;
-      const c = index ? index.getX(i + 2) : i + 2;
-      const ua = p.getX(a) * ax + p.getZ(a) * az;
-      const ub = p.getX(b) * ax + p.getZ(b) * az;
-      const uc = p.getX(c) * ax + p.getZ(c) * az;
-      const va = p.getY(a);
-      const vb = p.getY(b);
-      const vc = p.getY(c);
-      // (Twice its area as one sees it; what turns its back or its edge is not seen.)
-      const area = (ub - ua) * (vc - va) - (uc - ua) * (vb - va);
-      if (area < 1e-6) continue;
-      const da = p.getX(a) * nx + p.getZ(a) * nz;
-      const db = p.getX(b) * nx + p.getZ(b) * nz;
-      const dc = p.getX(c) * nx + p.getZ(c) * nz;
-      const flat = Math.max(da, db, dc) - Math.min(da, db, dc) < FLUSH / 2;
-      const c0 = Math.max(0, Math.floor((Math.min(ua, ub, uc) - from) / CELL - 0.5));
-      const c1 = Math.min(cols - 1, Math.ceil((Math.max(ua, ub, uc) - from) / CELL - 0.5));
-      const r0 = Math.max(0, Math.floor(Math.min(va, vb, vc) / CELL - 0.5));
-      const r1 = Math.min(rows - 1, Math.ceil(Math.max(va, vb, vc) / CELL - 0.5));
-      for (let r = r0; r <= r1; r++)
-        for (let k = c0; k <= c1; k++) {
-          const u = from + (k + 0.5) * CELL;
-          const v = (r + 0.5) * CELL;
-          const wa = ((ub - u) * (vc - v) - (uc - u) * (vb - v)) / area;
-          const wb = ((uc - u) * (va - v) - (ua - u) * (vc - v)) / area;
-          const wc = 1 - wa - wb;
-          if (wa < 0 || wb < 0 || wc < 0) continue;
-          const d = wa * da + wb * db + wc * dc;
-          const at = r * cols + k;
-          if (d <= deep[at]!) continue;
-          deep[at] = d;
-          whose[at] = flat && PAINTABLE.has(surf.getX(a) % AGE_STEP) ? a : -1;
-        }
+    const ends = [box.min.x * ax + box.min.z * az, box.max.x * ax + box.max.z * az];
+    const from = Math.min(...ends);
+    const cols = Math.max(1, Math.ceil((Math.max(...ends) - from) / CELL));
+    const n = cols * rows;
+    return {
+      nx,
+      nz,
+      ax,
+      az,
+      from,
+      cols,
+      deep: new Float32Array(n).fill(-Infinity),
+      whose: new Int32Array(n).fill(-1),
+    };
+  });
+  const v = new Float32Array(9);
+  for (let i = 0; i < corners; i += 3) {
+    let first = 0;
+    for (let k = 0; k < 3; k++) {
+      const at = index ? index.getX(i + k) : i + k;
+      if (k === 0) first = at;
+      v[k * 3] = p.getX(at);
+      v[k * 3 + 1] = p.getY(at);
+      v[k * 3 + 2] = p.getZ(at);
     }
+    // The way it faces, and so the sides it is seen from.
+    const fx = (v[4]! - v[1]!) * (v[8]! - v[2]!) - (v[5]! - v[2]!) * (v[7]! - v[1]!);
+    const fz = (v[3]! - v[0]!) * (v[7]! - v[1]!) - (v[4]! - v[1]!) * (v[6]! - v[0]!);
+    const wall = PAINTABLE.has(surf.getX(first) % AGE_STEP) ? first : -1;
+    for (const look of looks) if (fx * look.nx + fz * look.nz > 1e-6) lay(look, rows, v, wall);
+  }
+  const out: (BlankWall & { worth: number })[] = [];
+  for (const { nx, nz, ax, az, from, cols, deep, whose } of looks) {
     const wall = new Float32Array(cols * rows);
     for (let i = 0; i < wall.length; i++) wall[i] = whose[i]! >= 0 ? deep[i]! + 100 : 0;
     const best = largest(wall, cols, rows, (w, h) =>
@@ -155,4 +159,40 @@ export function blankWalls(g: BufferGeometry): BlankWall[] {
     });
   }
   return out.sort((a, b) => b.worth - a.worth).map(({ worth: _, ...w }) => w);
+}
+
+/** One triangle (three corners, x, y and z) as it is seen in a look; `wall` is what it says there if it stands upright. */
+function lay(look: Look, rows: number, v: Float32Array, wall: number): void {
+  const { nx, nz, ax, az, from, cols, deep, whose } = look;
+  const ua = v[0]! * ax + v[2]! * az - from;
+  const ub = v[3]! * ax + v[5]! * az - from;
+  const uc = v[6]! * ax + v[8]! * az - from;
+  const va = v[1]!;
+  const vb = v[4]!;
+  const vc = v[7]!;
+  const area = (ub - ua) * (vc - va) - (uc - ua) * (vb - va);
+  if (area < 1e-6) return;
+  const da = v[0]! * nx + v[2]! * nz;
+  const db = v[3]! * nx + v[5]! * nz;
+  const dc = v[6]! * nx + v[8]! * nz;
+  const says = Math.max(da, db, dc) - Math.min(da, db, dc) < FLUSH / 2 ? wall : -1;
+  const c0 = Math.max(0, Math.ceil(Math.min(ua, ub, uc) / CELL - 0.5));
+  const c1 = Math.min(cols - 1, Math.floor(Math.max(ua, ub, uc) / CELL - 0.5));
+  const r0 = Math.max(0, Math.ceil(Math.min(va, vb, vc) / CELL - 0.5));
+  const r1 = Math.min(rows - 1, Math.floor(Math.max(va, vb, vc) / CELL - 0.5));
+  for (let r = r0; r <= r1; r++) {
+    const y = (r + 0.5) * CELL;
+    for (let k = c0; k <= c1; k++) {
+      const u = (k + 0.5) * CELL;
+      const wa = ((ub - u) * (vc - y) - (uc - u) * (vb - y)) / area;
+      const wb = ((uc - u) * (va - y) - (ua - u) * (vc - y)) / area;
+      const wc = 1 - wa - wb;
+      if (wa < 0 || wb < 0 || wc < 0) continue;
+      const d = wa * da + wb * db + wc * dc;
+      const at = r * cols + k;
+      if (d <= deep[at]!) continue;
+      deep[at] = d;
+      whose[at] = says;
+    }
+  }
 }
