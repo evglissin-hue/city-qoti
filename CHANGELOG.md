@@ -12,6 +12,7 @@ Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/wha
 - What is asked for goes by the valley: a fishery and a path to the water by a river, a quarry in the works, flowers and the lake in a garden, a light on the hill for a shrine. Sixteen new tasks, six lists (P16).
 - The ground is chalked where the thing asked for would go, a pin or a chip leads there, and the button to press is outlined until it is pressed (P16).
 - A building in hand turns itself: its door to the road where one runs past, or whichever way round it fits, until R is pressed. Following the pointer with it costs a hundredth of what it did (P16).
+- A road can be drawn from a building itself, and starts at its door; where something is in the way it bends the other way or goes round, where it used to be refused (P16).
 - A task is ticked the moment it is done, with the clock stopped too, and says how far it is until then: "4 of 6" (P16).
 - A ribbon for something that happened under a cherry tree stands beside it; it had nowhere to hang, and was drawn nowhere (P16).
 

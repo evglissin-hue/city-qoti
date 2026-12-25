@@ -26,7 +26,7 @@ A player who has never seen the game picks a village by looking at it, and from 
 | 2 | Goals that know the river, the lake, the shrine, a quarry at work and a screen of trees; counts ("4 of 6"); a tick in the very turn it is earned, clock stopped or not | `packages/sim/src/systems/guide/` |
 | 3 | A postcard in place of the letter: the surveyor's two sentences for this kind of valley, and two ways on | `apps/client/src/ui/firstDays/Postcard.tsx` |
 | 4 | One thing at a time: the card asks, the pointer shows the button, then the place, and the ground is chalked where the work would go | `StepCard.tsx`, `Pointer.tsx`, `coach.ts`, `chalk.ts` |
-| 5 | Buildings that turn themselves to fit | `apps/client/src/input/standing.ts` |
+| 5 | Buildings that turn themselves to fit, and roads that start at a door and find their way | `apps/client/src/input/standing.ts`, `route.ts` |
 | 6 | The choice: three picture cards, each with the survey of that very valley, a sheet that reads out the one looked at, and a button that says what it founds | `apps/client/src/app/title/ValleyPicker.tsx`, `valleySurvey.ts`, `valleyStep.css` |
 | 7 | Five pictures by the game's own renderer, redrawn by one command | `tools/shots/kinds.mjs`, `npm run shots -- kinds` |
 
@@ -50,6 +50,8 @@ A player who has never seen the game picks a village by looking at it, and from 
 **Played by the card alone** (`firstDays/follow.test.ts`): all six lists, over four seeds each, with the founding coins and nothing refused. What hands can do is done within the first hour of play; timber comes at about one in the afternoon, food in store at about four, a wish the next morning, homes on the second or third day.
 
 **A building in hand turns itself.** Playing it here with the mouse alone stuck twice at the same thing: a fishery on the far bank wants its door on the side the town is on, and the ghost stayed red until somebody thought of R. It finds the way round by itself now, everywhere and not only for the guide, and stays as it is put from the first R on. The question behind the red ghost walked the whole valley twice for every movement of the pointer (9 to 17 ms); it is asked only where the footprint has not got room to walk round (0.02 ms in the middle case).
+
+**A road finds its way.** "Drawn from its door to the road", says the card, and a hand that starts on the building itself, as hands do, was told that something was already there; so was one whose L ran through a corner of the shed next door. A building at either end of a drag stands for its door now, and where the run the tool has always proposed cannot be laid it bends the other way, or goes round: over dry ground only (a bridge stays somebody's decision), and never more than about twice as far. The first F of a drag keeps it as it is bent. In the two grown towns the tests carry, of 1,387 roads drawn at random between open tiles 758 were refused, and 145 are now; it takes half a millisecond in the middle case and ten at the worst but one in a hundred, once for each tile the pointer comes to.
 
 **The survey** counts tiles within forty of the hall, in the valley that will be founded: water, good soil, old trees, stone and clay, level open ground. An ordinary valley mostly gets two or three out of five.
 
