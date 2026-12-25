@@ -14,9 +14,9 @@
 //   festival), bumping `env.lightMapRevision`.
 // - Readers bind `lightMapUniforms(env)` and include `LIGHT_MAP_GLSL`, then call `qLightMap(xz)`.
 //
-// Stub: `drawLightMap` draws no discs (it clears the target to black on a redraw), no shader
-// reads it yet, and the ground's 32-light loop
-// (`MAX_GROUND_LIGHTS`, layers/lights.ts) stays in charge. V2A owns this file from here.
+// Light goes where a lamp could throw it: each disc is walked over the ground plan (groundPlan.ts), so a pool
+// ends at the wall it meets, wraps round a corner, and has the shadow of a trunk, a hedge or a bench in it.
+// That is paid on a redraw and never by a frame.
 import type { KitLampOptions } from '@qoti/art';
 import { MAP_SIZE } from '@qoti/sim';
 import {
@@ -42,6 +42,7 @@ import {
   type Texture,
   type WebGLRenderer,
 } from 'three';
+import { PLAN_GLSL, planFor } from './groundPlan';
 import type { Quality } from './quality';
 
 /** Texels a tile by preset (`17-presentation.md`, Quality presets: Light map). */
@@ -59,11 +60,25 @@ export interface LightDisc {
   z: number;
   /** Where it fades to nothing (tiles). */
   radius: number;
+  /** How far from its middle its bright heart has fallen to half (tiles; `HEART` of the radius when it does not say). */
+  heart?: number;
   /** Its color (sRGB hex). */
   color: number;
   /** Its strength at the middle (1 is a lit lantern's pool). */
   intensity: number;
+  /** How high over the ground the light hangs (tiles; a lantern's height when it does not say). */
+  high?: number;
+  /**
+   * For light that falls out of a window or an open door: the way it faces (a unit vector, x and z). It then
+   * lies on the ground before it as a patch the window's shape, wider and fainter with every step, and nothing
+   * goes back through the wall.
+   */
+  toward?: readonly [x: number, z: number];
 }
+
+/** How high a light hangs that does not say (tiles), and how much of its radius its heart is. */
+export const LAMP_HIGH = 0.85;
+export const HEART = 0.236;
 
 const sameDiscs = (a: readonly LightDisc[], b: readonly LightDisc[]): boolean =>
   a.length === b.length &&
@@ -74,7 +89,11 @@ const sameDiscs = (a: readonly LightDisc[], b: readonly LightDisc[]): boolean =>
       d.z === e.z &&
       d.radius === e.radius &&
       d.color === e.color &&
-      d.intensity === e.intensity
+      d.intensity === e.intensity &&
+      d.heart === e.heart &&
+      d.high === e.high &&
+      d.toward?.[0] === e.toward?.[0] &&
+      d.toward?.[1] === e.toward?.[1]
     );
   });
 
@@ -206,42 +225,99 @@ export function lightMapStats(env: LightMapEnv): LightMapStats {
 }
 
 /**
- * The pool's shape across a disc, t the distance from its middle over its radius: a soft pool,
- * (1 - t^2)^2, with a bright core under the lamp and a faint skirt, so light pools and fades and
- * never ends in a ring. Most of the light within half the radius (the skirt 0.06, was 0.22),
- * so neighboring lamps make pools with darker ground between, not one even wash. 1 in the middle,
- * 0 at the edge.
+ * The pool's shape across a disc, t the distance from its middle over its radius: a bright heart under
+ * the lamp and a long faint reach, as light has, brought to nothing at the radius ((1 - t^2)^2), so it pools
+ * and fades and never ends in a ring. `heart` is where it has fallen to about half, over the radius too. Most
+ * of the light is within twice the heart, so neighboring lamps make pools with darker ground between, not
+ * one even wash. 1 in the middle, 0 at the edge.
  */
-export function discFalloff(t: number): number {
+export function discFalloff(t: number, heart = HEART): number {
   const t2 = t * t;
   if (t2 >= 1) return 0;
   const w = (1 - t2) * (1 - t2);
-  return w * (0.06 + 0.94 / (1 + 18 * t2));
+  return w * (0.03 + 0.97 / (1 + t2 / (heart * heart)));
+}
+
+/**
+ * How long a step is as a pool's light is walked over the ground plan from the lamp to each place it falls on
+ * (tiles: under a texel of the plan, so that no fence slips between two of them), and the most it takes.
+ */
+const WAY_STEP = 0.11;
+const WAY_MOST = 44;
+/** Half a window's width, how much wider its light is a tile out, and where it is brightest and done (tiles). */
+const PANE_LIGHT = { half: 0.13, spread: 0.34, full: 0.42, end: 1.7 } as const;
+
+/** The strength of a window's light `along` tiles out from the wall and `across` off its middle (0 to 1). */
+export function paneFalloff(along: number, across: number): number {
+  const P = PANE_LIGHT;
+  if (along <= 0 || along >= P.end) return 0;
+  const step = (a: number, b: number, x: number): number => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  const half = P.half + P.spread * along;
+  const soft = 0.05 + 0.16 * along;
+  return (
+    step(0, P.full, along) *
+    (1 - step(P.full, P.end, along)) *
+    (1 - step(half - soft, half + soft, Math.abs(across)))
+  );
 }
 
 const DISC_VERTEX = /* glsl */ `
 attribute vec4 iDisc;
-attribute vec3 iColor;
+attribute vec4 iColor;
+attribute vec2 iWay;
 uniform float uMapSize;
 varying vec2 vLocal;
-varying vec3 vColor;
+varying vec4 vColor;
+varying vec4 vLamp;
+varying vec2 vWay;
 void main() {
   vLocal = position.xy;
   vColor = iColor;
+  vLamp = iDisc;
+  vWay = iWay;
   vec2 xz = iDisc.xy + position.xy * iDisc.z;
   gl_Position = vec4(xz / uMapSize * 2.0 - 1.0, 0.0, 1.0);
 }
 `;
 
-// The twin of discFalloff.
+// The twin of discFalloff (and of paneFalloff, for a light with a way it faces), and then the shadows: the light
+// is walked from the lamp to the place over the ground plan (groundPlan.ts), and what stands taller than its
+// way passes there keeps it off. A lamp on a wall or a post starts inside it, which does not count. The way is
+// `high` at the lamp and on the ground at the place, so a bench keeps the light off a hand's breadth behind it
+// and a house off the whole back of itself.
 const DISC_FRAGMENT = /* glsl */ `
 varying vec2 vLocal;
-varying vec3 vColor;
+varying vec4 vColor;
+varying vec4 vLamp;
+varying vec2 vWay;
+${PLAN_GLSL}
 void main() {
   float t2 = dot(vLocal, vLocal);
   if (t2 >= 1.0) discard;
-  float w = (1.0 - t2) * (1.0 - t2);
-  gl_FragColor = vec4(vColor * (w * (0.06 + 0.94 / (1.0 + 18.0 * t2))), 1.0);
+  vec2 d = vLocal * vLamp.z;
+  float w = (1.0 - t2) * (1.0 - t2) * (0.03 + 0.97 / (1.0 + t2 * vColor.a));
+  if (dot(vWay, vWay) > 0.5) {
+    float along = dot(d, vWay);
+    float across = abs(dot(d, vec2(-vWay.y, vWay.x)));
+    float wide = ${PANE_LIGHT.half.toFixed(2)} + ${PANE_LIGHT.spread.toFixed(2)} * along;
+    float soft = 0.05 + 0.16 * along;
+    w = smoothstep(0.0, ${PANE_LIGHT.full.toFixed(2)}, along) * (1.0 - smoothstep(${PANE_LIGHT.full.toFixed(2)}, ${PANE_LIGHT.end.toFixed(2)}, along))
+      * (1.0 - smoothstep(wide - soft, wide + soft, across));
+  }
+  if (w < 0.002) discard;
+  float lit = 1.0;
+  float out_ = 0.0;
+  int steps = int(clamp(ceil(length(d) / ${WAY_STEP.toFixed(2)}), 4.0, ${WAY_MOST}.0));
+  for (int i = 0; i < steps; i++) {
+    float s = (float(i) + 0.5) / float(steps);
+    float top = qPlanTop(vLamp.xy + d * s);
+    out_ = max(out_, 1.0 - step(0.01, top));
+    lit = min(lit, 1.0 - out_ * step(0.03, top) * smoothstep(-0.05, 0.08, top - vLamp.w * (1.0 - s)));
+  }
+  gl_FragColor = vec4(vColor.rgb * (w * lit), 1.0);
 }
 `;
 
@@ -293,7 +369,7 @@ class LightMapPainter {
   private readonly discMaterial = new ShaderMaterial({
     vertexShader: DISC_VERTEX,
     fragmentShader: DISC_FRAGMENT,
-    uniforms: { uMapSize: { value: MAP_SIZE } },
+    uniforms: { uMapSize: { value: MAP_SIZE }, uPlan: { value: null } },
     blending: CustomBlending,
     blendEquation: AddEquation,
     blendSrc: OneFactor,
@@ -334,6 +410,7 @@ class LightMapPainter {
     } else {
       const scratch = this.target(map.width);
       this.fill(env, count);
+      this.discMaterial.uniforms.uPlan!.value = planFor(env).value;
       three.setRenderTarget(scratch);
       three.clear(true, false, false);
       three.render(this.discScene, this.camera);
@@ -381,31 +458,41 @@ class LightMapPainter {
       g.setAttribute('position', new Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
       g.setIndex([0, 1, 2, 0, 2, 3]);
       g.setAttribute('iDisc', new InstancedBufferAttribute(new Float32Array(this.capacity * 4), 4));
-      g.setAttribute('iColor', new InstancedBufferAttribute(new Float32Array(this.capacity * 3), 3));
+      g.setAttribute('iColor', new InstancedBufferAttribute(new Float32Array(this.capacity * 4), 4));
+      g.setAttribute('iWay', new InstancedBufferAttribute(new Float32Array(this.capacity * 2), 2));
       this.geometry = g;
       this.discs.geometry = g;
     }
     const g = this.geometry;
     const disc = g.getAttribute('iDisc') as InstancedBufferAttribute;
     const color = g.getAttribute('iColor') as InstancedBufferAttribute;
+    const way = g.getAttribute('iWay') as InstancedBufferAttribute;
     const da = disc.array as Float32Array;
     const ca = color.array as Float32Array;
+    const wa = way.array as Float32Array;
     let i = 0;
     for (const d of env.lightWriter.discs()) {
       da[i * 4] = d.x;
       da[i * 4 + 1] = d.z;
       da[i * 4 + 2] = d.radius;
+      da[i * 4 + 3] = d.high ?? LAMP_HIGH;
+      wa[i * 2] = d.toward?.[0] ?? 0;
+      wa[i * 2 + 1] = d.toward?.[1] ?? 0;
       // The map holds linear light: the sRGB hex to linear, times the disc's strength.
       linear.setHex(d.color);
-      ca[i * 3] = linear.r * d.intensity;
-      ca[i * 3 + 1] = linear.g * d.intensity;
-      ca[i * 3 + 2] = linear.b * d.intensity;
+      ca[i * 4] = linear.r * d.intensity;
+      ca[i * 4 + 1] = linear.g * d.intensity;
+      ca[i * 4 + 2] = linear.b * d.intensity;
+      // How fast it falls off: one over the heart's share of the radius, squared.
+      ca[i * 4 + 3] = d.heart ? (d.radius / d.heart) ** 2 : 1 / HEART ** 2;
       i++;
     }
     disc.addUpdateRange(0, i * 4);
-    color.addUpdateRange(0, i * 3);
+    color.addUpdateRange(0, i * 4);
+    way.addUpdateRange(0, i * 2);
     disc.needsUpdate = true;
     color.needsUpdate = true;
+    way.needsUpdate = true;
     g.instanceCount = i;
   }
 
