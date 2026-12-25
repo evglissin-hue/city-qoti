@@ -131,6 +131,24 @@ describe('gap rows', () => {
     }
   });
 
+  it('tells three of a long evening and counts the others, however many there are', () => {
+    const mock = mockSession();
+    const m = mock.session.mirror;
+    overlayEveningMocks(mock.session);
+    const first = m.gaps.value!.open[0]!;
+    const eighteen = Array.from({ length: 18 }, (_, i) => ({
+      ...first,
+      id: 500 + i,
+      lane: i === 9 ? ('ledger' as const) : ('hearth' as const),
+      text: `Gap ${i}.`,
+    }));
+    m.gaps.value = { ...m.gaps.value!, open: eighteen };
+    const row = feed(mock, 'hearth').find((a) => a.key === 'gaps-open')!;
+    const lines = row.title!.split('\n');
+    // The Ledger's own first, as its pin does (gapMarks), then the rest in turn.
+    expect(lines).toEqual(['Gap 9.', 'Gap 0.', 'Gap 1.', 'And 15 more.', 'Click to open the Town Book.']);
+  });
+
   it('keeps a lone gap as its own line, with what would close it, and clicks to its place', () => {
     const mock = mockSession();
     const m = mock.session.mirror;

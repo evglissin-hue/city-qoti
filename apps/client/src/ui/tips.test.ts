@@ -2,7 +2,17 @@
 import { h } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HELD, installTips, parseTip, placeTip, TIP_DWELL, Tips, tipShown } from './Tips';
+import {
+  HELD,
+  installTips,
+  parseTip,
+  placeTip,
+  TIP_DWELL,
+  TIP_LINES,
+  tipLines,
+  Tips,
+  tipShown,
+} from './Tips';
 import { mount, type Mounted } from './test/dom';
 
 describe('reading a tip', () => {
@@ -70,6 +80,17 @@ describe('reading a tip', () => {
       body: ['A quiet corner.'],
     });
     expect(parseTip('Books', 'Books')).toEqual({ heading: 'Books', body: [] });
+  });
+});
+
+describe('a tip with a great deal to say', () => {
+  const said = (n: number) => Array.from({ length: n }, (_, i) => `Line ${i + 1}.`);
+
+  it('prints what fits a glance and says how many lines it kept back', () => {
+    expect(tipLines(said(18))).toEqual({ lines: said(TIP_LINES), more: 18 - TIP_LINES });
+    // One line too many is printed: saying "and 1 more" would be as long.
+    expect(tipLines(said(TIP_LINES + 1))).toEqual({ lines: said(TIP_LINES + 1), more: 0 });
+    expect(tipLines(said(2)).more).toBe(0);
   });
 });
 
