@@ -3,7 +3,7 @@
 import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { animalArt, standingAnimal } from './kits/animals';
-import { DOG_VARIANTS, dogArt, WOLF_VARIANTS, wolfArt, type DogArt } from './kits/dogs';
+import { DOG_VARIANTS, dogArt, dogTrunk, WOLF_VARIANTS, wolfArt, type DogArt } from './kits/dogs';
 import { Matrix4 } from 'three';
 import { newQuadPose, quadGait, quadRest, quadStride } from './quadGait';
 import {
@@ -27,7 +27,7 @@ import { EXTRA_KINDS, extraGeometry, residentGeometry, SPECIES_IDS } from './kit
 import { GROW, RIG, RIG_PIVOTS, refine, rigGroup, rigidLimb, type Rig } from './rig';
 
 const tris = (g?: BufferGeometry): number => (g ? g.getAttribute('position').count / 3 : 0);
-/** A dog as drawn on jointed legs: the body, head, ears and tail, two of each upper and four lowers. */
+/** A dog as drawn on jointed legs: the body, head, ears and tail, two of each upper and four lowers (near, the hind ones their own). */
 const jointedTris = (a: DogArt): number => {
   const l = a.quad.limbs;
   return (
@@ -37,7 +37,8 @@ const jointedTris = (a: DogArt): number => {
     tris(a.tail) +
     2 * tris(l.upperFore) +
     2 * tris(l.upperHind) +
-    4 * tris(l.lower)
+    2 * tris(l.lower) +
+    2 * tris(l.lowerHind ?? l.lower)
   );
 };
 
@@ -292,14 +293,37 @@ describe('the animals near make', () => {
       same(far.body, near.body, 'dog body');
       same(far.head, near.head, 'dog head');
       same(far.tail, near.tail, 'dog tail');
-      const farTris = tris(far.body) + tris(far.head) + tris(far.tail) + 4 * tris(far.leg);
-      expect(farTris).toBeLessThanOrEqual(400);
-      // Painted coats, measured 289 to 390 far and 1,560 to 1,830 near.
-      expect(jointedTris(far)).toBeLessThanOrEqual(400);
-      expect(jointedTris(near)).toBeLessThanOrEqual(1900);
+      // Far off, its trunk in one piece on four whole legs: measured 520 to 647.
+      expect(tris(dogTrunk(v)) + 4 * tris(far.leg)).toBeLessThanOrEqual(660);
+      // Sculpted, with a coat of their own each (the caps are 800 far and 5,000 near): measured 634 to 797 far
+      // and 4,192 to 4,717 near.
+      expect(jointedTris(far)).toBeLessThanOrEqual(800);
+      expect(jointedTris(near)).toBeLessThanOrEqual(5000);
       expect(far.ears).toBeNull();
       expect(near.ears).not.toBeNull();
       expect(near.quad.legs).toEqual(far.quad.legs);
+    }
+  });
+
+  it('ears that stand have body from wherever one looks, and are never a wire on its head', () => {
+    for (const [who, a] of [
+      ['collie', dogArt(2, 'near')],
+      ['wolf', wolfArt(0, 'near')],
+    ] as const) {
+      const p = a.ears!.getAttribute('position');
+      a.ears!.computeBoundingBox();
+      const { min, max } = a.ears!.boundingBox!;
+      // The lower half of the left one: how broad it is, seen from each way round.
+      const low: [number, number][] = [];
+      for (let i = 0; i < p.count; i++)
+        if (p.getX(i) > 0 && p.getY(i) < (min.y + max.y) / 2) low.push([p.getX(i), p.getZ(i)]);
+      const broad = Array.from({ length: 18 }, (_, k) => {
+        const [c, s] = [Math.cos((k * Math.PI) / 18), Math.sin((k * Math.PI) / 18)];
+        const across = low.map(([x, z]) => x * c + z * s);
+        return Math.max(...across) - Math.min(...across);
+      });
+      // Measured 0.68 (the collie) and 0.73 (the wolf); with the cup folded flat they were 0.20 and 0.30.
+      expect(Math.min(...broad) / Math.max(...broad), who).toBeGreaterThan(0.5);
     }
   });
 
@@ -308,8 +332,9 @@ describe('the animals near make', () => {
       const far = wolfArt(v, 'far');
       const near = wolfArt(v, 'near');
       expect(far.breed).toBe(4);
-      expect(jointedTris(far)).toBeLessThanOrEqual(400);
-      expect(jointedTris(near)).toBeLessThanOrEqual(1900);
+      // Measured 724 far and 4,832 near.
+      expect(jointedTris(far)).toBeLessThanOrEqual(800);
+      expect(jointedTris(near)).toBeLessThanOrEqual(5000);
       expect(far.hips[0]![1]).toBeGreaterThan(dogArt(6, 'far').hips[0]![1]);
     }
   });

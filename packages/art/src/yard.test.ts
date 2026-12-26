@@ -26,8 +26,8 @@ const SPECS: Spec[] = [
   // A wicker tub, a hood on its hoops, a blanket and four wheels with spokes in them.
   { id: 'yard-pram', size: { d: 0.3 }, near: 640 },
   { id: 'yard-boots', size: { w: 0.12 } },
-  // The cat sculpted as a cat, whiskers and all: measured 454 (curled) to 1,242 (sitting) near.
-  { id: 'yard-cat', size: { w: 0.14, d: 0.14 }, near: 1250 },
+  // The cat sculpted as a cat, whiskers and all: measured 763 (curled) to 1,709 (sitting up in a tabby's stripes) near.
+  { id: 'yard-cat', size: { w: 0.14, d: 0.14 }, near: 1720 },
   // Everything on it hangs from its pegs and folds as it falls.
   { id: 'yard-washing-line', big: true, size: { w: 0.9, h: 0.5 }, near: 900 },
   { id: 'yard-sign', size: { h: 0.5 } },

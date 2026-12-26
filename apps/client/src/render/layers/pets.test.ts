@@ -3,7 +3,7 @@
 // the side of whoever of its family is out near it.
 import { DOG_VARIANTS, dogArt, dogScale } from '@qoti/art';
 import { buildView, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR, type WeatherKind } from '@qoti/sim';
-import { PerspectiveCamera, Scene, Vector3 } from 'three';
+import { PerspectiveCamera, Scene, Vector3, type InstancedMesh } from 'three';
 import { describe, expect, it } from 'vitest';
 import { villageFixture } from '../../../../../packages/sim/test/fixtures/village';
 import { Mirror } from '../../state/mirror';
@@ -110,6 +110,42 @@ describe('dogs', () => {
     }
     expect(layer.counts.dogs).toBeGreaterThan(0);
     expect(layer.counts.out).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('how they are drawn', () => {
+  it('on their joints near and far, in two pieces far off, and never without their legs', () => {
+    const m = mirror();
+    m.tick.value = 10 * TICKS_PER_DAY + (8 - START_HOUR) * TICKS_PER_HOUR;
+    // One household that keeps a dog, waiting at its door.
+    const home = homeDoors(m).find((h) => dogOf(h.household) !== null && dogAtHome(m, h, 8))!;
+    for (const id of [...m.households.keys()]) if (id !== home.household) m.households.delete(id);
+    m.hamletRevision.value++;
+    const at = dogAtHome(m, home, 8)!;
+    const camera = new PerspectiveCamera();
+    const scene = new Scene();
+    const layer = petsLayer();
+    layer.init({ scene, mirror: m, material: undefined as never, invalidate: () => {}, camera });
+    const drawn = (height: number, near: number): number[] => {
+      layer.setNear(near);
+      camera.position.set(at.x, height, at.z);
+      camera.updateMatrixWorld();
+      layer.frame?.(1 / 30);
+      const counts: number[] = [];
+      scene.traverse((o) => {
+        const n = (o as InstancedMesh).isInstancedMesh ? (o as InstancedMesh).count : 0;
+        if (n) counts.push(n);
+      });
+      return counts.sort((a, b) => a - b);
+    };
+    // Near: its body, head, ears and tail, two of each leg's upper part and two of each lower. A draw each.
+    expect(drawn(4, 14)).toEqual([1, 1, 1, 1, 2, 2, 2, 2]);
+    // Farther the ears are on the head, and one lower part does for all four legs.
+    expect(drawn(10, 0)).toEqual([1, 1, 1, 2, 2, 4]);
+    // Far off: the trunk, and four legs.
+    expect(drawn(22, 0)).toEqual([1, 4]);
+    expect(drawn(40, 0)).toEqual([]);
+    layer.dispose?.();
   });
 });
 

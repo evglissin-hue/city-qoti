@@ -263,7 +263,7 @@ export class Hide {
   }
 
   /** One triangle, wound so that it faces the way its normals point; `marks` cut it. */
-  private face(a: Corner, b: Corner, c: Corner, paint: Paint, marks?: readonly Mark[], m = 0): void {
+  protected face(a: Corner, b: Corner, c: Corner, paint: Paint, marks?: readonly Mark[], m = 0): void {
     if (marks && m < marks.length) {
       const mark = marks[m]!;
       const f = [a, b, c].map((q) => mark.at(q.p, q.n));

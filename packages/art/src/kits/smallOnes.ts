@@ -8,7 +8,7 @@
 //   swimmers  x and y the joint the neck turns about (y, z), z what it is (0 body, 1 head, 2 ring, 3 fish, 4 wake)
 import { BufferGeometry, Float32BufferAttribute } from 'three';
 import type { V3 } from '../geometry';
-import { flierArt, WATERFOWL, waterfowlArt } from './birdPaint';
+import { songWing, WATERFOWL, waterfowlArt } from './birdPaint';
 import { Hide, tone } from './coat';
 
 /** The flyers, by `who`. */
@@ -199,7 +199,7 @@ export function flyerParts(): BufferGeometry {
   for (const s of [-1, 1])
     bird.tri([0, 0.002, -0.026], [s * 0.0045, 0.002, -0.026], [s * 0.013, 0.002, -0.062], dark, [0, 1, 0]);
   take(b, bird.build(), songbird, [0, 0, 0]);
-  const w = flierArt('robin').wing;
+  const w = songWing();
   for (const s of [-1, 1]) {
     const first = b.color.length;
     take(b, w, songbird, [s, 0, 0], s < 0);

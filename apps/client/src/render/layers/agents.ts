@@ -136,7 +136,7 @@ import { pushEase, SeparationField } from '../separation';
 import type { CartsLayer } from './carts';
 import { lampShades } from './lampShades';
 import type { LayerContext, RenderLayer } from './types';
-import { wolfPoser, type WolfPush } from './wolves';
+import { wolfPoser } from './wolves';
 
 /**
  * Walk cycle length in tiles: one full cycle is two steps. Short, quick steps suit small woodland
@@ -710,9 +710,8 @@ export function agentsLayer(): AgentsLayer {
   const nearRange = nearMaterial.userData.near as { value: Vector2 };
   let near = 0;
   const pools = new Map<string, Pool>();
-  // The wolves' poser, pushing into the pools above.
+  // The wolves' poser, with pools of its own (wolves.ts).
   const wolves = wolfPoser();
-  const wolfPush: WolfPush = (key, make, mm) => pool(key, make).push(mm, zero, WHITE, WHITE, 0, 0, 0);
   let dots: Pool | null = null;
   const bundles = new Map<number, Pool>();
   let shadows: InstancedMesh | null = null;
@@ -1411,7 +1410,7 @@ export function agentsLayer(): AgentsLayer {
     const dotD2 = fullD2 * 64;
     sightD2 = dotD2;
     freeD2 = simpleD2;
-    wolves.sweep();
+    wolves.begin(ctx);
     const smooth = 1 - Math.exp(-dt * 10);
     const pushK = pushEase(dt);
 
@@ -1515,8 +1514,9 @@ export function agentsLayer(): AgentsLayer {
         if (d2 > simpleD2) continue;
         sphere.center.copy(p);
         if (!frustum.intersectsSphere(sphere)) continue;
-        // On the dog's bones (wolves.ts), the legs jointed near and one piece further.
-        wolves.draw(wolfPush, id, x, wy, z, t.heading, step, dt, d2 < simpleD2 * 0.25 ? 'jointed' : 'whole');
+        // On the dog's bones (wolves.ts), on its joints near and in two pieces further.
+        const make = d2 < near * near ? 'near' : d2 < simpleD2 * 0.25 ? 'far' : 'distant';
+        wolves.draw(id, x, wy, z, t.heading, step, dt, make);
         pushShadow(x, wy, z, 0.3);
         continue;
       }
@@ -2148,6 +2148,7 @@ export function agentsLayer(): AgentsLayer {
     if (posing.length > 0) drawFreeProps();
     for (const pl of pools.values()) pl.finish();
     for (const pl of bundles.values()) pl.finish();
+    wolves.finish();
     if (breath) {
       breath.count = breathCount;
       breath.instanceMatrix.needsUpdate = true;
@@ -2258,6 +2259,7 @@ export function agentsLayer(): AgentsLayer {
     dispose() {
       for (const pl of pools.values()) pl.dispose();
       for (const pl of bundles.values()) pl.dispose();
+      wolves.dispose();
       pools.clear();
       bundles.clear();
       if (shadows) {

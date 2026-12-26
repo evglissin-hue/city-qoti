@@ -1,9 +1,16 @@
 import {
   artKitId,
+  beatWings,
   flierArt,
   kitById,
   moduleAnchors,
   NEST_HEIGHT,
+  newFlex,
+  newFowlMatrices,
+  newFowlPose,
+  poseFowl,
+  setJoint,
+  setNape,
   SPADE_TOP,
   spadeArt,
   storkArt,
@@ -88,7 +95,9 @@ import type { LayerContext, RenderLayer } from './types';
  * gable at night looking about it, and in the cold months a robin has somebody's spade. Everything comes from the shared Mirror
  * through seeded hashes (render/birdsPlan.ts), on a time of the birds' own (render/birdsTime.ts: the wall's
  * clock for their loops, the Mirror's for their hours), so both seats see the same birds in the same places and
- * none of them ever stops in the air; only wingbeats run on the local clock. The nest and its pair show
+ * none of them ever stops in the air; only wingbeats and steps run on the local clock. A bird on the wing is one piece
+ * whose wings bend as they beat (packages/art/src/birdMotion.ts); on its feet it goes as the yard's do
+ * (kits/fowl.ts `poseFowl`), the head waiting while the body comes up to it. The nest and its pair show
  * on every preset; swallows and geese follow `QualityPreset.critters` (none on Low). A moving layer
  * of a few instanced draws, asking for frames only while a bird is in view.
  */
@@ -137,14 +146,20 @@ const CURTAIN_OUT = 230;
 
 interface FlierPools {
   art: FlierArt;
-  body: FramePool;
-  wing: FramePool;
-  tip: FramePool | null;
-  perch: FramePool | null;
-  head: FramePool | null;
+  air: FramePool;
+  /** On its feet: all but the legs, and the legs. */
+  body: FramePool | null;
+  leg: FramePool | null;
 }
-const parts = (pl: FlierPools): FramePool[] =>
-  [pl.body, pl.wing, pl.tip, pl.perch, pl.head].filter((p) => p !== null);
+const parts = (pl: FlierPools): FramePool[] => [pl.air, pl.body, pl.leg].filter((p) => p !== null);
+
+/** What a rook on its feet was doing a frame ago: where it was, how far through its steps, and how much of a walk it is. */
+interface Stroll {
+  x: number;
+  z: number;
+  steps: number;
+  move: number;
+}
 
 /** The rooks' wood: its middle at the height of its roof, the branches they sleep on, the field they go to. */
 interface Rookery {
@@ -209,11 +224,11 @@ interface StorkPools {
   art: StorkArt;
   body: FramePool;
   legs: FramePool;
-  head: FramePool;
-  ahead: FramePool;
-  wing: FramePool;
+  air: FramePool;
 }
-const storkParts = (pl: StorkPools): FramePool[] => [pl.body, pl.legs, pl.head, pl.ahead, pl.wing];
+const storkParts = (pl: StorkPools): FramePool[] => [pl.body, pl.legs, pl.air];
+/** How high a stork's shoulders are when it stands (its art in the air is about those). */
+const STORK_SHOULDER = 0.32;
 
 /** Every home's chimney top, in world units (the first smoke anchor of each built home). */
 export function chimneysOf(mirror: LayerContext['mirror']): Chimney[] {
@@ -237,6 +252,14 @@ export function chimneysOf(mirror: LayerContext['mirror']): Chimney[] {
   return out;
 }
 
+/** Nothing doing: what a bird's pose starts from. */
+const STILL = newFowlPose();
+/** 0 to 1 as `x` goes from `a` to `b`, eased. */
+const ease = (a: number, b: number, x: number): number => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
 export function birdsLayer(): RenderLayer & { setNear(distance: number): void } {
   let ctx: LayerContext | null = null;
   let seed = 0;
@@ -246,7 +269,7 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
   let nestChicks = -1;
   const nestGeo = new Map<number, BufferGeometry>();
   const storks = new Map<string, StorkPools>();
-  const fliers = new Map<FlierKind, FlierPools>();
+  const fliers = new Map<string, FlierPools>();
   let figureNear = 0;
   /** The time they keep, and whether anybody was up on an errand by the hour last frame. */
   const time = new BirdsTime();
@@ -281,46 +304,53 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
   const e = new Euler(0, 0, 0, 'YXZ');
   const p = new Vector3();
   const sc = new Vector3(1, 1, 1);
-  const one = new Vector3(1, 1, 1);
+  const flex = newFlex();
+  const pose = newFowlPose();
+  const feet = newFowlMatrices();
+  const strolls: Stroll[] = [];
+  let step = 0;
+  let soar = 0;
 
   function storkPools(near: boolean): StorkPools {
     const key = near ? 'near' : 'far';
     let pl = storks.get(key);
     if (!pl) {
       const art = storkArt(near ? 'near' : 'far');
-      const make = (g: BufferGeometry) => new FramePool(ctx!.scene, g, ctx!.figures ?? ctx!.material, 4);
       pl = {
         art,
-        body: make(art.body),
-        legs: make(art.legs),
-        head: make(art.head),
-        ahead: make(art.ahead),
-        wing: make(art.wing),
+        body: flying(art.body, 4),
+        legs: flying(art.legs, 4),
+        air: flying(art.air.body, 2),
       };
       storks.set(key, pl);
     }
     return pl;
   }
 
+  // (The art is kept by its kit and shared; a pool disposes of what it was given.)
   const flying = (g: BufferGeometry, n: number): FramePool =>
-    new FramePool(ctx!.scene, g, ctx!.figures ?? ctx!.material, n);
+    new FramePool(ctx!.scene, g.clone(), ctx!.figures ?? ctx!.material, n);
 
-  function flierPools(kind: FlierKind): FlierPools {
-    let pl = fliers.get(kind);
+  function flierPools(kind: FlierKind, near: boolean): FlierPools {
+    const key = `${kind}:${near}`;
+    let pl = fliers.get(key);
     if (!pl) {
-      const art = flierArt(kind);
+      const art = flierArt(kind, near ? 'near' : 'far');
       pl = {
         art,
-        body: flying(art.body, 16),
-        wing: flying(art.wing, 32),
-        tip: art.tip ? flying(art.tip, 32) : null,
-        perch: art.perch ? flying(art.perch, 8) : null,
-        head: art.head ? flying(art.head, 2) : null,
+        air: flying(art.body, 16),
+        body: art.perch ? flying(art.perch.body, 8) : null,
+        leg: art.perch ? flying(art.perch.leg, 16) : null,
       };
-      fliers.set(kind, pl);
+      fliers.set(key, pl);
+      for (const pool of parts(pl)) pool.begin();
     }
     return pl;
   }
+
+  /** Whether a bird here is near enough for its finer make. */
+  const isNear = (x: number, y: number, z: number): boolean =>
+    figureNear > 0 && ctx!.env!.camera.position.distanceTo(p.set(x, y, z)) < figureNear;
 
   function place(
     x: number,
@@ -338,43 +368,28 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     base.compose(p, q, sc);
   }
 
-  /** A part turned about its pivot in the body's frame. */
-  function pushPart(pool: FramePool, pivot: readonly number[], pitch: number, yaw = 0, roll = 0): void {
-    const [nx, ny, nz] = pivot as [number, number, number];
-    e.set(pitch, yaw, roll);
-    q.setFromEuler(e);
-    p.set(nx, ny, nz);
-    part.compose(p, q, one);
-    m.multiplyMatrices(base, part).multiply(part.makeTranslation(-nx, -ny, -nz));
-    pool.push(m);
+  /**
+   * A bird on the wing where `base` is: `phase` of its beat (cycles), with how much `power` (0 it glides), its wings
+   * drawn back along it by `fold`.
+   */
+  function onWing(kind: FlierKind, near: boolean, phase: number, power = 1, fold = 0): void {
+    const pl = flierPools(kind, near);
+    const up = beatWings(kind, pl.art.wing, phase, power, flex, fold);
+    pl.air.push(m.multiplyMatrices(base, part.makeTranslation(0, up, 0)), flex);
   }
 
-  /**
-   * Both wings, hinged at the shoulders: the right as built, the left mirrored. `beat` lifts them, and `hand` lifts
-   * the outer half of a big bird's wing on the inner. `fold` draws them back along the body (0 spread).
-   */
-  function pushWings(
-    pool: FramePool,
-    sh: readonly number[],
-    beat: number,
-    tip: { pool: FramePool; wrist: readonly number[]; hand: number } | null = null,
-    fold = 0,
-  ): void {
-    const [sx, sy, sz] = sh as [number, number, number];
-    for (const side of [1, -1]) {
-      e.set(0, side * fold, side * beat);
-      q.setFromEuler(e);
-      p.set(side * sx, sy, sz);
-      sc.set(side, 1, 1);
-      part.compose(p, q, sc);
-      pool.push(m.multiplyMatrices(base, part));
-      if (!tip) continue;
-      e.set(0, 0, tip.hand);
-      q.setFromEuler(e);
-      p.set(tip.wrist[0]!, tip.wrist[1]!, tip.wrist[2]!);
-      part.compose(p, q, one);
-      tip.pool.push(m.multiply(part));
-    }
+  /** A bird on its feet where `base` is, as `pose` has it (cleared for the next). */
+  function onFeet(kind: FlierKind, near: boolean, tilt = 0): void {
+    const pl = flierPools(kind, near);
+    const art = pl.art.perch;
+    if (!art || !pl.body || !pl.leg) return;
+    poseFowl(art, pose, base, feet);
+    // (An owl's head turns farther than a neck would let it, and leans over.)
+    if (kind === 'owl')
+      setJoint(feet.bend.body, art.neck.y, art.neck.z, art.neck.length, art.neck.way, 0, pose.yaw, tilt);
+    pl.body.push(feet.body, feet.bend.body);
+    for (const i of [0, 1] as const) pl.leg.push(feet.legs[i], feet.bend.legs[i]);
+    Object.assign(pose, STILL);
   }
 
   function setNest(chicks: number): void {
@@ -411,26 +426,29 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     const oz = which === 0 ? -0.03 : 0.05;
     const top = c.y - 0.015 + NEST_HEIGHT * 0.86;
     const y = sitting ? top - 0.2 : top;
-    place(c.x + ox, y, c.z + oz, heading, 0, 0, 0.92);
-    pl.body.push(base);
-    if (!sitting) pushPart(pl.legs, pl.art.hip, 0);
     // The head: looking about; a preen now and then; at dawn the clatter, thrown back over the back.
-    let pitch = Math.sin(t * 0.31) * 0.06;
+    let neck = Math.sin(t * 0.31) * 0.07;
     let yaw = Math.sin(t * 0.21 + which * 2) * 0.7;
+    let bill = -neck;
     const cyc = 13 + which * 4;
     const ph = (t % cyc) / cyc;
     if (st.clatter) {
       const bout = boutAt(local);
       if (bout > 0) {
-        pitch = -1.85 * bout + Math.sin(local * 38 + which) * 0.07 * bout;
+        neck = -2.5 * bout;
+        bill = (-0.55 + Math.sin(local * 38 + which) * 0.07) * bout;
         yaw *= 1 - bout;
       }
     } else if (ph > 0.8 && ph < 0.95) {
       const k = Math.sin(((ph - 0.8) / 0.15) * Math.PI);
-      pitch = 1.1 * k;
-      yaw = 0.9 * k;
+      neck = 1.15 * k;
+      bill = (0.95 + 0.12 * Math.sin(local * 19)) * k;
+      yaw = 1.1 * k;
     }
-    pushPart(pl.head, pl.art.neck, pitch, yaw);
+    place(c.x + ox, y, c.z + oz, heading, 0, 0, 0.92);
+    const { y: ny, z: nz, length, way } = pl.art.neck;
+    pl.body.push(base, setNape(flex, ny, nz, length, way, neck, yaw, bill));
+    if (!sitting) pl.legs.push(base);
     birdsShown.stork++;
   }
 
@@ -449,23 +467,23 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     const b = storkSoar(st, seed, turn + 0.03);
     const top = c.y + NEST_HEIGHT + 0.25;
     const heading = Math.atan2(b.x - a.x, b.z - a.z);
-    // Climbing or coming in, the wings work; on the circle they are held out with a slow beat.
+    // Climbing or coming in, the wings work; on the circle they are held out, with a slow beat now and then.
     const working = 1 - a.out;
-    const beat = Math.sin(local * (3.2 + 3 * working)) * (0.12 + 0.5 * working) + 0.1;
+    const idle = 0.12 + 0.4 * ease(0.86, 1, Math.sin(local * 0.45)) * a.out;
     place(
       c.x + a.x,
-      top + a.y,
+      top + a.y + STORK_SHOULDER * 0.92,
       c.z + a.z,
       heading,
       0.12 - 0.5 * working * (st.u < 0.5 ? 1 : -0.4),
       -0.3 * a.out,
       0.92,
     );
-    pl.body.push(base);
-    pushPart(pl.legs, pl.art.hip, 1.42 * Math.min(1, a.out * 3));
-    if (a.out > 0.12) pushPart(pl.ahead, pl.art.neck, 0.5 * (1 - Math.min(1, a.out * 3)));
-    else pushPart(pl.head, pl.art.neck, 0.5 * a.out);
-    pushWings(pl.wing, pl.art.shoulder, beat);
+    const { art, air } = pl;
+    // (Its beat's own count, or it would jump as the pace of it changes.)
+    soar = (soar + (step * (3.2 + 3 * working)) / 6.283) % 1;
+    const up = beatWings('stork', art.air.wing, soar, Math.max(working, idle), flex);
+    air.push(m.multiplyMatrices(base, part.makeTranslation(0, up, 0)), flex);
     birdsShown.stork++;
   }
 
@@ -474,7 +492,7 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     return x - Math.floor(x);
   }
 
-  function drawSwallows(f: SwallowFlock, pl: FlierPools): void {
+  function drawSwallows(f: SwallowFlock): void {
     if (!ctx) return;
     for (let i = 0; i < f.n; i++) {
       const a = swallowAt(i, f.seed, time.air, f.low);
@@ -489,18 +507,18 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
       const turn = Math.atan2(c.x - b.x, c.z - b.z) - heading;
       const bank = Math.max(-0.9, Math.min(0.9, Math.atan2(Math.sin(turn), Math.cos(turn)) * 9));
       const climb = Math.atan2(b.y - a.y, Math.hypot(dx, dz) || 1e-3);
+      const near = isNear(x, y, z);
       place(x, y, z, heading, -climb, -bank, 0.75);
-      pl.body.push(base);
       // A flurry of quick beats, then a glide with the wings swept.
       const ph = (local * 0.8 + i * 0.37) % 1;
-      const beat = ph < 0.6 ? Math.sin(local * 34 + i) * 0.75 : 0.12;
-      pushWings(pl.wing, pl.art.shoulder, beat);
+      const power = ease(0, 0.08, ph) * (1 - ease(0.55, 0.66, ph));
+      onWing('swallow', near, local * 5.4 + i * 0.16, power, 0.16 * (1 - power));
     }
     birdsShown.swallow += f.n;
     birdsSpots.swallows.push([f.x, f.z]);
   }
 
-  function drawGeese(s: Skein, pl: FlierPools): void {
+  function drawGeese(s: Skein): void {
     if (!ctx) return;
     const heading = Math.atan2(s.dx, s.dz);
     for (let i = 0; i < s.n; i++) {
@@ -510,26 +528,15 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
       const x = s.x - s.dx * (slot.back + drift) - s.dz * slot.side;
       const z = s.z - s.dz * (slot.back + drift) + s.dx * slot.side;
       const y = s.y + Math.sin(local * 0.7 + i * 1.3) * 0.07 - slot.back * 0.03;
+      const near = isNear(x, y, z);
       place(x, y, z, heading, 0, 0, 1.15);
-      pl.body.push(base);
-      // They row: the arm leads, the hand follows a beat behind.
-      const ph = local * 7.5 + i * 2.1;
-      pushWings(
-        pl.wing,
-        pl.art.shoulder,
-        Math.sin(ph) * 0.42 + 0.12,
-        handOf(pl, Math.sin(ph - 1) * 0.5 - 0.08),
-      );
+      // They row, no two in time, and now and then one of them rests on its wings a moment.
+      const rest = ease(0.93, 0.99, Math.sin(local * 0.37 + i * 2.4));
+      onWing('goose', near, local * 1.19 + i * 0.334, 1 - 0.85 * rest);
     }
     birdsShown.goose += s.n;
     birdsSpots.geese = [s.x, s.z, s.y];
   }
-
-  const handOf = (
-    pl: FlierPools,
-    hand: number,
-  ): { pool: FramePool; wrist: readonly number[]; hand: number } | null =>
-    pl.tip && pl.art.wrist ? { pool: pl.tip, wrist: pl.art.wrist, hand } : null;
 
   /** The rooks' wood: the best stand of tall trees near the town by the valley's seed, read from the map again when it changes. */
   function findRookery(): Rookery | null {
@@ -613,7 +620,6 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     const { wood, branches, field } = rookery;
     const f = ctx.env.focus;
     if (Math.hypot(wood.x - f.x, wood.z - f.z) > 80 && Math.hypot(field.x - f.x, field.z - f.z) > 60) return;
-    let pl: FlierPools | null = null;
     for (let i = 0; i < n; i++) {
       const st = rookAt(i, now.season, now.day, now.hour, seed);
       if (st.at === 'away') {
@@ -626,29 +632,35 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
           ctx.mirror.water(Math.floor(x), Math.floor(z))
         )
           continue;
-        pl ??= flierPools('rook');
-        place(x, groundY(ctx.mirror, x, z), z, w.heading, w.bow, w.roll, ROOK_SIZE);
-        pl.perch!.push(base);
+        const y = groundY(ctx.mirror, x, z);
+        const near = isNear(x, y, z);
+        place(x, y, z, w.heading, 0, 0, ROOK_SIZE);
+        // It walks it over, or when it is in a hurry skips; then digs, or stands and looks about it.
+        const gait = strollOf(i, x, z);
+        const skips = hash2(Math.floor((time.air + i) / 9), seed + i, 1117) < 0.35;
+        pose.phase = gait.steps;
+        pose.move = skips ? 0 : gait.move;
+        pose.hop = skips ? 0.55 * gait.move * Math.abs(Math.sin(gait.steps * 6.283)) : 0;
+        pose.down = w.bow / 0.9;
+        pose.yaw = glance(i, 1 - gait.move) * (1 - pose.down);
+        onFeet('rook', near);
         birdsShown.rook++;
         birdsSpots.rooks = [x, z, 0];
         continue;
       }
-      pl ??= flierPools('rook');
       const branch = branches[(i * 3) % branches.length]!;
       birdsShown.rook++;
       if (st.at === 'branch') {
-        // It shifts and looks about, and as the light goes puts its head down.
+        // It shifts and looks about, bows into a caw, and as the light goes puts its head down.
         const t = local * 0.4 + i * 2.7;
-        place(
-          branch.x,
-          branch.y,
-          branch.z,
-          hash(i, 17) * 6.283 + Math.floor(t / 7) * 1.1,
-          0.12 * Math.max(0, Math.sin(t * 2.2)) ** 6,
-          0,
-          ROOK_SIZE,
-        );
-        pl.perch!.push(base);
+        const near = isNear(branch.x, branch.y, branch.z);
+        const settled = ease(0.985, 1, Math.sin(t * 0.8));
+        const caw = settled ? Math.max(0, Math.sin(local * 6 + i)) ** 0.7 * settled : 0;
+        place(branch.x, branch.y, branch.z, hash(i, 17) * 6.283 + Math.floor(t / 7) * 1.1, 0, 0, ROOK_SIZE);
+        pose.tip = 0.3 * caw - 0.12;
+        pose.stretch = -0.55 * caw;
+        pose.yaw = glance(i, 1) * (1 - settled);
+        onFeet('rook', near);
         continue;
       }
       aloft = true;
@@ -656,6 +668,10 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
       const b = rookFlight(i, seed, Math.min(1, st.u + 0.008), st.home, field, branch, wood);
       const [dx, dz] = [b.x - a.x, b.z - a.z];
       const run = Math.hypot(dx, dz) || 1e-3;
+      // Rowing, with a glide thrown in.
+      const ph = (local * 0.35 + hash(i, 19)) % 1;
+      const power = ease(0, 0.06, ph) * (1 - ease(0.72, 0.8, ph));
+      const near = isNear(a.x, a.y, a.z);
       place(
         a.x,
         a.y,
@@ -665,28 +681,44 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
         0.18 * Math.sin(local * 0.9 + i),
         ROOK_SIZE,
       );
-      pl.body.push(base);
-      // Rowing, with a glide thrown in.
-      const ph = (local * 0.35 + hash(i, 19)) % 1;
-      pushWings(pl.wing, pl.art.shoulder, ph < 0.76 ? 0.12 + 0.62 * Math.sin(local * 11 + i * 2.3) : 0.2);
+      onWing('rook', near, local * 1.75 + i * 0.366, power);
       birdsSpots.rooks = [a.x, a.z, a.y];
     }
   }
 
+  /** Looking about in jerks, as birds do: the turn of the head (rad), `k` of it. */
+  function glance(i: number, k: number): number {
+    const n = Math.floor(local * 1.1 + i * 0.7);
+    return (hash(n * 31 + i, 43) - 0.5) * 2 * k;
+  }
+
+  /** How rook `i` is going, from where it was a frame ago. */
+  function strollOf(i: number, x: number, z: number): Stroll {
+    const was = (strolls[i] ??= { x, z, steps: hash(i, 41), move: 0 });
+    const went = Math.hypot(x - was.x, z - was.z);
+    was.x = x;
+    was.z = z;
+    // (From one field to another is not a step.)
+    const walked = went < 0.3 ? went : 0;
+    was.steps = (was.steps + walked / (0.082 * ROOK_SIZE)) % 1;
+    const quick = step > 0 ? Math.min(1, walked / step / 0.12) : 0;
+    was.move += (quick - was.move) * Math.min(1, step * 9);
+    return was;
+  }
+
   function drawKestrel(at: { x: number; z: number; seed: number }): void {
     if (!ctx) return;
-    const pl = flierPools('kestrel');
     const k = kestrelPath(at.seed, time.air);
     const [x, z] = [at.x + k.x, at.z + k.z];
     const y = groundY(ctx.mirror, x, z) + k.y;
     birdsShown.kestrel++;
     birdsSpots.kestrel = [x, z, y];
+    const near = isNear(x, y, z);
     if (k.doing === 'hang') {
       // Its head as still as if it were nailed there, everything else working.
       place(x, y, z, hash(at.seed, 23) * 6.283, -0.42, 0.05 * Math.sin(local * 3.1), 1.2);
-      pl.body.push(base);
-      const rest = (local * 0.31) % 1 > 0.82;
-      pushWings(pl.wing, pl.art.shoulder, rest ? 0.3 : 0.32 + 0.4 * Math.sin(local * 31));
+      const ph = (local * 0.31) % 1;
+      onWing('kestrel', near, local * 4.93, 1 - ease(0.8, 0.84, ph) * (1 - ease(0.95, 1, ph)));
       return;
     }
     place(
@@ -698,34 +730,20 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
       k.doing === 'slide' ? 0.2 * Math.sin(time.air * 0.9) : 0,
       1.2,
     );
-    pl.body.push(base);
-    if (k.doing === 'slide')
-      pushWings(
-        pl.wing,
-        pl.art.shoulder,
-        0.18 + 0.3 * Math.max(0, Math.sin(local * 2.4)) * Math.sin(local * 17),
-      );
-    else
-      pushWings(
-        pl.wing,
-        pl.art.shoulder,
-        k.doing === 'stoop' ? 0.75 : 0.1,
-        null,
-        k.doing === 'stoop' ? 0.9 : 1.15,
-      );
+    if (k.doing === 'slide') onWing('kestrel', near, local * 2.7, 0.75 * Math.max(0, Math.sin(local * 2.4)));
+    else onWing('kestrel', near, 0, 0, k.doing === 'stoop' ? 0.8 : 1);
   }
 
   /** The owl on its gable, or out along the roofs and the meadow's edge and back. */
   function drawOwl(at: Spot, out: number): void {
     if (!ctx) return;
-    const pl = flierPools('owl');
     birdsShown.owl++;
     if (out < 0) {
       const look = owlLook(seed, time.air);
-      const face = hash(3, 29) * 6.283;
-      place(at.x, at.y - 0.004, at.z, face, 0.03 * Math.sin(local * 0.9), 0, 1.3);
-      pl.perch!.push(base);
-      pushPart(pl.head!, pl.art.neck!, 0, look.yaw, look.tilt);
+      const near = isNear(at.x, at.y, at.z);
+      place(at.x, at.y - 0.004, at.z, hash(3, 29) * 6.283, 0.03 * Math.sin(local * 0.9), 0, 1.3);
+      pose.yaw = look.yaw;
+      onFeet('owl', near, look.tilt);
       birdsSpots.owl = [at.x, at.z, at.y];
       return;
     }
@@ -742,13 +760,9 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
       return { x, z, y: at.y + 0.1 + (Math.max(low, at.y - 0.4) - at.y) * k };
     };
     const [a, b] = [way(out), way(Math.min(1, out + 0.006))];
+    const near = isNear(a.x, a.y, a.z);
     place(a.x, a.y, a.z, Math.atan2(b.x - a.x, b.z - a.z), 0, 0.22 * Math.sin(time.air * 0.8), 1.3);
-    pl.body.push(base);
-    pushWings(
-      pl.wing,
-      pl.art.shoulder,
-      0.16 + 0.5 * Math.sin(local * 6.4) * (0.35 + 0.65 * Math.max(0, Math.sin(local * 0.9))),
-    );
+    onWing('owl', near, local * 1.02, 0.3 + 0.7 * ease(-0.2, 0.5, Math.sin(local * 0.9)));
     birdsSpots.owl = [a.x, a.z, a.y];
   }
 
@@ -789,7 +803,6 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
 
   function drawRobin(at: Spot & { seed: number }): void {
     if (!ctx) return;
-    const pl = flierPools('robin');
     if (!spade) spade = new FramePool(ctx.scene, spadeArt(), ctx.figures ?? ctx.material, 1);
     spade.begin();
     place(at.x, at.y, at.z, hash(at.seed, 37) * 6.283, 0.1, 0.06, 1);
@@ -797,11 +810,20 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     const r = robinPath(at.seed, time.air, SPADE_TOP);
     const [x, z] = [at.x + r.x, at.z + r.z];
     const y = r.doing === 'ground' ? groundY(ctx.mirror, x, z) + r.y : at.y + r.y;
-    place(x, y, z, r.heading, r.bow, 0, 1.25);
+    const near = isNear(x, y, z);
     if (r.doing === 'wing') {
-      pl.body.push(base);
-      pushWings(pl.wing, pl.art.shoulder, 0.1 + 0.95 * Math.sin(local * 52));
-    } else pl.perch!.push(base);
+      place(x, y + 0.03, z, r.heading, 0, 0, 1.25);
+      onWing('robin', near, local * 8.3);
+    } else {
+      // (A hop is its legs' doing: the bird goes up from where it stands.)
+      const hop = r.doing === 'ground' ? r.y : 0;
+      place(x, y - hop, z, r.heading, 0, 0, 1.25);
+      pose.hop = hop / (1.25 * flierArt('robin').perch!.length);
+      if (r.doing === 'ground') pose.down = Math.min(1, r.bow / 0.95);
+      else pose.tip = r.bow;
+      pose.yaw = glance(at.seed, 1 - pose.down) * 0.8;
+      onFeet('robin', near);
+    }
     birdsShown.robin++;
     birdsSpots.robin = [x, z, y];
   }
@@ -877,7 +899,8 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
   function draw(dt: number): boolean {
     if (!ctx?.env) return false;
     const env = ctx.env;
-    local += (birdsSkip.hold ? 0 : dt) + birdsSkip.seconds;
+    step = birdsSkip.hold ? 0 : dt;
+    local += step + birdsSkip.seconds;
     time.step({
       dt,
       wall: (performance.timeOrigin + performance.now()) / 1000,
@@ -990,12 +1013,11 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
       if (robinSpot) drawRobin(robinSpot);
     }
     if (flocks.length) {
-      const pl = flierPools('swallow');
-      for (const f of flocks) drawSwallows(f, pl);
+      for (const f of flocks) drawSwallows(f);
     }
     skein = env.critters === 'none' ? null : geeseAt(now.season, now.day, now.hour, now.year, seed);
     if (skein) {
-      drawGeese(skein, flierPools('goose'));
+      drawGeese(skein);
       aloft = true;
     }
     for (const pl of storks.values()) for (const pool of storkParts(pl)) pool.finish();

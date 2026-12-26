@@ -144,6 +144,7 @@ export {
   DOG_VARIANTS,
   dogArt,
   dogScale,
+  dogTrunk,
   newDogMatrices,
   poseDog,
   standingDog,
@@ -163,12 +164,19 @@ export {
   dogGaitFor,
   dogLookFor,
   dogRest,
+  dogScratch,
   dogShake,
   dogStretch,
   dogStride,
+  dogTurn,
+  dogWag,
+  mixDogLook,
   newDogLook,
+  newDogPose,
   type DogGait,
+  type DogLegs,
   type DogLook,
+  type DogPose,
   type DogRest,
 } from './dogMotion';
 export {
@@ -200,8 +208,10 @@ export {
   setHide,
   setJoint,
   setLimb,
+  setNape,
   setNeck,
   setWhip,
+  setWings,
   writeFlex,
   type Flex,
 } from './flex';
@@ -278,7 +288,8 @@ export {
   type StorkArt,
 } from './kits/birds';
 export { SPADE_TOP, spadeArt, WATERFOWL, waterfowlArt, type Waterfowl } from './kits/birdPaint';
-export { catCoat, catNear, catPose, type CatPose } from './kits/cats';
+export { beatWings, WING_STYLES, type Winged, type WingStyle } from './birdMotion';
+export { catArt, catCoat, catNear, catPose, type CatArt, type CatPose } from './kits/cats';
 export { FLYERS, flyerParts, swimmerParts, SWIMMERS } from './kits/smallOnes';
 export {
   DEER,
