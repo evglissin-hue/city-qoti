@@ -105,10 +105,10 @@ export const FIGURE_SHAPE = {
   bustX: 0.0098,
   bustBand: 0.0082,
   bustOut: 0.0062,
-  /** A belly: its height (just over the belt), its reach up and down and to the sides, how far it stands out. */
-  bellyY: 0.1665,
-  bellyUp: 0.0185,
-  bellyDown: 0.0165,
+  /** A belly: its height (over the belt, which it hangs a little over), its reach up and down and to the sides, how far it stands out. */
+  bellyY: 0.1718,
+  bellyUp: 0.0205,
+  bellyDown: 0.0115,
   bellyX: 0.0205,
   bellyOut: 0.0105,
 } as const;
@@ -172,7 +172,8 @@ export function sleeveOver(y: number): number {
 
 /**
  * Where a shape puts a rest point of a rig group; `share` is how much of its limb's turn a vertex of the trunk takes
- * where an arm or a thigh grows out of it (`limbShare`), which is also how much of a limb it is here.
+ * where an arm or a thigh grows out of it (`limbShare`), which is also how much of a limb it is here. What is `held` in a
+ * hand goes where the hand goes and is no thicker for it.
  */
 export function shapePoint(
   s: Readonly<FigureShape>,
@@ -180,11 +181,13 @@ export function shapePoint(
   rig: Rig,
   share = 1,
   sleeves = false,
+  held = false,
 ): V3 {
   const g = rigGroup(rig);
   if (g === RIG.none || g === RIG.tail) return trunk(s, p);
   if (g === RIG.head || g === RIG.lid || g === RIG.ears) return [p[0], p[1], p[2]];
-  const side = p[0] < 0 ? -1 : 1;
+  // (The left's groups are odd, the right's even: what a hand holds may reach over to the other side.)
+  const side = g % 2 === 1 ? 1 : -1;
   const arm =
     g === RIG.armL ||
     g === RIG.armR ||
@@ -195,9 +198,10 @@ export function shapePoint(
   let q: V3;
   if (arm) {
     const mid = side * armMiddle(p[1]);
-    const thick =
-      (1 + (p[1] < FIGURE.wrist ? FIGURE_SHAPE.handThick : FIGURE_SHAPE.armThick) * s.limbs) *
-      (sleeves ? sleeveOver(p[1]) : 1);
+    const thick = held
+      ? 1
+      : (1 + (p[1] < FIGURE.wrist ? FIGURE_SHAPE.handThick : FIGURE_SHAPE.armThick) * s.limbs) *
+        (sleeves ? sleeveOver(p[1]) : 1);
     q = [mid + (p[0] - mid) * thick + side * FIGURE_SHAPE.arm * s.shoulders, p[1], p[2] * thick];
   } else {
     const mid = side * FIGURE.hipX;
@@ -215,11 +219,18 @@ export function shapePoint(
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(Number(n.toFixed(6))));
 
 /**
- * The same as GLSL: `qShapeSet()` reads `iFur.z`; `qShapeAt(p, arm, leg, share)` is `shapePoint` (its sleeves those of
+ * The same as GLSL (for a program with the attributes `rig`, `paint` and `iFur`): `qShapeSet()` reads `iFur.z`; `qShapeAt(p, arm, leg, share)` is `shapePoint` (its sleeves those of
  * `iFur.x`'s flag), `arm` and `leg` 1 for a vertex of one; `qShapeN` turns a normal with it; `qShapeArm`, `qShapeLeg` say how far out a shoulder and a hip go.
  */
 export function shapeGlsl(): string {
   return /* glsl */ `
+// Whether this is a thing in a hand and not the hand (nothing of a body's own on a forearm is cloth or a fixed color).
+bool qHeld() {
+  float q = floor(rig + 0.5);
+  return q > 8.5 && q < 10.5 && paint < 1.5;
+}
+// The side a limb's vertex is of, by its group: a broom in the right hand reaches over to the left.
+float qSideOf() { return mod(floor(rig + 0.5), 2.0) > 0.5 ? 1.0 : -1.0; }
 bool qShOn;
 vec4 qSh;
 vec2 qShB;
@@ -263,9 +274,9 @@ float qSleeveOver(float y) {
 vec3 qShapeAt(vec3 p, float arm, float leg, float share) {
   if (!qShOn && (arm < 0.5 || iFur.x >= 0.0)) return p;
   if (arm + leg < 0.5) return qShapeTrunk(p);
-  float side = p.x < 0.0 ? -1.0 : 1.0;
+  float side = qSideOf();
   float mid = side * (arm > 0.5 ? ${f(FIGURE.shoulderX)} + (${f(FIGURE.shoulderY)} - p.y) * ${f(ARM_SLOPE)} : ${f(FIGURE.hipX)});
-  float thick = arm > 0.5
+  float thick = qHeld() ? 1.0 : arm > 0.5
     ? (1.0 + (p.y < ${f(FIGURE.wrist)} ? ${f(FIGURE_SHAPE.handThick)} : ${f(FIGURE_SHAPE.armThick)}) * qSh.w) * qSleeveOver(p.y)
     : 1.0 + (p.y < 0.02 ? ${f(FIGURE_SHAPE.handThick)} : ${f(FIGURE_SHAPE.legThick)}) * qSh.w + 0.06 * qSh.z * smoothstep(${f(FIGURE.knee)}, ${f(FIGURE.fork)}, p.y);
   vec3 q = vec3(mid + (p.x - mid) * thick + side * (arm > 0.5 ? qShapeArm() : qShapeLeg()), p.y, p.z * thick);

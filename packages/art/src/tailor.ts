@@ -100,7 +100,7 @@ vec3 qTailor(vec3 c) {
     vec3 own = c;
     // The set of the sleeve: a seam that curves from under the arm over the shoulder, a waistcoat's edge.
     float set = (p.y - ${f((HOLE.top + HOLE.low) / 2)}) / 0.0085;
-    float hole = ax - ${f(HOLE.x - 0.0004)} - 0.0003 * set * set;
+    float hole = ax - ${f(HOLE.x - 0.0004)} - 0.0012 * pow(abs(set), 6.0);
     float seam = smoothstep(${f(HOLE.low - 0.0005)}, ${f(HOLE.low + 0.0035)}, p.y);
     if (vQLook.w > 0.5) c = mix(c, vQLook.rgb * 0.96, smoothstep(-px, px, hole) * seam);
     line = max(line, qSeam(hole, w, px) * seam * (vQLook.w > 0.5 ? 0.95 : 0.55));
@@ -112,6 +112,11 @@ vec3 qTailor(vec3 c) {
       line = max(line, qSeam(p.y - yoke, w, px) * step(ax, ${f(HOLE.x)}) * shirt * 0.8);
       float under = clamp((yoke - p.y) / 0.03, 0.0, 1.0);
       s += step(p.y, yoke) * qFold(ax - 0.0032 - under * 0.0016, 0.001) * 0.6 * (1.0 - under * 0.9) * shirt;
+      // The collar's fall, behind.
+      float fall = 0.2179 + 9.4 * ax * ax - p.y;
+      if (fall < 0.0) c = min(mix(c, vQLook.rgb, vQLook.w) * 1.07 + 0.012, 1.0);
+      line = max(line, qSeam(fall, w, px) * 0.95);
+      s += (1.0 - smoothstep(0.0, 0.0016, fall)) * step(0.0, fall) * 0.35;
       // A waistcoat's strap and buckle in the small of the back.
       line = max(line, (qSeam(p.y - 0.1772, w, px) + qSeam(p.y - 0.1748, w, px)) * step(ax, 0.0098) * vQLook.w * 0.8);
     } else {
@@ -131,7 +136,7 @@ vec3 qTailor(vec3 c) {
         line = max(line, qSeam(hem, w, px) * step(ax, 0.017) * 0.9);
         vest = 1.0 - lift;
       }
-      float leaf = max(open - 0.0046, 0.2126 + 0.6 * abs(open - 0.003) - p.y);
+      float leaf = max(open - 0.0046 - 0.004 * smoothstep(0.01, 0.0005, p.z), 0.2126 + 0.6 * abs(open - 0.003) - p.y);
       if (vest > 0.5 && open > 0.0 && leaf < 0.0) c = min(c * 1.07 + 0.012, 1.0);
       line = max(line, qSeam(leaf, w, px) * step(0.0, open) * vest * step(p.y, 0.2225));
       s += (1.0 - smoothstep(0.0, 0.0016, leaf)) * step(0.0, leaf) * step(0.0, open) * vest * 0.35;

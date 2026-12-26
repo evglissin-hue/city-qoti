@@ -85,7 +85,10 @@ export interface HandPose {
 
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(Number(n.toFixed(6))));
 
-/** `qHand(p, y)`: a point of a forearm or a hand (`y` its height at rest) as its hand has it; `qHandN` a normal. */
+/**
+ * `qHand(p, y)`: a point of a forearm or a hand (`y` its height at rest) as its hand has it; `qHandN` a normal. (After
+ * `shapeGlsl`, which says whose hand it is and what is only held in it.)
+ */
 export function handGlsl(): string {
   const [c, s] = [Math.cos(HAND.turn), Math.sin(HAND.turn)];
   const joints = FINGERS.map((k) => {
@@ -111,13 +114,16 @@ vec3 qHandMid(float side, float y) {
   return vec3(side * (${f(FIGURE.wristX)} + ${f(FIGURE.palmX - FIGURE.wristX)} * t + qShapeArm()), y, 0.0009 + 0.0006 * clamp(t, 0.0, 1.5));
 }
 // Turns in order, each about its own place on the hand as it hangs: a finger's three joints from the last, or the
-// thumb at its root; the wrist; the forearm. \`here\` is 1 for a point and 0 for a way, which has no place.
+// thumb at its root; the wrist; the forearm. \`here\` is 1 for a point and 0 for a way, which has no place. What is
+// held turns with the wrist as one piece, and nothing of it closes.
 vec3 qHandAt(vec3 p, float y, float here) {
-  float side = position.x < 0.0 ? -1.0 : 1.0;
+  float side = qSideOf();
+  bool held = qHeld();
+  if (held) y = ${f(FIGURE.palm)};
   vec3 across = vec3(-side * ${f(s)}, 0.0, ${f(c)});
   vec3 back = vec3(side * ${f(c)}, 0.0, ${f(s)});
   float g = qGrip;
-  if (g != 0.0 && y < ${f(FIGURE.wrist)}) {
+  if (g != 0.0 && !held && y < ${f(FIGURE.wrist)}) {
     // Where it lies across the hand at rest: past the first finger, below the wrist, is the thumb.
     float u = dot(position - qHandMid(side, y) + vec3(side * qShapeArm(), 0.0, 0.0), across);
     float thumb = smoothstep(0.0058, 0.0071, u) * (1.0 - smoothstep(0.1278, 0.1294, y));

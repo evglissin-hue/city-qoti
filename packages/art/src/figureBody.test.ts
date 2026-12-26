@@ -59,7 +59,7 @@ describe('the one skin of a body', () => {
   for (const level of ['full', 'near'] as const) {
     const m = skinOf(bodyGeometry(level));
 
-    it(`${level}: is whole but for the neck inside the jaw and the ends inside a trouser hem`, () => {
+    it(`${level}: is whole but for the neck's end inside the jaw and a shoe's inside a trouser hem`, () => {
       const sides = new Map<string, number>();
       for (const f of m.faces)
         for (let k = 0; k < 3; k++) {
@@ -77,12 +77,12 @@ describe('the one skin of a body', () => {
         for (const i of [a, b]) {
           const [x, y] = m.places[i]!.p;
           const neck = y > 0.2304;
-          const hem = y > 0.0175 && y < 0.0235 && Math.abs(Math.abs(x) - FIGURE.hipX) < 0.0076;
-          expect(neck || hem, `open at ${m.places[i]!.p.map((v) => v.toFixed(4)).join()}`).toBe(true);
+          const shoe = y > 0.022 && y < 0.0235 && Math.abs(Math.abs(x) - FIGURE.hipX) < 0.0076;
+          expect(neck || shoe, `open at ${m.places[i]!.p.map((v) => v.toFixed(4)).join()}`).toBe(true);
         }
       }
-      // The neck's ring, and for each leg the hem's lining and the shoe's collar.
-      expect(open).toBe(level === 'near' ? 20 + 4 * 12 : 10 + 4 * 6);
+      // The neck's ring, and each shoe's collar.
+      expect(open).toBe(level === 'near' ? 20 + 2 * 12 : 10 + 2 * 6);
     });
 
     it(`${level}: turns with its limbs by degrees: no two corners of a face more than a third apart`, () => {
@@ -196,6 +196,8 @@ describe('the skin in motion', () => {
   });
 });
 
+/** The attributes the shader's own sums read. */
+const GIVEN = 'attribute vec3 position; attribute float rig; attribute float paint; attribute vec4 iFur;\n';
 const ROUGHLY: readonly FigureShape[] = [
   PLAIN_SHAPE,
   { shoulders: 1, waist: -1, hips: -1, limbs: 1, bust: 0, belly: 0 },
@@ -215,7 +217,7 @@ describe("a person's build", () => {
   });
 
   it("is the shader's sum and the TypeScript's alike, a long sleeve's with it", () => {
-    const q = runGlsl(`attribute vec4 iFur;\n${shapeGlsl()}`);
+    const q = runGlsl(`${GIVEN}${shapeGlsl()}`);
     let n = 0;
     for (const s of ROUGHLY)
       for (const sleeves of [false, true]) {
@@ -238,8 +240,11 @@ describe("a person's build", () => {
             ];
             const limb = rig === RIG.none ? 0 : 1;
             const arm = rig === RIG.armL || rig === RIG.forearmR ? 1 : 0;
-            for (const share of limb ? [0, 0.4, 1] : [1]) {
-              const want = shapePoint(own, p, rig, share, sleeves);
+            // (Every other one of a forearm's is a thing in the hand: cloth or wood, not skin or a sleeve.)
+            const held = rig === RIG.forearmR && i % 2 === 1;
+            q.set({ rig, paint: held ? 1 : 2 });
+            for (const share of limb && !held ? [0, 0.4, 1] : [1]) {
+              const want = shapePoint(own, p, rig, share, sleeves, held);
               const got = q.call('qShapeAt', [...p], arm, limb - arm, share) as number[];
               for (let c = 0; c < 3; c++)
                 expect(got[c]! * 1000, `${rig} ${p.join()} ${share}`).toBeCloseTo(want[c]! * 1000, 5);
@@ -251,8 +256,8 @@ describe("a person's build", () => {
   });
 
   it('turns a normal with the form: square to it, whoever has it', () => {
-    const q = runGlsl(`attribute vec4 iFur;\n${shapeGlsl()}`);
-    q.set({ iFur: [1, 0, packShape(ROUGHLY[3]!), 0] });
+    const q = runGlsl(`${GIVEN}${shapeGlsl()}`);
+    q.set({ iFur: [1, 0, packShape(ROUGHLY[3]!), 0], rig: RIG.none, paint: 1 });
     q.call('qShapeSet');
     // On the front of a belly the skin leans up over its top and down under it.
     const up = q.call('qShapeN', [0, FIGURE_SHAPE.bellyY + 0.012, 0.015], [0, 0, 1], 0, 0, 1) as number[];
@@ -276,15 +281,21 @@ describe('a hand', () => {
     return { u: d[0]! * across[0] + d[1]! * across[2], v: d[0]! * back[0] + d[1]! * back[2], y: p[1]! };
   };
   const program = (): GlslProgram => {
-    const q = runGlsl(
-      `attribute vec3 position; float qGrip; vec2 qWrist; float qTurnIn; float qShapeArm() { return 0.0; }\n${handGlsl()}`,
-      ['Q_RESIDENT_NEAR'],
-    );
-    q.set({ qGrip: 0, qWrist: [0, 0], qTurnIn: 0 });
+    const q = runGlsl(`${GIVEN}float qGrip; vec2 qWrist; float qTurnIn;\n${shapeGlsl()}\n${handGlsl()}`, [
+      'Q_RESIDENT_NEAR',
+    ]);
+    q.set({ qGrip: 0, qWrist: [0, 0], qTurnIn: 0, iFur: [1, 1, 0, 0] });
+    q.call('qShapeSet');
     return q;
   };
-  const moved = (q: GlslProgram, p: V3): number[] => {
-    q.set({ position: [...p] });
+  /** A point of a hand (skin), or of what is in it (`paint` 0 or 1), as the hand has it. */
+  const moved = (
+    q: GlslProgram,
+    p: V3,
+    paint = 2,
+    rig: Rig = p[0] < 0 ? RIG.forearmR : RIG.forearmL,
+  ): number[] => {
+    q.set({ position: [...p], rig, paint });
     return q.call('qHand', [...p], p[1]) as number[];
   };
 
@@ -335,6 +346,40 @@ describe('a hand', () => {
       expect(r[1]!).toBeCloseTo(l[1]!, 9);
       expect(r[2]!).toBeCloseTo(l[2]!, 9);
     }
+  });
+});
+
+describe('what a hand holds', () => {
+  it('goes with the hand as one piece, and nothing of it closes', () => {
+    const q = runGlsl(`${GIVEN}float qGrip; vec2 qWrist; float qTurnIn;\n${shapeGlsl()}\n${handGlsl()}`, [
+      'Q_RESIDENT_NEAR',
+    ]);
+    q.set({ iFur: [1, 1, 0, 0], rig: RIG.forearmR, paint: 0 });
+    q.call('qShapeSet');
+    const at = (p: V3): number[] => {
+      q.set({ position: [...p] });
+      return q.call('qHand', [...p], p[1]) as number[];
+    };
+    // A broom in the right hand: its handle's end over on the left, its head by the floor.
+    const broom: V3[] = [
+      [0.03, 0.3, -0.01],
+      [-FIGURE.palmX, FIGURE.palm, 0.0015],
+      [-0.06, 0.01, 0.03],
+    ];
+    q.set({ qGrip: 1, qWrist: [0, 0], qTurnIn: 0 });
+    for (const p of broom) at(p).forEach((v, c) => expect(v).toBeCloseTo(p[c]!, 9));
+    q.set({ qGrip: 1, qWrist: [0.3, 0.2], qTurnIn: -0.4 });
+    const now = broom.map(at);
+    const long = (a: readonly number[], b: readonly number[]): number =>
+      Math.hypot(...a.map((v, c) => v - b[c]!));
+    for (const [i, j] of [
+      [0, 1],
+      [1, 2],
+      [0, 2],
+    ] as const)
+      expect(long(now[i]!, now[j]!)).toBeCloseTo(long(broom[i]!, broom[j]!), 9);
+    // It turns about the wrist, so the palm it stands in is still where it is held.
+    expect(long(now[1]!, broom[1]!)).toBeLessThan(0.006);
   });
 });
 

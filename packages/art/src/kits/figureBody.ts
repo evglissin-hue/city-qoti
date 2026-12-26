@@ -78,8 +78,9 @@ const BELT_LOW = 0.1604;
 const RINGS: readonly (readonly [y: number, full: boolean])[] = [
   [0.2305, true],
   [0.2262, false],
-  [0.2224, true],
-  [0.2213, false],
+  [0.2236, false],
+  [0.2235, true],
+  [0.2214, false],
   [0.2203, true],
   [0.2195, false],
   [0.2186, true],
@@ -148,6 +149,14 @@ export function trunkPoint(a: number, y: number): V3 {
 const blouse = (y: number): number =>
   0.0004 * bump((y - 0.1712) / 0.0026) - 0.0004 * bump((y - BELT_TOP) / 0.0016);
 
+/** The shirt's collar up close: a band round the neck, open in front, and its fall on the shoulders, a hair thick. */
+const collar = (a: number, y: number): number =>
+  y > 0.22355 || y < 0.219
+    ? 0
+    : 0.0012 *
+      ease(0.2188, 0.2212, y) *
+      (0.35 + 0.65 * ease(0.5, 0.95, Math.abs(Math.atan2(Math.sin(a), Math.cos(a)))));
+
 interface Trunk {
   /** The rings' corners by near column (at the full level every other one is missing). */
   rows: (Knot | undefined)[][];
@@ -167,8 +176,8 @@ function trunkGrid(near: boolean): Trunk {
     ring((k) => {
       const a = columnAngle(k);
       const p = trunkPoint(a, y);
-      if (near && y < 0.18) {
-        const out = blouse(y);
+      if (near && (y < 0.18 || y > 0.219)) {
+        const out = blouse(y) + collar(a, y);
         p[0] += Math.sin(a) * out;
         p[2] += Math.cos(a) * out;
       }
@@ -434,7 +443,7 @@ function lightMoved(s: OneSkin): void {
 
 /** What a face of the trunk is painted by its height: the neck, the shirt (a waistcoat over it), the belt, the trousers. */
 function trunkPaint(y: number, front: boolean, near: boolean, of: { legs: Channel; vest: Channel }): Channel {
-  if (y > 0.2224) return skin;
+  if (y > 0.2235) return skin;
   if (y < BELT_LOW) return of.legs;
   if (y < BELT_TOP) return fixed(BELT);
   // Near, the open collar and the waistcoat's edges are painted on (tailor.ts).
@@ -561,18 +570,21 @@ function leg(
   );
 }
 
-/** The hem's underside, in to the shoe: dark, and a skin of its own, so the hem's edge is crisp. */
+/** The hem's underside, closed in round the shoe: dark, and lit by itself, so the hem's edge is crisp. */
 function hemLining(b: RigBuilder, side: 1 | -1, near: boolean, thick: number, legs: Channel): void {
   const s = new OneSkin();
   s.mirrored = side < 0;
+  const shin = side > 0 ? RIG.shinL : RIG.shinR;
   const slots = Array.from({ length: near ? 12 : 6 }, (_, i) => (near ? i : 2 * i));
-  const ring = (k: number, up: number): Knot[] =>
-    slots.map((slot) => {
-      const p = legPoint(slot, LEG_HEM, thick * k);
-      p[1] = hemHeight(slot) + up;
-      return knot(mirror(p, side), side > 0 ? RIG.shinL : RIG.shinR);
-    });
-  s.band(ring(1, 0), ring(0.74, 0.0012), { ...legs, shade: (legs.shade ?? 1) * 0.5 });
+  const rim = slots.map((slot) => {
+    const p = legPoint(slot, LEG_HEM, thick);
+    p[1] = hemHeight(slot);
+    return knot(mirror(p, side), shin);
+  });
+  s.cap(rim, knot(mirror([LEG_FORM.rows[LEG_FORM.rows.length - 1]![5], LEG_HEM + 0.002, 0], side), shin), {
+    ...legs,
+    shade: (legs.shade ?? 1) * 0.45,
+  });
   s.light();
   s.lay(b);
 }
