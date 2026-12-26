@@ -9,6 +9,7 @@
 //   &anim=walk&ph=1.2         a motion (as ?scene=residents)
 //   &lamp=1&night=1           by lamplight
 //   &only=3                   one of the twelve, close
+//   &sheet=faces              heads close up and what they do with their faces (faces.ts, its own parameters)
 //   &sheet=rig&who=0          P11A: one of the twelve seven times over, the joints and the spine set by
 //                             hand: elbows and knees at 0, 45, 90 and 130 degrees, a bow of 30 and of
 //                             60, a twist of 30 (the material's `useRigTest`)
@@ -256,7 +257,8 @@ const FAMILIES = [
   'Sedge',
 ];
 
-interface Want {
+/** What to look for in somebody (`sitter`). */
+export interface Want {
   species: string;
   stage: string;
   woman: boolean;
@@ -372,6 +374,11 @@ const TWELVE: Want[] = [
 export function oneOfTwelve(n: number): ResidentLookInput {
   const k = ((n % TWELVE.length) + TWELVE.length) % TWELVE.length;
   return cast(TWELVE[k]!, k + 1);
+}
+
+/** Someone the valley really has who is as asked, dressed as it dresses them (the faces sheet's sitters). */
+export function sitter(want: Want, salt: number): ResidentLookInput {
+  return cast(want, salt);
 }
 
 /** Four families: a grandparent, two grown and two children each, under one name. */

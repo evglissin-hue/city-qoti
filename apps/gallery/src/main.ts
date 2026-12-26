@@ -63,6 +63,7 @@ import { buildBeastPage, type BeastPage } from './beasts';
 import { runCrafts } from './crafts';
 import { buildMotionPage, makeFigure, type Figure, type MotionPage } from './figures';
 import { clip, filmable } from './clip';
+import { buildFacesPage } from './faces';
 import { buildFronts } from './fronts';
 import { buildKeepsakes } from './keepsakes';
 import { buildPeople } from './people';
@@ -1072,6 +1073,14 @@ if (sceneName === 'lineup') {
     controls.target.set(cam[3]!, cam[4]!, cam[5]!);
   }
   state.spin = false;
+} else if (sceneName === 'people' && q.get('sheet') === 'faces') {
+  // Heads close up, a row a person and a column a doing (see faces.ts for the parameters).
+  motionPage = buildFacesPage(q, residentMaterial, residentNearMaterial);
+  holder.add(motionPage.group);
+  ground.visible = false;
+  state.spin = false;
+  info.textContent = motionPage.text;
+  document.body.dataset.text = motionPage.text;
 } else if (sceneName === 'people') {
   // The people sheet, drawn as the game draws them (see people.ts for the parameters).
   // `&sheet=rig` gives each figure a material of its own, its joints and spine set by hand.
