@@ -1988,11 +1988,18 @@ export function headGeometry(style: HairStyle, detail: 'full' | 'near' = 'full')
 
 /**
  * A head's instance color for a beard and a thinning crown (r, g, b as `headGeometry` reads them: worn from a half
- * up). A woman's bare lip is a quarter instead of nothing, which is how the near level knows to draw her a woman's
- * face (facePaint.ts); every other level reads it as no mustache.
+ * up). Two more things ride in what a half leaves room for: a woman's bare lip is a quarter instead of nothing, which
+ * is how the near level knows to draw her a woman's face (facePaint.ts), and a crown of hair under a hat is three
+ * quarters instead of one, and lies flat there (`underHat` in headForm.ts).
  */
-export function headSwitches(beard: Beard, bald: boolean, woman = false): V3 {
-  return [beard === 'beard' ? 1 : 0, beard !== 'none' ? 1 : woman ? 0.25 : 0, bald ? 0 : 1];
+export function headSwitches(beard: Beard, bald: boolean, woman = false, hatted = false): V3 {
+  return [beard === 'beard' ? 1 : 0, beard !== 'none' ? 1 : woman ? 0.25 : 0, bald ? 0 : hatted ? 0.75 : 1];
+}
+
+/** `headSwitches` for a look as it is dressed. */
+export function headTint(look: Pick<ResidentLook, 'bald' | 'beard' | 'extras' | 'woman'>): V3 {
+  const hatted = look.extras.some((e) => e.kind.startsWith('hat:') || e.kind === 'hood');
+  return headSwitches(look.beard, look.bald, look.woman, hatted);
 }
 
 /**
@@ -3823,7 +3830,7 @@ export function residentLook(input: ResidentLookInput): ResidentLook {
 }
 
 /** How much roomier a hat is over each head of hair (across, up, deep), about `HAT_SEAT`. */
-const HAT_ROOM: Record<HairStyle, V3> = {
+export const HAT_ROOM: Readonly<Record<HairStyle, V3>> = {
   bob: [1.08, 1.05, 1.11],
   braid: [1, 1, 1],
   bun: [1, 1, 1],

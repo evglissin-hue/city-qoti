@@ -68,8 +68,8 @@ vec3 qTailor(vec3 c) {
       float at = vQEdge + 0.8 * (qTNoise(a * 9.0 + 3.0) - 0.5) + 0.55 * (qTNoise(a * 130.0 + p.y * 900.0) - 0.5);
       vec3 scalp = vQHair.rgb * mix(vec3(1.0), vec3(0.52, 0.4, 0.4), paint == 3.0 || paint == 6.0 ? (0.3 + 0.1 * clamp(vQEdge, 0.0, 2.0)) * (1.0 - vQMood.x) : 0.05);
       float cover = smoothstep(0.0, 1.6, at);
-      // (Where there is no hair at all the skin itself shows: it goes on under the edge.)
-      if (cover < 0.01) discard;
+      // (Round a bald crown the scalp has no such shade, and it goes on under what hair is left: let it show.)
+      if (cover < 0.01 && vQMood.x > 0.5) discard;
       c = mix(scalp, c, cover);
     }
   } else if (vQEdge > -90.0 && paint == 2.0) {

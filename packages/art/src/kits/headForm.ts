@@ -37,6 +37,26 @@ export const FEATURES = {
 } as const;
 const F = FEATURES;
 
+/**
+ * How hair lies under a hat: flat. What of it is above the hat's band goes in to a round a little larger than the
+ * skull's own (its middle and its half sizes, figure units), from `from` up and all of it by `full`.
+ */
+export const UNDER_HAT = {
+  mid: [0, 0.2478, 0.001],
+  half: [0.0152, 0.0207, 0.018],
+  most: 1.06,
+  from: 0.2535,
+  full: 0.2565,
+} as const;
+/** Where a hat leaves a hair of the head (the shader has the same sum: facePaint.ts, `HATTED`). */
+export function underHat(p: Readonly<V3>): V3 {
+  const { mid, half, most, from, full } = UNDER_HAT;
+  const d: V3 = [p[0] - mid[0], p[1] - mid[1], p[2] - mid[2]];
+  const k = Math.hypot(d[0] / half[0], d[1] / half[1], d[2] / half[2]);
+  const f = 1 + (Math.min(1, most / k) - 1) * ease(from, full, p[1]);
+  return [mid[0] + d[0] * f, mid[1] + d[1] * f, mid[2] + d[2] * f];
+}
+
 /** What of the head's skin lies below this height, but for the chin, lies on the neck. */
 export const NECK_TOP = 229.5;
 /** Half the height of the strip between the lips, shut. */

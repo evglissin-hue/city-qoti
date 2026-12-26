@@ -487,6 +487,7 @@ export {
   headGeometry,
   headMatrix,
   headSwitches,
+  headTint,
   isSpecies,
   longHair,
   POLE_CARRY,

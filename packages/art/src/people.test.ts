@@ -1,7 +1,7 @@
 // The villagers are people. Who each one looks like (skin, hair, build, a beard) by family name
 // and id; the body and the heads the game draws, within their triangle caps; and the wardrobe on the
 // new body: everything worn or held sits on it, hats on heads, hems on the group that sways them.
-import { Color, Vector3, type BufferGeometry, type Matrix4 } from 'three';
+import { Color, Ray, Vector3, type BufferGeometry, type Matrix4 } from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   FOLK_COLORS,
@@ -23,11 +23,13 @@ import {
   HAND_R,
   HAND_UP,
   HAT_KINDS,
+  HAT_ROOM,
   HAT_SEAT,
   hatMatrix,
   headGeometry,
   headMatrix,
   headSwitches,
+  headTint,
   longHair,
   PROP_KINDS,
   propGeometry,
@@ -40,6 +42,7 @@ import {
   wearCoat,
   type ExtraKind,
 } from './kits/residents';
+import { NECK_TOP, underHat } from './kits/headForm';
 import { packFur, packFurPair, unpackFurPair } from './materials';
 import {
   FIGURE,
@@ -405,6 +408,14 @@ describe('the figure the game draws', () => {
     // A woman's bare lip is told from a man's by a quarter, which no level reads as a mustache (worn from a half up).
     expect(headSwitches('none', false, true)).toEqual([0, 0.25, 1]);
     expect(headSwitches('none', false, true)[1]).toBeLessThan(0.5);
+    // Hair under a hat is worn still, a quarter down, by which it lies flat; a bald head has none to lie.
+    const look = residentLook({ species: 'otter', look: 3, id: 3, family: 'Marsh', job: 'windmill' });
+    expect(look.extras.some((e) => e.kind.startsWith('hat:'))).toBe(true);
+    expect(headTint(look)).toEqual(headSwitches(look.beard, look.bald, look.woman, true));
+    expect(headSwitches('none', false, false, true)[2]).toBe(0.75);
+    expect(headSwitches('none', true, false, true)[2]).toBe(0);
+    look.extras.length = 0;
+    expect(headTint(look)).toEqual(headSwitches(look.beard, look.bald, look.woman));
   });
 
   it('keeps a thinning crown bald from afar: the far hair of a bald look is its skin', () => {
@@ -546,7 +557,8 @@ describe("P11A: the figure's measures, read off the geometry", () => {
   const LEG_L: number[] = [RIG.legL, RIG.shinL, RIG.kneeL];
 
   it('stands six and a half heads tall: the crown, the chin and the head on its neck', () => {
-    const skin = head.filter((v) => v.paint === PAINT.fur);
+    // (Behind the chin the head's skin runs on down the neck a little way: that is no part of its height.)
+    const skin = head.filter((v) => v.paint === PAINT.fur && (v.y * 1000 > NECK_TOP || v.z > 0.004));
     within(span(skin, 'y')[1], 0.2685, 'crown');
     within(span(skin, 'y')[0], 0.227, 'chin');
     within(span(skin, 'y')[1] - span(skin, 'y')[0], 0.0415, 'head height');
@@ -753,6 +765,54 @@ describe('the wardrobe on the new body', () => {
     for (const kind of ['bow', 'crown', 'goggles', 'hood'] as const) expect(ridesHead(kind)).toBe(true);
     for (const kind of ['apron', 'kerchief', 'scarf', 'sling', 'satchel', 'coat'] as const)
       expect(ridesHead(kind)).toBe(false);
+  });
+
+  it('keeps the hair inside the hat, whatever hat on whatever hair', () => {
+    // Hair under a hat lies flat (`underHat`, told by the head's instance color). From the head's middle out, every
+    // hair above the hat's band ends before the hat does: along the way to it the hat is crossed further on.
+    const [hx, hy, hz] = HAT_SEAT;
+    const through: string[] = [];
+    for (const style of HAIR_STYLES) {
+      const room = residentLook({ species: 'fox', look: 1 });
+      room.headScale = [1, 1, 1];
+      room.hatScale = HAT_ROOM[style];
+      const fit = hatMatrix(room);
+      for (const level of ['full', 'near'] as const) {
+        const head = headGeometry(style, level);
+        const pos = head.getAttribute('position');
+        const paint = head.getAttribute('paint');
+        const hairs = new Map<string, Vector3>();
+        for (let i = 0; i < pos.count; i++) {
+          if (paint.getX(i) !== PAINT.furLight && paint.getX(i) !== PAINT.crown) continue;
+          const q = underHat([pos.getX(i), pos.getY(i), pos.getZ(i)]);
+          // (A little above the band: what comes out under it is hair as hair is.)
+          if (q[1] > 0.2595) hairs.set(q.map((v) => v.toFixed(4)).join(), new Vector3(...q));
+        }
+        expect(hairs.size, style).toBeGreaterThan(20);
+        for (const hat of HAT_KINDS) {
+          // (A beret slouches off its band to one side, where hair shows between the two.)
+          if (hat === 'beret') continue;
+          const g = extraGeometry(`hat:${hat}`, 'full').clone().applyMatrix4(fit);
+          const at = g.getAttribute('position');
+          const mid = new Vector3(hx, hy - 0.006, hz);
+          const tri = [new Vector3(), new Vector3(), new Vector3()] as const;
+          const hit = new Vector3();
+          for (const hair of hairs.values()) {
+            const ray = new Ray(mid, hair.clone().sub(mid).normalize());
+            let far = 0;
+            for (let t = 0; t < at.count; t += 3) {
+              tri.forEach((v, k) => v.fromBufferAttribute(at, t + k));
+              if (ray.intersectTriangle(tri[0], tri[1], tri[2], false, hit))
+                far = Math.max(far, hit.distanceTo(mid));
+            }
+            const own = hair.distanceTo(mid);
+            if (far < own - 0.0002)
+              through.push(`${style} ${level} ${hat}: ${((own - far) * 1000).toFixed(2)}`);
+          }
+        }
+      }
+    }
+    expect(through).toEqual([]);
   });
 
   it('hangs hems and scarf ends on the group that sways them, and nothing else there', () => {

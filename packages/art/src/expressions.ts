@@ -119,7 +119,7 @@ export const MOODS = {
     beat: { purse: 0.45, open: 0.06, lids: 0.56, brow: 0.12, look: -0.5 },
   },
   /** Asleep: the lids shut, the jaw a little loose with the breath. */
-  sleep: { rest: { smile: 0.06, open: 0.07, lids: 1 }, beat: { smile: 0.06, open: 0.2, lids: 1 } },
+  sleep: { rest: { smile: 0.06, open: 0.05, lids: 1 }, beat: { smile: 0.06, open: 0.13, lids: 1 } },
 } as const satisfies Record<string, Mood>;
 export type MoodKey = keyof typeof MOODS;
 const MOOD_KEYS = Object.keys(MOODS) as MoodKey[];

@@ -41,7 +41,7 @@ import {
 } from './rig';
 import { HELD } from './armPoses';
 import { expressionGlsl } from './expressions';
-import { FACE_MOVE } from './facePaint';
+import { FACE_MOVE, HATTED } from './facePaint';
 import { sleepHemGlsl, sleepLegsGlsl, taskBeatGlsl, taskGlsl, TURN_HIPS } from './tasks';
 import {
   ARM_FULL,
@@ -1509,7 +1509,7 @@ const RESIDENT_SWITCH_VERTEX = /* glsl */ `
     float qWorn = paint < 4.5 ? instanceColor.r : paint < 5.5 ? instanceColor.g : instanceColor.b;
     if (qWorn < 0.5) transformed = ${glv(HEAD_FOLD)};
   }
-#endif
+${HATTED}#endif
 `;
 
 /** Translucent material for placement ghosts, tinted valid or invalid. */

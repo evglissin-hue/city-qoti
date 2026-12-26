@@ -28,7 +28,7 @@ import {
   hatMatrix,
   headGeometry,
   headMatrix,
-  headSwitches,
+  headTint,
   longHair,
   packFur,
   packFurPair,
@@ -158,7 +158,7 @@ export function makePerson(
     const body = geometry(`body:${detail}`, () => bodyGeometry(detail));
     meshes.push(one(body, material, cloth, look.skin, look.legs, unit, look.sleeves, look.vest));
     const head = geometry(`head:${look.hairStyle}:${detail}`, () => headGeometry(look.hairStyle, detail));
-    const [r, g, b] = headSwitches(look.beard, look.bald, look.woman);
+    const [r, g, b] = headTint(look);
     meshes.push(
       one(
         head,
