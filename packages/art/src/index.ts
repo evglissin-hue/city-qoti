@@ -176,6 +176,7 @@ export {
   poseQuad,
   poseTail,
   quadLimbs,
+  wearMap,
   type LimbShape,
   type QuadLimbOptions,
   type QuadLimbs,
@@ -191,15 +192,20 @@ export {
   flexMatrix,
   flexPoint,
   mixFlex,
+  MOVER,
+  neckRun,
   newFlex,
   patchFlex,
   setBack,
+  setHide,
   setJoint,
+  setLimb,
+  setNeck,
   setWhip,
   writeFlex,
   type Flex,
 } from './flex';
-export { patchCoat } from './coatPaint';
+export { HIDE_MAPS, hideMap, patchCoat, PIED_HIDES } from './coatPaint';
 export {
   bendBack,
   bodyToTravel,

@@ -3,7 +3,7 @@
 // one instanced mesh and one matrix; a part that bends carries eight numbers more an instance, and one that does
 // not carries zeros and is drawn as it was built.
 //
-// Three ways to bend, by `at[3]`:
+// Ways to bend, by `at[3]` (to its nearest whole number):
 //
 // - 1, a back: a run along z through (y `at[0]`, z `at[1]`), `at[2]` either way from its middle to the shoulders and
 //   to the hips. `f` is its arch (radians at the shoulders, as much the other way at the hips: + is the back up and
@@ -13,7 +13,18 @@
 //   from +z toward +y) turns about it by pitch `f[0]`, yaw `f[1]` and roll `f[2]`, eased in over `at[2]` tiles either
 //   side of it: a poll, a fetlock.
 // - 3, a whip: from a root (y `at[0]`, z `at[1]`) out along the direction `f[3]`, a curve that turns evenly by pitch
-//   `f[0]` and yaw `f[1]` (and rolls by `f[2]`) over `at[2]` tiles: a tail, a long ear.
+//   `f[0]`, yaw `f[1]` and roll `f[2]` over `at[2]` tiles: a tail, a long ear. (What hangs down swings aside by its roll.)
+// - 4, a neck: two joints on one part, the root (y `at[0]`, z `at[1]`), which stays where it grows out of the shoulders,
+//   and the poll at the end of the run (`at[2]`, its length and its way packed by `neckRun`). `f` is the neck's pitch at
+//   its root, the head's on the poll, a yaw the two share, and the jaw (tiles, + open and to the left, - to the right).
+//   The fraction of `at[3]` is an ear's flick (quarters of a tile, + the left one, - the right). What moves so is
+//   marked on its face's surface id: `MOVER` steps over its coat, half way or all the way.
+// - 5, a limb: a joint about (y `at[0]`, z `at[1]`) that turns what is above it by `f[0]`, `f[1]`, `f[2]`, eased over
+//   `at[2]`: a thigh that stays on its hip while the leg below goes its own way. `f[3]` is its place to the side (tiles),
+//   for a hide whose pattern runs on from the trunk.
+//
+// A back and a limb may carry the number of the map a pied hide wears (`setHide`), in the fraction of `at[3]`; the
+// coat's own shader reads it (coatPaint.ts).
 import {
   DynamicDrawUsage,
   InstancedBufferAttribute,
@@ -22,6 +33,7 @@ import {
   type WebGLProgramParametersWithUniforms,
 } from 'three';
 import type { V3 } from './geometry';
+import { COAT } from './surface';
 
 /** The four numbers of a bend and the four of where it is (see the file's head). */
 export interface Flex {
@@ -29,7 +41,7 @@ export interface Flex {
   at: [number, number, number, number];
 }
 
-export const FLEX = { none: 0, back: 1, joint: 2, whip: 3 } as const;
+export const FLEX = { none: 0, back: 1, joint: 2, whip: 3, neck: 4, limb: 5 } as const;
 /** Floats an instance: `f` and `at`. */
 export const FLEX_SIZE = 8;
 export const FLEX_ATTRIBUTES = ['iFlex', 'iFlexAt'] as const;
@@ -94,6 +106,62 @@ export function setWhip(
   return out;
 }
 
+/** A step of a surface id for what moves of itself on a neck's part: 2 of them half way, 3 all the way (an ear's tip, a jaw). */
+export const MOVER = 64;
+/** The share of a neck's run over which its root's turn comes in, and either side of the poll the head's. */
+const NECK_ROOT = [-0.15, 0.6] as const;
+const NECK_POLL = 0.3;
+
+/** A neck's length (under a tile) and its way (radians in the yz plane from +z up) in one number. */
+export const neckRun = (length: number, way: number): number => Math.round((way + 2) * 32) + length;
+const runOf = (run: number): [length: number, way: number] => [
+  run - Math.floor(run),
+  Math.floor(run) / 32 - 2,
+];
+
+export function setNeck(
+  out: Flex,
+  y: number,
+  z: number,
+  run: number,
+  root: number,
+  poll: number,
+  yaw = 0,
+  jaw = 0,
+  ear = 0,
+): Flex {
+  out.f[0] = root;
+  out.f[1] = poll;
+  out.f[2] = yaw;
+  out.f[3] = jaw;
+  out.at[0] = y;
+  out.at[1] = z;
+  out.at[2] = run;
+  out.at[3] = FLEX.neck + Math.min(0.45, Math.max(-0.45, ear * 4));
+  return out;
+}
+
+export function setLimb(
+  out: Flex,
+  y: number,
+  z: number,
+  band: number,
+  place: number,
+  pitch: number,
+  yaw = 0,
+  roll = 0,
+): Flex {
+  setJoint(out, y, z, band, place, pitch, yaw, roll);
+  out.at[3] = FLEX.limb;
+  return out;
+}
+
+/** Says which map (0 to 40) a pied hide wears, on a back or a limb already set. */
+export function setHide(out: Flex, map: number): Flex {
+  out.at[3] = Math.round(out.at[3]) + map / 100;
+  return out;
+}
+
 export function clearFlex(out: Flex): Flex {
   out.f[0] = out.f[1] = out.f[2] = 0;
   out.f[3] = 1;
@@ -138,7 +206,8 @@ const turn: Turn = { pitch: 0, yaw: 0, roll: 0, from: [0, 0, 0], to: [0, 0, 0], 
 
 function turnAt(x: Flex, p: Readonly<V3>): Turn {
   const [a, b, c, d] = x.f;
-  const [y0, z0, len, mode] = x.at;
+  const [y0, z0, len] = x.at;
+  const mode = Math.round(x.at[3]);
   const t = turn;
   if (mode === FLEX.back) {
     const u = (p[2] - z0) / len;
@@ -155,11 +224,12 @@ function turnAt(x: Flex, p: Readonly<V3>): Turn {
     t.to[2] = z0 + s * (onward(a, u) + onward(b, u) - u);
     return t;
   }
-  const wy = Math.sin(d);
-  const wz = Math.cos(d);
+  const limb = mode === FLEX.limb;
+  const wy = limb ? 1 : Math.sin(d);
+  const wz = limb ? 0 : Math.cos(d);
   const along = (p[1] - y0) * wy + (p[2] - z0) * wz;
   t.thin = 1;
-  if (mode === FLEX.joint) {
+  if (limb || mode === FLEX.joint) {
     const k = ease(0.5 + (0.5 * along) / len);
     t.pitch = a * k;
     t.yaw = b * k;
@@ -179,18 +249,51 @@ function turnAt(x: Flex, p: Readonly<V3>): Turn {
   // Along the way it points, and off it as the pitch turns it (a pitch takes +z toward -y).
   const on = len * onward(a, u);
   const off = len * aside(a, u);
-  t.to[0] = len * aside(b, u) * wz;
-  t.to[1] = y0 + wy * on - wz * off;
+  t.to[0] = len * (aside(b, u) * wz - aside(c, u) * wy);
+  t.to[1] = y0 + wy * (on + len * (onward(c, u) - u)) - wz * off;
   t.to[2] = z0 + wz * (on + len * (onward(b, u) - u)) + wy * off;
   return t;
 }
 
+const mR = new Matrix4();
+const mN = new Matrix4();
+
+/** The rigid turn a neck gives a rest point of its part: the head on the poll, then the neck about its root. */
+function neckMatrix(x: Flex, p: Readonly<V3>, out: Matrix4): Matrix4 {
+  const [root, poll, yaw] = x.f;
+  const [y0, z0, run] = x.at;
+  const [len, way] = runOf(run);
+  const wy = Math.sin(way);
+  const wz = Math.cos(way);
+  const [py, pz] = [y0 + wy * len, z0 + wz * len];
+  const along = ((p[1] - y0) * wy + (p[2] - z0) * wz) / len;
+  const k = ease((along - NECK_ROOT[0]) / (NECK_ROOT[1] - NECK_ROOT[0]));
+  // (The head hangs off the neck's end some 40 degrees down: past the poll is half way between the two.)
+  const over = way / 2 - 0.35;
+  const past = ((p[1] - py) * Math.sin(over) + (p[2] - pz) * Math.cos(over)) / len;
+  const h = ease(0.5 + (0.5 * past) / NECK_POLL);
+  return out
+    .makeTranslation(0, y0, z0)
+    .multiply(mN.makeRotationY(0.55 * yaw * k))
+    .multiply(mN.makeRotationX(root * k))
+    .multiply(mN.makeTranslation(0, py - y0, pz - z0))
+    .multiply(mN.makeRotationY(0.45 * yaw * h))
+    .multiply(mN.makeRotationX(poll * h))
+    .multiply(mN.makeTranslation(0, -py, -pz));
+}
+
 /** Where a bend puts a rest point of its part. */
 export function flexPoint(x: Flex, p: Readonly<V3>, out: V3 = [0, 0, 0]): V3 {
-  if (x.at[3] === FLEX.none || x.at[2] <= 0) {
+  if (x.at[3] < 0.5 || x.at[2] <= 0) {
     out[0] = p[0];
     out[1] = p[1];
     out[2] = p[2];
+    return out;
+  }
+  if (Math.round(x.at[3]) === FLEX.neck) {
+    const e = neckMatrix(x, p, mR).elements;
+    const [px, py, pz] = p;
+    for (let k = 0; k < 3; k++) out[k] = e[k]! * px + e[4 + k]! * py + e[8 + k]! * pz + e[12 + k]!;
     return out;
   }
   const t = turnAt(x, p);
@@ -212,12 +315,12 @@ export function flexPoint(x: Flex, p: Readonly<V3>, out: V3 = [0, 0, 0]): V3 {
   return out;
 }
 
-const mR = new Matrix4();
 const moved: V3 = [0, 0, 0];
 
 /** The rigid turn a bend gives whatever is fixed to its part at a rest point (a neck on a back, a tail on a rump). */
 export function flexMatrix(x: Flex, p: Readonly<V3>, out: Matrix4): Matrix4 {
-  if (x.at[3] === FLEX.none || x.at[2] <= 0) return out.identity();
+  if (x.at[3] < 0.5 || x.at[2] <= 0) return out.identity();
+  if (Math.round(x.at[3]) === FLEX.neck) return neckMatrix(x, p, out);
   flexPoint(x, p, moved);
   const t = turnAt(x, p);
   out.makeTranslation(moved[0], moved[1], moved[2]);
@@ -260,6 +363,10 @@ vec3 qFxFrom;
 vec3 qFxTo;
 float qFxThin;
 bool qFxOn;
+// A neck's second turn: how far (pitch and yaw) and where.
+vec2 qFxNod = vec2(0.0);
+vec3 qFxPoll = vec3(0.0);
+bool qFxNeck = false;
 float qFxOnward(float k, float u) { return abs(k) < 1e-3 ? u : sin(k * u) / k; }
 float qFxAside(float k, float u) { return abs(k) < 1e-3 ? 0.5 * k * u * u : (1.0 - cos(k * u)) / k; }
 void qFlexSet(vec3 p) {
@@ -278,10 +385,26 @@ void qFlexSet(vec3 p) {
     qFxTo = vec3(s * qFxAside(iFlex.y, u), y0 - s * qFxAside(iFlex.x, u), z0 + s * (qFxOnward(iFlex.x, u) + qFxOnward(iFlex.y, u) - u));
     return;
   }
-  float wy = sin(iFlex.w);
-  float wz = cos(iFlex.w);
+  if (iFlexAt.w > 3.5 && iFlexAt.w < 4.5) {
+    float run = fract(len);
+    float way = floor(len) / 32.0 - 2.0;
+    vec2 d = vec2(sin(way), cos(way));
+    float over = way * 0.5 - 0.35;
+    qFxNeck = true;
+    qFxFrom = vec3(0.0, y0, z0);
+    qFxTo = qFxFrom;
+    qFxPoll = qFxFrom + vec3(0.0, d * run);
+    float k = smoothstep(${NECK_ROOT[0].toFixed(3)}, ${NECK_ROOT[1].toFixed(3)}, dot(p.yz - vec2(y0, z0), d) / run);
+    float h = smoothstep(${(-NECK_POLL).toFixed(3)}, ${NECK_POLL.toFixed(3)}, dot(p.yz - qFxPoll.yz, vec2(sin(over), cos(over))) / run);
+    qFxTurn = vec3(iFlex.x * k, iFlex.z * 0.55 * k, 0.0);
+    qFxNod = vec2(iFlex.y, iFlex.z * 0.45) * h;
+    return;
+  }
+  bool limb = iFlexAt.w > 4.5;
+  float wy = limb ? 1.0 : sin(iFlex.w);
+  float wz = limb ? 0.0 : cos(iFlex.w);
   float along = (p.y - y0) * wy + (p.z - z0) * wz;
-  if (iFlexAt.w < 2.5) {
+  if (limb || iFlexAt.w < 2.5) {
     qFxTurn = iFlex.xyz * smoothstep(-len, len, along);
     qFxFrom = vec3(0.0, y0, z0);
     qFxTo = qFxFrom;
@@ -292,9 +415,18 @@ void qFlexSet(vec3 p) {
   qFxFrom = vec3(0.0, y0 + wy * u * len, z0 + wz * u * len);
   float on = len * qFxOnward(iFlex.x, u);
   float off = len * qFxAside(iFlex.x, u);
-  qFxTo = vec3(len * qFxAside(iFlex.y, u) * wz, y0 + wy * on - wz * off, z0 + wz * (on + len * (qFxOnward(iFlex.y, u) - u)) + wy * off);
+  qFxTo = vec3(
+    len * (qFxAside(iFlex.y, u) * wz - qFxAside(iFlex.z, u) * wy),
+    y0 + wy * (on + len * (qFxOnward(iFlex.z, u) - u)) - wz * off,
+    z0 + wz * (on + len * (qFxOnward(iFlex.y, u) - u)) + wy * off);
 }
-vec3 qFlexTurn(vec3 v) {
+vec3 qFlexNod(vec3 v) {
+  float c = cos(qFxNod.x), s = sin(qFxNod.x);
+  v = vec3(v.x, v.y * c - v.z * s, v.y * s + v.z * c);
+  c = cos(qFxNod.y); s = sin(qFxNod.y);
+  return vec3(v.x * c + v.z * s, v.y, -v.x * s + v.z * c);
+}
+vec3 qFlexSpin(vec3 v) {
   float c = cos(qFxTurn.z), s = sin(qFxTurn.z);
   v = vec3(v.x * c - v.y * s, v.x * s + v.y * c, v.z);
   c = cos(qFxTurn.x); s = sin(qFxTurn.x);
@@ -302,11 +434,31 @@ vec3 qFlexTurn(vec3 v) {
   c = cos(qFxTurn.y); s = sin(qFxTurn.y);
   return vec3(v.x * c + v.z * s, v.y, -v.x * s + v.z * c);
 }
+vec3 qFlexTurn(vec3 v) { return qFlexSpin(qFxNeck ? qFlexNod(v) : v); }
+// An ear or a jaw on a neck's part goes a little way of its own first: how far is in its face's surface id.
+vec3 qFlexMove(vec3 p, float surface) {
+  float far = floor(surface / ${MOVER}.0) - 1.0;
+  if (!qFxNeck || far < 0.5) return p;
+  far *= 0.5;
+  if (p.y < qFxPoll.y - 0.3 * fract(iFlexAt.z)) return p + vec3(iFlex.w * 0.7, -abs(iFlex.w), 0.0) * far;
+  float ear = max(0.0, (iFlexAt.w - 4.0) * 0.25 * sign(p.x)) * far;
+  // (Ears that stand up go back and out, ears that hang come forward and up.)
+  return p + (p.y > qFxPoll.y + 0.12 * fract(iFlexAt.z) ? vec3(sign(p.x) * 0.5, -0.2, -0.85) : vec3(0.0, 0.55, 0.85)) * ear;
+}
+// What the fragment is told of the surface: a mover wears its coat like the rest; a pied hide's map rides over its id.
+float qFlexSurf(float surface) {
+  float over = floor(surface / ${MOVER}.0);
+  if (over < 0.5 || mod(surface, ${MOVER}.0) < ${COAT.hide}.0 - 0.5) return surface;
+  if (over > 1.5) return surface - ${MOVER}.0 * over;
+  bool hide = iFlexAt.w > 0.5 && (iFlexAt.w < 1.5 || iFlexAt.w > 4.5);
+  return hide ? surface + 256.0 * floor(fract(iFlexAt.w) * 100.0 + 0.5) : surface;
+}
 vec3 qFlexPoint(vec3 p) {
   if (!qFxOn) return p;
+  if (qFxNeck) return qFxTo + qFlexSpin(qFxPoll - qFxFrom + qFlexNod(p - qFxPoll));
   vec3 v = p - qFxFrom;
   v.xy *= qFxThin;
-  return qFxTo + qFlexTurn(v);
+  return qFxTo + qFlexSpin(v);
 }
 `;
 
@@ -318,5 +470,9 @@ export function patchFlex(shader: WebGLProgramParametersWithUniforms): void {
       '#include <beginnormal_vertex>',
       '#include <beginnormal_vertex>\nqFlexSet(position);\nif (qFxOn) objectNormal = qFlexTurn(objectNormal);',
     )
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = qFlexPoint(transformed);');
+    .replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\ntransformed = qFlexPoint(qFlexMove(transformed, surface));',
+    )
+    .replace('#include <project_vertex>', 'vQSurf = qFlexSurf(surface);\n#include <project_vertex>');
 }

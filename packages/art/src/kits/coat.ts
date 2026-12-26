@@ -5,6 +5,7 @@
 // Everything comes out as the kit's own attributes (position, normal, color, glow, surface), plain
 // surface, so a part joins the pools the beasts were always drawn in.
 import { BufferGeometry, Color, Float32BufferAttribute, Uint8BufferAttribute } from 'three';
+import { MOVER } from '../flex';
 import type { V3 } from '../geometry';
 import { COAT, type CoatKind } from '../surface';
 
@@ -69,6 +70,9 @@ export interface LockOptions {
   /** How far its sides turn from the light (default 1.1, a thick lock of a mane; 0.4 is soft fur that lies close). */
   round?: number;
 }
+
+/** The step of a surface id a pied hide has over its coat (flex.ts, `qFlexSurf`, and coatPaint.ts). */
+export const PIED = 64;
 
 const TAU = Math.PI * 2;
 const c0 = new Color();
@@ -155,10 +159,15 @@ export function ringsAt(rings: readonly Ring[], n: number): Ring[] {
   });
 }
 
-interface Corner {
+/** A corner of a skin: where it is, the way it faces, and how deep in a hollow it lies (0 in the open to 1). */
+export interface Corner {
   p: V3;
   n: V3;
+  s?: number;
 }
+
+/** What a hollow does to a color: cooler and a little violet, as shade is everywhere in the valley. */
+const HOLLOW: V3 = [0.52, 0.46, 0.6];
 
 /** A part of a beast while it is painted. */
 export class Hide {
@@ -167,11 +176,32 @@ export class Hide {
   private readonly col: number[] = [];
   private readonly worn: number[] = [];
   private kind: number = COAT.warm;
+  private far: ((p: V3) => number) | null = null;
 
-  /** What is laid from here on wears this coat (coatPaint.ts paints it): bare until it says so. */
-  wear(kind: CoatKind): this {
-    this.kind = COAT[kind];
+  /**
+   * What is laid from here on wears this coat (coatPaint.ts paints it): bare until it says so. A `pied` one has the
+   * islands of a map on it, laid by the shader from where each pixel lies on the beast.
+   */
+  wear(kind: CoatKind, pied = false): this {
+    this.kind = COAT[kind] + (pied ? PIED : 0);
     return this;
+  }
+
+  /**
+   * What `draw` lays moves of itself on a neck's part (flex.ts, `MOVER`): an ear, a jaw. `far` says how much at a
+   * place: 0 not at all, 0.5 half way, 1 all the way.
+   */
+  moving(far: (p: V3) => number, draw: () => void): this {
+    this.far = far;
+    draw();
+    this.far = null;
+    return this;
+  }
+
+  /** The step of a surface id a corner of what moves has over its coat. */
+  private step(p: V3): number {
+    const k = this.far?.(p) ?? 0;
+    return k < 0.25 ? 0 : (k < 0.75 ? 2 : 3) * MOVER;
   }
 
   /**
@@ -202,9 +232,15 @@ export class Hide {
     return this;
   }
 
-  private corner(p: V3, way: V3, paint: Paint): void {
+  private corner(p: V3, way: V3, paint: Paint, s = 0): void {
     const n = norm(way);
     c0.setHex(typeof paint === 'number' ? paint : paint(p, n));
+    if (s > 0) {
+      c0.r *= 1 + (HOLLOW[0] - 1) * s;
+      c0.g *= 1 + (HOLLOW[1] - 1) * s;
+      c0.b *= 1 + (HOLLOW[2] - 1) * s;
+    }
+    this.worn.push(this.kind + this.step(p));
     if (this.put) p = add(this.put.to, sub(p, this.put.from), this.put.k);
     const y = p[1] + this.ground;
     let k = 0.84 + 0.16 * Math.min(1, Math.max(0, y / (this.height * 0.45)));
@@ -212,7 +248,12 @@ export class Hide {
     this.pos.push(p[0], p[1], p[2]);
     this.nor.push(n[0], n[1], n[2]);
     this.col.push(Math.min(1, c0.r * k), Math.min(1, c0.g * k), Math.min(1, c0.b * k));
-    this.worn.push(this.kind);
+  }
+
+  /** One triangle of a skin made elsewhere (form.ts), a normal and a shade at each corner, `marks` cut into it. */
+  facet(a: Corner, b: Corner, c: Corner, paint: Paint, marks?: readonly Mark[]): this {
+    this.face(a, b, c, paint, marks);
+    return this;
   }
 
   /** One triangle, wound so that it faces the way its normals point; `marks` cut it. */
@@ -241,7 +282,7 @@ export class Hide {
     const g = cross(sub(b.p, a.p), sub(c.p, a.p));
     if (dot(g, g) < 1e-16) return;
     const flip = dot(g, a.n) + dot(g, b.n) + dot(g, c.n) < 0;
-    for (const q of flip ? [a, c, b] : [a, b, c]) this.corner(q.p, q.n, paint);
+    for (const q of flip ? [a, c, b] : [a, b, c]) this.corner(q.p, q.n, paint, q.s);
   }
 
   /** A flat triangle facing `out` (its own normal). */
@@ -628,5 +669,6 @@ function cutAt(a: Corner, b: Corner, mark: Mark): Corner {
     else hi = t;
   }
   const t = (lo + hi) / 2;
-  return { p: lerp3(s.p, e.p, t), n: norm(lerp3(s.n, e.n, t)) };
+  const shade = (s.s ?? 0) + ((e.s ?? 0) - (s.s ?? 0)) * t;
+  return { p: lerp3(s.p, e.p, t), n: norm(lerp3(s.n, e.n, t)), s: shade };
 }

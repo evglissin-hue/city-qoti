@@ -12,7 +12,18 @@
 // head's and the parts' matrices. Pools: upperFore, upperHind and lower (four times) near; far, one
 // upper for all four (scaled to each bone), the lower, and `whole` past the jointed distance.
 import { Matrix4, type BufferGeometry } from 'three';
-import { clearFlex, flexMatrix, newFlex, setJoint, type Flex } from '../flex';
+import {
+  clearFlex,
+  flexMatrix,
+  flexPoint,
+  newFlex,
+  setBack,
+  setHide,
+  setJoint,
+  setLimb,
+  setNeck,
+  type Flex,
+} from '../flex';
 import type { V3 } from '../geometry';
 import { PAINT, type Channel, type LatheRow, type RigBuilder } from '../rig';
 import {
@@ -25,7 +36,8 @@ import {
   type QuadPose,
 } from '../quadGait';
 import { hexOf, part, ss, type AnimalLevel, type Tints } from './animals';
-import { Hide, type Mark, type Paint } from './coat';
+import { Hide, tone, type Mark, type Paint } from './coat';
+import { both, cast, egg, form, lay, limb, spine, type Field, type Mass } from './form';
 
 /** How a leg looks (tiles). The bones' lengths come from its `QuadLeg`. */
 export interface LimbShape {
@@ -68,6 +80,18 @@ export interface QuadLimbs {
   built: { upperFore: number; upperHind: number; lower: number; whole: number };
   /** Where the lower part turns above its foot (a fetlock, a pastern): how high over the sole, and how softly (tiles). None: the foot is fixed to its bone. */
   fetlock?: { up: number; band: number };
+  /**
+   * Where the upper parts go on above their pivot (a shoulder over an elbow, a thigh over a stifle): the point of the
+   * trunk each stays on, and how softly it turns there. Such an upper is built where it is on the beast at rest (but
+   * for its side), not hanging from nought. None: the upper is one stiff piece, hanging from its pivot.
+   */
+  tops?: { fore: LimbTop; hind: LimbTop };
+}
+
+/** What the part of a limb over its pivot holds on to: a point of the trunk at rest (y, z), and the bend's softness (tiles). */
+export interface LimbTop {
+  at: [y: number, z: number];
+  band: number;
 }
 
 /**
@@ -78,6 +102,8 @@ export interface Poll {
   at: [y: number, z: number];
   way: number;
   band: number;
+  /** A neck that bends at its root too (flex.ts, `setNeck`): its run, packed by `neckRun`. Then `at`, `way` and `band` are its own. */
+  run?: number;
 }
 
 const FUR_SOFT: Channel = { hex: 0xffffff, paint: PAINT.fur, soft: true };
@@ -404,9 +430,262 @@ export function paintedLimbs(level: AnimalLevel, legs: QuadLegs, s: PaintedLimb)
   };
 }
 
+/** The measures of a hoofed beast's leg (tiles): its bones come from its `QuadLeg`s. */
+export interface LegMeasures {
+  /** Half the depth of the forearm under the elbow, of the knee, of the cannon. */
+  arm: number;
+  knee: number;
+  shank: number;
+  /** Half the depth of the gaskin under the stifle, and of the hock. */
+  gaskin: number;
+  hock: number;
+  /** The hoof's half width and how high the fetlock stands over the sole. */
+  hoof: number;
+  fetlock: number;
+  cloven: boolean;
+  /** How thick a leg is to the side over its depth (default 0.78). */
+  flat?: number;
+}
+
+export interface FormedLimb {
+  measures: LegMeasures;
+  /** What the thigh and the shoulder are made of over the leg's pivots, in the body's own place at rest (the left side's), near. */
+  thigh?: readonly Mass[];
+  shoulder?: readonly Mass[];
+  /** Where those stay on the trunk (y, z). */
+  hip: [number, number];
+  blade: [number, number];
+  /** The whole beast's field, for the light. */
+  light: Field;
+  /** The paint of the upper legs (in the body's place at rest) and of the lower (the joint at y 0, the sole at -length). */
+  upper: Paint;
+  lower: Paint;
+  lowerMarks?: readonly Mark[];
+  hoofPaint: number;
+  /** What the hair is: lying down (`hide`) as it is, a pied hide's islands over it for the uppers. */
+  pied?: boolean;
+  coat?: 'fleece' | 'fur' | 'hair' | 'hide';
+  /** Whatever hangs on the lower leg up close (a carthorse's feather). */
+  dress?: (h: Hide, length: number) => void;
+}
+
+/** A leg's upper as masses in its bone's own frame (the pivot at nought, the bone hanging down -y, + z ahead). */
+function foreMasses(U: number, m: LegMeasures): Mass[] {
+  const f = m.flat ?? 0.78;
+  const [a, k] = [m.arm, m.knee];
+  return [
+    limb([0, 0, 0], [0, -U, 0], a * 0.74, k * 0.86, 0.01, f),
+    // The forearm's muscle: a full front, a leaner back, both spent well over the knee.
+    limb([0, a * 0.3, a * 0.3], [0, -U * 0.55, a * 0.16], a * 0.78, k * 0.66, a * 0.5, f),
+    limb([0, 0, -a * 0.42], [0, -U * 0.6, -a * 0.1], a * 0.62, k * 0.5, a * 0.5, f),
+    // The knee: broad and flat in front, a small bone behind it.
+    egg([0, -U, k * 0.1], [k * 0.98, k * 1.36, k * 0.96], k * 0.55),
+    egg([0, -U + k * 0.35, -k * 0.82], [k * 0.4, k * 0.62, k * 0.42], k * 0.6),
+  ];
+}
+
+function hindMasses(U: number, m: LegMeasures): Mass[] {
+  const f = m.flat ?? 0.78;
+  const [g, h] = [m.gaskin, m.hock];
+  return [
+    limb([0, 0, 0], [0, -U, 0], g * 0.72, h * 0.66, 0.01, f),
+    limb([0, g * 0.35, g * 0.34], [0, -U * 0.62, h * 0.12], g * 0.74, h * 0.6, g * 0.5, f),
+    limb([0, 0, -g * 0.5], [0, -U * 0.55, -h * 0.62], g * 0.66, h * 0.42, g * 0.6, f),
+    // The hock: deep from front to back, the cord behind the leg running down to its point.
+    limb([0, -U * 0.42, -h * 0.72], [0, -U + h * 0.7, -h * 1.12], h * 0.42, h * 0.36, h * 0.5, f),
+    egg([0, -U, 0], [h * 0.84, h * 1.3, h * 0.98], h * 0.5),
+    egg([0, -U + h * 0.62, -h * 1.06], [h * 0.46, h * 0.72, h * 0.46], h * 0.5),
+  ];
+}
+
+function shinMasses(L: number, m: LegMeasures): Mass[] {
+  const s = m.shank;
+  const f = m.flat ?? 0.78;
+  const top = Math.min(m.knee, m.hock * 0.8);
+  const y = -L + m.fetlock;
+  const toe = -L + m.hoof * 1.05;
+  return [
+    egg([0, 0, 0], [top * 0.86, top * 0.95, top * 0.86], 0.01),
+    limb([0, 0, s * 0.12], [0, y, s * 0.1], s * 0.92, s * 0.84, top * 0.5, f),
+    // The cord down the back of the cannon, and the knob it runs over.
+    limb([0, -L * 0.16, -s * 0.72], [0, y, -s * 0.66], s * 0.5, s * 0.52, s * 0.5, f),
+    egg([0, y, -s * 0.12], [s * 1.12, s * 1.3, s * 1.34], s * 0.9),
+    limb([0, y, 0], [0, toe, m.hoof * 0.32], s * 0.86, m.hoof * 0.72, s * 0.6, 0.94),
+  ];
+}
+
+/** A hoof: the horn flaring to a flat sole, its toe ahead of the leg; a cloven one is two claws. */
+function hoofOf(h: Hide, L: number, m: LegMeasures, near: boolean, paint: number): void {
+  const r = m.hoof;
+  const top = -L + r * 1.12;
+  const pale = tone(paint, 0xd8c4a8, 0.28);
+  const claw = (x: number, w: number, seg: number): void => {
+    const ring = (y: number, z: number, rx: number, rz: number): { p: V3; rx: number; ry: number } => ({
+      p: [x, y, z],
+      rx,
+      ry: rz,
+    });
+    h.skin({
+      rings: near
+        ? [
+            ring(top + r * 0.08, r * 0.3, w * 0.7, r * 0.72),
+            ring(top - r * 0.1, r * 0.32, w * 0.86, r * 0.86),
+            ring(-L + r * 0.32, r * 0.44, w * 0.98, r * 1.1),
+            ring(-L, r * 0.5, w, r * 1.2),
+            ring(-L, r * 0.5, 0, 0),
+          ]
+        : [ring(top, r * 0.3, w * 0.84, r * 0.84), ring(-L, r * 0.48, w, r * 1.16), ring(-L, r * 0.5, 0, 0)],
+      seg,
+      up: [0, 0, 1],
+      paint: near ? (p) => tone(paint, pale, Math.min(1, Math.max(0, (p[1] - top + r * 0.35) / (r * 0.4)))) : paint,
+    });
+  };
+  h.wear('warm');
+  if (m.cloven && near) {
+    claw(-r * 0.5, r * 0.5, 8);
+    claw(r * 0.5, r * 0.5, 8);
+    // The two small claws that never reach the ground.
+    for (const s of [-1, 1])
+      h.bar(
+        [
+          [s * r * 0.42, -L + m.fetlock * 0.92, -m.shank * 1.05],
+          [s * r * 0.46, -L + m.fetlock * 0.62, -m.shank * 1.42],
+        ],
+        [r * 0.26, r * 0.07],
+        4,
+        paint,
+      );
+  } else claw(0, r, near ? 10 : 5);
+}
+
+/**
+ * The legs of a hoofed beast as they are, pressed from masses on its bones: a forearm, a knee, a fine cannon with its
+ * cord, a fetlock and a sloping pastern; behind, a gaskin and a hock whose point stands out. Near, the fore and the
+ * hind upper are each their own and go on over their pivots into a shoulder and a thigh, which stay on the trunk
+ * (`tops`) while the leg goes; far, one upper serves all four, and the trunk has the haunch. One lower serves all.
+ */
+export function formedLimbs(level: AnimalLevel, legs: QuadLegs, s: FormedLimb): QuadLimbs {
+  const near = level === 'near';
+  const [fl, , hl] = legs;
+  const m = s.measures;
+  const tall = fl.pivot[1];
+  const uppers = (leg: QuadLeg, own: readonly Mass[], more?: readonly Mass[]): BufferGeometry => {
+    const U = leg.upper;
+    const fore = leg.bend > 0;
+    const [px, py, pz] = leg.pivot;
+    const [c, n] = [Math.cos(leg.rest[0]), Math.sin(leg.rest[0])];
+    // From the bone's own frame (the pivot at nought, the bone hanging down) to the body's at rest.
+    const out = (x: number, y: number, z: number): V3 => [px + x, py + y * c + z * n, pz - y * n + z * c];
+    const f = form([...own, ...(more ?? []).map((q): Mass => ({ ...q, d: (x, y, z) => q.d(...out(x, y, z)) }))]);
+    const joint = fore ? m.knee : m.hock;
+    const [ty, tz] = fore ? s.blade : s.hip;
+    const top: V3 = [0, (ty - py) * c - (tz - pz) * n, (ty - py) * n + (tz - pz) * c];
+    const over = (k: number): V3 => (more ? [0, top[1] * k, top[2] * k] : [0, joint * 1.6 * k, 0]);
+    const down = (y: number): V3 => [0, y, 0];
+    const run = near
+      ? [
+          ...[0.5, -0.1, -0.8, -1.7].map((k) => down(-U - joint * k)),
+          ...[0.68, 0.5, 0.34, 0.2, 0.07].map((k) => down(-U * k)),
+          ...(more ? [0.14, 0.32, 0.52, 0.74] : [0.35, 0.8]).map(over),
+        ]
+      : [down(-U), down(-U + joint * 1.8), down(-U * 0.45), down(0), over(0.8)];
+    const skin = cast(f, spine(run, near ? [0.8, Math.PI / 2] : [], near ? [0.6, 1.15, Math.PI / 2] : []), {
+      seg: near ? 12 : 5,
+      turn: near ? 0 : 0.5,
+      light: (x, y, z) => s.light(...out(x, y, z)),
+    });
+    const paint: Paint =
+      typeof s.upper === 'number' ? s.upper : (p, w) => (s.upper as (p: V3, n: V3) => number)(place(p), w);
+    // Near it is built where it is on the beast (but for its side), so a pied hide runs on over it from the trunk.
+    const place = (p: V3): V3 => (near ? [p[0] + px, p[1], p[2]] : out(p[0], p[1], p[2]));
+    const h = new Hide(tall * 1.6, near ? 0 : tall).wear(s.coat ?? 'hide', s.pied);
+    if (near)
+      for (const row of skin)
+        for (const q of row) {
+          const p = out(q.p[0], q.p[1], q.p[2]);
+          q.p = [p[0] - px, p[1], p[2]];
+          q.n = [q.n[0], q.n[1] * c + q.n[2] * n, -q.n[1] * n + q.n[2] * c];
+        }
+    lay(h, skin, paint);
+    return h.build();
+  };
+  const upperFore = uppers(fl, foreMasses(fl.upper, m), near ? s.shoulder : undefined);
+  const upperHind = near ? uppers(hl, hindMasses(hl.upper, m), s.thigh) : upperFore;
+
+  const L = fl.lower;
+  const shin = form(shinMasses(L, m));
+  const y = -L + m.fetlock;
+  const toe = -L + m.hoof * 1.05;
+  const lower = new Hide(tall * 1.6, L).wear(s.coat === 'fleece' ? 'hide' : (s.coat ?? 'hide'));
+  const run: V3[] = near
+    ? [
+        [0, 0, 0],
+        [0, -m.knee * 0.7, 0],
+        [0, -m.knee * 1.35, 0],
+        [0, -L * 0.45, 0],
+        [0, y + m.shank * 2.1, 0],
+        [0, y + m.shank * 0.9, 0],
+        [0, y, 0],
+        [0, y - m.shank * 0.9, m.hoof * 0.1],
+        [0, toe, m.hoof * 0.32],
+      ]
+    : [
+        [0, m.knee * 0.4, 0],
+        [0, -m.knee * 1.2, 0],
+        [0, y + m.shank * 1.6, 0],
+        [0, y, 0],
+        [0, toe, m.hoof * 0.3],
+      ];
+  lay(
+    lower,
+    cast(shin, spine(run, near ? [0.7, Math.PI / 2] : [], []), { seg: near ? 10 : 5, turn: near ? 0 : 0.5 }),
+    s.lower,
+    near ? s.lowerMarks : undefined,
+  );
+  hoofOf(lower, L, m, near, s.hoofPaint);
+  if (near) s.dress?.(lower, L);
+
+  const whole = new Hide(tall * 1.6, tall).wear(s.coat ?? 'hide');
+  const [a, c] = fl.rest;
+  const knee: V3 = [0, -fl.upper * Math.cos(a), fl.upper * Math.sin(a)];
+  const heel: V3 = [0, knee[1] - L * Math.cos(c), knee[2] + L * Math.sin(c)];
+  whole.skin({
+    rings: [
+      { p: [0, m.arm, 0], rx: m.arm * 0.7, ry: m.arm },
+      { p: knee, rx: m.knee * 0.9, ry: m.knee },
+      { p: heel, rx: m.hoof, ry: m.hoof * 1.15 },
+    ],
+    seg: 3,
+    up: [0, 0, 1],
+    turn: 0.5,
+    paint: s.upper,
+  });
+  return {
+    upperFore,
+    upperHind,
+    lower: lower.build(),
+    whole: whole.build(),
+    built: { upperFore: fl.upper, upperHind: near ? hl.upper : fl.upper, lower: L, whole: tall },
+    fetlock: { up: m.fetlock, band: m.fetlock * 0.42 },
+    tops: near
+      ? { fore: { at: s.blade, band: m.arm * 1.1 }, hind: { at: s.hip, band: m.gaskin * 1.1 } }
+      : undefined,
+  };
+}
+
+/** The masses of all four legs in the body's place at rest, for the light on the rest of the beast. */
+export function legMasses(legs: QuadLegs, m: LegMeasures): Mass[] {
+  return [legs[0], legs[2]].map((leg): Mass => {
+    const own = form(leg.bend > 0 ? foreMasses(leg.upper, m) : hindMasses(leg.upper, m));
+    const [c, n] = [Math.cos(leg.rest[0]), Math.sin(leg.rest[0])];
+    const [px, py, pz] = leg.pivot;
+    return both({ k: 0.02, d: (x, y, z) => own(x - px, (y - py) * c - (z - pz) * n, (y - py) * n + (z - pz) * c) });
+  });
+}
+
 /** The matrices of a posed animal: the body, the head (about its neck), and each leg's parts; and how each part bends (flex.ts). */
 export interface QuadMatrices {
-  bend: { body: Flex; head: Flex; lower: [Flex, Flex, Flex, Flex] };
+  bend: { body: Flex; head: Flex; upper: [Flex, Flex, Flex, Flex]; lower: [Flex, Flex, Flex, Flex] };
   body: Matrix4;
   head: Matrix4;
   upper: [Matrix4, Matrix4, Matrix4, Matrix4];
@@ -422,7 +701,12 @@ export function newQuadMatrices(): QuadMatrices {
     new Matrix4(),
   ];
   return {
-    bend: { body: newFlex(), head: newFlex(), lower: [newFlex(), newFlex(), newFlex(), newFlex()] },
+    bend: {
+      body: newFlex(),
+      head: newFlex(),
+      upper: [newFlex(), newFlex(), newFlex(), newFlex()],
+      lower: [newFlex(), newFlex(), newFlex(), newFlex()],
+    },
     body: new Matrix4(),
     head: new Matrix4(),
     upper: four(),
@@ -435,6 +719,7 @@ const mA = new Matrix4();
 const mB = new Matrix4();
 const legM = new Matrix4();
 const piv: QV = [0, 0, 0];
+const hold: V3 = [0, 0, 0];
 
 /**
  * Writes a pose's matrices on top of `base` (the animal's place on the ground, facing its heading):
@@ -465,16 +750,29 @@ export function poseQuad(
     .multiply(mA.makeRotationZ(pose.roll))
     .multiply(mA.makeTranslation(-c[0], -c[1], -c[2]));
   copyFlex(pose.flex, out.bend.body);
-  if (poll)
-    setJoint(out.bend.head, poll.at[0], poll.at[1], poll.band, poll.way, pose.poll + pollPitch, pollYaw);
-  else clearFlex(out.bend.head);
-  out.head
-    .copy(out.body)
-    .multiply(flexMatrix(pose.flex, neck, mB))
-    .multiply(mA.makeTranslation(neck[0], neck[1], neck[2]))
-    .multiply(mA.makeRotationY(headYaw))
-    .multiply(mA.makeRotationX(pose.nod + headPitch))
-    .multiply(mA.makeTranslation(-neck[0], -neck[1], -neck[2]));
+  out.head.copy(out.body).multiply(flexMatrix(pose.flex, neck, mB));
+  if (poll?.run) {
+    // It stays where it grows from the shoulders, and bends there and at the poll.
+    const [y, z] = [neck[1], neck[2]];
+    setNeck(
+      out.bend.head,
+      y,
+      z,
+      poll.run,
+      pose.nod + headPitch,
+      pose.poll + pollPitch,
+      headYaw + pollYaw,
+    );
+  } else {
+    if (poll)
+      setJoint(out.bend.head, poll.at[0], poll.at[1], poll.band, poll.way, pose.poll + pollPitch, pollYaw);
+    else clearFlex(out.bend.head);
+    out.head
+      .multiply(mA.makeTranslation(neck[0], neck[1], neck[2]))
+      .multiply(mA.makeRotationY(headYaw))
+      .multiply(mA.makeRotationX(pose.nod + headPitch))
+      .multiply(mA.makeTranslation(-neck[0], -neck[1], -neck[2]));
+  }
   for (let i = 0; i < 4; i++) {
     const leg = legs[i]!;
     const a = pose.upper[i]!;
@@ -486,9 +784,33 @@ export function poseQuad(
       .multiply(mA.makeRotationZ(pose.splay[i]!));
     const builtUpper = i < 2 ? limbs.built.upperFore : limbs.built.upperHind;
     // A bone hanging down turned by -a about x swings its tip forward by a.
-    out.upper[i]!.copy(legM)
-      .multiply(mA.makeRotationX(-a))
-      .multiply(mB.makeScale(1, leg.upper / builtUpper, 1));
+    out.upper[i]!.copy(legM);
+    const top = limbs.tops && (i < 2 ? limbs.tops.fore : limbs.tops.hind);
+    if (top) {
+      const [, y0, z0] = leg.pivot;
+      out.upper[i]!.multiply(mA.makeRotationX(leg.rest[0] - a)).multiply(mB.makeTranslation(0, -y0, -z0));
+      // What is over the pivot holds on to its place on the (bent) trunk, however the bone below it goes.
+      const [hy, hz] = top.at;
+      hold[0] = leg.pivot[0];
+      hold[1] = hy;
+      hold[2] = hz;
+      const h = flexPoint(pose.flex, hold, hold);
+      const lean = Math.atan2(h[2] - p[2], h[1] - p[1]) - Math.atan2(hz - z0, hy - y0);
+      const along = pose.flex.at[2] > 0 ? (hz - pose.flex.at[1]) / pose.flex.at[2] : 0;
+      setLimb(
+        out.bend.upper[i]!,
+        y0,
+        z0,
+        top.band,
+        leg.pivot[0],
+        lean + a - leg.rest[0],
+        pose.flex.f[1] * along,
+        pose.flex.f[2] * along - pose.splay[i]!,
+      );
+    } else {
+      out.upper[i]!.multiply(mA.makeRotationX(-a)).multiply(mB.makeScale(1, leg.upper / builtUpper, 1));
+      clearFlex(out.bend.upper[i]!);
+    }
     out.lower[i]!.copy(legM)
       .multiply(mA.makeTranslation(0, -leg.upper * Math.cos(a), leg.upper * Math.sin(a)))
       .multiply(mA.makeRotationX(-b))
@@ -508,6 +830,14 @@ export function poseQuad(
       .multiply(mB.makeScale(1, p[1] / limbs.built.whole, 1));
   }
   return out;
+}
+
+/** Says which map a pied hide wears on every part of a posed animal that has one (coatPaint.ts). */
+export function wearMap(out: QuadMatrices, map: number): void {
+  // (A back at rest is a back too, else it has nowhere to carry the number.)
+  if (out.bend.body.at[3] < 0.5) setBack(out.bend.body, 0, 0, 1, 0, 0, 0, 1);
+  setHide(out.bend.body, map);
+  for (const x of out.bend.upper) if (x.at[3] > 0.5) setHide(x, map);
 }
 
 function copyFlex(from: Readonly<Flex>, to: Flex): void {

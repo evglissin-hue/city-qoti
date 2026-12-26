@@ -43,8 +43,11 @@ import {
   quadRest,
   quadStride,
   setWhip,
+  wearMap,
   writeFlex,
   type AnimalArt,
+  type AnimalGuise,
+  type AnimalKind,
   type AnimalLevel,
   type Flex,
   type Poll,
@@ -88,6 +91,7 @@ export interface BeastArt {
   tailRoot?: V3;
   tailWhip?: { length: number; way: number };
   graze?: number;
+  grazePoll?: number;
   poll?: Poll;
   /** Parts riding the body beyond the head (a dog's ears and tail), posed by the beast's `dress`. */
   extra?: BufferGeometry[];
@@ -145,12 +149,20 @@ const farm = (a: AnimalArt): BeastArt => ({
   tailRoot: a.tailRoot,
   tailWhip: a.tailWhip,
   graze: a.graze,
+  grazePoll: a.grazePoll,
   poll: a.poll,
   ...a.quad!,
 });
-const walk = (kind: 'cow' | 'pony' | 'sheep'): { speed: { walk: number }; stride: { walk: number } } => {
-  const a = animalArt(kind);
-  return { speed: { walk: a.pace }, stride: { walk: a.stride } };
+/** One of the farm's own on the page: a kind, one of its breeds or coats, and what it wears or how old it is. */
+const stock = (kind: AnimalKind, variant = 0, guise?: AnimalGuise): Beast => {
+  const a = animalArt(kind, variant, 'far', guise);
+  return {
+    make: (l) => farm(animalArt(kind, variant, l, guise)),
+    gaits: kind === 'cow' || kind === 'pig' ? ['walk', 'trot'] : ['walk', 'trot', 'canter'],
+    rests: ['stand', 'cock', 'kneel', 'lie'],
+    speed: { walk: a.pace },
+    stride: { walk: a.stride },
+  };
 };
 
 /** A dog's or the wolf's parts as the page draws them, its ears and tail as the extras. */
@@ -196,24 +208,28 @@ const dogBeast = (make: (l: AnimalLevel) => DogArt): Beast => ({
 
 /** The registered animals, one line each (alphabetical). `-c4e` entries are the old animals, for befores. */
 export const BEASTS: Record<string, Beast | WildBeast> = {
+  calf: stock('cow', 0, 'calf'),
   collie: dogBeast((l) => dogArt(2, l)),
   'collie-red': dogBeast((l) => dogArt(3, l)),
-  cow: {
-    make: (l) => farm(animalArt('cow', 0, l)),
-    gaits: ['walk', 'trot'],
-    rests: ['stand', 'cock', 'kneel', 'lie'],
-    ...walk('cow'),
-  },
+  cow: stock('cow'),
+  'cow-black': stock('cow', 1),
+  'cow-fawn': stock('cow', 2),
   deer: WILD_BEASTS.deer,
   fox: WILD_BEASTS.fox,
+  goat: stock('goat'),
+  'goat-brown': stock('goat', 1),
   heron: WILD_BEASTS.heron,
   hound: dogBeast((l) => dogArt(6, l)),
   'hound-tricolor': dogBeast((l) => dogArt(7, l)),
+  kid: stock('goat', 0, 'kid'),
+  lamb: stock('sheep', 0, 'lamb'),
+  pig: stock('pig'),
+  'pig-ginger': stock('pig', 2),
+  'pig-saddle': stock('pig', 1),
+  piglet: stock('pig', 0, 'piglet'),
   pony: {
-    make: (l) => farm(animalArt('pony', 0, l)),
-    gaits: ['walk', 'trot', 'canter'],
+    ...stock('pony'),
     rests: ['stand', 'cock'],
-    ...walk('pony'),
     // The cart's gaits (cartGait.ts) at a walk, a trot and the road's 2.5 and 3.3 tiles a second.
     ownGaits: (legs) => {
       const w = Math.min(animalArt('pony').stride, quadStride(legs, 'walk', 1e3));
@@ -229,13 +245,14 @@ export const BEASTS: Record<string, Beast | WildBeast> = {
       });
     },
   },
+  'pony-black': stock('pony', 2),
+  'pony-gray': stock('pony', 1),
   rabbit: WILD_BEASTS.rabbit,
-  sheep: {
-    make: (l) => farm(animalArt('sheep', 0, l)),
-    gaits: ['walk', 'trot', 'canter'],
-    rests: ['stand', 'cock', 'kneel', 'lie'],
-    ...walk('sheep'),
-  },
+  ram: stock('sheep', 1, 'ram'),
+  sheep: stock('sheep'),
+  'sheep-brown': stock('sheep', 2),
+  'sheep-gray': stock('sheep', 1),
+  shorn: stock('sheep', 0, 'shorn'),
   spaniel: dogBeast((l) => dogArt(4, l)),
   'spaniel-golden': dogBeast((l) => dogArt(5, l)),
   terrier: dogBeast((l) => dogArt(0, l)),
@@ -630,6 +647,8 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
   const tailBend = newFlex();
   const m = new Matrix4();
   const e = new Matrix4();
+  // `&map=5`: which map a pied hide wears (coatPaint.ts, `hideMap`).
+  const map = Number(q.get('map') ?? 0);
   const text = `beasts: ${name}, ${sheet}${sheet === 'motion' ? `, ${level}` : ''}`;
 
   // Each row's planted feet, gathered once (the frames before a cell and the cell itself).
@@ -719,9 +738,12 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
               Math.max(0, pose.pitch - 0.1) * 1.2,
             0,
             a.poll,
+            c.graze ? (a.grazePoll ?? 0) : 0,
           );
+          if (map >= 0) wearMap(out, map);
           bend(p.body, out.bend.body);
           bend(p.head, out.bend.head);
+          p.upper.forEach((x, k) => bend(x, out.bend.upper[k]));
           p.lower.forEach((x, k) => bend(x, out.bend.lower[k]));
           beast.dress?.(a, pose, c.motion, c.t, base, out, extraM);
           p.extra.forEach((x, k) => x.matrix.copy(extraM[k]!));

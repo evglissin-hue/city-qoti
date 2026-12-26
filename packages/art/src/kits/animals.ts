@@ -10,7 +10,8 @@ import type { V3 } from '../geometry';
 import { PAINT, RigBuilder, type Channel, type LatheRow } from '../rig';
 import { newQuadMatrices, poseQuad, type Poll, type QuadLimbs } from './limbs';
 import { quadRest, type QuadLegs } from '../quadGait';
-import { COW_MAPS, cowArt } from './cattle';
+import { flexPoint, newFlex, setNeck } from '../flex';
+import { cowArt } from './cattle';
 import { cobArt } from './horses';
 import { sheepArt, type SheepGuise } from './sheep';
 import type { AnimalKind, Kit } from './types';
@@ -35,8 +36,9 @@ export interface AnimalArt {
   /** The tail at the near make, a part of its own hanging from `tailRoot` (far, it is the body's). */
   tail?: BufferGeometry;
   tailRoot?: V3;
-  /** The head's pitch about `neck` (+ down) that brings the muzzle to the grass. */
+  /** The head's pitch about `neck` (+ down) that brings the muzzle to the grass, and what the poll gives back of it. */
   graze?: number;
+  grazePoll?: number;
   /** The head's second joint, at the poll (kits/limbs.ts). */
   poll?: Poll;
   /** The tail as a whip (flex.ts): its length from `tailRoot`, and the way it hangs (radians in the yz plane from +z up; -pi/2 straight down). */
@@ -206,6 +208,22 @@ export function grazeAngle(neck: V3, muzzle: V3): number {
   return Math.min(1.25, Math.max(0.3, t));
 }
 
+/** The same for a neck with two joints: the root's pitch that puts the muzzle to the grass while the poll opens by `poll`. */
+export function grazePose(
+  neck: V3,
+  run: number,
+  muzzle: V3,
+  poll: number,
+): { graze: number; grazePoll: number } {
+  const x = newFlex();
+  let graze = 0.3;
+  for (let a = 0.3; a <= 1.55; a += 0.01) {
+    graze = a;
+    if (flexPoint(setNeck(x, neck[1], neck[2], run, a, poll), muzzle)[1] < 0.012) break;
+  }
+  return { graze, grazePoll: poll };
+}
+
 /** What a beast is wearing or how old it is, beyond its breed (sheep.ts, cattle.ts, yardBeasts.ts): plain when absent. */
 export type AnimalGuise = SheepGuise | 'calf' | 'kid' | 'piglet';
 
@@ -213,29 +231,21 @@ const cache = new Map<string, AnimalArt>();
 const turn = new Matrix4();
 
 /**
- * The parts of an animal of one of its breeds (variant 0 to 2) at a level, in a guise it has, cached.
- * `coat` tells beasts of one breed apart where the breed is patched (a cow's map): only the bodies differ, so the
- * rest of a herd stays in the batches it is in.
+ * The parts of an animal of one of its breeds (variant 0 to 2) at a level, in a guise it has, cached. (A pied cow's
+ * map is not in the parts: the shader lays it, by the number each beast carries: kits/limbs.ts, `wearMap`.)
  */
 export function animalArt(
   kind: AnimalKind,
   variant = 0,
   level: AnimalLevel = 'far',
   guise?: AnimalGuise,
-  coat = 0,
 ): AnimalArt {
   const v = variant % 3;
-  const map = kind === 'cow' ? coat % COW_MAPS : 0;
-  const key = `${kind}:${v}:${level}:${guise ?? (kind === 'sheep' ? 'fleece' : '')}:${map}`;
+  const key = `${kind}:${v}:${level}:${guise ?? (kind === 'sheep' ? 'fleece' : '')}`;
   let a = cache.get(key);
   if (!a) {
-    if (kind === 'cow') {
-      a = cowArt(v, level, map, guise === 'calf');
-      if (map) {
-        const first = animalArt(kind, v, level, guise);
-        a = { ...first, body: a.body };
-      }
-    } else if (kind === 'goat') a = goatArt(v, level, guise === 'kid');
+    if (kind === 'cow') a = cowArt(v, level, guise === 'calf');
+    else if (kind === 'goat') a = goatArt(v, level, guise === 'kid');
     else if (kind === 'pig') a = pigArt(v, level, guise === 'piglet');
     else a = kind === 'pony' ? cobArt(v, level) : sheepArt(v, level, guise as SheepGuise | undefined);
     cache.set(key, a);

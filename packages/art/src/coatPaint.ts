@@ -6,8 +6,72 @@
 // Which coat a face wears is its surface id (surface.ts, `COAT`), over the warm mark the beasts always had. The
 // ink takes it up too: `qCoatTick` frays a beast's outline into short hairs, tufts or feather tips where the
 // figure's own line is drawn (`figureEdge` in materials.ts).
-import type { WebGLProgramParametersWithUniforms } from 'three';
+//
+// A pied hide's islands are painted here too, not cut into the mesh: a map lies through the whole beast like the
+// grain in a block of wood, so a patch runs on from the trunk over a thigh that moves, its coast is made of hairs,
+// and two cows need not be alike. Which map, and in which breed's colors, each beast carries with it (`hideMap`,
+// `setHide` in flex.ts).
+import { Color, type WebGLProgramParametersWithUniforms } from 'three';
 import { COAT } from './surface';
+
+/** The pied breeds: the pale of the hide, and the coat of its islands. */
+export const PIED_HIDES = [
+  { base: 0xf7f0e2, patch: 0xa9562f },
+  { base: 0xf5f1ea, patch: 0x3a343c },
+] as const;
+/** How many maps there are. */
+export const HIDE_MAPS = 12;
+
+/** The number a pied beast carries: its map, its breed (of `PIED_HIDES`), and whether it is a calf, whose map is its mother's at its own size. */
+export const hideMap = (map: number, breed: number, young = false): number =>
+  (map % HIDE_MAPS) + breed * HIDE_MAPS + (young ? HIDE_MAPS * PIED_HIDES.length : 0);
+
+/** A calf's size over a cow's, for its map. */
+export const CALF_MAP = 0.62;
+
+const lin = (hex: number): string => {
+  const c = new Color(hex);
+  return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
+};
+
+/** Where each map is cut from the grain: looked at one by one, and the good ones kept. */
+const CUTS: readonly [number, number, number][] = [
+  [0.0, 0.0, 0.0],
+  [0.31, 0.12, 0.55],
+  [0.83, 0.47, 0.21],
+  [1.37, 0.05, 0.92],
+  [1.91, 0.66, 0.38],
+  [2.44, 0.29, 1.13],
+  [2.95, 0.81, 0.07],
+  [3.41, 0.18, 1.62],
+  [3.99, 0.53, 0.77],
+  [4.52, 0.91, 1.29],
+  [5.07, 0.36, 0.44],
+  [5.63, 0.74, 1.85],
+];
+
+const PIED_FRAGMENT = /* glsl */ `
+// Over nought on an island of a map: long slow waves through the beast, and a little wandering on the coast.
+float qPiedGrain(vec3 p, int map) {
+  vec3 cuts[${HIDE_MAPS}] = vec3[${HIDE_MAPS}](${CUTS.map((c) => `vec3(${c.map((v) => v.toFixed(3)).join(', ')})`).join(', ')});
+  vec3 q = p + cuts[map];
+  float f = sin(dot(q, vec3(6.0, 7.0, 13.0)) + 0.4) + sin(dot(q, vec3(-12.0, 9.0, 7.0)) + 2.1) + sin(dot(q, vec3(5.0, -13.0, 10.0)) + 4.4)
+    + sin(dot(q, vec3(14.0, 6.0, -8.0)) + 1.2) + sin(dot(q, vec3(4.0, 4.0, 19.0)) + 5.3);
+  f += 0.34 * (sin(dot(q, vec3(41.0, 23.0, 37.0))) + sin(dot(q, vec3(-29.0, 47.0, 31.0)) + 1.7)) + 0.16 * sin(dot(q, vec3(71.0, -83.0, 97.0)));
+  // The head and the neck are always of the dark coat, the legs and the belly always pale.
+  f += 3.4 * smoothstep(0.1, 0.19, p.z) * smoothstep(0.22, 0.33, p.y);
+  return f * 0.6 + 0.12 - 2.7 * (1.0 - smoothstep(0.2, 0.31, p.y));
+}
+vec3 qPied(vec3 c, int number, float hairs) {
+  bool young = number >= ${HIDE_MAPS * PIED_HIDES.length};
+  if (young) number -= ${HIDE_MAPS * PIED_HIDES.length};
+  bool second = number >= ${HIDE_MAPS};
+  float f = qPiedGrain(vQCoatP / (young ? ${CALF_MAP.toFixed(3)} : 1.0), second ? number - ${HIDE_MAPS} : number) + hairs;
+  float soft = max(0.09, fwidth(f) * 0.8);
+  vec3 dark = second ? ${lin(PIED_HIDES[1].patch)} / ${lin(PIED_HIDES[1].base)} : ${lin(PIED_HIDES[0].patch)} / ${lin(PIED_HIDES[0].base)};
+  return mix(c, c * dark, smoothstep(-soft, soft, f));
+}
+`;
 
 export const COAT_VERTEX_HEAD = /* glsl */ `
 varying vec3 vQCoatP;
@@ -95,11 +159,17 @@ vec2 qCoatFlat(vec2 q, int kind, float px) {
   }
   return r;
 }
+${PIED_FRAGMENT}
 vec3 qCoat(vec3 c, int kind) {
+  // (A pied hide's map rides over its coat's id: qFlexSurf in flex.ts.)
+  int map = kind / 256;
+  bool pied = kind >= 64 && kind % 64 >= ${COAT.hide};
+  if (pied) kind %= 64;
   vec3 p = vQCoatP;
   vec3 n = normalize(vQCoatN);
   float px = max(length(fwidth(p)) * 0.7, 1e-5);
-  if (kind >= ${COAT.warm} || kind < ${COAT.hide} || px > 0.034) return c;
+  if (kind >= ${COAT.warm} || kind < ${COAT.hide}) return c;
+  if (px > 0.034) return pied ? qPied(c, map, 0.0) : c;
   // The body's three flats, each its own page: hair lies back and down along a flank, back along a spine, down a leg.
   vec3 w = abs(n);
   w = w * w * w * w;
@@ -115,6 +185,7 @@ vec3 qCoat(vec3 c, int kind) {
   if (w.z > 0.06) r += w.z * qCoatFlat(vec2(-p.y, p.x + 0.19 + step(n.z, 0.0) * 0.41), kind, px);
   float ragged = kind == ${COAT.fur} ? 3.4 : kind == ${COAT.fleece} ? 2.4 : kind == ${COAT.feather} ? 1.2 : 1.1;
   qCoatTick = (r.x - r.y) * ragged * (1.0 - smoothstep(0.003, 0.012, px));
+  if (pied) c = qPied(c, map, (r.x - r.y) * 0.5);
   // Shade is a color here (cool, a little violet) and light the coat's own with cream in it, as on folk.
   c = mix(c, c * vec3(0.6, 0.55, 0.64), clamp(r.x, 0.0, 1.0));
   return mix(c, min(c * vec3(1.34, 1.29, 1.2) + 0.014, vec3(1.0)), clamp(r.y, 0.0, 1.0));
@@ -125,7 +196,11 @@ vec3 qCoat(vec3 c, int kind) {
 export function patchCoat(shader: WebGLProgramParametersWithUniforms): void {
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', `#include <common>\n${COAT_VERTEX_HEAD}`)
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvQCoatP = position;\nvQCoatN = normal;');
+    // (A limb of a beast is built round its own middle: `iFlex.w` is its place to the side, flex.ts.)
+    .replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nvQCoatP = position;\nif (iFlexAt.w > 4.5) vQCoatP.x += iFlex.w;\nvQCoatN = normal;',
+    );
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', `#include <common>\n${COAT_FRAGMENT_HEAD}`)
     .replace(

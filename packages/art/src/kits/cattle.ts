@@ -1,13 +1,31 @@
-// The cattle. A cow is a wedge hung on bones: the hooks and pins of her hips, a level back, a deep
-// barrel, an udder; a long head with a broad poll, wet nose, ears out level under short horns; a dewlap and a
-// bell. A herd is of one breed: the red pied, patched like a map; the black pied; and the fawn, dark
-// at her ends with a pale ring round the nose. Three maps to a pied breed, so no two that graze
-// together are alike. Calves in spring. Tile units, facing +z on y 0.
+// The cattle. A cow is a wedge hung on bones: the hooks and pins of her hips with a hollow flank before them, a level
+// back, a deep barrel, an udder; a brisket between the forelegs; a long mild face with a broad poll, a wet nose, ears
+// out level under short horns; a bell. A herd is of one breed: the red pied, the black pied, both with maps the coat's
+// own shader lays on them (coatPaint.ts), so no two that graze together are alike; and the fawn, dark at her ends with
+// a pale ring round the nose. Calves in spring: all legs, knees and ears. Tile units, facing +z on y 0.
+import { neckRun } from '../flex';
 import type { V3 } from '../geometry';
 import { quadLeg, type QuadLegs } from '../quadGait';
-import { grazeAngle, type AnimalArt, type AnimalLevel } from './animals';
-import { add, blots, bump, Hide, step, tone, type Mark, type Paint, type Ring } from './coat';
-import { paintedLimbs } from './limbs';
+import { grazePose, type AnimalArt, type AnimalLevel } from './animals';
+import { add, bump, Hide, norm, step, tone, type Mark, type Paint } from './coat';
+import { brushLine, curved, hollowEar, mildEye } from './faces';
+import {
+  both,
+  carve,
+  cast,
+  egg,
+  form,
+  lay,
+  limb,
+  once,
+  softly,
+  spine,
+  touch,
+  type Field,
+  type Mass,
+  type Skin,
+} from './form';
+import { formedLimbs, legMasses, type LegMeasures } from './limbs';
 
 interface Breed {
   base: number;
@@ -68,452 +86,541 @@ const BREEDS: readonly Breed[] = [
   },
 ];
 
-/** How many breeds of cattle there are, and how many maps a pied one wears. */
+/** How many breeds of cattle there are. */
 export const COW_BREEDS = BREEDS.length;
-export const COW_MAPS = 3;
 
-/** The islands of a map: where each lies (x, y, z), and how far it reaches along, up and round. */
-type Island = [x: number, y: number, z: number, rx: number, ry: number, rz: number];
-const MAPS: readonly (readonly Island[])[] = [
-  [
-    [0.1, 0.46, -0.07, 0.17, 0.14, 0.13],
-    [-0.14, 0.36, 0.06, 0.13, 0.12, 0.1],
-    [-0.1, 0.44, -0.24, 0.12, 0.12, 0.085],
-    [0.06, 0.36, 0.22, 0.13, 0.14, 0.075],
-    [0.13, 0.33, -0.27, 0.07, 0.07, 0.05],
-  ],
-  [
-    [0, 0.47, 0.13, 0.2, 0.19, 0.13],
-    [0.12, 0.38, -0.2, 0.12, 0.13, 0.1],
-    [-0.13, 0.4, -0.12, 0.1, 0.1, 0.13],
-    [0, 0.46, -0.32, 0.1, 0.08, 0.06],
-    [0.14, 0.3, -0.02, 0.06, 0.055, 0.06],
-  ],
-  [
-    [-0.08, 0.47, -0.16, 0.17, 0.15, 0.17],
-    [0.13, 0.35, 0.08, 0.12, 0.13, 0.12],
-    [-0.12, 0.34, 0.17, 0.1, 0.1, 0.08],
-    [0.1, 0.44, -0.3, 0.08, 0.09, 0.06],
-  ],
-];
 
-/** Above zero on an island; its coast wanders. */
-function mapOf(coat: number): (p: V3) => number {
-  const isles = MAPS[coat % MAPS.length]!;
-  const coast = blots(coat * 3 + 5, 34);
-  return (p) => {
-    let f = -9;
-    for (const [x, y, z, rx, ry, rz] of isles) {
-      const [a, b, c] = [(p[0] - x) / rx, (p[1] - y) / ry, (p[2] - z) / rz];
-      f = Math.max(f, 1 - Math.sqrt(a * a + b * b + c * c));
-    }
-    return f + 0.16 * coast(p);
-  };
+const PI = Math.PI;
+
+/** What tells a calf's form from its mother's, beside its size. */
+interface Build {
+  /** Its scale, and where the ground of the written form comes to (the body rides on its own legs). */
+  k: number;
+  lift: number;
+  young: boolean;
+  legs: QuadLegs;
+  measures: LegMeasures;
+  /** The neck's root and its run to the poll. */
+  neck: V3;
+  run: { length: number; way: number };
 }
 
-/** The barrel, tail head to breast: a level back over a deep belly. */
-const BARREL: Ring[] = [
-  { p: [0, 0.43, -0.336], rx: 0, ry: 0 },
-  { p: [0, 0.418, -0.322], rx: 0.058, ry: 0.062 },
-  { p: [0, 0.392, -0.275], rx: 0.1, ry: 0.096 },
-  { p: [0, 0.376, -0.21], rx: 0.119, ry: 0.112 },
-  { p: [0, 0.363, -0.135], rx: 0.128, ry: 0.121 },
-  { p: [0, 0.35, -0.04], rx: 0.146, ry: 0.133 },
-  { p: [0, 0.35, 0.05], rx: 0.143, ry: 0.132 },
-  { p: [0, 0.358, 0.13], rx: 0.121, ry: 0.124 },
-  { p: [0, 0.366, 0.19], rx: 0.092, ry: 0.108 },
-  { p: [0, 0.368, 0.235], rx: 0.055, ry: 0.07 },
-  { p: [0, 0.366, 0.252], rx: 0, ry: 0 },
-];
+const cowLeg = (x: number, z: number, hind: boolean): QuadLegs[number] =>
+  hind
+    ? quadLeg({ x, z, upper: 0.19, lower: 0.118, bend: -1, rest: [-0.36, 0.12], slide: 0.22 })
+    : quadLeg({ x, z, upper: 0.165, lower: 0.126, bend: 1, rest: [0.1, -0.05], slide: 0.36 });
 
-/** Her bones: hooks and pins standing out of the hips, a hollow before them, the shoulder's blade, the belly's sag. */
-function bones(p: V3): V3 {
-  const [x, y, z] = p;
-  const side = Math.sign(x);
-  const ax = Math.abs(x);
-  const hook = bump(z, -0.212, 0.06) * step(0.41, 0.45, y) * step(0.02, 0.06, ax);
-  const pin = bump(z, -0.315, 0.05) * step(0.4, 0.44, y) * step(0.01, 0.03, ax);
-  const hollow = bump(z, -0.14, 0.07) * bump(y, 0.41, 0.08) * step(0.05, 0.1, ax);
-  const blade = bump(z, 0.14, 0.08) * bump(y, 0.36, 0.12) * step(0.04, 0.09, ax);
-  const sag = bump(z, -0.02, 0.16) * step(0.28, 0.2, y);
-  const spine = step(0.035, 0, ax) * step(0.44, 0.47, y);
+const COW: Build = {
+  k: 1,
+  lift: 0,
+  young: false,
+  legs: [
+    cowLeg(0.078, 0.158, false),
+    cowLeg(-0.078, 0.158, false),
+    cowLeg(0.076, -0.192, true),
+    cowLeg(-0.076, -0.192, true),
+  ],
+  measures: {
+    arm: 0.036,
+    knee: 0.0225,
+    shank: 0.0165,
+    gaskin: 0.042,
+    hock: 0.0248,
+    hoof: 0.0225,
+    fetlock: 0.041,
+    cloven: true,
+  },
+  neck: [0, 0.374, 0.165],
+  run: { length: 0.155, way: 0.42 },
+};
+
+/** Her trunk: ribs, belly and brisket, the withers, the shelf of the loin, hips and pins. `haunch`: the thigh's full shape too (far, where the leg has none). */
+function trunk(haunch: boolean): Mass[] {
   return [
-    x + side * (0.03 * hook + 0.014 * pin - 0.024 * hollow + 0.012 * blade),
-    y +
-      0.02 * hook +
-      0.012 * pin -
-      0.012 * sag +
-      0.008 * spine -
-      0.01 * bump(z, -0.05, 0.14) * step(0.42, 0.47, y),
-    z,
+    egg([0, 0.353, 0.012], [0.13, 0.126, 0.178], 0),
+    egg([0, 0.338, -0.085], [0.141, 0.122, 0.16], 0.07),
+    egg([0, 0.338, 0.142], [0.09, 0.113, 0.112], 0.06),
+    egg([0, 0.268, 0.192], [0.04, 0.045, 0.058], 0.05),
+    limb([0, 0.446, 0.04], [0, 0.462, 0.142], 0.026, 0.022, 0.06, 0.9),
+    limb([0, 0.446, 0.02], [0, 0.45, -0.2], 0.03, 0.032, 0.05, 2),
+    both(egg([0.076, 0.376, 0.138], [0.036, 0.092, 0.056], 0.05, -0.22)),
+    both(egg([0.074, 0.314, 0.192], [0.03, 0.036, 0.032], 0.045)),
+    egg([0, 0.4, -0.225], [0.083, 0.078, 0.096], 0.05),
+    both(egg([0.076, 0.455, -0.196], [0.018, 0.02, 0.026], 0.045)),
+    both(egg([0.034, 0.446, -0.322], [0.015, 0.018, 0.018], 0.035)),
+    limb([0, 0.462, -0.2], [0, 0.462, -0.318], 0.021, 0.014, 0.045),
+    both(
+      haunch
+        ? egg([0.062, 0.335, -0.232], [0.047, 0.105, 0.092], 0.06, 0.1)
+        : egg([0.056, 0.338, -0.232], [0.044, 0.098, 0.086], 0.06, 0.1),
+    ),
+    carve(both(egg([0.152, 0.418, -0.128], [0.044, 0.04, 0.04], 0.05))),
   ];
 }
 
-const HEAD: Ring[] = [
-  { p: [0, 0.46, 0.296], rx: 0, ry: 0 },
-  { p: [0, 0.453, 0.313], rx: 0.051, ry: 0.044 },
-  { p: [0, 0.434, 0.35], rx: 0.057, ry: 0.057 },
-  { p: [0, 0.406, 0.392], rx: 0.045, ry: 0.053 },
-  { p: [0, 0.381, 0.43], rx: 0.0385, ry: 0.046 },
-  { p: [0, 0.36, 0.462], rx: 0.0475, ry: 0.044 },
-  { p: [0, 0.347, 0.482], rx: 0.0425, ry: 0.034 },
-  { p: [0, 0.342, 0.493], rx: 0, ry: 0 },
+const THIGH: Mass[] = [
+  // From the hip down to the stifle, and the long muscle behind it from the pin to the gaskin.
+  egg([0.066, 0.335, -0.226], [0.045, 0.098, 0.08], 0.03, 0.14),
+  limb([0.068, 0.4, -0.215], [0.076, 0.285, -0.178], 0.05, 0.046, 0.05, 0.72),
+  limb([0.056, 0.36, -0.285], [0.072, 0.25, -0.238], 0.036, 0.03, 0.05, 0.8),
+];
+
+const NECK: Mass[] = [
+  limb([0, 0.374, 0.12], [0, 0.428, 0.292], 0.095, 0.054, 0, 0.7),
+  limb([0, 0.436, 0.12], [0, 0.458, 0.29], 0.036, 0.03, 0.05, 0.9),
+  // The dewlap: a fold that hangs from the throat to the brisket.
+  limb([0, 0.375, 0.292], [0, 0.29, 0.2], 0.026, 0.05, 0.04, 0.34),
+];
+
+const HEAD: Mass[] = [
+  egg([0, 0.43, 0.335], [0.05, 0.047, 0.052], 0, 0.55),
+  egg([0, 0.458, 0.313], [0.047, 0.026, 0.03], 0.03),
+  limb([0, 0.424, 0.352], [0, 0.372, 0.448], 0.036, 0.0265, 0.03, 0.98),
+  both(egg([0.027, 0.4, 0.348], [0.022, 0.043, 0.042], 0.035, 0.5)),
+  limb([0, 0.388, 0.36], [0, 0.345, 0.45], 0.026, 0.021, 0.03, 1.1),
+  egg([0, 0.359, 0.468], [0.0425, 0.031, 0.034], 0.03, 0.5),
+  both(egg([0.042, 0.441, 0.349], [0.015, 0.0125, 0.02], 0.022, 0.5)),
+  // A dip between the brow and the nose, and the hollow of the cheek.
+  carve(both(egg([0.058, 0.392, 0.408], [0.018, 0.02, 0.038], 0.03, 0.5))),
 ];
 
 /** Along the face from the poll (0) to the lip (1). */
-const along = (p: V3): number => ((p[2] - 0.296) * 0.86 - (p[1] - 0.46) * 0.51) / 0.23;
+const along = (p: V3): number => ((p[2] - 0.298) * 0.87 - (p[1] - 0.462) * 0.49) / 0.226;
 
-function face(h: Hide, br: Breed, near: boolean, young: boolean): void {
-  const pale = tone(br.blaze, br.under, 0.25);
-  const nose: Mark = { at: (p) => along(p) - 0.8 + 0.5 * Math.abs(p[0]), paint: br.nose };
-  const marks: Mark[] = br.pied
-    ? [
-        // A blaze, widening over the nose, and a white star of a brow.
-        {
-          at: (p, n) =>
-            0.013 +
-            0.02 * step(0.45, 0.8, along(p)) +
-            0.012 * bump(along(p), 0.2, 0.16) -
-            Math.abs(p[0]) -
-            (n[1] + n[2] * 0.4 < 0.1 && along(p) < 0.7 ? 1 : 0),
-          paint: br.blaze,
-        },
-        nose,
-      ]
-    : [{ at: (p) => along(p) - 0.7 + 0.4 * Math.abs(p[0]), paint: pale }, nose];
-  h.skin({
-    rings: near ? HEAD : [HEAD[0]!, HEAD[2]!, HEAD[5]!, HEAD[7]!],
-    seg: near ? 9 : 5,
-    turn: near ? 0 : 0.5,
-    band: near ? undefined : (i) => (i === 2 ? br.nose : undefined),
-    // A broad flat brow, the face dished under the eyes, the cheek's round.
-    shape: (u, a) =>
-      1 -
-      0.08 * Math.max(0, Math.cos(a)) ** 4 * bump(u, 0.32, 0.25) -
-      0.06 * Math.sin(a) ** 2 * bump(u, 0.58, 0.14) +
-      0.1 * Math.max(0, -Math.cos(a)) * bump(u, 0.4, 0.2),
-    paint: (_p, n) => tone(br.face, 0x7f6f86, 0.18 * step(0, -0.9, n[1])),
-    marks: near ? marks : undefined,
+interface Skins {
+  trunk: Skin;
+  neck: Skin;
+  head: Skin;
+}
+
+/** A form's masses at a calf's size and place. */
+const sized = (b: Build, masses: readonly Mass[], from: V3): Mass[] =>
+  b.k === 1
+    ? [...masses]
+    : masses.map((m) => ({
+        ...m,
+        k: m.k * b.k,
+        d: (x, y, z) => m.d(x / b.k, (y - b.lift) / b.k, (z - from[2]) / b.k + from[2]) * b.k,
+      }));
+
+function skinsOf(b: Build, near: boolean): { skins: Skins; light: Field; head: Field; neck: Field; body: Field } {
+  const body = form(trunk(!near));
+  const neck = form(NECK);
+  const head = form(HEAD);
+  const whole = form([...trunk(true), ...NECK.map((m) => ({ ...m, k: 0.045 }))]);
+  const face = form([{ d: neck, k: 0 }, { d: head, k: 0.03 }]);
+  const legs = form(legMasses(b.legs, b.measures));
+  const light: Field = (x, y, z) => Math.min(whole(x, y, z), legs(x, y, z));
+  const skins = once(`cow:${near}`, () => {
+    const half = PI / 2;
+    const path: V3[] = near
+      ? [
+          [0, 0.4, -0.246],
+          [0, 0.392, -0.216],
+          [0, 0.384, -0.186],
+          [0, 0.374, -0.156],
+          [0, 0.364, -0.124],
+          [0, 0.356, -0.09],
+          [0, 0.352, -0.05],
+          [0, 0.35, -0.01],
+          [0, 0.35, 0.032],
+          [0, 0.352, 0.07],
+          [0, 0.354, 0.104],
+          [0, 0.354, 0.136],
+          [0, 0.35, 0.166],
+        ]
+      : [
+          [0, 0.4, -0.24],
+          [0, 0.375, -0.16],
+          [0, 0.355, -0.08],
+          [0, 0.35, 0.01],
+          [0, 0.353, 0.09],
+          [0, 0.35, 0.16],
+        ];
+    return {
+      trunk: cast(
+        body,
+        spine(path, near ? [0.32, 0.64, 0.96, 1.26, half] : [0.6, 1.1, half], near ? [0.35, 0.7, 1.05, half] : [0.7, half]),
+        { seg: near ? 22 : 12, light },
+      ),
+      neck: cast(
+        neck,
+        spine(
+          near
+            ? [
+                [0, 0.37, 0.12],
+                [0, 0.381, 0.155],
+                [0, 0.392, 0.19],
+                [0, 0.403, 0.222],
+                [0, 0.413, 0.252],
+                [0, 0.422, 0.28],
+                [0, 0.43, 0.305],
+              ]
+            : [
+                [0, 0.374, 0.14],
+                [0, 0.4, 0.22],
+                [0, 0.428, 0.3],
+              ],
+          [],
+          [],
+        ),
+        { seg: near ? 18 : 9, light: (x, y, z) => Math.min(light(x, y, z), face(x, y, z)) },
+      ),
+      head: cast(
+        head,
+        spine(
+          near
+            ? [
+                [0, 0.442, 0.318],
+                [0, 0.434, 0.334],
+                [0, 0.425, 0.352],
+                [0, 0.414, 0.372],
+                [0, 0.403, 0.392],
+                [0, 0.392, 0.412],
+                [0, 0.382, 0.43],
+                [0, 0.372, 0.448],
+                [0, 0.364, 0.462],
+              ]
+            : [
+                [0, 0.438, 0.324],
+                [0, 0.412, 0.374],
+                [0, 0.38, 0.434],
+                [0, 0.364, 0.46],
+              ],
+          near ? [0.45, 0.95, half] : [0.8, half],
+          near ? [0.4, 0.8, 1.2, half] : [0.7, half],
+        ),
+        { seg: near ? 18 : 8, light: face },
+      ),
+    };
   });
+  return { skins, light, head, neck, body };
+}
+
+/** The face: a blaze widening over a wet nose, mild eyes with lashes, ears that hang out level, short horns. */
+function paintFace(h: Hide, br: Breed, near: boolean, young: boolean, f: Field, skin: Skin): void {
+  const pale = tone(br.blaze, br.under, 0.25);
+  const mask = (v: number, soft: number): number => step(-soft, soft, v);
+  const blaze = (p: V3, n: V3): number => {
+    const u = along(p);
+    return (
+      0.0115 +
+      0.021 * step(0.42, 0.85, u) +
+      0.013 * bump(u, 0.2, 0.17) +
+      0.002 * Math.sin(p[1] * 130) -
+      Math.abs(p[0]) -
+      (n[1] + n[2] * 0.4 < 0.12 && u < 0.72 ? 1 : 0)
+    );
+  };
+  const nose = (p: V3): number => along(p) - 0.83 + 1.6 * Math.max(0, Math.abs(p[0]) - 0.012);
+  const ring = (p: V3): number => along(p) - 0.66 + 1.2 * Math.abs(p[0]);
+  const paint: Paint = (p, n) => {
+    const u = along(p);
+    let c = tone(br.face, 0x6a4a52, 0.34 * step(-0.2, -0.95, n[1]) + 0.1 * step(0.55, 0.15, u));
+    c = br.pied ? tone(c, br.blaze, mask(blaze(p, n), 0.0022)) : tone(c, pale, mask(ring(p), 0.06));
+    // Darker about the eye, as if it were set there.
+    const d = Math.hypot((Math.abs(p[0]) - 0.05) * 0.8, p[1] - 0.436, p[2] - 0.356);
+    c = tone(c, 0x4a2c26, 0.42 * step(0.021, 0.009, d) * (br.pied ? 1 : 0.6));
+    c = tone(c, br.nose, mask(nose(p), 0.045));
+    return tone(c, 0x7c4a48, 0.4 * step(0.9, 1.02, u) * step(0.2, -0.6, n[1]));
+  };
+  const marks: Mark[] = br.pied
+    ? [...softly(blaze, 0.0022, paint), ...softly(nose, 0.045, paint)]
+    : [...softly(ring, 0.06, paint), ...softly(nose, 0.045, paint)];
+  h.wear('hide');
+  lay(h, skin, paint, near ? marks : undefined);
+  const inner = 0xd99a8e;
   for (const s of [-1, 1]) {
-    const root: V3 = [s * 0.046, 0.441, 0.32];
-    const tip: V3 = [s * (young ? 0.142 : 0.132), young ? 0.416 : 0.424, 0.306];
-    if (near) {
-      const inner = 0xe0aa9c;
-      h.lock({ from: root, to: tip, out: [0, 0.3, 1], w: 0.0255, belly: 0.004, root: 0.45, paint: inner });
-      h.lock({
-        from: root,
-        to: tip,
-        out: [0, 0.35, -1],
-        w: 0.0275,
-        belly: 0.008,
-        root: 0.45,
-        paint: br.face,
-      });
-      h.eye({
-        at: [s * 0.0525, 0.4305, 0.36],
-        out: [s * 0.95, 0.24, 0.26],
-        r: young ? 0.0125 : 0.0105,
-        iris: 0x2a1d18,
-        ring: br.pied ? undefined : 0x6b4a36,
-        lid: young ? 0.35 : 0.6,
-        lidPaint: 0x1f1615,
-      });
-      h.spot([s * 0.019, 0.355, 0.4855], [s * 0.5, 0.35, 1], 0.0072, 0.0008, 5, 0x5b3a3a, 1.35);
-    } else {
+    const root: V3 = [s * 0.044, 0.447, 0.318];
+    const tip: V3 = young ? [s * 0.142, 0.418, 0.312] : [s * 0.136, 0.427, 0.306];
+    if (!near) {
       const [up, low]: [V3, V3] = [
-        [s * 0.03, 0.458, 0.32],
-        [s * 0.03, 0.42, 0.32],
+        [s * 0.04, 0.46, 0.318],
+        [s * 0.04, 0.424, 0.318],
       ];
-      for (const z of [1, -1]) h.tri3(up, [0, 0.5, z], low, [0, 0.1, z], tip, [0, 0.3, z], br.face);
+      const mid: V3 = [s * 0.098, 0.452, 0.312];
+      for (const z of [1, -1]) {
+        h.tri3(up, [0, 0.5, z], low, [0, 0.1, z], mid, [0, 0.4, z], z > 0 ? inner : br.face);
+        h.tri3(low, [0, 0.1, z], mid, [0, 0.4, z], tip, [0, 0.2, z], z > 0 ? inner : br.face);
+      }
+    } else {
+      hollowEar(h, {
+        root,
+        tip,
+        face: [0, 0.16, 1],
+        w: 0.026,
+        widest: 0.46,
+        root0: 0.42,
+        cup: 0.62,
+        sag: -0.006,
+        outer: br.face,
+        inner,
+        flicks: true,
+      });
+      h.wear('warm');
+      const [at, out] = touch(f, [0, 0.432, 0.354], [s, 0.1, 0.06]);
+      mildEye(h, {
+        at: add(at, out, -0.0022),
+        out: norm([s, 0.2, 0.3]),
+        r: young ? 0.0118 : 0.0102,
+        iris: 0x241714,
+        low: 0x6f4427,
+        lid: young ? 0.3 : 0.52,
+        lidPaint: tone(br.pied ? br.face : 0x7a5138, 0x2a1a18, 0.38),
+        lashes: 5,
+        slant: 0.28,
+      });
+      // Nostrils, wide and wet, and the line of the lip.
+      const [np, nn] = touch(f, [0, 0.36, 0.466], [s * 0.62, 0.14, 0.86], 0.0004);
+      h.spot(np, nn, 0.0064, 0.0004, 8, tone(br.nose, 0x3a1f22, 0.75), 1.5, s * 0.5);
+      const lip = [0.05, 0.3, 0.55, 0.8, 1].map((t) =>
+        touch(f, [0, 0.352 + 0.006 * t, 0.466 - 0.035 * t], [s * (0.12 + t), -0.62 + 0.26 * t, 0.9 - 0.95 * t], 0.0005),
+      );
+      brushLine(h, lip, (t) => 0.0026 * (1 - 0.5 * t), 0x5e3434);
     }
     if (young) continue;
     // Short horns: out, up and a little forward, dark at the tips.
+    h.wear('warm');
     const pts: V3[] = [
-      [s * 0.03, 0.449, 0.314],
-      [s * 0.066, 0.464, 0.317],
-      [s * 0.086, 0.49, 0.328],
-      [s * 0.08, 0.517, 0.345],
+      [s * 0.034, 0.458, 0.312],
+      [s * 0.064, 0.471, 0.312],
+      [s * 0.084, 0.492, 0.32],
+      [s * 0.082, 0.52, 0.335],
     ];
-    h.bar(
-      near ? pts : [pts[0]!, pts[3]!],
-      near ? [0.0135, 0.0112, 0.0078, 0] : [0.015, 0],
-      near ? 5 : 3,
-      (p) => tone(0xeadfc6, 0x5c4c42, step(0.49, 0.515, p[1])),
-    );
+    const horn: Paint = (p) =>
+      tone(tone(0xe9dfc8, 0xb9a88e, step(0.055, 0.035, Math.abs(p[0]))), 0x54463d, step(0.492, 0.516, p[1]));
+    if (near) curved(h, pts, [0.0128, 0.011, 0.0082, 0.0008], 7, 3, horn);
+    else h.bar([pts[0]!, pts[2]!, pts[3]!], [0.013, 0.009, 0], 3, horn);
   }
-  if (near) {
-    // The lip's line, and a tuft fallen over the poll.
-    for (const s of [-1, 1])
-      h.stroke(
-        [s * 0.044, 0.352, 0.454],
-        [s * 0.004, 0.334, 0.486],
-        [s * 0.8, -0.5, 0.4],
-        0.0035,
-        0.004 * s,
-        0x6b4441,
-      );
-    const hair = br.pied ? br.blaze : tone(br.patch, br.face, 0.4);
-    for (const [x, d] of [
-      [-0.014, -0.012],
-      [0.013, 0.006],
-    ] as const)
-      h.lock({
-        from: [x, 0.459, 0.306],
-        to: [x + d, 0.447, 0.355],
-        out: [0, 0.8, 0.5],
-        w: 0.016,
-        belly: 0.012,
-        paint: hair,
-      });
-  }
+  if (!near) return;
+  // The hair of the poll, fallen forward between the horns.
+  h.wear('fur');
+  const hair = br.pied ? br.blaze : tone(br.patch, br.face, 0.4);
+  for (const [x, z, dx, len, w] of [
+    [-0.022, 0.312, -0.007, 0.03, 0.011],
+    [0.02, 0.31, 0.008, 0.032, 0.011],
+    [-0.009, 0.316, -0.003, 0.042, 0.012],
+    [0.009, 0.317, 0.005, 0.038, 0.012],
+    [0, 0.308, 0.001, 0.034, 0.013],
+  ] as const)
+    h.lock({
+      from: [x, 0.481 - Math.abs(x) * 0.25, z],
+      to: [x + dx, 0.4745 - len * 0.42, z + len],
+      out: [0, 0.85, 0.5],
+      w,
+      belly: 0.008,
+      root: 0.8,
+      paint: tone(hair, br.under, 0.1),
+      tip: tone(hair, br.under, 0.5),
+      round: 0.6,
+    });
 }
 
-/** The neck out of the shoulders, the fold of skin under it, a strap and a bell. */
-function neckOf(h: Hide, br: Breed, near: boolean, young: boolean, patch: (p: V3) => number): void {
-  const paint: Paint = (_p, n) => tone(br.pied ? br.base : br.face, br.under, 0.7 * step(0, -0.8, n[1]));
-  h.skin({
-    rings: [
-      { p: [0, 0.352, 0.1], rx: 0.094, ry: 0.112 },
-      { p: [0, 0.376, 0.18], rx: 0.074, ry: 0.092 },
-      { p: [0, 0.401, 0.255], rx: 0.055, ry: 0.07 },
-      { p: [0, 0.42, 0.312], rx: 0.045, ry: 0.052 },
-    ].filter((_, i) => near || i === 0 || i === 3) as Ring[],
-    seg: near ? 8 : 5,
-    paint: near || !br.pied ? paint : br.patch,
-    marks:
-      br.pied && near
-        ? [
-            {
-              at: (p) => Math.max(patch(p), (p[2] - 0.24) * 14 + 0.18 * Math.sin(p[1] * 70)),
-              paint: br.patch,
-            },
-          ]
-        : undefined,
-  });
-  if (young) return;
-  // The dewlap: a thin fold that hangs from the throat to the brisket in waves.
-  const low = tone(br.pied ? br.base : br.face, br.under, 0.45);
-  if (!near) {
-    for (const s of [-1, 1])
-      h.tri3([0, 0.36, 0.305], [s, 0, 0], [0, 0.32, 0.1], [s, 0, 0], [0, 0.238, 0.195], [s, -0.3, 0], low);
-    return;
-  }
-  h.skin({
-    rings: [
-      { p: [0, 0.352, 0.305], rx: 0, ry: 0 },
-      { p: [0, 0.322, 0.272], rx: 0.011, ry: 0.03 },
-      { p: [0, 0.29, 0.222], rx: 0.013, ry: 0.043 },
-      { p: [0, 0.27, 0.168], rx: 0.02, ry: 0.036 },
-      { p: [0, 0.272, 0.12], rx: 0, ry: 0 },
-    ],
-    seg: 5,
-    shape: (u, a) => 1 + 0.16 * Math.cos(u * 25) * Math.max(0, -Math.cos(a)),
-    paint: low,
-  });
-  // The strap lies in the neck's third ring, the bell under it clear of the fold.
+/** The neck with its strap and bell. */
+function paintNeck(h: Hide, br: Breed, near: boolean, young: boolean, f: Field, skin: Skin, headField: Field): void {
+  const own = br.pied ? br.patch : br.face;
+  const paint: Paint = (_p, n) => tone(own, br.pied ? 0x5a3440 : br.under, (br.pied ? 0.3 : 0.6) * step(0, -0.9, n[1]));
+  h.wear('hair');
+  lay(h, skin, paint, undefined, (p) => headField(p[0], p[1], p[2]) < -0.006);
+  if (!near || young) return;
+  h.wear('warm');
   const strap = 0x7b4a2d;
-  h.skin({
-    rings: [
-      { p: [0, 0.3995, 0.244], rx: 0.0615, ry: 0.079 },
-      { p: [0, 0.405, 0.2605], rx: 0.0585, ry: 0.075 },
-    ],
-    seg: 8,
-    paint: strap,
+  const round = (y: number, z: number, lift: number): (readonly [V3, V3])[] =>
+    Array.from({ length: 21 }, (_, i) => {
+      const a = (i / 20) * PI * 2;
+      return touch(f, [0, y, z], [Math.sin(a), Math.cos(a) * 0.94, -Math.cos(a) * 0.34], lift);
+    });
+  const [a, b, c] = [round(0.4085, 0.238, 0.0014), round(0.411, 0.2455, 0.0046), round(0.4135, 0.253, 0.0014)];
+  for (const [p, q] of [
+    [a, b],
+    [b, c],
+  ] as const)
+    for (let i = 0; i < 20; i++) {
+      h.tri3(p[i]![0], p[i]![1], p[i + 1]![0], p[i + 1]![1], q[i + 1]![0], q[i + 1]![1], strap);
+      h.tri3(p[i]![0], p[i]![1], q[i + 1]![0], q[i + 1]![1], q[i]![0], q[i]![1], strap);
+    }
+  const [low] = touch(f, [0, 0.411, 0.2455], [0, -0.94, 0.34]);
+  const at: V3 = [0, low[1] - 0.02, low[2] + 0.006];
+  const bell = (y: number, r: number): { p: V3; rx: number; ry: number } => ({
+    p: [at[0], at[1] + y, at[2] + y * -0.3],
+    rx: r,
+    ry: r * 0.86,
   });
-  const at: V3 = [0, 0.309, 0.296];
-  const bell = (y: number, r: number): Ring => ({ p: [at[0], at[1] + y, at[2]], rx: r, ry: r });
   h.skin({
-    rings: [bell(0.02, 0.006), bell(0.012, 0.0145), bell(-0.02, 0.022), bell(-0.014, 0)],
-    seg: 6,
+    rings: [bell(0.019, 0), bell(0.017, 0.009), bell(0.008, 0.0138), bell(-0.012, 0.017), bell(-0.0185, 0.0205), bell(-0.0145, 0.012)],
+    seg: 10,
     up: [0, 0, 1],
-    paint: (p) => tone(0xe3b04b, 0x9c6a2c, 0.75 * step(at[1] + 0.012, at[1] - 0.02, p[1])),
+    paint: (p) => tone(0xe6b651, 0x8f5f28, 0.8 * step(at[1] + 0.012, at[1] - 0.02, p[1])),
   });
+  h.ball([0, at[1] - 0.019, at[2] + 0.005], [0.0055, 0.006, 0.0055], 6, 3, 0x5d4024);
 }
 
-/** A calf is a cow at five eighths, on legs that are nearly hers already: the body rides high on them, and is slighter. */
-const CALF = { k: 0.6, from: [0, 0.29, 0] as V3, to: [0, 0.215, 0] as V3 };
-const calfLeg = (x: number, z: number, hind: boolean): QuadLegs[number] =>
-  hind
-    ? quadLeg({ x, z, upper: 0.132, lower: 0.09, bend: -1, rest: [-0.38, 0.2] })
-    : quadLeg({ x, z, upper: 0.118, lower: 0.096, bend: 1, rest: [0.16, -0.1] });
-const CALF_LEGS: QuadLegs = [
-  calfLeg(0.05, 0.1, false),
-  calfLeg(-0.05, 0.1, false),
-  calfLeg(0.05, -0.128, true),
-  calfLeg(-0.05, -0.128, true),
-];
-
-const LEGS: QuadLegs = [
-  quadLeg({ x: 0.088, z: 0.165, upper: 0.17, lower: 0.122, bend: 1, rest: [0.18, -0.12] }),
-  quadLeg({ x: -0.088, z: 0.165, upper: 0.17, lower: 0.122, bend: 1, rest: [0.18, -0.12] }),
-  quadLeg({ x: 0.088, z: -0.215, upper: 0.19, lower: 0.115, bend: -1, rest: [-0.4, 0.22] }),
-  quadLeg({ x: -0.088, z: -0.215, upper: 0.19, lower: 0.115, bend: -1, rest: [-0.4, 0.22] }),
-];
-
-/** A cow of a breed in one of its maps at a make, or her calf. */
-export function cowArt(breed: number, level: AnimalLevel, coat = 0, young = false): AnimalArt {
+/** A cow of a breed at a make, or her calf. */
+export function cowArt(breed: number, level: AnimalLevel, young = false): AnimalArt {
   const br = BREEDS[breed % BREEDS.length]!;
   const near = level === 'near';
-  const patch = mapOf(coat);
-  const body = new Hide(0.5).wear('hair');
-  const head = new Hide(0.5).wear('hair');
-  const tail = new Hide(0.5).wear('hide');
-  const paint: Paint = (p, n) => {
-    const low = 0.75 * step(0.1, -0.85, n[1]);
+  const b = young ? CALF : COW;
+  const { skins, light, head: headField, neck: neckField, body: bodyField } = skinsOf(b, near);
+  const body = new Hide(0.5);
+  const head = new Hide(0.5);
+  const tail = new Hide(0.5);
+  const coat: Paint = (p, n) => {
+    const low = 0.8 * step(0.1, -0.85, n[1]);
     if (br.pied) return tone(br.base, br.under, low);
     // The fawn: smoky at the shoulder and the hips, cream beneath.
-    const ends = 0.55 * bump(p[2], 0.2, 0.14) + 0.5 * bump(p[2], -0.33, 0.1);
+    const ends = 0.5 * bump(p[2], 0.21, 0.13) + 0.42 * bump(p[2], -0.31, 0.12) + 0.2 * step(0.44, 0.48, p[1]);
     return tone(tone(br.base, br.patch, ends), br.under, low);
   };
-  const map: Mark[] | undefined = br.pied
-    ? [{ at: patch, paint: (_p, n) => tone(br.patch, 0x7f6f86, 0.16 * step(0, -0.9, n[1])) }]
-    : undefined;
-  const legs = young ? CALF_LEGS : LEGS;
-  const k = young ? CALF.k : 1;
-  const [from, to] = young ? [CALF.from, CALF.to] : [CALF.from, CALF.from];
-  const place = (p: V3): V3 => [0, to[1] + (p[1] - from[1]) * k, p[2] * k];
-  body.within(k, from, to, () => {
-    body.skin({
-      rings: near ? BARREL : [0, 1, 3, 5, 7, 8, 10].map((i) => BARREL[i]!),
-      seg: near ? 11 : 6,
-      warp: bones,
-      paint,
-      marks: map,
-    });
-    // The haunch and the shoulder over the legs' tops, the map running down over them.
-    for (const s of near ? [-1, 1] : []) {
-      body.skin({
-        rings: [
-          { p: [s * 0.078, 0.452, -0.228], rx: 0, ry: 0 },
-          { p: [s * 0.083, 0.418, -0.232], rx: 0.03, ry: 0.058 },
-          { p: [s * 0.088, 0.345, -0.226], rx: 0.045, ry: 0.082 },
-          { p: [s * 0.088, 0.268, -0.216], rx: 0.04, ry: 0.062 },
-          { p: [s * 0.088, 0.212, -0.23], rx: 0, ry: 0 },
-        ],
-        seg: 6,
-        up: [0, 0, 1],
-        paint,
-        marks: map,
-      });
-      body.skin({
-        rings: [
-          { p: [s * 0.07, 0.43, 0.13], rx: 0, ry: 0 },
-          { p: [s * 0.083, 0.36, 0.146], rx: 0.037, ry: 0.053 },
-          { p: [s * 0.088, 0.29, 0.162], rx: 0.036, ry: 0.047 },
-          { p: [s * 0.088, 0.225, 0.172], rx: 0, ry: 0 },
-        ],
-        seg: 6,
-        up: [0, 0, 1],
-        paint,
-        marks: map,
-      });
-    }
-    if (!young) {
-      // The udder, pink, forward of the thighs, and its teats up close.
-      body.ball(
-        [0, 0.232, -0.165],
-        [0.054, 0.045, 0.068],
-        near ? 6 : 3,
-        near ? 3 : 2,
-        tone(br.nose, 0xf2c4b4, br.pied ? 0.55 : 0.9),
-      );
-      if (near)
-        for (const [x, z] of [
-          [0.025, -0.138],
-          [-0.025, -0.138],
-          [0.024, -0.192],
-          [-0.024, -0.192],
-        ] as const)
-          body.bar(
-            [
-              [x, 0.203, z],
-              [x * 1.08, 0.172, z],
-            ],
-            [0.0082, 0.004],
-            3,
-            0xe0a094,
-          );
-    }
-  });
-  // A calf's head is large for it.
-  const neckAt: V3 = [0, 0.3, 0.15];
-  const headK = young ? 0.7 : 1;
-  head.within(headK, neckAt, place(neckAt), () => {
-    neckOf(head, br, near, young, patch);
-    face(head, br, near, young);
-  });
-  // The tail: a rope from between the pins to a switch at the hocks.
-  const hang = near ? tail : body;
-  hang.within(k, from, to, () => {
-    hang.bar(
-      near
-        ? [
-            [0, 0.462, -0.318],
-            [0, 0.44, -0.348],
-            [0, 0.34, -0.352],
-            [0, 0.235, -0.346],
-          ]
-        : [
-            [0, 0.455, -0.33],
-            [0, 0.235, -0.346],
-          ],
-      near ? [0.016, 0.0125, 0.0085, 0.007] : [0.014, 0.008],
-      3,
-      br.pied ? tone(br.base, br.under, 0.3) : br.base,
+  body.wear('hair', br.pied);
+  lay(body, skins.trunk, coat, undefined, (p) => p[2] > 0.13 && neckField(p[0], p[1], p[2]) < -0.02);
+  if (!young) {
+    // The udder, pink, forward of the thighs, and its teats up close.
+    body.wear('warm');
+    const skin = tone(br.nose, 0xf0c0b0, br.pied ? 0.55 : 0.9);
+    const bag = form([
+      both(egg([0.026, 0.234, -0.158], [0.032, 0.034, 0.058], 0)),
+      egg([0, 0.246, -0.168], [0.05, 0.032, 0.07], 0.03),
+    ]);
+    const hung: Field = (x, y, z) => Math.min(bag(x, y, z), light(x, y, z));
+    lay(
+      body,
+      cast(
+        bag,
+        spine(
+          near
+            ? [
+                [0, 0.24, -0.2],
+                [0, 0.24, -0.175],
+                [0, 0.24, -0.15],
+                [0, 0.24, -0.125],
+              ]
+            : [
+                [0, 0.24, -0.19],
+                [0, 0.24, -0.135],
+              ],
+          near ? [0.6, PI / 2] : [PI / 2],
+          near ? [0.6, PI / 2] : [PI / 2],
+        ),
+        { seg: near ? 14 : 6, light: hung, shade: 0.8 },
+      ),
+      (_p, n) => tone(skin, 0xb97a72, 0.5 * step(-0.1, -1, n[1])),
+      undefined,
+      (p) => bodyField(p[0], p[1], p[2]) < -0.004,
     );
     if (near)
-      for (const [i, a] of [0.4, 2.5, 4.6].entries()) {
-        const d: V3 = [Math.sin(a), 0, Math.cos(a)];
-        hang.lock({
-          from: add([0, 0.25, -0.346], d, 0.003),
-          to: [d[0] * 0.012 * (i - 1), 0.128 + i * 0.008, -0.34],
-          out: d,
-          w: 0.0155,
-          belly: 0.011,
-          root: 0.3,
-          paint: br.switch,
-          tip: tone(br.switch, br.under, 0.6),
-        });
-      }
-    else
-      hang.bar(
-        [
-          [0, 0.205, -0.345],
-          [0, 0.12, -0.34],
-        ],
-        [0.017, 0],
-        3,
-        br.switch,
-      );
+      for (const [x, z] of [
+        [0.026, -0.13],
+        [-0.026, -0.13],
+        [0.024, -0.182],
+        [-0.024, -0.182],
+      ] as const)
+        body.bar(
+          [
+            [x, 0.21, z],
+            [x * 1.04, 0.19, z],
+            [x * 1.08, 0.178, z],
+          ],
+          [0.0078, 0.0062, 0.0034],
+          6,
+          0xd9948a,
+        );
+  }
+  paintNeck(head, br, near, young, neckField, skins.neck, headField);
+  paintFace(head, br, near, young, headField, skins.head);
+  // The tail: a rope from between the pins to a switch at the hocks.
+  const root: V3 = [0, 0.466, -0.322];
+  tail.wear('hide');
+  tail.skin({
+    rings: (near
+      ? [
+          [0.47, -0.312, 0.0165],
+          [0.463, -0.331, 0.0155],
+          [0.445, -0.342, 0.0132],
+          [0.41, -0.346, 0.0105],
+          [0.36, -0.346, 0.0085],
+          [0.3, -0.345, 0.0072],
+          [0.24, -0.344, 0.0066],
+          [0.2, -0.343, 0.006],
+        ]
+      : [
+          [0.47, -0.316, 0.016],
+          [0.44, -0.344, 0.013],
+          [0.33, -0.346, 0.0085],
+          [0.2, -0.344, 0.008],
+        ]
+    ).map(([y, z, r]) => ({ p: [0, y!, z!] as V3, rx: r!, ry: r! })),
+    seg: near ? 7 : 4,
+    paint: (p) => tone(br.pied ? tone(br.base, br.under, 0.25) : br.base, br.switch, step(0.28, 0.2, p[1]) * 0.7),
   });
-  const slim = young ? 0.7 : 1;
-  const limbs = paintedLimbs(level, legs, {
-    top: 0.036 * (young ? 0.62 : 1),
-    depth: 1.3,
-    joint: 0.0225 * slim,
-    shank: 0.0145 * slim,
-    foot: 'cloven',
-    footR: 0.0215 * slim,
-    upper: (_p, n) => tone(br.leg, br.under, 0.3 * step(0.2, -0.8, n[1])),
-    lower: br.leg,
-    marks: br.shin === br.leg ? undefined : [{ at: (p) => -p[1] - 0.012, paint: br.shin }],
-    hoof: br.hoof,
+  tail.wear('fur');
+  tail.skin({
+    rings: (near
+      ? [
+          [0.228, 0.005],
+          [0.205, 0.0125],
+          [0.17, 0.0165],
+          [0.135, 0.0125],
+          [0.108, 0],
+        ]
+      : [
+          [0.225, 0.006],
+          [0.17, 0.0175],
+          [0.11, 0],
+        ]
+    ).map(([y, r]) => ({ p: [0, y!, -0.343] as V3, rx: r!, ry: r! })),
+    seg: near ? 7 : 4,
+    paint: (p) => tone(br.switch, br.under, 0.55 * step(0.2, 0.11, p[1])),
   });
-  const neck = place(neckAt);
-  const muzzle: V3 = [0, neck[1] + (0.342 - neckAt[1]) * headK, neck[2] + (0.493 - neckAt[2]) * headK];
+  if (near)
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.047 + 0.3;
+      const d: V3 = [Math.sin(a), 0, Math.cos(a)];
+      tail.lock({
+        from: add([0, 0.205 - 0.006 * (i % 3), -0.343], d, 0.0085),
+        to: [d[0] * 0.012, 0.104 + (i % 3) * 0.011, -0.343 + d[2] * 0.01],
+        out: d,
+        w: 0.0098,
+        belly: 0.0075,
+        root: 0.4,
+        paint: tone(br.switch, br.under, 0.12 * (i % 3)),
+        tip: tone(br.switch, br.under, 0.6),
+        round: 0.7,
+      });
+    }
+  const limbs = formedLimbs(level, b.legs, {
+    measures: b.measures,
+    thigh: THIGH,
+    shoulder: [egg([0.07, 0.315, 0.155], [0.036, 0.05, 0.045], 0.03)],
+    hip: [0.425, -0.226],
+    blade: [0.385, 0.14],
+    light,
+    upper: (p, n) => {
+      const c = coat(p, n);
+      return tone(c, br.leg, step(0.27, 0.19, p[1]));
+    },
+    lower: br.leg === br.shin ? br.leg : tone(br.leg, br.shin, 0.85),
+    hoofPaint: br.hoof,
+    pied: br.pied,
+    coat: 'hide',
+  });
+  const run = neckRun(b.run.length, b.run.way);
+  const muzzle: V3 = [0, 0.338, 0.482];
   return {
     body: body.build(),
     head: head.build(),
     leg: limbs.whole,
-    hips: legs.map((l) => [...l.pivot] as V3),
-    neck,
+    hips: b.legs.map((l) => [...l.pivot] as V3),
+    neck: b.neck,
     stride: young ? 0.17 : 0.22,
     pace: young ? 0.2 : 0.15,
     shadow: young ? 0.21 : 0.34,
-    quad: { legs, limbs },
-    tail: near ? tail.build() : undefined,
-    tailRoot: place([0, 0.455, -0.318]),
-    graze: grazeAngle(neck, muzzle),
+    quad: { legs: b.legs, limbs },
+    tail: tail.build(),
+    tailRoot: root,
+    tailWhip: { length: 0.36, way: -PI / 2 },
+    poll: { at: [0, 0], way: 0, band: 0, run },
+    ...grazePose(b.neck, run, muzzle, -0.34),
   };
 }
+
+const CALF: Build = COW;
