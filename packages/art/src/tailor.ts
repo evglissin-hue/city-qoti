@@ -295,7 +295,8 @@ ${FINGERS.map((k, i) => {
       h += qFold(q.x - 0.002, 0.002) * qFold(q.y - 0.0205, 0.003) * 0.6;
       s += qFold(p.y - 0.0036, 0.0008) * 0.4;
     }
-  } else if (paint < 0.5 && p.y > ${f(BELT[0] - 0.0004)} && p.y < ${f(BELT[1] + 0.0004)} && ax < 0.03 && max(c.r, c.g) < 0.2) {
+  } else if (paint < 0.5 && p.y > ${f(BELT[0] - 0.0004)} && p.y < ${f(BELT[1] + 0.0004)} && max(c.r, c.g) < 0.2 && pow(ax / 0.02275, 2.2) + pow(abs(p.z) / (back ? 0.01145 : 0.0149), 2.2) < 1.1) {
+    // (Close on the waist: a strap or a satchel at that height stands further out.)
     // --- The belt, its edges stitched, held by loops of the trousers' cloth.
     float a = atan(p.x, p.z);
     float mid = abs(p.y - ${f((BELT[0] + BELT[1]) / 2)});

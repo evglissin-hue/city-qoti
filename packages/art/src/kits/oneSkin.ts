@@ -2,7 +2,7 @@
 // no seam between them. Every corner (a `Knot`) has one place, one share of its joints' turns and one way it faces, the
 // mean of the faces round it; `RigBuilder` gets the faces last, each in its own paint.
 import { type V3 } from '../geometry';
-import { type Channel, type Rig, type RigBuilder } from '../rig';
+import { type Channel, limbShare, RIG, type Rig, type RigBuilder, rigGroup } from '../rig';
 import { cross } from './figureForm';
 
 export interface Knot {
@@ -21,6 +21,9 @@ const sub = (a: Readonly<V3>, b: Readonly<V3>): V3 => [a[0] - b[0], a[1] - b[1],
 const len = (a: Readonly<V3>): number => Math.hypot(a[0], a[1], a[2]);
 const dot = (a: Readonly<V3>, b: Readonly<V3>): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
+/** How much of its limb's turn a corner takes: none on the trunk, all of it past where the limb has grown out of it. */
+const turns = (k: Knot): number => (rigGroup(k.rig) === RIG.none ? 0 : limbShare(k.rig));
+
 export class OneSkin {
   private readonly faces: [Knot, Knot, Knot, Channel][] = [];
   /** While true, faces are laid the other way round: the right side of a body is the left's mirror. */
@@ -32,9 +35,13 @@ export class OneSkin {
     this.faces.push(this.mirrored ? [a, c, b, ch] : [a, b, c, ch]);
   }
 
-  /** Four corners round a face, cut along the shorter way across. */
+  /**
+   * Four corners round a face, cut along the shorter way across; where a limb grows out of the trunk, between the two
+   * that turn most alike, so that the cut lies with the fold and not over it.
+   */
   quad(a: Knot, b: Knot, c: Knot, d: Knot, ch: Channel): void {
-    if (len(sub(a.p, c.p)) <= len(sub(b.p, d.p))) {
+    const apart = Math.abs(turns(a) - turns(c)) - Math.abs(turns(b) - turns(d));
+    if (Math.abs(apart) > 0.05 ? apart < 0 : len(sub(a.p, c.p)) <= len(sub(b.p, d.p))) {
       this.tri(a, b, c, ch);
       this.tri(a, c, d, ch);
     } else {

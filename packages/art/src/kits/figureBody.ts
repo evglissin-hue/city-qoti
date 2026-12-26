@@ -107,7 +107,7 @@ const HOLE = { top: 0.2162, mid: 0.2085, low: 0.2005, from: 4, to: 8 } as const;
 const LEG_LINE: readonly (readonly [y: number, share: number])[] = [
   [0, 0],
   [0.1325, 0],
-  [0.1345, 0.18],
+  [0.1345, 0.16],
   [0.1385, 0.32],
   [0.1405, 0.33],
   [0.142, 0.31],
@@ -361,18 +361,17 @@ export function body(b: RigBuilder, mk: Make): void {
     mid: knot(FORK.mid, RIG.none),
     back: knot(FORK.back, RIG.none),
   };
-  const lit = { front: knot(FORK.mid, RIG.none), back: knot(FORK.mid, RIG.none) };
   // Between the legs, before and behind: from the last ring's middle down to the fork.
   if (near) {
     s.tri(last[0]!, fork.front, last[1]!, legs);
     s.tri(last[1]!, fork.front, last[2]!, legs);
     s.tri(last[10]!, fork.back, last[11]!, legs);
     s.tri(last[11]!, fork.back, last[12]!, legs);
-  } else {
-    // (Each lit from its own side: a fork lit from under is a dark patch at this size.)
-    s.tri(last[0]!, lit.front, last[2]!, legs);
-    s.tri(last[10]!, lit.back, last[12]!, legs);
   }
+  // (The full level has a face there before and one behind, lit as the belly and the seat are: lit as they lie, nearly
+  // level, they would be a dark patch at this size.)
+  const front = { ...fork.mid };
+  if (!near) s.tri(last[0]!, front, last[2]!, legs);
   for (const side of [1, -1] as const) {
     s.mirrored = side < 0;
     const at = (row: readonly (Knot | undefined)[], k: number): Knot => row[side > 0 ? k : otherSide(k)]!;
@@ -381,9 +380,13 @@ export function body(b: RigBuilder, mk: Make): void {
     s.mirrored = false;
   }
   lightMoved(s);
-  lit.front.n = [0, -0.2, 0.98];
-  lit.back.n = [0, -0.2, -0.98];
+  front.n = [0, -0.2, 0.98];
   s.lay(b);
+  if (!near) {
+    const behind = new OneSkin();
+    behind.tri({ ...last[10]! }, { ...fork.mid, n: [0, -0.2, -0.98] }, { ...last[12]! }, legs);
+    behind.lay(b);
+  }
   for (const side of [1, -1] as const) {
     hemLining(b, side, near, thick, legs);
     shoe(b, side, near, thick);
@@ -500,10 +503,12 @@ function arm(
       paint.cloth,
     );
   }
-  for (const y of near ? ARM_RINGS.near : ARM_RINGS.full)
+  for (const y of near ? ARM_RINGS.near : ARM_RINGS.full) {
+    // (From afar a wrist is as thin as a pixel: the full level's keeps a little more of the forearm.)
+    const k = near ? 1 : thick * (1 + 0.1 * (1 - ease(FIGURE.wrist, 0.157, y)));
     down(
       slots.map((slot) => {
-        const p = mirror(armPoint(slot, y, thick), side);
+        const p = mirror(armPoint(slot, y, k), side);
         return knot(p, joint(p, limb));
       }),
       y >= SLEEVE_END
@@ -512,6 +517,7 @@ function arm(
           ? paint.sleeve
           : skin,
     );
+  }
   const forearm = side > 0 ? RIG.forearmL : RIG.forearmR;
   if (near) nearHand(s, ring, side, forearm);
   else farHand(s, ring, side, forearm, thick);
@@ -549,8 +555,10 @@ function leg(
         // It leaves the trunk where the trunk's last ring is, and is the leg's own round soon after.
         const k = (1 - t) * (1 - t);
         const q: V3 = [p[0] + (from[0] - own[0]) * k, p[1], p[2] + (from[2] - own[2]) * k];
+        // (Beside the fork, which stays with the trunk, a thigh takes its turn up no faster than the fork's own corners do.)
         const most = slot < 9 ? LEG_LINE[slot + 2]![1] : 0;
-        return knot(mirror(q, side), limbValue(limb, Math.min(1, most + t)));
+        const share = slot > 0 && slot < 8 ? Math.min(1, most + t) : Math.max(most, t);
+        return knot(mirror(q, side), limbValue(limb, share));
       }),
     );
   }
@@ -604,7 +612,7 @@ function shoePoint(r: readonly number[], slot: number, thick: number): V3 {
 function shoe(b: RigBuilder, side: 1 | -1, near: boolean, thick: number): void {
   const [shin, foot] = side > 0 ? [RIG.shinL, RIG.shoeL] : [RIG.shinR, RIG.shoeR];
   const slots = Array.from({ length: near ? 12 : 6 }, (_, i) => (near ? i : 2 * i));
-  const rows = near ? SHOE_FORM.rows : SHOE_FORM.rows.filter((_, i) => i % 2 === 0);
+  const rows = near ? SHOE_FORM.rows : SHOE_FORM.rows.filter((_, i) => ![2, 4, 7].includes(i));
   const s = new OneSkin();
   s.mirrored = side < 0;
   let ring: Knot[] | null = null;

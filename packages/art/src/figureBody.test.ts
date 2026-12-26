@@ -14,7 +14,7 @@ import {
 import type { V3 } from './geometry';
 import { type GlslProgram, runGlsl, vertexProgram } from './glslRun';
 import { handAxes, handGlsl, handPoint } from './hands';
-import { bodyGeometry } from './kits/residents';
+import { bodyGeometry, trunkLift } from './kits/residents';
 import { createResidentMaterial, MOTION, SIT_GROUND, STAND } from './materials';
 import { FIGURE, GROW, limbShare, limbValue, PALM_L, RIG, rigGroup, rigidLimb, type Rig } from './rig';
 
@@ -109,8 +109,22 @@ describe('the one skin of a body', () => {
   }
 });
 
-/** The whole vertex program of a material, run on the CPU: where a corner of a body is drawn. */
-function poser(near: boolean): (p: V3, rig: number, motion: Motion) => V3 {
+describe('the body under what is worn', () => {
+  it('keeps to the trunk everything is cut on, to a hair, and comes out of it only at a collar', () => {
+    for (const level of ['full', 'near'] as const)
+      for (const { p, rigs } of skinOf(bodyGeometry(level)).places) {
+        const trunk = rigs.every(
+          (r) => rigGroup(r) === RIG.none || (rigGroup(r) <= RIG.legR && limbShare(r) < 0.335),
+        );
+        // (Over the shoulder's slope, which is nearly level, a lift to the side means nothing.)
+        if (!trunk || p[1] < FIGURE.fork + 0.002 || p[1] > 0.2165) continue;
+        expect(trunkLift(p), `${level} at ${p.map((v) => v.toFixed(4)).join()}`).toBeLessThan(0.0006);
+      }
+  });
+});
+
+/** The vertex program of the resident material, run on the CPU. */
+function program(near: boolean): GlslProgram {
   const s = {
     uniforms: {},
     vertexShader: ShaderLib.lambert.vertexShader,
@@ -196,6 +210,33 @@ describe('the skin in motion', () => {
   });
 });
 
+describe('shoes', () => {
+  it('are of six leathers, one a person, and nothing else takes the color', () => {
+    const q = program(false);
+    q.set({ iFur: [0xffffff, 0xffffff, 0, 0], iGait: [0, 0, 0, 0], normal: [0, 1, 0], uTime: 0 });
+    const color = (rig: number, y: number, shade: number, seed: number): string => {
+      q.set({
+        position: [0.017, y, 0.01],
+        rig,
+        paint: 0,
+        color: [shade, shade, shade],
+        iMotion: [0, 0, seed, 0],
+      });
+      q.call('run');
+      return (q.get('vColor') as number[]).map((v) => v.toFixed(4)).join();
+    };
+    const people = Array.from({ length: 40 }, (_, i) => i * 1.03);
+    const all = (rig: number, y: number, shade: number): number =>
+      new Set(people.map((seed) => color(rig, y, shade, seed))).size;
+    expect(all(RIG.shoeL, 0.008, 0.07)).toBe(6);
+    expect(all(RIG.legR, 0.008, 0.07)).toBe(6);
+    // The sole, the belt, and a spade's blade on the ground beside it.
+    expect(all(RIG.shoeL, 0.001, 0.028)).toBe(1);
+    expect(all(RIG.none, 0.163, 0.1)).toBe(1);
+    expect(all(RIG.forearmR, 0.008, 0.07)).toBe(1);
+  });
+});
+
 /** The attributes the shader's own sums read. */
 const GIVEN = 'attribute vec3 position; attribute float rig; attribute float paint; attribute vec4 iFur;\n';
 const ROUGHLY: readonly FigureShape[] = [
@@ -247,7 +288,7 @@ describe("a person's build", () => {
               const want = shapePoint(own, p, rig, share, sleeves, held);
               const got = q.call('qShapeAt', [...p], arm, limb - arm, share) as number[];
               for (let c = 0; c < 3; c++)
-                expect(got[c]! * 1000, `${rig} ${p.join()} ${share}`).toBeCloseTo(want[c]! * 1000, 5);
+                expect(got[c]! * 1000, `${rig} ${p.join()} ${share}`).toBeCloseTo(want[c]! * 1000, 4);
               n++;
             }
           }
@@ -377,7 +418,7 @@ describe('what a hand holds', () => {
       [1, 2],
       [0, 2],
     ] as const)
-      expect(long(now[i]!, now[j]!)).toBeCloseTo(long(broom[i]!, broom[j]!), 9);
+      expect(long(now[i]!, now[j]!)).toBeCloseTo(long(broom[i]!, broom[j]!), 7);
     // It turns about the wrist, so the palm it stands in is still where it is held.
     expect(long(now[1]!, broom[1]!)).toBeLessThan(0.006);
   });

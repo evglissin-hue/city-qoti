@@ -188,15 +188,16 @@ export function farHand(s: OneSkin, wrist: readonly Knot[], side: 1 | -1, rig: R
   s.band(knuckles, middle, shaded(skin, 0.98));
   const tip = handPoint(0.1073, 0.0003, -bend(0.1073));
   s.cap(middle, knot(mirror(tip, side), rig), shaded(skin, 0.95));
-  const [, second, third, , end] = HAND.thumb;
+  const [, second, third, fourth, end] = HAND.thumb;
   thumb(
     s,
     [wrist[5]!, wrist[0]!, ball[0]!, ball[5]!],
     side,
     rig,
     [
-      [(second![0] + third![0]) / 2, second![1], second![2], second![3] * 1.15],
-      [end![0], end![1], end![2], 0],
+      [(second[0] + third[0]) / 2, second[1], second[2], second[3] * 1.15],
+      [fourth[0], fourth[1], fourth[2], fourth[3]],
+      [end[0], end[1], end[2], 0],
     ],
     4,
   );
