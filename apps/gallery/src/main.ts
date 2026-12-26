@@ -9,6 +9,7 @@ import {
   isRowKit,
   rowEaves,
   createResidentMaterial,
+  FLEX_ATTRIBUTES,
   useRigTest,
   kitById,
   kits,
@@ -36,8 +37,9 @@ import {
   type Season,
 } from '@qoti/art';
 import { content } from '@qoti/content';
-import type { BufferGeometry, Vector2 } from 'three';
+import type { BufferGeometry, Material, Vector2 } from 'three';
 import {
+  BufferAttribute,
   InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
@@ -672,18 +674,25 @@ function buildAnimals(): void {
   figures.length = 0;
   const level = q.get('level') === 'far' ? 'far' : 'near';
   const turn = Number(q.get('turn') ?? 0.6);
-  const put = (g: BufferGeometry, x: number, z: number): void => {
-    const mesh = new Mesh(g, material);
+  const put = (g: BufferGeometry, x: number, z: number, wears: Material = material): void => {
+    const mesh = new Mesh(g, wears);
     mesh.position.set(x, 0, z);
     mesh.rotation.y = turn;
     holder.add(mesh);
   };
   if (q.get('only') === 'dogs') {
     // The eight dogs in a row, the wolf, and the yard cat's looks (sitting, loafing, curled).
-    // At the size the game draws them (round two: a third of a villager for a collie).
-    const sized = (g: BufferGeometry, k: number): BufferGeometry => g.clone().scale(k, k, k);
-    for (let v = 0; v < 8; v++) put(sized(standingDog(v, level), dogScale(v)), -1.4 + v * 0.4, 0);
-    put(sized(wolfGeometry(0), WOLF_SCALE), 1.9, 0);
+    // At the size the game draws them (a third of a villager for a collie), in their coats and unbent.
+    const sized = (g: BufferGeometry, k: number): BufferGeometry => {
+      const out = g.clone().scale(k, k, k);
+      const n = out.getAttribute('position').count;
+      for (const name of FLEX_ATTRIBUTES)
+        out.setAttribute(name, new BufferAttribute(new Float32Array(n * 4), 4));
+      return out;
+    };
+    for (let v = 0; v < 8; v++)
+      put(sized(standingDog(v, level), dogScale(v)), -1.4 + v * 0.4, 0, beastMaterial);
+    put(sized(wolfGeometry(0), WOLF_SCALE), 1.9, 0, beastMaterial);
     for (let seed = 0; seed < 12; seed++)
       put(
         kitById.get('yard-cat')!.build({ seed, lod: level === 'near' ? 'high' : 'low' }),
