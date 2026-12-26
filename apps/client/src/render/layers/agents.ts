@@ -209,6 +209,8 @@ const WAVE_REST = 14;
 const GREET_SECONDS = 2.6;
 /** An idle resident this close to a free bench seat (tiles) sits on it. */
 const SEAT_NEAR = 1.1;
+/** They walk to the place before it (this far in front of where they will sit, tiles), and sit down from there. */
+const SEAT_FRONT = 0.13;
 /** The bench kit's seat height, and its two places along the seat (bench space, back to +z). */
 const SEAT_TOP = 0.12;
 const SEAT_PLACES: readonly [number, number][] = [
@@ -492,6 +494,10 @@ interface Track {
   /** How far beside its way it is drawn (tiles, `stepAside`). */
   ax: number;
   az: number;
+  /** The place before the seat it goes to, and how much of the way there it has walked (0 to 1). */
+  nx: number;
+  nz: number;
+  near: number;
   /** The pose it is in that is not the gait's, and how far into it; and the frame it was last drawn in. */
   posed: Posed;
   drawn: number;
@@ -1539,6 +1545,9 @@ export function agentsLayer(): AgentsLayer {
           oz: 0,
           ax: 0,
           az: 0,
+          nx: 0,
+          nz: 0,
+          near: 0,
           posed: newPosed(),
           drawn: -9,
           chat: newSay(),
@@ -1648,7 +1657,27 @@ export function agentsLayer(): AgentsLayer {
         if (t.seat < 0 && (serial + id) % 6 === 0) t.seat = claimSeat(x, z, id);
       }
       const sitting = t.seat >= 0 && idle;
-      t.sit = Math.min(1, Math.max(0, t.sit + (sitting ? dt * 2.5 : -dt * 6)));
+      // To the place before it on foot, and down from there; and back to their own from it.
+      const goes = sitting ? seats[t.seat] : undefined;
+      if (goes) {
+        t.nx = goes.x + Math.sin(goes.heading) * SEAT_FRONT;
+        t.nz = goes.z + Math.cos(goes.heading) * SEAT_FRONT;
+      }
+      if (goes || t.near > 0) {
+        const far = Math.max(SEAT_FRONT, Math.hypot(t.nx - wx, t.nz - wz));
+        const by = (dt * walking.speed * SCENE_PACE) / far;
+        if (goes) t.near = serial < STARTING ? 1 : Math.min(1, t.near + by);
+        else if (t.sit <= 0) t.near = Math.max(0, t.near - by);
+      }
+      if (t.near > 0) {
+        const k = ease(t.near);
+        const [dx, dz] = [t.nx - wx, t.nz - wz];
+        wx += dx * k;
+        wz += dz * k;
+        // They face the way they go, and turn their back to the seat as they come to it.
+        if (goes) h = k < 0.75 && dx * dx + dz * dz > 0.02 ? Math.atan2(dx, dz) : goes.heading;
+      }
+      t.sit = Math.min(1, Math.max(0, t.sit + (sitting && t.near >= 1 ? dt * 1.8 : -dt * 6)));
       if (t.seat >= 0 && t.sit <= 0 && !sitting) {
         seatOwner.delete(t.seat);
         t.seat = -1;
@@ -1661,7 +1690,7 @@ export function agentsLayer(): AgentsLayer {
         h += angleDelta(h, seat.heading) * sb;
         // (They sit down as they get there: the rig bends them by how far into it they are.)
         if (sb > 0.02) motion = MOTION.sit;
-      } else if (idle && hold === 0 && !sleepy) {
+      } else if (idle && hold === 0 && !sleepy && t.near <= 0) {
         // A chat with the nearest idle neighbor: they face each other and take turns.
         let other = 0;
         let ot: Track | null = null;
@@ -1718,7 +1747,7 @@ export function agentsLayer(): AgentsLayer {
       // An old-timer on a bench reads the paper or smokes a pipe (the rig's seated kinds 1 and 2).
       if (motion === MOTION.sit) motionKind = look.benchHabit;
       let liftY = 0;
-      t.idle = idle && t.sit <= 0;
+      t.idle = idle && t.sit <= 0 && t.near <= 0;
       if (face !== null) {
         t.face += angleDelta(t.face, face) * smooth * 0.5;
         h = t.face;
@@ -1873,7 +1902,7 @@ export function agentsLayer(): AgentsLayer {
       gin.x = wx;
       gin.z = wz;
       gin.fresh = fresh;
-      gin.simMoving = moving || stagedWalk || walkingOut;
+      gin.simMoving = moving || stagedWalk || walkingOut || (sitting && t.near < 1);
       gin.free = free;
       gin.led = stagedWalk;
       gin.heading = h;
