@@ -572,6 +572,7 @@ export {
   KIT_PATTERN_LOCAL,
   kitSurfaceUniforms,
   HOLD_UP,
+  partnerHand,
   MOTION,
   packFur,
   packFurPair,

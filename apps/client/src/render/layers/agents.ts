@@ -35,6 +35,7 @@ import {
   packFur,
   packFurPair,
   packScale,
+  partnerHand,
   packShape,
   unpackScale,
   POLE_CARRY,
@@ -194,6 +195,8 @@ const COUPLE_NEAR = 0.9;
 const COUPLE_GAP = 0.115;
 /** Nearer than this to a partner's side (tiles), they have hold of each other's hand. */
 const HAND_REACH = 0.05;
+/** Seconds for the hand to go out to them, and to come back. */
+const GRASP = 0.35;
 const SLING_COLORS = [0xf3ead8, 0x8fa37a, 0xd48a86, 0x7fa7c4].map((h) => new Color(h));
 /** Idle folk this close (tiles) turn to each other and chat. */
 const CHAT_NEAR = 0.75;
@@ -499,6 +502,9 @@ interface Track {
   /** The pose it is in that is not the gait's, and how far into it; and the frame it was last drawn in. */
   posed: Posed;
   drawn: number;
+  /** The hand a partner has or had hold of (1 the left, 2 the right; 0 none yet), and how far it is out to them (0 to 1). */
+  hand: 0 | 1 | 2;
+  grasp: number;
   /** What it says and how it listens in a talk with a neighbor (render/chat.ts). */
   chat: Say;
   /** How the figure moves (render/gait.ts): its eased place, its walk, its facing, its standing about. */
@@ -1524,7 +1530,7 @@ export function agentsLayer(): AgentsLayer {
           wy: 0,
           wz: z,
           idle: false,
-          wave: 0,
+          wave: clock - WAVE_REST * hash2(id, 47, 977),
           face: heading,
           sit: 0,
           seat: -1,
@@ -1548,6 +1554,8 @@ export function agentsLayer(): AgentsLayer {
           near: 0,
           posed: newPosed(),
           drawn: -9,
+          hand: 0,
+          grasp: 0,
           chat: newSay(),
           g: newGaitState(x, z, heading),
         };
@@ -1611,7 +1619,7 @@ export function agentsLayer(): AgentsLayer {
       let wx = baseX + t.sx;
       let wz = baseZ + t.sz;
       // Partners near each other walk side by side, facing the same way, hand in hand.
-      let hold = 0;
+      let hold: 0 | 1 | 2 = 0;
       const partner = look.partner;
       const pt = partner ? tracks.get(partner) : undefined;
       if (partner && pt && pt.seen >= serial - 1) {
@@ -1853,6 +1861,13 @@ export function agentsLayer(): AgentsLayer {
       t.wy = wy;
       t.wz = wz;
       // Couples and sitters are fixed obstacles for next frame's pushes, where they are drawn.
+      // The hand goes out to a partner and comes back by degrees, and from one side to the other by way of neither.
+      if (hold !== 0 && t.grasp === 0) t.hand = hold;
+      t.grasp = fresh
+        ? hold === 0
+          ? 0
+          : 1
+        : Math.min(1, Math.max(0, t.grasp + (hold !== 0 && t.hand === hold ? dt : -dt) / GRASP));
       t.fixed = hold > 0 || sb > 0 || staged !== null;
       if (t.fixed) {
         t.bx = wx;
@@ -2132,7 +2147,13 @@ export function agentsLayer(): AgentsLayer {
           motion === MOTION.stand);
       // The work motion or the instrument rides in the hold value (see the resident shader).
       // A caroler's lantern rides a pole in the same raised hand.
-      const held = (umbrellaUp || staged?.prop === 'lantern' ? HOLD_UP : hold) + 4 * motionKind;
+      const held =
+        (umbrellaUp || staged?.prop === 'lantern'
+          ? HOLD_UP
+          : t.hand !== 0 && t.grasp > 0
+            ? partnerHand(t.hand, t.grasp)
+            : 0) +
+        4 * motionKind;
       // What the figure holds: its staged scene's prop, or on a bench the paper or a pipe (P9J:
       // never for a staged pose that says `noHabit`, a picnic's or a tea party's guest).
       const prop: PropKind | null =

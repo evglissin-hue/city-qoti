@@ -243,6 +243,14 @@ export const HOLD_PAPER = 1;
 export const DANCE = { jig: 0, ring: 1, ribbon: 2 } as const;
 
 /**
+ * What `iMotion.w` holds of a hand held out to a partner (1 the left, 2 the right): its number with the partner's in it,
+ * and up to a half less the less far it has got (0 to 1).
+ */
+export function partnerHand(hand: 1 | 2, grasp = 1): number {
+  return hand - 0.49 * (1 - Math.min(1, Math.max(0, grasp)));
+}
+
+/**
  * The arm held up (the right one) when `iMotion.w`'s hold value is this: an umbrella's handle,
  * held still over the head while walking or standing. Couples' hands are 1 and 2.
  */
@@ -1234,14 +1242,9 @@ void qRigSetup() {
     // the hand stays about where it was and only the elbow drops (the upper arm less far round, the
     // forearm further), so what is held stays in the hand; the umbrella's arm is left as it was,
     // since the canopy stands on the forearm's own angle.
-    if (hold > 0.5 && hold < 2.5 && abs(hold - qg) < 0.5) {
-      // Low between the two (HELD.partner), the pair swinging it on the clock they share, and let off the chest's turn.
-      qAx = ${gl(HELD.partner.pose.ax)} + (walk ? sin(t * 3.4) * 0.09 * gLive : 0.0) - side * 0.85 * (qSpine.z + hips.x);
-      qAy = side * ${gl(HELD.partner.pose.ay)};
-      qAz = side * ${gl(HELD.partner.pose.az)};
-      elbow = ${gl(HELD.partner.pose.elbow)};
-      qGrip = 0.65; qWrist = vec2(0.0); qTurnIn = 0.15;
-    } else if (hold > 2.5 && side < 0.0) {
+    // (A hand on its way there or back is up to a half less than its number: partnerHand.)
+    float grasp = qg - hold > -0.01 && qg - hold < 0.5 ? smoothstep(0.0, 1.0, 1.0 - (qg - hold) * 2.0) : 0.0;
+    if (hold > 2.5 && side < 0.0) {
       // An umbrella's handle held up in front of the shoulder, steady while walking. The
       // elbow down and bent, the fist at HAND_UP (ARM_UP in walk.ts; a test holds the two together).
       qAx = ${UP.ax};
@@ -1541,6 +1544,15 @@ void qRigSetup() {
         qAz = mix(qAz, side * ${CARRY.az}, gRaised);
         elbow = mix(elbow, ${CARRY.elbow}, gRaised);
         qGrip = mix(qGrip, 0.3, gRaised); qWrist *= 1.0 - gRaised; qTurnIn = mix(qTurnIn, -0.8, gRaised);
+      }
+      // A partner's hand: low between the two (HELD.partner), the pair swinging it on the clock they share, and let off
+      // the chest's turn.
+      if (grasp > 0.0) {
+        qAx = mix(qAx, ${gl(HELD.partner.pose.ax)} + (walk ? sin(t * 3.4) * 0.09 * gLive : 0.0) - side * 0.85 * (qSpine.z + hips.x), grasp);
+        qAy = mix(qAy, side * ${gl(HELD.partner.pose.ay)}, grasp);
+        qAz = mix(qAz, side * ${gl(HELD.partner.pose.az)}, grasp);
+        elbow = mix(elbow, ${gl(HELD.partner.pose.elbow)}, grasp);
+        qGrip = mix(qGrip, 0.65, grasp); qWrist *= 1.0 - grasp; qTurnIn = mix(qTurnIn, 0.15, grasp);
       }
       // A greeting's right hand, laid over whatever the arm is about, by how far up it is (wv).
       if (waving && side < 0.0 && wv > 0.0) {

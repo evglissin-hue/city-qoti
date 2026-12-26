@@ -8,6 +8,7 @@ import {
   createResidentMaterial,
   MANNER,
   MOTION,
+  partnerHand,
   SEATED_LOW,
   SIT_GROUND,
   SLEEP,
@@ -17,6 +18,7 @@ import {
   type Manner,
 } from './materials';
 import { FIGURE, RIG, RIG_PIVOTS } from './rig';
+import { STAND_HIP } from './walk';
 import { WAY, WAY_IDS } from './ways';
 
 type V3 = [number, number, number];
@@ -146,6 +148,31 @@ describe('the rig itself', () => {
     ).toBeLessThan(0.004);
     // And somebody told to wave with nothing said of how far has the hand up.
     expect(at('handR', { motion: MOTION.wave, phase: 1.2 })[1]).toBeGreaterThan(FIGURE.shoulderY);
+  });
+
+  it('holds a hand out to a partner by degrees, the one and not the other', () => {
+    for (const [hand, mark, other] of [
+      [1, 'handL', 'handR'],
+      [2, 'handR', 'handL'],
+    ] as const)
+      for (const motion of [1, MOTION.stand, MOTION.talk]) {
+        const told = (hold: number): Told => ({ motion, phase: motion === 1 ? 1.3 : 1, time: 0, hold });
+        const free = at(mark, told(0));
+        const held = at(mark, told(partnerHand(hand)));
+        const side = hand === 1 ? 1 : -1;
+        // (The chest's turn is let off; the trunk goes over the standing foot, and the hand with it.)
+        expect(apart(held, place(HELD.partner, side)), `${mark} ${motion}`).toBeLessThan(
+          STAND_HIP.shift + 0.002,
+        );
+        expect(apart(at(other, told(partnerHand(hand))), at(other, told(0)))).toBeLessThan(1e-9);
+        let last = free;
+        for (let k = 0; k <= 20; k++) {
+          const now = at(mark, told(partnerHand(hand, k / 20)));
+          expect(apart(now, last)).toBeLessThan(0.02);
+          last = now;
+        }
+        expect(apart(last, held)).toBeLessThan(1e-9);
+      }
   });
 
   it('has a gesture at its place at the height of it, by either hand, and at rest at both its ends', () => {
