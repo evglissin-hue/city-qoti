@@ -242,6 +242,9 @@ let asked = new Set<number>();
 
 let company: Company | null = null;
 let companyKey = '';
+/** The list the places were last given out by, and when. */
+let givenTo: ReadonlyMap<number, Guest> | null = null;
+let givenAt = Number.NEGATIVE_INFINITY;
 let hands: Partial<Record<RingName, Hands>> = {};
 let handsKey = '';
 /** Counts the times somebody was let into a ring or out of one, or the places were given out again. */
@@ -268,6 +271,8 @@ export function resetFestivalDance(): void {
   asked = new Set();
   company = null;
   companyKey = '';
+  givenTo = null;
+  givenAt = Number.NEGATIVE_INFINITY;
   evening = null;
   hands = {};
   handsKey = '';
@@ -344,21 +349,29 @@ function begin(nowSec: number, site: FestivalSite): void {
   if (serial % 300 === 0) for (const [id, f] of figures) if (f.seen < serial - 60) figures.delete(id);
 }
 
+/** While people keep coming the places are given out afresh no oftener than this (seconds): with a Town's folk it is work. */
+const GIVEN_EVERY = 0.4;
+
 /** Gives the places out again when somebody has come or gone, and sees who has whose hand. */
 function give(site: FestivalSite): void {
-  const key = [...(guests ? guests.keys() : roster)].sort((a, b) => a - b).join();
   const on = ground ?? plainGround(site);
   if (!may) evening = null;
   else if (evening?.of !== may || evening.on !== ground) {
     evening = { of: may, on: ground, is: eveningOf(may, share, on) };
     company = null;
   }
-  if (!company || key !== companyKey) {
-    const folk = guests ? [...guests.values()] : [...roster].map(anyone);
-    company = companyOf(folk, on, musician, evening?.is);
-    companyKey = key;
-    handsKey = '';
-    changed = true;
+  const waits = guests && (guests === givenTo || Math.abs(frameNow - givenAt) < GIVEN_EVERY);
+  if (!company || !waits) {
+    const key = [...(guests ? guests.keys() : roster)].sort((a, b) => a - b).join();
+    givenTo = guests;
+    if (!company || key !== companyKey) {
+      const folk = guests ? [...guests.values()] : [...roster].map(anyone);
+      company = companyOf(folk, on, musician, evening?.is);
+      companyKey = key;
+      givenAt = frameNow;
+      handsKey = '';
+      changed = true;
+    }
   }
   // Only those who have got there have hold of a hand: a ring is as wide as it needs to be, and opens for the next.
   const names = Object.keys(company.rings) as RingName[];

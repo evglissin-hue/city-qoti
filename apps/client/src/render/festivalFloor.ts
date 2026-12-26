@@ -28,6 +28,8 @@ const WAY = 0.3;
 export const RING_LEAST = 5;
 /** Where a ring has to go round something wide, it is danced as a chain by this share of a full ring, or not at all. */
 const CHAIN_LEAST = 0.45;
+/** The first two or three of a ring with nothing in the middle stand this far from it (tiles). */
+const ALONE = 0.12;
 /** Past this many the dancers make two rings, one inside the other and this far from it (tiles). */
 const ONE_RING = 46;
 const INSIDE = 0.7;
@@ -209,7 +211,7 @@ export function joinHands(dancers: readonly Guest[], least: number): Hands {
   const own = by.length > 1 ? ringRadius(by) : 0;
   // (A ring a little too narrow is let out: the arms have that much in them.)
   const closed = by.length >= RING_LEAST && own >= least * GIVE;
-  const r = closed ? Math.max(own, least) : least;
+  const r = Math.max(own, least);
   const at: number[] = [];
   let a = 0;
   let sin = 0;
@@ -525,8 +527,8 @@ export function companyOf(
     at: { x: number; z: number },
     inside: number | null,
   ): RingPlan => {
-    const near = inside === null ? 0 : inside + STEP_IN / 2;
-    let least = inside === null ? 0 : inside + STEP_IN;
+    const near = inside === null ? ALONE : inside + STEP_IN / 2;
+    let least = inside === null ? ALONE : inside + STEP_IN;
     const own = ringRadius(members);
     if (inside === heart && own >= GIVE * near) least = Math.min(least, Math.max(near, own));
     const plan = { members, x: at.x, z: at.z, least, r: joinHands(members, least).r, in: near };

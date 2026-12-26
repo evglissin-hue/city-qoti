@@ -126,7 +126,7 @@ class Evening {
   /** A frame: whoever has not been taken charge of yet walks on toward the middle. */
   step(dt = 1 / 30, settled = false): Map<number, FestivalPose> {
     this.now += dt;
-    setFestivalGuests(this.folk, { settled });
+    setFestivalGuests(new Map(this.folk), { settled });
     festivalFrame(this.now, this.view);
     const out = new Map<number, FestivalPose>();
     for (const id of this.folk.keys()) {
@@ -207,30 +207,39 @@ describe('a festival danced', () => {
   });
 
   it('shows whoever comes to their place on foot, round the dance and not through it', () => {
-    const e = new Evening(90, 8, 'maypole', 7);
-    const was = new Map<number, FestivalPose>();
-    let through = 0;
-    let walked = 0;
-    for (let t = 0; t < 40; t += 1 / 30) {
-      const poses = e.step();
-      const { floor } = festivalCompany()!;
-      for (const [id, p] of poses) {
-        const w = was.get(id);
-        // On foot, and never here one moment and there the next.
-        if (w) expect(Math.hypot(p.x - w.x, p.z - w.z), `${id} at ${t}`).toBeLessThan(0.09);
-        was.set(id, p);
-        if (p.motion !== 'walk') continue;
-        walked++;
-        const place = festivalCompany()!.places.get(id)!;
-        if (place.at === 'crowd' && Math.hypot(p.x - e.g.centre.x, p.z - e.g.centre.z) < floor) through++;
+    // Round ribbons, round a pole with the children's ring inside, and round a fire with it to one side.
+    for (const [n, heart] of [
+      [90, 'maypole'],
+      [70, 'pole'],
+      [110, 'fire'],
+    ] as const) {
+      resetFestivalDance();
+      const e = new Evening(n, 8, heart, 7);
+      const was = new Map<number, FestivalPose>();
+      let through = 0;
+      let walked = 0;
+      for (let t = 0; t < 40; t += 1 / 20) {
+        const poses = e.step(1 / 20);
+        const { floor } = festivalCompany()!;
+        for (const [id, p] of poses) {
+          const w = was.get(id);
+          // On foot, and never here one moment and there the next.
+          const went = w ? Math.hypot(p.x - w.x, p.z - w.z) : 0;
+          if (!(went < 0.12)) expect(went, `${id} at ${t}, round a ${heart}`).toBeLessThan(0.12);
+          was.set(id, p);
+          if (p.motion !== 'walk') continue;
+          walked++;
+          const place = festivalCompany()!.places.get(id)!;
+          if (place.at === 'crowd' && Math.hypot(p.x - e.g.centre.x, p.z - e.g.centre.z) < floor) through++;
+        }
       }
+      expect(walked).toBeGreaterThan(3000);
+      expect(through / walked).toBeLessThan(0.01);
+      const done = e.step();
+      expect([...done.values()].filter((p) => p.motion === 'walk').length).toBe(0);
+      expect(done.size).toBe(n);
+      expect(nearest(done, e.folk).share).toBeGreaterThanOrEqual(1);
     }
-    expect(walked).toBeGreaterThan(5000);
-    expect(through / walked).toBeLessThan(0.01);
-    const done = e.step();
-    expect([...done.values()].filter((p) => p.motion === 'walk').length).toBe(0);
-    expect(done.size).toBe(90);
-    expect(nearest(done, e.folk).share).toBeGreaterThanOrEqual(1);
   });
 
   it('is the same dance for whoever watches it come together and whoever looks in later', () => {
