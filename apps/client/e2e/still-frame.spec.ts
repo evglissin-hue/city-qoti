@@ -186,6 +186,45 @@ test.describe('V4A: the developing picture', () => {
     expect(last.samples).toBe(last.goal);
   });
 
+  test('a change every frame for a second leaves the picture as it was', async ({ page }) => {
+    // A new street eases in over a second, and each of those frames takes the old plain picture from
+    // the new one. Read through a filter, every one of them left a hair of error behind: the whole
+    // lawn ended brighter, and woven like paper, until the camera moved.
+    await open(page);
+    await quiet(page);
+    await settle(page);
+    const seen = await page.evaluate(async () => {
+      const q = window.__qoti as unknown as Debug;
+      const r = q.renderer() as {
+        three: { domElement: HTMLCanvasElement };
+        statics: { note(source: string, shadowless: boolean): void };
+        invalidate(): void;
+      };
+      const small = Object.assign(document.createElement('canvas'), { width: 320, height: 200 });
+      const pen = small.getContext('2d', { willReadFrequently: true })!;
+      const frame = () => new Promise((res) => requestAnimationFrame(res));
+      /** Draws `n` frames, each with a change that changes nothing, and reads how bright the last is. */
+      const after = async (n: number): Promise<number> => {
+        for (let i = 0; i < n; i++) {
+          const drawn = q.stats().drawn;
+          r.statics.note('test', true);
+          r.invalidate();
+          while (q.stats().drawn === drawn) await frame();
+        }
+        // Read in the very frame it was drawn in: the canvas is empty once the page has shown it.
+        pen.drawImage(r.three.domElement, 0, 0, small.width, small.height);
+        const px = pen.getImageData(0, 0, small.width, small.height).data;
+        let sum = 0;
+        for (let i = 0; i < px.length; i += 4) sum += px[i]! + px[i + 1]! + px[i + 2]!;
+        return sum / ((px.length / 4) * 3);
+      };
+      const first = await after(1);
+      return { first, last: await after(60) };
+    });
+    expect(seen.first).toBeGreaterThan(20);
+    expect(Math.abs(seen.last - seen.first)).toBeLessThan(1.5);
+  });
+
   test('?debug&refine=0 keeps the plain still frame', async ({ page }) => {
     await open(page, '&refine=0');
     await quiet(page);
