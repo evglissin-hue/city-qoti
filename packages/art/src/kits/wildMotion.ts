@@ -13,6 +13,7 @@
 // - heron: `heronStand` (hunched, alert), `heronStalk` (a slow step at a time), `heronStrike`,
 //   `heronFly`; `poseHeron`.
 import { Color, Matrix4, Vector3, type BufferGeometry } from 'three';
+import { clearFlex, newFlex, type Flex } from '../flex';
 import type { V3 } from '../geometry';
 import {
   newQuadPose,
@@ -28,16 +29,17 @@ import { DEER, DEER_SPOTS, FOX, HERON, RABBIT, wildStick, type WildArt } from '.
 
 // ---------------------------------------------------------------- the frame
 
-/** What to draw this frame: per entry a geometry, its matrix (world) and a tint. */
+/** What to draw this frame: per entry a geometry, its matrix (world), a tint and how it bends (flex.ts). */
 export interface WildFrame {
   n: number;
   geo: BufferGeometry[];
   m: Matrix4[];
   tint: Color[];
+  bend: Flex[];
 }
 
 export function newWildFrame(): WildFrame {
-  return { n: 0, geo: [], m: [], tint: [] };
+  return { n: 0, geo: [], m: [], tint: [], bend: [] };
 }
 
 /** Adds an entry and returns its matrix to fill. */
@@ -48,12 +50,24 @@ function emit(f: WildFrame, geo: BufferGeometry | undefined, tint: number | Colo
     f.m.push(new Matrix4());
     f.tint.push(new Color());
     f.geo.push(geo);
+    f.bend.push(newFlex());
   }
   f.geo[i] = geo;
+  clearFlex(f.bend[i]!);
   if (typeof tint === 'number') f.tint[i]!.setHex(tint);
   else f.tint[i]!.copy(tint);
   f.n++;
   return f.m[i]!;
+}
+
+/** Bends the entry just added. */
+function bendLast(f: WildFrame, x: Readonly<Flex>): void {
+  const b = f.bend[f.n - 1];
+  if (!b) return;
+  for (let k = 0; k < 4; k++) {
+    b.f[k] = x.f[k]!;
+    b.at[k] = x.at[k]!;
+  }
 }
 
 const scratchM = new Matrix4();
@@ -657,10 +671,13 @@ export function poseDeer(art: WildArt, q: QuadPose, base: Matrix4, look: DeerLoo
   const parts = art.parts;
   poseQuad(art.legs!, art.limbs!, q, base, qm, D.neck, look.headPitch, look.headYaw);
   emit(frame, parts.body, look.coat).copy(qm.body);
+  bendLast(frame, qm.bend.body);
   emit(frame, parts.head, look.coat).copy(qm.head);
+  bendLast(frame, qm.bend.head);
   for (let i = 0; i < 4; i++) {
     emit(frame, i < 2 ? parts.upper : parts.upperHind, look.coat).copy(qm.upper[i]!);
     emit(frame, parts.lower, look.coat).copy(qm.lower[i]!);
+    bendLast(frame, qm.bend.lower[i]!);
   }
   for (const s of parts.ear ? [0, 1] : []) {
     const sx = s === 0 ? 1 : -1;
@@ -731,11 +748,14 @@ export function poseStock(
   const limbs = a.quad!.limbs;
   poseQuad(a.quad!.legs, limbs, q, base, qm, a.neck, headPitch, headYaw);
   emit(frame, a.body).copy(qm.body);
+  bendLast(frame, qm.bend.body);
   emit(frame, a.head).copy(qm.head);
-  if (a.tail) poseTail(qm.body, a.tailRoot!, tailSwing, 0, emit(frame, a.tail));
+  bendLast(frame, qm.bend.head);
+  if (a.tail) poseTail(qm.body, a.tailRoot!, tailSwing, 0, emit(frame, a.tail), q.flex);
   for (let i = 0; i < 4; i++) {
     emit(frame, i < 2 ? limbs.upperFore : limbs.upperHind).copy(qm.upper[i]!);
     emit(frame, limbs.lower).copy(qm.lower[i]!);
+    bendLast(frame, qm.bend.lower[i]!);
   }
 }
 
@@ -782,6 +802,7 @@ export function poseFox(art: WildArt, q: QuadPose, base: Matrix4, look: FoxLook,
   const legs = art.legs!;
   quadBody(legs, q, base, bodyW);
   emit(frame, parts.body).copy(bodyW);
+  bendLast(frame, q.flex);
   const [nx, ny, nz] = F.neck;
   mHead
     .copy(bodyW)

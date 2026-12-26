@@ -6,9 +6,12 @@
 //   &sheet=stand                        the standing sheet: side, three-quarter, front, above, near and
 //                                       far; then at game size from the play camera
 //   &level=far  &clips=hop,bolt         the make, and which clips  &cell=3  one cell over the page
+//   &clip=1 &views=side,quarter &cols=2 the same as moving pictures, a cell a clip (clip.ts)
 import {
   DEER,
   DEER_GRAZE,
+  flexAttributes,
+  writeFlex,
   deerGraze,
   foxPaw,
   foxPounce,
@@ -58,6 +61,7 @@ import {
   type Scene,
   type WebGLRenderer,
 } from 'three';
+import { clip as page } from './clip';
 
 /** One clip of a wild animal: its frames (`at` 0 to 1 through it) posed onto `base` into `out`. */
 interface WildClip {
@@ -318,6 +322,8 @@ interface Cell {
   travel: number;
   look: number;
   pose(base: Matrix4, out: WildFrame): void;
+  /** Set again from the page's clock before it is drawn (`&clip=1`). */
+  live?: (seconds: number) => void;
 }
 
 export interface WildPage {
@@ -358,7 +364,29 @@ export function buildWildPage(q: URLSearchParams, material: Material, beast: Wil
   let cols = 8;
   const pick = (q.get('clips') ?? '').split(',').filter(Boolean);
   const want = (c: WildClip): boolean => !pick.length || pick.includes(c.name);
-  if (sheet === 'motion') {
+  if (q.get('clip') === '1') {
+    const views = (q.get('views') ?? 'side,quarter').split(',');
+    for (const c of [...beast.moves, ...beast.stills].filter(want))
+      for (const view of views) {
+        const cell: Cell = {
+          label: `${c.name} ${view}`,
+          level,
+          yaw: view === 'side' ? SIDE : view === 'front' ? 0.12 : view === 'back' ? 2.8 : view === 'above' ? 0.7 : QUARTER,
+          pitch: view === 'above' ? 0.85 : 0.14,
+          dist: view === 'above' ? 1.6 : 1.1,
+          travel: 0,
+          look: 0,
+          pose: (base, out) => c.pose(level, 0, base, out),
+        };
+        cell.live = (seconds) => {
+          const at = seconds / c.seconds;
+          cell.travel = cell.look = (at % 6) * c.travel;
+          cell.pose = (base, out) => c.pose(level, at % 1, base, out);
+        };
+        cells.push(cell);
+      }
+    cols = Number(q.get('cols') ?? Math.max(views.length, Math.ceil(Math.sqrt(cells.length))));
+  } else if (sheet === 'motion') {
     for (const clip of beast.moves.filter(want))
       for (const [view, yaw] of [
         ['side', SIDE],
@@ -443,6 +471,7 @@ export function buildWildPage(q: URLSearchParams, material: Material, beast: Wil
 
   // One instanced mesh per geometry met, grown as needed.
   const meshes = new Map<BufferGeometry, InstancedMesh>();
+  const bends = new Map<BufferGeometry, ReturnType<typeof flexAttributes>>();
   const meshFor = (g: BufferGeometry, n: number): InstancedMesh => {
     let mesh = meshes.get(g);
     if (!mesh || mesh.instanceMatrix.count < n) {
@@ -451,7 +480,9 @@ export function buildWildPage(q: URLSearchParams, material: Material, beast: Wil
         mesh.dispose();
       }
       const cap = Math.max(16, n * 2);
-      mesh = new InstancedMesh(g, material, cap);
+      const own = g.clone();
+      bends.set(g, flexAttributes(own, cap));
+      mesh = new InstancedMesh(own, material, cap);
       mesh.instanceMatrix.setUsage(DynamicDrawUsage);
       mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(cap * 3), 3);
       mesh.frustumCulled = false;
@@ -474,6 +505,9 @@ export function buildWildPage(q: URLSearchParams, material: Material, beast: Wil
       at.set(g, k + 1);
       mesh.setMatrixAt(k, frame.m[i]!);
       mesh.setColorAt(k, frame.tint[i]!);
+      const [f, fAt] = bends.get(g)!;
+      writeFlex(f.array as Float32Array, fAt.array as Float32Array, k, frame.bend[i]);
+      f.needsUpdate = fAt.needsUpdate = true;
     }
     for (const [g, mesh] of meshes) {
       mesh.count = counts.get(g) ?? 0;
@@ -527,6 +561,7 @@ export function buildWildPage(q: URLSearchParams, material: Material, beast: Wil
       camera.updateProjectionMatrix();
       renderer.setScissorTest(true);
       cells.forEach((c, i) => {
+        c.live?.(page.t);
         frame.n = 0;
         base.makeTranslation(0, 0, c.travel);
         c.pose(base, frame);

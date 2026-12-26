@@ -179,10 +179,31 @@ export {
   type LimbShape,
   type QuadLimbOptions,
   type QuadLimbs,
+  type Poll,
   type QuadMatrices,
 } from './kits/limbs';
 export {
+  clearFlex,
+  FLEX,
+  FLEX_ATTRIBUTES,
+  FLEX_SIZE,
+  flexAttributes,
+  flexMatrix,
+  flexPoint,
+  mixFlex,
+  newFlex,
+  patchFlex,
+  setBack,
+  setJoint,
+  setWhip,
+  writeFlex,
+  type Flex,
+} from './flex';
+export { patchCoat } from './coatPaint';
+export {
+  bendBack,
   bodyToTravel,
+  levelHoof,
   mixQuadPose,
   newQuadPose,
   QUAD_GAITS,

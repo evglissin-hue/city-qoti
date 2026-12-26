@@ -34,6 +34,8 @@ import {
   type RabbitPose,
   type WildArt,
   type WildKind,
+  writeFlex,
+  type Flex,
 } from '@qoti/art';
 import { AGENT_STRIDE, MAP_SIZE, TICKS_PER_SECOND, type WildsView } from '@qoti/sim';
 import {
@@ -51,6 +53,7 @@ import {
 } from 'three';
 import { spotRange, wetDamp } from '../../audio/street';
 import { hash2 } from '../coords';
+import { bendable } from '../pool';
 import { registerSoundSpots, type SoundSpot, type SpotQuery } from '../soundSpots';
 import { groundY, SurfaceTiles, WATER_Y, type SurfaceReader } from '../surface';
 import { swimRoom, wadeY, wadingSpot } from '../waterside';
@@ -662,6 +665,7 @@ export const wildlifeSpots: [WildKind, number, number][] = [];
 class WildPool {
   mesh: InstancedMesh;
   n = 0;
+  private bends!: [InstancedBufferAttribute, InstancedBufferAttribute];
 
   constructor(
     private readonly scene: Scene,
@@ -673,7 +677,9 @@ class WildPool {
   }
 
   private make(capacity: number): InstancedMesh {
-    const mesh = new InstancedMesh(this.geometry, this.material, capacity);
+    const { geometry, bends } = bendable(this.geometry, capacity);
+    this.bends = bends;
+    const mesh = new InstancedMesh(geometry, this.material, capacity);
     mesh.instanceMatrix.setUsage(DynamicDrawUsage);
     mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
     mesh.instanceColor.setUsage(DynamicDrawUsage);
@@ -683,12 +689,14 @@ class WildPool {
     return mesh;
   }
 
-  push(m: Matrix4, c?: Color): void {
+  push(m: Matrix4, c?: Color, flex?: Readonly<Flex>): void {
     if (this.n >= this.mesh.instanceMatrix.count) {
       const old = this.mesh;
       const keepM = old.instanceMatrix.array as Float32Array;
       const keepC = old.instanceColor!.array as Float32Array;
+      const was = this.bends;
       this.mesh = this.make(old.instanceMatrix.count * 2);
+      for (const k of [0, 1] as const) (this.bends[k].array as Float32Array).set(was[k].array as Float32Array);
       (this.mesh.instanceMatrix.array as Float32Array).set(keepM);
       (this.mesh.instanceColor!.array as Float32Array).set(keepC);
       this.scene.remove(old);
@@ -698,6 +706,7 @@ class WildPool {
     const ca = this.mesh.instanceColor!.array as Float32Array;
     if (c) c.toArray(ca, this.n * 3);
     else ca.fill(1, this.n * 3, this.n * 3 + 3);
+    writeFlex(this.bends[0].array as Float32Array, this.bends[1].array as Float32Array, this.n, flex);
     this.n++;
   }
 
@@ -708,7 +717,11 @@ class WildPool {
   finish(): void {
     this.mesh.count = this.n;
     if (this.n === 0) return;
-    for (const a of [this.mesh.instanceMatrix, this.mesh.instanceColor!] as InstancedBufferAttribute[]) {
+    for (const a of [
+      this.mesh.instanceMatrix,
+      this.mesh.instanceColor!,
+      ...this.bends,
+    ] as InstancedBufferAttribute[]) {
       a.clearUpdateRanges();
       a.addUpdateRange(0, this.n * a.itemSize);
       a.needsUpdate = true;
@@ -810,7 +823,8 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
 
   /** Draws what the frame holds into the pools. */
   function flush(): void {
-    for (let i = 0; i < frame.n; i++) poolFor(frame.geo[i]!)?.push(frame.m[i]!, frame.tint[i]);
+    for (let i = 0; i < frame.n; i++)
+      poolFor(frame.geo[i]!)?.push(frame.m[i]!, frame.tint[i], frame.bend[i]);
     frame.n = 0;
   }
 

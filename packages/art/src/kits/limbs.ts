@@ -12,6 +12,7 @@
 // head's and the parts' matrices. Pools: upperFore, upperHind and lower (four times) near; far, one
 // upper for all four (scaled to each bone), the lower, and `whole` past the jointed distance.
 import { Matrix4, type BufferGeometry } from 'three';
+import { clearFlex, flexMatrix, newFlex, setJoint, type Flex } from '../flex';
 import type { V3 } from '../geometry';
 import { PAINT, type Channel, type LatheRow, type RigBuilder } from '../rig';
 import {
@@ -65,6 +66,18 @@ export interface QuadLimbs {
   /** One leg in its standing shape from the pivot to the ground, for far away (all four, scaled). */
   whole: BufferGeometry;
   built: { upperFore: number; upperHind: number; lower: number; whole: number };
+  /** Where the lower part turns above its foot (a fetlock, a pastern): how high over the sole, and how softly (tiles). None: the foot is fixed to its bone. */
+  fetlock?: { up: number; band: number };
+}
+
+/**
+ * Where a head's own mesh (the neck and the head) turns a second time: at the poll, `at` (y, z), everything past it the
+ * way `way` points (radians in the yz plane, from +z up), eased in over `band` tiles either side.
+ */
+export interface Poll {
+  at: [y: number, z: number];
+  way: number;
+  band: number;
 }
 
 const FUR_SOFT: Channel = { hex: 0xffffff, paint: PAINT.fur, soft: true };
@@ -391,8 +404,9 @@ export function paintedLimbs(level: AnimalLevel, legs: QuadLegs, s: PaintedLimb)
   };
 }
 
-/** The matrices of a posed animal: the body, the head (about its neck), and each leg's parts. */
+/** The matrices of a posed animal: the body, the head (about its neck), and each leg's parts; and how each part bends (flex.ts). */
 export interface QuadMatrices {
+  bend: { body: Flex; head: Flex; lower: [Flex, Flex, Flex, Flex] };
   body: Matrix4;
   head: Matrix4;
   upper: [Matrix4, Matrix4, Matrix4, Matrix4];
@@ -407,7 +421,14 @@ export function newQuadMatrices(): QuadMatrices {
     new Matrix4(),
     new Matrix4(),
   ];
-  return { body: new Matrix4(), head: new Matrix4(), upper: four(), lower: four(), whole: four() };
+  return {
+    bend: { body: newFlex(), head: newFlex(), lower: [newFlex(), newFlex(), newFlex(), newFlex()] },
+    body: new Matrix4(),
+    head: new Matrix4(),
+    upper: four(),
+    lower: four(),
+    whole: four(),
+  };
 }
 
 const mA = new Matrix4();
@@ -430,6 +451,10 @@ export function poseQuad(
   neck: V3 = [0, 0, 0],
   headPitch = 0,
   headYaw = 0,
+  /** The head's second joint, and how it turns there beside the pose's own `poll` (rad: pitch + down, yaw + to its left). */
+  poll?: Poll,
+  pollPitch = 0,
+  pollYaw = 0,
 ): QuadMatrices {
   const c = quadCenter(legs);
   // T(sway, rise) T(c) Rx(pitch) Rz(roll) T(-c), as quadGait's `bodyToTravel`.
@@ -439,8 +464,21 @@ export function poseQuad(
     .multiply(mA.makeRotationX(pose.pitch))
     .multiply(mA.makeRotationZ(pose.roll))
     .multiply(mA.makeTranslation(-c[0], -c[1], -c[2]));
+  copyFlex(pose.flex, out.bend.body);
+  if (poll)
+    setJoint(
+      out.bend.head,
+      poll.at[0],
+      poll.at[1],
+      poll.band,
+      poll.way,
+      pose.poll + pollPitch,
+      pollYaw,
+    );
+  else clearFlex(out.bend.head);
   out.head
     .copy(out.body)
+    .multiply(flexMatrix(pose.flex, neck, mB))
     .multiply(mA.makeTranslation(neck[0], neck[1], neck[2]))
     .multiply(mA.makeRotationY(headYaw))
     .multiply(mA.makeRotationX(pose.nod + headPitch))
@@ -463,6 +501,18 @@ export function poseQuad(
       .multiply(mA.makeTranslation(0, -leg.upper * Math.cos(a), leg.upper * Math.sin(a)))
       .multiply(mA.makeRotationX(-b))
       .multiply(mB.makeScale(1, leg.lower / limbs.built.lower, 1));
+    const f0 = limbs.fetlock;
+    // (Past the fetlock is down the leg.)
+    if (f0)
+      setJoint(
+        out.bend.lower[i]!,
+        f0.up - limbs.built.lower,
+        0,
+        f0.band,
+        -Math.PI / 2,
+        pose.hoof[i]!,
+      );
+    else clearFlex(out.bend.lower[i]!);
     // The whole leg turned rigidly from its standing line to the foot's line now.
     const f = restFoot(leg);
     const restLine = Math.atan2(f[2] - leg.pivot[2], leg.pivot[1] - f[1]);
@@ -476,13 +526,29 @@ export function poseQuad(
   return out;
 }
 
+function copyFlex(from: Readonly<Flex>, to: Flex): void {
+  for (let k = 0; k < 4; k++) {
+    to.f[k] = from.f[k]!;
+    to.at[k] = from.at[k]!;
+  }
+}
+
 /**
  * A tail hung from `root` on the body's matrix: `swing` to the side (rad, + toward +x) and
  * `lift` out from the breech (rad, + up and back). For a tail drawn as a part of its own.
  */
-export function poseTail(body: Matrix4, root: V3, swing: number, lift: number, out: Matrix4): Matrix4 {
+export function poseTail(
+  body: Matrix4,
+  root: V3,
+  swing: number,
+  lift: number,
+  out: Matrix4,
+  /** The back it hangs from, when that is bent. */
+  back?: Readonly<Flex>,
+): Matrix4 {
+  out.copy(body);
+  if (back) out.multiply(flexMatrix(back as Flex, root, mB));
   return out
-    .copy(body)
     .multiply(mA.makeTranslation(root[0], root[1], root[2]))
     .multiply(mB.makeRotationZ(-swing))
     .multiply(mA.makeRotationX(lift))

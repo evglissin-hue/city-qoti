@@ -11,6 +11,7 @@
 // - `blendQuadPose`: one pose eased toward another (sitting down, lying down, a gait changing).
 // - `DogLook`: what rides on the body: the head's pitch and turn, the ears, the tail's lift and wag,
 //   the hips' wag.
+import { clearFlex, mixFlex } from './flex';
 import {
   bodyToTravel,
   newQuadPose,
@@ -130,7 +131,10 @@ export function blendQuadPose(a: QuadPose, b: QuadPose, k: number, out: QuadPose
   out.pitch = m(a.pitch, b.pitch);
   out.roll = m(a.roll, b.roll);
   out.nod = m(a.nod, b.nod);
+  out.poll = m(a.poll, b.poll);
+  mixFlex(a.flex, b.flex, k, out.flex);
   for (let i = 0; i < 4; i++) {
+    out.hoof[i] = m(a.hoof[i]!, b.hoof[i]!);
     out.upper[i] = m(a.upper[i]!, b.upper[i]!);
     out.lower[i] = m(a.lower[i]!, b.lower[i]!);
     out.splay[i] = m(a.splay[i]!, b.splay[i]!);
@@ -184,6 +188,9 @@ export function dogRest(legs: QuadLegs, rest: DogRest, t = 0, out: QuadPose = ne
   const h = quadHeight(legs);
   const breath = Math.sin(Math.PI * 2 * t);
   out.nod = breath * 0.01;
+  out.poll = 0;
+  clearFlex(out.flex);
+  out.hoof.fill(0);
   const fl = legs[0];
   const hl = legs[2];
   const zSpan = fl.pivot[2] - hl.pivot[2];

@@ -125,14 +125,15 @@ export function pushQuad(
   legs: 'jointed' | 'whole' | 'none',
 ): void {
   const { legs: bones, limbs } = pl.art.quad!;
-  poseQuad(bones, limbs, pose, base, qm, pl.art.neck, headPitch, headYaw);
-  pl.body.push(qm.body);
-  pl.head.push(qm.head);
-  if (pl.tail) pl.tail.push(poseTail(qm.body, pl.art.tailRoot ?? [0, 0, 0], tailSwing, tailLift, tailM));
+  poseQuad(bones, limbs, pose, base, qm, pl.art.neck, headPitch, headYaw, pl.art.poll);
+  pl.body.push(qm.body, qm.bend.body);
+  pl.head.push(qm.head, qm.bend.head);
+  if (pl.tail)
+    pl.tail.push(poseTail(qm.body, pl.art.tailRoot ?? [0, 0, 0], tailSwing, tailLift, tailM, pose.flex));
   if (legs === 'jointed')
     for (let i = 0; i < 4; i++) {
       pl.upper.push(qm.upper[i]!);
-      pl.lower.push(qm.lower[i]!);
+      pl.lower.push(qm.lower[i]!, qm.bend.lower[i]);
     }
   else if (legs === 'whole' && pl.whole) for (let i = 0; i < 4; i++) pl.whole.push(qm.whole[i]!);
   else if (legs === 'whole')

@@ -356,9 +356,9 @@ export function cowArt(breed: number, level: AnimalLevel, coat = 0, young = fals
   const br = BREEDS[breed % BREEDS.length]!;
   const near = level === 'near';
   const patch = mapOf(coat);
-  const body = new Hide(0.5);
-  const head = new Hide(0.5);
-  const tail = new Hide(0.5);
+  const body = new Hide(0.5).wear('hair');
+  const head = new Hide(0.5).wear('hair');
+  const tail = new Hide(0.5).wear('hide');
   const paint: Paint = (p, n) => {
     const low = 0.75 * step(0.1, -0.85, n[1]);
     if (br.pied) return tone(br.base, br.under, low);

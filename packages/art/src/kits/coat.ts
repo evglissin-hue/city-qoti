@@ -6,7 +6,7 @@
 // surface, so a part joins the pools the beasts were always drawn in.
 import { BufferGeometry, Color, Float32BufferAttribute, Uint8BufferAttribute } from 'three';
 import type { V3 } from '../geometry';
-import { WARM_SURFACE } from '../surface';
+import { COAT, type CoatKind } from '../surface';
 
 /** A paint at a point of a skin: one color, or one by the place and the way it faces. */
 export type Paint = number | ((p: V3, n: V3) => number);
@@ -165,6 +165,14 @@ export class Hide {
   private readonly pos: number[] = [];
   private readonly nor: number[] = [];
   private readonly col: number[] = [];
+  private readonly worn: number[] = [];
+  private kind: number = COAT.warm;
+
+  /** What is laid from here on wears this coat (coatPaint.ts paints it): bare until it says so. */
+  wear(kind: CoatKind): this {
+    this.kind = COAT[kind];
+    return this;
+  }
 
   /**
    * `ground` is how far a part's own zero stands above the ground, and `height` the beast's: what is
@@ -204,6 +212,7 @@ export class Hide {
     this.pos.push(p[0], p[1], p[2]);
     this.nor.push(n[0], n[1], n[2]);
     this.col.push(Math.min(1, c0.r * k), Math.min(1, c0.g * k), Math.min(1, c0.b * k));
+    this.worn.push(this.kind);
   }
 
   /** One triangle, wound so that it faces the way its normals point; `marks` cut it. */
@@ -586,6 +595,7 @@ export class Hide {
       [this.col, 'color'],
     ] as const)
       for (const v of g.getAttribute(name).array) to.push(v);
+    for (const v of g.getAttribute('surface').array) this.worn.push(v);
     return this;
   }
 
@@ -597,7 +607,7 @@ export class Hide {
     g.setAttribute('normal', new Float32BufferAttribute(this.nor, 3));
     g.setAttribute('color', new Float32BufferAttribute(this.col, 3));
     g.setAttribute('glow', new Float32BufferAttribute(new Float32Array(n), 1));
-    g.setAttribute('surface', new Uint8BufferAttribute(new Uint8Array(n).fill(cold ? 0 : WARM_SURFACE), 1));
+    g.setAttribute('surface', new Uint8BufferAttribute(cold ? new Uint8Array(n) : Uint8Array.from(this.worn), 1));
     g.computeBoundingBox();
     g.computeBoundingSphere();
     return g;

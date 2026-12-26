@@ -8,7 +8,7 @@
 import { BufferGeometry, Float32BufferAttribute, Matrix4, Uint8BufferAttribute } from 'three';
 import type { V3 } from '../geometry';
 import { PAINT, RigBuilder, type Channel, type LatheRow } from '../rig';
-import { newQuadMatrices, poseQuad, type QuadLimbs } from './limbs';
+import { newQuadMatrices, poseQuad, type Poll, type QuadLimbs } from './limbs';
 import { quadRest, type QuadLegs } from '../quadGait';
 import { COW_MAPS, cowArt } from './cattle';
 import { cobArt } from './horses';
@@ -37,6 +37,10 @@ export interface AnimalArt {
   tailRoot?: V3;
   /** The head's pitch about `neck` (+ down) that brings the muzzle to the grass. */
   graze?: number;
+  /** The head's second joint, at the poll (kits/limbs.ts). */
+  poll?: Poll;
+  /** The tail as a whip (flex.ts): its length from `tailRoot`, and the way it hangs (radians in the yz plane from +z up; -pi/2 straight down). */
+  tailWhip?: { length: number; way: number };
 }
 
 /** An animal's two makes: `far` as the camera's opening view sees it, `near` the same forms finer, with a face. */

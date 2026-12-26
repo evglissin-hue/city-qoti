@@ -14,6 +14,7 @@ import {
 } from 'three';
 import { palette, palette2 } from './palette';
 import {
+  COAT,
   NOISE_LAYER,
   NOISE_SCALE,
   ROOM_LAYER,
@@ -369,6 +370,10 @@ const figureEdge = (lift: number): string => /* glsl */ `
   vec3 qToEye = cameraPosition - vQWPos;
   float qFacing = abs(dot(normalize(vQWNor), normalize(qToEye)));
   float qEdge = 0.5 * qFacing / max(fwidth(qFacing), 1e-4);
+#ifdef Q_COATS
+  // Hair, wool and feathers fray the line (coatPaint.ts).
+  qEdge -= qCoatTick;
+#endif
   float qNear = 1.0 - smoothstep(${FIGURE_INK_NEAR.toFixed(1)}, ${FIGURE_INK_GONE.toFixed(1)}, length(qToEye));
   outgoingLight *= mix(${lift.toFixed(2)}, 1.0, uLampNight);
   float qInk = (1.0 - smoothstep(0.45, 1.35, qEdge)) * qNear * uFigureInk * mix(0.72, 0.3, uLampNight);
@@ -1784,7 +1789,7 @@ vec3 qKitSurface(vec3 c) {
   cover *= vQResSnow;
 #endif
   // A beast is warm: a few flakes on its back and no more.
-  if (si == ${WARM_SURFACE}) cover *= 0.14;
+  if (si >= ${COAT.hide} && si <= ${WARM_SURFACE}) cover *= 0.14;
   if (plain) return mix(c, uSnowColor, cover);
   vec4 sp = uSurf[si];
   vec4 sx = uSurfExtra[si];

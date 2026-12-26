@@ -6,6 +6,7 @@
 //   &sheet=stand                                the standing sheet: side, three-quarter, front, above;
 //                                               near and far makes, close and at game size
 //   &level=near|far  &gaits=walk,trot  &marks=0 the make, which gaits, and no dots where feet planted
+//   &clip=1 &views=side,quarter &cols=2         the same as moving pictures, a cell a motion (clip.ts)
 //
 // To add an animal, one line in `BEASTS`: its parts at a make (`body`, `head` and `neck` if it has
 // one, `legs` from quadGait.ts and `limbs` from kits/limbs.ts) and the gaits and rests it has.
@@ -30,6 +31,8 @@ import {
   type DogArt,
   type DogGait,
   type QuadGaitDef,
+  flexAttributes,
+  newFlex,
   newQuadMatrices,
   newQuadPose,
   poseQuad,
@@ -39,8 +42,12 @@ import {
   quadHeight,
   quadRest,
   quadStride,
+  setWhip,
+  writeFlex,
   type AnimalArt,
   type AnimalLevel,
+  type Flex,
+  type Poll,
   type QuadGaitName,
   type QuadLegs,
   type QuadLimbs,
@@ -66,6 +73,7 @@ import {
   type Scene,
   type WebGLRenderer,
 } from 'three';
+import { clip } from './clip';
 import { buildWildPage, WILD_BEASTS, type WildBeast } from './wildBeasts';
 
 /** An animal's parts at one make, as the beasts page draws them. */
@@ -78,7 +86,9 @@ export interface BeastArt {
   /** A tail of its own hanging from `tailRoot` (near), and the head's pitch that reaches the grass. */
   tail?: BufferGeometry;
   tailRoot?: V3;
+  tailWhip?: { length: number; way: number };
   graze?: number;
+  poll?: Poll;
   /** Parts riding the body beyond the head (a dog's ears and tail), posed by the beast's `dress`. */
   extra?: BufferGeometry[];
 }
@@ -133,7 +143,9 @@ const farm = (a: AnimalArt): BeastArt => ({
   neck: a.neck,
   tail: a.tail,
   tailRoot: a.tailRoot,
+  tailWhip: a.tailWhip,
   graze: a.graze,
+  poll: a.poll,
   ...a.quad!,
 });
 const walk = (kind: 'cow' | 'pony' | 'sheep'): { speed: { walk: number }; stride: { walk: number } } => {
@@ -266,6 +278,8 @@ interface Cell {
   /** The motion's name and the time through it, for a beast's `dress`. */
   motion: string;
   t: number;
+  /** Set again from the page's clock before it is drawn (`&clip=1`). */
+  live?: (seconds: number) => void;
 }
 
 export interface BeastPage {
@@ -306,8 +320,18 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
   const sheet = q.get('sheet') === 'stand' ? 'stand' : 'motion';
   const marks = q.get('marks') !== '0';
   const levels: AnimalLevel[] = ['near', 'far'];
-  const mesh = (g: BufferGeometry): Mesh => {
+  // Each mesh with a bend of its own (flex.ts), as the game's pools give every instance.
+  const bends = new Map<Mesh, ReturnType<typeof flexAttributes>>();
+  const bend = (m: Mesh | null, x?: Flex): void => {
+    const a = m && bends.get(m);
+    if (!a) return;
+    writeFlex(a[0].array as Float32Array, a[1].array as Float32Array, 0, x);
+    a[0].needsUpdate = a[1].needsUpdate = true;
+  };
+  const mesh = (source: BufferGeometry): Mesh => {
+    const g = source.clone();
     const m = new Mesh(g, material);
+    bends.set(m, flexAttributes(g));
     m.matrixAutoUpdate = false;
     m.frustumCulled = false;
     group.add(m);
@@ -377,7 +401,63 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
     (o: QuadPose) =>
       quadRest(a0.legs, r, t, o);
   let cols = 8;
-  if (sheet === 'motion') {
+  if (q.get('clip') === '1') {
+    const views = (q.get('views') ?? 'side,quarter').split(',');
+    const at = (view: string): Pick<Cell, 'yaw' | 'pitch' | 'dist' | 'level' | 'look' | 'travel'> => ({
+      level,
+      yaw: view === 'side' ? SIDE : view === 'front' ? 0.12 : view === 'back' ? 2.8 : view === 'above' ? 0.7 : QUARTER,
+      pitch: view === 'above' ? 0.85 : 0.14,
+      dist: view === 'above' ? 1.6 : 1.05,
+      look: 0,
+      travel: 0,
+    });
+    const rows: { name: string; make: (cell: Cell, seconds: number) => void }[] = [];
+    for (const m of moves)
+      if (!pick.length || (pick as string[]).includes(m.name))
+        rows.push({
+          name: m.name,
+          make: (cell, s) => {
+            const ph = (s * m.speed) / m.stride;
+            // (The ground goes on for a few tiles only: back a whole number of strides now and then.)
+            cell.travel = (ph % 6) * m.stride;
+            cell.look = cell.travel;
+            cell.t = ph % 1;
+            cell.pose = (o) => quadGait(a0.legs, m.def, cell.t, m.stride, o);
+          },
+        });
+    for (const r of beast.rests)
+      if (!pick.length || (pick as string[]).includes(r))
+        rows.push({
+          name: r,
+          make: (cell, s) => {
+            cell.pose = rest(r, (s * 0.28) % 1);
+          },
+        });
+    if (arts.get(level)!.graze !== undefined && (!pick.length || (pick as string[]).includes('graze')))
+      rows.push({
+        name: 'graze',
+        make: (cell, s) => {
+          cell.graze = true;
+          cell.pose = rest('stand', (s * 0.28) % 1);
+        },
+      });
+    for (const [act, { frames, pose }] of Object.entries(beast.acts?.(a0.legs) ?? {}))
+      if (!pick.length || (pick as string[]).includes(act))
+        rows.push({
+          name: act,
+          make: (cell, s) => {
+            cell.t = frames === 1 ? (s * 0.28) % 1 : (s / (act === 'scratch' ? 1.4 : 1.1)) % 1;
+            cell.pose = (o) => pose(o, cell.t);
+          },
+        });
+    for (const { name: motion, make } of rows)
+      for (const view of views) {
+        const cell: Cell = { label: `${motion} ${view}`, motion, t: 0, pose: rest('stand'), ...at(view) };
+        cell.live = (seconds) => make(cell, seconds);
+        cells.push(cell);
+      }
+    cols = Number(q.get('cols') ?? Math.max(views.length, Math.ceil(Math.sqrt(cells.length))));
+  } else if (sheet === 'motion') {
     const shown = pick.length
       ? moves.filter((m) => (pick as string[]).includes(m.name))
       : old
@@ -538,6 +618,7 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
   const out = newQuadMatrices();
   const base = new Matrix4();
   const extraM = [new Matrix4(), new Matrix4(), new Matrix4()];
+  const tailBend = newFlex();
   const m = new Matrix4();
   const e = new Matrix4();
   const text = `beasts: ${name}, ${sheet}${sheet === 'motion' ? `, ${level}` : ''}`;
@@ -577,6 +658,7 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
       camera.updateProjectionMatrix();
       renderer.setScissorTest(true);
       cells.forEach((c, i) => {
+        c.live?.(clip.t);
         for (const [lv, p] of parts) {
           const on = lv === c.level;
           const jointed = on && !c.whole && !old;
@@ -626,13 +708,23 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
             (c.graze ? (a.graze ?? 0.8) : (beast.headPitch ?? 0.1)) -
               pose.pitch * 0.85 -
               Math.max(0, pose.pitch - 0.1) * 1.2,
+            0,
+            a.poll,
           );
+          bend(p.body, out.bend.body);
+          bend(p.head, out.bend.head);
+          p.lower.forEach((x, k) => bend(x, out.bend.lower[k]));
           beast.dress?.(a, pose, c.motion, c.t, base, out, extraM);
           p.extra.forEach((x, k) => x.matrix.copy(extraM[k]!));
           p.body.matrix.copy(out.body);
           // The tail hangs, swinging a little with the stride.
-          if (p.tail)
-            poseTail(out.body, a.tailRoot ?? [0, 0, 0], pose.roll * 2 + pose.sway * 3, 0.05, p.tail.matrix);
+          if (p.tail) {
+            const root = a.tailRoot ?? [0, 0, 0];
+            poseTail(out.body, root, pose.roll * 2 + pose.sway * 3, 0.05, p.tail.matrix, pose.flex);
+            const w = a.tailWhip;
+            if (w)
+              bend(p.tail, setWhip(tailBend, root[1], root[2], w.length, w.way, 0.12, 0.5 * Math.sin(clip.t * 2.1)));
+          }
           p.head?.matrix.copy(out.head);
           for (let k = 0; k < 4; k++) {
             p.upper[k]!.matrix.copy(out.upper[k]!);

@@ -14,6 +14,9 @@ import {
   kits,
   kitSurfaceUniforms,
   palette,
+  patchCoat,
+  patchFigureEdge,
+  patchFlex,
   patchKitShader,
   propGeometry,
   setKitMaterialHooks,
@@ -24,8 +27,10 @@ import {
   wolfGeometry,
   dogScale,
   WOLF_SCALE,
+  usePatternLocal,
   type ExtraKind,
   type KitBuildOptions,
+  type KitLampOptions,
   type PropKind,
   type WildKind,
   type Season,
@@ -57,6 +62,7 @@ import { LOOK_TONE_MAPPING } from '../../client/src/render/look';
 import { buildBeastPage, type BeastPage } from './beasts';
 import { runCrafts } from './crafts';
 import { buildMotionPage, makeFigure, type Figure, type MotionPage } from './figures';
+import { clip, filmable } from './clip';
 import { buildFronts } from './fronts';
 import { buildKeepsakes } from './keepsakes';
 import { buildPeople } from './people';
@@ -145,6 +151,24 @@ material.customProgramCacheKey = () => 'gallery-lean-kit';
 const seasonParam = (q.get('season') ?? 'spring') as Season;
 setKitMaterialHooks(material, { season: seasonParam, snow: seasonParam === 'winter' ? 1 : 0, sway: 1 });
 const nightUniform = { value: 0 };
+
+// What walks (?scene=beasts, people, motion) is drawn as the game draws it: the pen's edge, a beast's coat and its
+// bends. (The edge is asked of a lamp's patch in the game; here a lamp that is out stands in.)
+const lampOut: KitLampOptions = {
+  glsl: 'vec3 qLamp(vec2 xz, float up) { return vec3(0.0); }',
+  uniforms: {},
+  night: nightUniform,
+};
+const beastMaterial = new MeshLambertMaterial({ vertexColors: true });
+beastMaterial.defines = { Q_COATS: '' };
+usePatternLocal(beastMaterial);
+beastMaterial.onBeforeCompile = (shader) => {
+  patchKitShader(shader, kitUniforms, lampOut);
+  patchFigureEdge(shader, 1);
+  patchFlex(shader);
+  patchCoat(shader);
+};
+beastMaterial.customProgramCacheKey = () => 'gallery-beasts';
 
 const holder = new Group();
 scene.add(holder);
@@ -1091,7 +1115,7 @@ if (sceneName === 'lineup') {
   state.spin = false;
   info.textContent = sheet.text;
 } else if (sceneName === 'beasts') {
-  beastPage = buildBeastPage(q, material);
+  beastPage = buildBeastPage(q, beastMaterial);
   holder.add(beastPage.group);
   ground.visible = false;
   state.spin = false;
@@ -1125,6 +1149,8 @@ if (!['crafts', 'gardens', 'portraits', 'woods'].includes(sceneName)) {
   growing.plant(scene, scene);
 }
 
+const drawBeasts = (): void => beastPage?.draw(renderer, scene, window.innerWidth, window.innerHeight);
+if (beastPage) filmable(renderer.domElement, drawBeasts);
 let last = performance.now();
 renderer.setAnimationLoop(() => {
   const now = performance.now();
@@ -1146,7 +1172,10 @@ renderer.setAnimationLoop(() => {
   }
   if (['crafts', 'gardens', 'portraits', 'swap', 'woods'].includes(sceneName)) return;
   if (beastPage) {
-    beastPage.draw(renderer, scene, window.innerWidth, window.innerHeight);
+    if (!clip.held) {
+      clip.t += dt;
+      drawBeasts();
+    }
     document.body.dataset.ready = '1';
     return;
   }
