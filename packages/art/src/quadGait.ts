@@ -288,9 +288,9 @@ export function quadHeight(legs: QuadLegs): number {
   return quadCenter(legs)[1];
 }
 
-/** The ground a cycle of a gait covers at a speed (tiles a second): longer with speed, within the legs' reach. */
-export function quadStride(legs: QuadLegs, gait: QuadGaitName, speed: number): number {
-  const g = QUAD_GAITS[gait];
+/** The ground a cycle of a gait (a shared one, or an animal's own) covers at a speed (tiles a second): longer with speed, within the legs' reach. */
+export function quadStride(legs: QuadLegs, gait: QuadGaitName | QuadGaitDef, speed: number): number {
+  const g = typeof gait === 'string' ? QUAD_GAITS[gait] : gait;
   const h = quadHeight(legs);
   const natural = speed / (g.freq * Math.sqrt(0.1 / h));
   // Half a stance a leg can sweep with the body dipping at most 3% of its height.
