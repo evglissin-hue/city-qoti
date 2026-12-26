@@ -239,6 +239,13 @@ describe('what a villager wears (residentLook)', () => {
     expect(shawled.extras.some((e) => e.kind === 'shawl')).toBe(true);
     wearCoat(shawled, 0x45424c);
     expect(shawled.extras.some((e) => e.kind === 'coat')).toBe(false);
+    // The bib and the straps of overalls are out of sight under a coat; their legs are not.
+    const denim = looks.find((o) => o.extras.some((e) => e.kind === 'overalls'))!;
+    const wrapped = { ...denim, extras: [...denim.extras] };
+    wearCoat(wrapped, 0x45424c);
+    expect(wrapped.extras.map((e) => e.kind)).toContain('coat');
+    expect(wrapped.extras.map((e) => e.kind)).not.toContain('overalls');
+    expect(wrapped.legs).toBe(denim.legs);
   });
 
   it("puts a skirt's wearer in stockings of her own, never the skirt's color, and overalls on legs of denim", () => {

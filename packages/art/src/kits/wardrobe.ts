@@ -1585,8 +1585,16 @@ const COAT_FRONT = 0.1885;
 
 /** The coat from its waist down: out of the body's own front at the seam, over what is under it, and flared. */
 const COAT_FORM = form([
-  trunkRow(0.187, 0.0014),
-  trunkRow(0.178, 0.0016),
+  // (Closer at the sides than over the shirt's buttons: its upper edge must not show there.)
+  ...(
+    [
+      [0.187, 0.0003],
+      [0.178, 0.0008],
+    ] as const
+  ).map(([y, side]): FormRow => {
+    const r = trunkRow(y, 0.0015);
+    return [y, r[1]! - 0.0015 + side, r[2]!, r[3]!, r[4]!, r[5]!, r[6]!];
+  }),
   ...(
     [
       [0.1688, 0.0009],
@@ -1781,9 +1789,9 @@ function coat(b: RigBuilder): void {
       laid(
         b,
         near
-          ? [0.2182, 0.21, 0.2025, 0.1955, COAT_FRONT + 0.0009, COAT_FRONT, 0.1862]
+          ? [0.2184, 0.216, 0.2075, 0.198, COAT_FRONT + 0.0009, COAT_FRONT, 0.1862]
           : [0.2165, 0.203, COAT_FRONT, 0.1862],
-        near ? [0, 0.14, 0.32, 0.54, 0.78, 1] : [0, 0.6, 1],
+        near ? [0, 0.15, 0.36, 0.64, 1] : [0, 0.6, 1],
         (t, y) => {
           const from = y > COAT_FRONT + 0.0001 ? roll(y) - 0.02 : side > 0 ? -0.12 : 0.02;
           const a = from + (across - from) * t;
