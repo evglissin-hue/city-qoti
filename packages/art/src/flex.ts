@@ -237,7 +237,10 @@ export function writeFlex(f: Float32Array, at: Float32Array, i: number, x?: Read
 }
 
 /** Gives a geometry the two attributes (`count` instances, none of them bent) and returns them to be written. */
-export function flexAttributes(g: BufferGeometry, count = 1): [InstancedBufferAttribute, InstancedBufferAttribute] {
+export function flexAttributes(
+  g: BufferGeometry,
+  count = 1,
+): [InstancedBufferAttribute, InstancedBufferAttribute] {
   const made = FLEX_ATTRIBUTES.map((name) => {
     const a = new InstancedBufferAttribute(new Float32Array(count * 4), 4);
     a.setUsage(DynamicDrawUsage);

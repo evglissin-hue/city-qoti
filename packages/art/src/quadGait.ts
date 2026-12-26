@@ -567,7 +567,8 @@ export function quadGait(
     // Folded back in the air, and set out flat again to land.
     const w = (u - duty) / (1 - duty);
     const fold = g.fold ? g.fold[hind] : hind ? 0.6 : 0.8;
-    out.hoof[i] = (flat + 0.5 * (1 - smooth(0, 0.3, w))) * (1 - Math.sin(Math.PI * w)) + fold * Math.sin(Math.PI * w);
+    out.hoof[i] =
+      (flat + 0.5 * (1 - smooth(0, 0.3, w))) * (1 - Math.sin(Math.PI * w)) + fold * Math.sin(Math.PI * w);
   }
   return out;
 }

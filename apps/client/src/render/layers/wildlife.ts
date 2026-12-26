@@ -696,7 +696,8 @@ class WildPool {
       const keepC = old.instanceColor!.array as Float32Array;
       const was = this.bends;
       this.mesh = this.make(old.instanceMatrix.count * 2);
-      for (const k of [0, 1] as const) (this.bends[k].array as Float32Array).set(was[k].array as Float32Array);
+      for (const k of [0, 1] as const)
+        (this.bends[k].array as Float32Array).set(was[k].array as Float32Array);
       (this.mesh.instanceMatrix.array as Float32Array).set(keepM);
       (this.mesh.instanceColor!.array as Float32Array).set(keepC);
       this.scene.remove(old);
@@ -823,8 +824,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
 
   /** Draws what the frame holds into the pools. */
   function flush(): void {
-    for (let i = 0; i < frame.n; i++)
-      poolFor(frame.geo[i]!)?.push(frame.m[i]!, frame.tint[i], frame.bend[i]);
+    for (let i = 0; i < frame.n; i++) poolFor(frame.geo[i]!)?.push(frame.m[i]!, frame.tint[i], frame.bend[i]);
     frame.n = 0;
   }
 

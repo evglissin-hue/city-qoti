@@ -218,6 +218,13 @@ export const SIT_GROUND = 4;
 export const HOLD_PAPER = 1;
 
 /**
+ * How somebody dances (`MOTION.dance`'s kind): a jig of their own; hands joined with the neighbor on either side
+ * (`HELD.ring`), raised over the head by the gait's `damp`, 0 to 1 (`HELD.ringUp`); or a maypole's ribbon held up in
+ * the right hand (`HELD.ribbon`).
+ */
+export const DANCE = { jig: 0, ring: 1, ribbon: 2 } as const;
+
+/**
  * The arm held up (the right one) when `iMotion.w`'s hold value is this: an umbrella's handle,
  * held still over the head while walking or standing. Couples' hands are 1 and 2.
  */
@@ -567,6 +574,9 @@ const CONCERTINA = armGlsl(HELD.concertina.pose);
 const READ = armGlsl(HELD.read.pose);
 const FIDDLE = armGlsl(HELD.fiddle.pose);
 const BOW = armGlsl(HELD.bow.pose);
+const RING = armGlsl(HELD.ring.pose);
+const RING_UP = armGlsl(HELD.ringUp.pose);
+const RIBBON = armGlsl(HELD.ribbon.pose);
 
 // The rig's places as GLSL, written from rig.ts so the shader holds no copy of its own.
 const gl = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(Number(n.toFixed(5))));
@@ -846,7 +856,8 @@ void qRigSetup() {
   else if (task) qSpine = vec3(wLean - wHip, 0.0, mix(tTurnAB.x, tTurnAB.y, tBeat) * ${gl(1 - TURN_HIPS)});
   else if (sit) qSpine.x = stoop * 0.5 + (sitLow ? 0.16 : reading ? 0.05 : 0.1);
   else if (sleep) qSpine.x = kind < 0.5 ? 0.16 : 0.0;
-  else if (dance) qSpine = vec3(0.03, sin(ph * 2.0) * 0.05, sin(ph) * 0.14);
+  else if (dance && kind > 0.5 && kind < 1.5) qSpine.x = mix(0.03, -0.04, clamp(iGait.x, 0.0, 1.0));
+  else if (dance) qSpine = vec3(kind > 1.5 ? -0.03 : 0.03, sin(ph * 2.0) * 0.05 * (kind > 1.5 ? 0.0 : 1.0), sin(ph) * (kind > 1.5 ? 0.0 : 0.14));
   else if (clap) qSpine.x = 0.03 + 0.06 * (0.5 + 0.5 * cos(ph * 2.0));
   else if (play) qSpine = vec3(0.07 + 0.06 * sin(ph * 2.0), 0.0, kind < 0.5 ? sin(ph) * 0.05 : 0.0);
   else if (reach) qSpine.x = -0.12;
@@ -1041,6 +1052,15 @@ void qRigSetup() {
     } else if (hop) {
       qAz = side * (2.2 + sin(t * 9.0 + seed) * 0.25);
       elbow = 0.3 + sin(t * 9.0 + seed + side) * 0.15;
+    } else if (dance && kind > 0.5 && (kind < 1.5 || side < 0.0)) {
+      // Hands joined with the neighbors (raised as the ring closes), or the right hand up with a ribbon.
+      float up = kind < 1.5 ? clamp(iGait.x, 0.0, 1.0) : 0.0;
+      if (kind < 1.5) {
+        qAx = mix(${RING.ax}, ${RING_UP.ax}, up);
+        qAy = side * mix(${RING.ay}, ${RING_UP.ay}, up);
+        qAz = side * mix(${RING.az}, ${RING_UP.az}, up);
+        elbow = mix(${RING.elbow}, ${RING_UP.elbow}, up);
+      } else { qAx = ${RIBBON.ax}; qAy = ${RIBBON.ay}; qAz = ${RIBBON.az}; elbow = ${RIBBON.elbow}; }
     } else if (dance) {
       qAz = side * (1.3 + sin(ph * 2.0 + side) * 0.45);
       qAx = -0.2 + sin(ph) * 0.2 * side;

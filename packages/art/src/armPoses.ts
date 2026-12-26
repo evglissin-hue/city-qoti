@@ -63,6 +63,20 @@ export const HELD = {
    * forearms forward, a hand at each edge so the paper stands before the chest, not the face.
    */
   read: held(1, { ax: -0.154, ay: 0.176, az: -0.06, elbow: 1.502 }, [0.044, 0.175, 0.055], [0.05, 0, 0]),
+  /**
+   * Hands joined round a ring (`DANCE.ring`): out to the neighbor on either side at the hip's height, the elbows
+   * easy, and up over the head as the ring closes on its middle. Two dancers whose middles are twice `ring.at[0]`
+   * apart (figure units, side by side) have hold of each other.
+   */
+  ring: held(1, { ax: 0.159, ay: 0.247, az: 0.617, elbow: 0.83 }, [0.086, 0.152, 0.012], [0.03, 0, 0]),
+  ringUp: held(1, { ax: -1.758, ay: 0.505, az: -0.517, elbow: 1.263 }, [0.082, 0.262, 0.02], [-0.04, 0, 0]),
+  /** A ribbon from the maypole held up before the brow in the right hand (`DANCE.ribbon`): its end is at `ribbon.at`. */
+  ribbon: held(
+    -1,
+    { ax: -1.951, ay: -0.719, az: -0.613, elbow: 1.098 },
+    [-0.034, 0.272, 0.05],
+    [-0.03, 0, 0],
+  ),
 } as const satisfies Record<string, HeldPose>;
 
 /** Where the fiddle rests under the chin, on the left collarbone (the fiddle runs from here to `HELD.fiddle.at`). */

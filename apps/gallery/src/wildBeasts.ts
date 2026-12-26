@@ -371,7 +371,16 @@ export function buildWildPage(q: URLSearchParams, material: Material, beast: Wil
         const cell: Cell = {
           label: `${c.name} ${view}`,
           level,
-          yaw: view === 'side' ? SIDE : view === 'front' ? 0.12 : view === 'back' ? 2.8 : view === 'above' ? 0.7 : QUARTER,
+          yaw:
+            view === 'side'
+              ? SIDE
+              : view === 'front'
+                ? 0.12
+                : view === 'back'
+                  ? 2.8
+                  : view === 'above'
+                    ? 0.7
+                    : QUARTER,
           pitch: view === 'above' ? 0.85 : 0.14,
           dist: view === 'above' ? 1.6 : 1.1,
           travel: 0,

@@ -13,6 +13,7 @@
 // - `gaitTraits`: a gait each, from the id's hash and the stage of life.
 import {
   BOW_HIPS,
+  DANCE,
   MOTION,
   SLEEP,
   SLEEP_LEAN,
@@ -826,7 +827,13 @@ export function poseBody(
   out.lean = 0;
   out.roll = 0;
   out.turn = 0;
-  if (motion === MOTION.dance) {
+  if (motion === MOTION.dance && kind !== DANCE.jig) {
+    // Hands joined in a ring, or a ribbon held: light on the feet, and square to whoever is next.
+    const k = Math.abs(Math.sin(phase));
+    out.y = k * 0.018;
+    out.sy = 0.985 + 0.025 * k;
+    out.sxz = 1.008 - 0.012 * k;
+  } else if (motion === MOTION.dance) {
     // A step and a hop twice a cycle, swaying side to side.
     const k = Math.abs(Math.sin(phase));
     out.y = k * 0.05;

@@ -534,7 +534,7 @@ export {
   residentSnowFactor,
 } from './materials';
 export { DRESS, GLAZE, isPaneCode, paneCode, readPane, type PaneLook } from './panes';
-export { HOLD_PAPER, packGaitAux, SIT_GROUND, STAND, WALK_HELD, type StandAct } from './materials';
+export { DANCE, HOLD_PAPER, packGaitAux, SIT_GROUND, STAND, WALK_HELD, type StandAct } from './materials';
 export { GREET, SIT_MOUTH, SLEEP } from './materials';
 export {
   armRest,

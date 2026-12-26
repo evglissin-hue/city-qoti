@@ -1898,6 +1898,7 @@ export function agentsLayer(): AgentsLayer {
         lean = body.lean;
         roll = body.roll;
         yaw += body.turn;
+        if (staged?.raise !== undefined) gf.gait.damp = staged.raise;
         if (sb > 0) lean += (-0.06 - lean) * sb;
         // The rig reads the weight on the legs from the phase of the standing motions. A staged
         // figure just standing stands at ease like anyone (on one leg, then the other); one staged

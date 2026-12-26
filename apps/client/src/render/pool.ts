@@ -61,7 +61,8 @@ export class FramePool {
       const was = this.bends;
       this.mesh = this.make(old.instanceMatrix.count * 2);
       (this.mesh.instanceMatrix.array as Float32Array).set(keep);
-      for (const k of [0, 1] as const) (this.bends[k].array as Float32Array).set(was[k].array as Float32Array);
+      for (const k of [0, 1] as const)
+        (this.bends[k].array as Float32Array).set(was[k].array as Float32Array);
       this.scene.remove(old);
       old.dispose();
     }

@@ -466,15 +466,7 @@ export function poseQuad(
     .multiply(mA.makeTranslation(-c[0], -c[1], -c[2]));
   copyFlex(pose.flex, out.bend.body);
   if (poll)
-    setJoint(
-      out.bend.head,
-      poll.at[0],
-      poll.at[1],
-      poll.band,
-      poll.way,
-      pose.poll + pollPitch,
-      pollYaw,
-    );
+    setJoint(out.bend.head, poll.at[0], poll.at[1], poll.band, poll.way, pose.poll + pollPitch, pollYaw);
   else clearFlex(out.bend.head);
   out.head
     .copy(out.body)
@@ -503,15 +495,7 @@ export function poseQuad(
       .multiply(mB.makeScale(1, leg.lower / limbs.built.lower, 1));
     const f0 = limbs.fetlock;
     // (Past the fetlock is down the leg.)
-    if (f0)
-      setJoint(
-        out.bend.lower[i]!,
-        f0.up - limbs.built.lower,
-        0,
-        f0.band,
-        -Math.PI / 2,
-        pose.hoof[i]!,
-      );
+    if (f0) setJoint(out.bend.lower[i]!, f0.up - limbs.built.lower, 0, f0.band, -Math.PI / 2, pose.hoof[i]!);
     else clearFlex(out.bend.lower[i]!);
     // The whole leg turned rigidly from its standing line to the foot's line now.
     const f = restFoot(leg);

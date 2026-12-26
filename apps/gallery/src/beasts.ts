@@ -405,7 +405,16 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
     const views = (q.get('views') ?? 'side,quarter').split(',');
     const at = (view: string): Pick<Cell, 'yaw' | 'pitch' | 'dist' | 'level' | 'look' | 'travel'> => ({
       level,
-      yaw: view === 'side' ? SIDE : view === 'front' ? 0.12 : view === 'back' ? 2.8 : view === 'above' ? 0.7 : QUARTER,
+      yaw:
+        view === 'side'
+          ? SIDE
+          : view === 'front'
+            ? 0.12
+            : view === 'back'
+              ? 2.8
+              : view === 'above'
+                ? 0.7
+                : QUARTER,
       pitch: view === 'above' ? 0.85 : 0.14,
       dist: view === 'above' ? 1.6 : 1.05,
       look: 0,
@@ -723,7 +732,10 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
             poseTail(out.body, root, pose.roll * 2 + pose.sway * 3, 0.05, p.tail.matrix, pose.flex);
             const w = a.tailWhip;
             if (w)
-              bend(p.tail, setWhip(tailBend, root[1], root[2], w.length, w.way, 0.12, 0.5 * Math.sin(clip.t * 2.1)));
+              bend(
+                p.tail,
+                setWhip(tailBend, root[1], root[2], w.length, w.way, 0.12, 0.5 * Math.sin(clip.t * 2.1)),
+              );
           }
           p.head?.matrix.copy(out.head);
           for (let k = 0; k < 4; k++) {
