@@ -6,7 +6,7 @@
 import { Uint8BufferAttribute, type BufferGeometry } from 'three';
 import type { V3 } from '../geometry';
 import { neckRows } from './birdForm';
-import { add, blots, step, tone, type Mark, type Ring } from './coat';
+import { add, blots, norm, step, tone, type Mark, type Ring } from './coat';
 import { join } from './dogs';
 import { Pelt, through, type Section } from './pelt';
 import { WARM_SURFACE } from '../surface';
@@ -45,8 +45,44 @@ export function catCoat(seed: number): number {
   return Math.abs(seed) % 4;
 }
 
-/** A face, its middle at `at` and turned by `turn`: broad cheeks, a short muzzle, ears, whiskers, eyes open or shut. */
-function face(h: Pelt, c: CatCoat, at: V3, turn: number, nod: number, asleep: boolean): void {
+/** How large a cat's head is over the measures its face is written in. */
+const HEAD = 1.17;
+/** A cat's head, its middle at `at` and turned by `turn`. */
+const face = (h: Pelt, c: CatCoat, at: V3, turn: number, nod: number, asleep: boolean): Pelt =>
+  h.within(HEAD, at, at, () => features(h, c, at, turn, nod, asleep));
+
+/** The head from the back of the skull to the muzzle's end: how far along, the height of its middle, half its width and half its height. */
+const SKULL: readonly (readonly [z: number, y: number, rx: number, ry: number])[] = [
+  [-0.0215, 0.0008, 0, 0],
+  [-0.015, 0.0014, 0.0168, 0.0154],
+  [-0.004, 0.0024, 0.0238, 0.0205],
+  [0.0055, 0.0024, 0.0236, 0.0192],
+  [0.0125, 0.0012, 0.019, 0.016],
+  [0.0188, -0.0014, 0.0128, 0.0118],
+  [0.0236, -0.0046, 0.0084, 0.0074],
+  [0.0258, -0.0056, 0, 0],
+];
+const skullAt = (z: number): readonly [y: number, rx: number, ry: number] => {
+  let i = 1;
+  while (i < SKULL.length - 1 && SKULL[i]![0] < z) i++;
+  const [p, q] = [SKULL[i - 1]!, SKULL[i]!];
+  const t = Math.min(1, Math.max(0, (z - p[0]) / (q[0] - p[0])));
+  return [p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t, p[3] + (q[3] - p[3]) * t];
+};
+/** How far forward the face is at a place on it: what is drawn on a face lies on its skin, or half of it is lost inside. */
+const faceAt = (x: number, y: number): number => {
+  let [back, front] = [-0.004, SKULL[SKULL.length - 1]![0]];
+  for (let i = 0; i < 18; i++) {
+    const z = (back + front) / 2;
+    const [cy, rx, ry] = skullAt(z);
+    if ((x / rx) ** 2 + ((y - cy) / ry) ** 2 < 1) back = z;
+    else front = z;
+  }
+  return back;
+};
+
+/** A face: broad cheeks, a short muzzle, ears, whiskers, eyes open or shut. */
+function features(h: Pelt, c: CatCoat, at: V3, turn: number, nod: number, asleep: boolean): void {
   const [s, k] = [Math.sin(turn), Math.cos(turn)];
   const [sn, cn] = [Math.sin(nod), Math.cos(nod)];
   // The head's own frame: x to its side, y up, z the way it looks.
@@ -59,6 +95,25 @@ function face(h: Pelt, c: CatCoat, at: V3, turn: number, nod: number, asleep: bo
     const d: V3 = [p[0] - at[0], p[1] - at[1], p[2] - at[2]];
     const [x, zz] = [d[0] * k - d[2] * s, d[0] * s + d[2] * k];
     return [x, d[1] * cn + zz * sn, -d[1] * sn + zz * cn];
+  };
+  /** A place on the front of the face a hair (`off`) over its skin, and the way out of it there. */
+  const on = (x: number, y: number, off = 0.0004): { p: V3; n: V3 } => {
+    const e = 0.0006;
+    const n = norm([
+      (faceAt(x - e, y) - faceAt(x + e, y)) / (2 * e),
+      (faceAt(x, y - e) - faceAt(x, y + e)) / (2 * e),
+      1,
+    ]);
+    return { p: P(x + n[0] * off, y + n[1] * off, faceAt(x, y) + n[2] * off), n: dir(...n) };
+  };
+  /** The same on the crown over a place along the head, and on a cheek. */
+  const crown = (x: number, z: number): V3 => {
+    const [cy, rx, ry] = skullAt(z);
+    return P(x, cy + ry * Math.sqrt(1 - (x / rx) ** 2) + 0.0004, z);
+  };
+  const cheek = (side: number, y: number, z: number): V3 => {
+    const [cy, rx, ry] = skullAt(z);
+    return P(side * (rx * Math.sqrt(1 - ((y - cy) / ry) ** 2) + 0.0004), y, z);
   };
   const edge = blots(17, 120);
   const muzzle: Mark = {
@@ -77,47 +132,41 @@ function face(h: Pelt, c: CatCoat, at: V3, turn: number, nod: number, asleep: bo
     paint: tone(c.fur, c.dark, 0.72),
   };
   h.wear('hide');
-  const ring = (z: number, y: number, rx: number, ry: number): Ring => ({ p: P(0, y, z), rx, ry });
   h.skin({
-    rings: [
-      ring(-0.0215, 0.0005, 0, 0),
-      ring(-0.0165, 0.0012, 0.0152, 0.0142),
-      ring(-0.0065, 0.0022, 0.0228, 0.0202),
-      ring(0.0035, 0.0014, 0.0242, 0.0198),
-      ring(0.0115, -0.0014, 0.0198, 0.0162),
-      ring(0.0178, -0.0042, 0.0128, 0.0108),
-      ring(0.0232, -0.0062, 0.0088, 0.0068),
-      ring(0.0252, -0.0062, 0, 0),
-    ],
+    rings: SKULL.map(([z, y, rx, ry]): Ring => ({ p: P(0, y, z), rx, ry })),
     seg: 11,
     side: dir(1, 0, 0),
+    up: dir(0, 1, 0),
     paint: c.fur,
     marks: c.fur === CAT_COATS[3]!.fur ? [mask] : [muzzle],
   });
   h.wear('warm');
-  h.spot(P(0, -0.0018, 0.0242), dir(0, 0.3, 1), 0.0027, 0.0011, 5, NOSE, 1.3, Math.PI / 10);
+  const nose = on(0, -0.0002, 0.0002);
+  h.spot(nose.p, nose.n, 0.0028, 0.001, 5, NOSE, 1.35, Math.PI / 10);
   for (const x of [-1, 1]) {
-    h.stroke(
-      P(0.0002 * x, -0.0045, 0.0245),
-      P(x * 0.0062, -0.0062, 0.021),
-      dir(x * 0.3, -0.2, 1),
-      0.0012,
-      x * 0.0012,
+    // The mouth, from under the nose out to a corner that turns up.
+    h.wisp(
+      [on(x * 0.0001, -0.0052).p, on(x * 0.0026, -0.0074).p, on(x * 0.0056, -0.0066).p],
+      0.0008,
+      dir(x * 0.2, -0.3, 1),
       LID,
+      LID,
+      false,
+      [0.7, 1, 0.8],
     );
-    // Ears: set wide, pricked, a soft pale lining.
+    // Ears: set wide, their outer corners down on the cheeks, cupped, open ahead and a little to the side.
     h.wear('hide');
     h.leaf({
       line: [
-        P(x * 0.0128, 0.0128, -0.0035),
-        P(x * 0.0156, 0.0212, -0.0035),
-        P(x * 0.0178, 0.0285, -0.0028),
-        P(x * 0.0192, 0.0342, -0.0018),
+        P(x * 0.0118, 0.0118, -0.0035),
+        P(x * 0.0148, 0.0208, -0.0035),
+        P(x * 0.0172, 0.0284, -0.0028),
+        P(x * 0.0188, 0.0342, -0.0018),
       ],
-      wide: [0.0104, 0.0088, 0.005, 0.0006],
-      side: dir(-x * 0.86, 0.12, 0.42),
-      out: dir(x * 0.45, 0.25, -0.86),
-      cup: 0.5,
+      wide: [0.0086, 0.0087, 0.0053, 0.0006],
+      side: [dir(x * 0.86, -0.36, -0.34), dir(x * 0.92, 0.1, -0.36)],
+      out: dir(-x * 0.36, 0.1, -0.92),
+      cup: [1, 0.8, 0.5, 0.2],
       thick: 0.0022,
       cuts: [2, 3],
       outer: c.fur === CAT_COATS[3]!.fur ? tone(c.fur, c.dark, 0.72) : c.fur,
@@ -127,58 +176,57 @@ function face(h: Pelt, c: CatCoat, at: V3, turn: number, nod: number, asleep: bo
     // Whiskers would be a hair wide: two pale strokes read as them.
     for (const y of [-0.004, -0.0075])
       h.stroke(
-        P(x * 0.009, y, 0.019),
+        on(x * 0.0078, y).p,
         P(x * 0.027, y - 0.001 + (y > -0.005 ? 0.003 : -0.002), 0.012),
         dir(x * 0.3, 0.3, 1),
         0.0007,
         0.0015 * x,
         0xf4efe4,
       );
-    const e = P(x * 0.0112, 0.0042, 0.0168);
-    const out = dir(x * 0.5, 0.16, 0.86);
     if (asleep)
-      h.stroke(P(x * 0.0178, 0.004, 0.0148), P(x * 0.0062, 0.0032, 0.0206), out, 0.0017, x * 0.0024, LID);
-    else
-      // Lined in dark, the iris its coat's, a pupil taller than it is wide, a glint.
-      for (const [r, up, off, paint, wide] of [
-        [0.0086, 0, -0.0006, tone(c.fur, LID, 0.75), 1.04],
-        [0.0064, 0, 0.0004, c.iris, 1.08],
-        [0.0047, 0, 0.0027, 0x14100e, 0.6],
-        [0.0014, 0.0024, 0.0034, 0xfdfaf2, 1],
+      // Shut, in a curve that hangs: content, not cross.
+      h.wisp(
+        [on(x * 0.0058, 0.0056).p, on(x * 0.0112, 0.0026).p, on(x * 0.0166, 0.0046).p],
+        0.0011,
+        on(x * 0.0112, 0.003).n,
+        LID,
+        LID,
+        false,
+        [0.5, 1, 0.8],
+      );
+    else {
+      // Lined in dark, a ring of its coat's iris round a wide pupil, a glint: a narrow pupil stares, and a lid looks cross.
+      // It looks ahead more than its cheek does.
+      const e = on(x * 0.0108, 0.0044, 0);
+      const out = norm(add(e.n, dir(0, 0, 1), 0.7));
+      for (const [r, up, off, paint, wide, n] of [
+        [0.0057, 0, -0.0002, tone(c.fur, LID, 0.75), 1.08, 8],
+        [0.0049, 0, 0.0005, c.iris, 1.08, 8],
+        [0.0042, 0, 0.0012, 0x14100e, 0.84, 8],
+        [0.0013, 0.0016, 0.0019, 0xfdfaf2, 1, 5],
       ] as const)
-        h.spot(add(add(e, out, off), dir(0, 1, 0), up), out, r, r * 0.24, 8, paint, wide);
-  }
-  h.wear('hide');
-  if (c.tabby) {
-    // The M on a tabby's forehead and the lines back from its eyes.
-    for (const x of [-1, 0, 1])
-      h.stroke(
-        P(x * 0.0055, 0.0125, 0.0152),
-        P(x * 0.0085, 0.0225, 0.001),
-        dir(x * 0.2, 0.8, 0.5),
-        0.003,
-        0,
-        c.dark,
-      );
-    for (const x of [-1, 1]) {
-      h.stroke(
-        P(x * 0.0188, 0.0015, 0.0135),
-        P(x * 0.0242, -0.002, -0.004),
-        dir(x, 0, 0.3),
-        0.0026,
-        0,
-        c.dark,
-      );
-      h.stroke(
-        P(x * 0.0182, -0.006, 0.0115),
-        P(x * 0.0222, -0.0095, -0.004),
-        dir(x, -0.2, 0.3),
-        0.0024,
-        0,
-        c.dark,
-      );
+        h.spot(add(add(e.p, out, off), dir(0, 1, 0), up), out, r, r * 0.22, n, paint, wide);
     }
   }
+  h.wear('hide');
+  if (!c.tabby) return;
+  // The M on a tabby's forehead (to either side of a blaze) and the lines back from its eyes.
+  const brow = c.bib ? 0.0088 : 0.0052;
+  for (const x of c.bib ? [-1, 1] : [-1, 0, 1])
+    h.wisp(
+      [on(x * brow, 0.0112).p, crown(x * (brow + 0.0012), 0.009), crown(x * (brow + 0.003), -0.001)],
+      0.0016,
+      dir(x * 0.2, 0.8, 0.5),
+      c.dark,
+    );
+  for (const x of [-1, 1])
+    for (const y of [0.0014, -0.0062])
+      h.wisp(
+        [cheek(x, y, 0.0135), cheek(x, y - 0.0018, 0.005), cheek(x, y - 0.0032, -0.004)],
+        0.0013,
+        dir(x, 0, 0.3),
+        c.dark,
+      );
 }
 
 /** The places along a body where its skin is cut: `n` even ones, and two more to either side of each stripe; and which bands are stripes. */
@@ -249,12 +297,12 @@ function sit(c: CatCoat): Drawn {
   };
   const line = neckRows([
     [0.007, -0.013, 0.0345, 0.031, 0.036],
-    [0.024, -0.0175, 0.0375, 0.0335, 0.0385],
-    [0.046, -0.014, 0.0322, 0.0305, 0.0342],
-    [0.068, -0.0045, 0.0258, 0.0265, 0.0278],
-    [0.087, 0.0045, 0.0218, 0.0215, 0.0222],
-    [0.103, 0.0092, 0.0178, 0.0172, 0.0182],
-    [0.12, 0.013, 0.0152, 0.0145, 0.0158],
+    [0.024, -0.0175, 0.038, 0.0335, 0.0385],
+    [0.045, -0.0135, 0.034, 0.0315, 0.0345],
+    [0.065, -0.005, 0.0282, 0.0285, 0.0288],
+    [0.083, 0.0035, 0.0242, 0.0248, 0.0248],
+    [0.099, 0.0085, 0.0212, 0.021, 0.0222],
+    [0.115, 0.012, 0.0188, 0.0165, 0.0195],
   ]);
   const { rings, dark } = c.tabby
     ? striped(6, 8, [1.35, 1.95, 2.6, 3.2, 3.8, 4.4])
@@ -309,7 +357,7 @@ function sit(c: CatCoat): Drawn {
           c.dark,
         );
   }
-  face(h, c, [0, 0.131, 0.0215], 0.12, 0.08, false);
+  face(h, c, [0, 0.1245, 0.0205], 0.12, 0.08, false);
   const t = new Pelt(0.16);
   tail(
     t,
@@ -327,7 +375,7 @@ function sit(c: CatCoat): Drawn {
   return {
     body: h,
     tail: t,
-    neck: { y: 0.103, z: 0.0092, length: 0.022, way: 1.33 },
+    neck: { y: 0.097, z: 0.0078, length: 0.022, way: 1.33 },
     flick: { y: 0.0076, z: 0.034, way: 0 },
   };
 }
@@ -338,12 +386,12 @@ function loaf(c: CatCoat): Drawn {
   const flat = (y: number): number => Math.max(0, y);
   const line: Section[] = (
     [
-      [-0.06, 0.0495, 0.008, 0.026, 0.0225],
-      [-0.043, 0.0615, 0.001, 0.0285, 0.0355],
-      [-0.016, 0.0655, 0, 0.029, 0.0385],
-      [0.012, 0.0658, 0, 0.03, 0.0358],
-      [0.034, 0.0668, 0.0015, 0.0325, 0.0302],
-      [0.051, 0.064, 0.0085, 0.036, 0.021],
+      [-0.056, 0.05, 0.008, 0.0265, 0.024],
+      [-0.041, 0.0655, 0.001, 0.0295, 0.0375],
+      [-0.017, 0.0725, 0, 0.0305, 0.041],
+      [0.009, 0.0705, 0, 0.031, 0.0385],
+      [0.031, 0.066, 0.0015, 0.032, 0.033],
+      [0.0475, 0.058, 0.0085, 0.0335, 0.0235],
     ] as const
   ).map(([z, top, low, mid, w]) => ({ z, y: mid, w, up: top - mid, down: mid - low }));
   const { rings, dark } = c.tabby
@@ -364,22 +412,22 @@ function loaf(c: CatCoat): Drawn {
       ? [{ at: (p, n) => Math.min(n[2] - 0.25 + 0.1 * edge(p), 0.019 - Math.abs(p[0])) * 20, paint: c.light }]
       : undefined,
   });
-  // The neck up out of the shoulders, the haunches' round behind, the folded forepaws just showing under the chest.
+  // The neck short out of the shoulders, the haunches' round behind, the folded forepaws just showing under the chest.
   h.form(
     neckRows([
-      [0.046, 0.04, 0.0205, 0.0185, 0.022],
-      [0.06, 0.0475, 0.0172, 0.0158, 0.0178],
-      [0.072, 0.052, 0.0155, 0.0145, 0.0155],
+      [0.04, 0.034, 0.0262, 0.021, 0.027],
+      [0.054, 0.0415, 0.0232, 0.019, 0.0238],
+      [0.066, 0.046, 0.0192, 0.0165, 0.0196],
     ]),
     { rings: [0, 1, 2], seg: 11, ends: [0, 0.006], bands: 1, paint: c.fur },
   );
   for (const x of [-1, 1]) {
     h.wear('fur');
-    h.ball([x * 0.0215, 0.0255, -0.0335], [0.0192, 0.0238, 0.027], 9, 5, c.fur);
+    h.ball([x * 0.0232, 0.0262, -0.031], [0.02, 0.0252, 0.0268], 9, 5, c.fur);
     h.wear('hide');
-    h.ball([x * 0.0128, 0.006, 0.053], [0.0108, 0.006, 0.0128], 8, 4, paws(c));
+    h.ball([x * 0.0128, 0.006, 0.0505], [0.0108, 0.006, 0.0128], 8, 4, paws(c));
   }
-  face(h, c, [0, 0.077, 0.0555], 0.16, 0.12, true);
+  face(h, c, [0, 0.0715, 0.0505], 0.16, 0.12, true);
   const t = new Pelt(0.16);
   tail(
     t,
@@ -397,7 +445,7 @@ function loaf(c: CatCoat): Drawn {
   return {
     body: h,
     tail: t,
-    neck: { y: 0.058, z: 0.046, length: 0.02, way: 1.1 },
+    neck: { y: 0.05, z: 0.039, length: 0.02, way: 1.1 },
     flick: { y: 0.0078, z: 0.018, way: 0 },
   };
 }
@@ -445,7 +493,7 @@ function curl(c: CatCoat): Drawn {
     [-0.012, 0.049],
   ] as const)
     h.ball([x, 0.006, z], [0.0085, 0.006, 0.0105], 8, 4, paws(c));
-  face(h, c, [0.021, 0.0275, 0.0405], 0.72, 0.32, true);
+  face(h, c, [0.021, 0.0295, 0.0395], 0.72, 0.32, true);
   const t = new Pelt(0.16);
   tail(
     t,
