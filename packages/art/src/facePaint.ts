@@ -5,7 +5,8 @@
 // is, and none of it costs an attribute, a triangle or a draw.
 //
 // Lengths in the shader's face code are thousandths of a figure unit, as in headForm.ts.
-import { FEATURES, LIP_GAP } from './kits/headForm';
+import { FEATURES, LIP_GAP, NECK_TOP } from './kits/headForm';
+import { RIG, RIG_PIVOTS } from './rig';
 
 const f = (v: number): string => (Number.isInteger(v) ? v.toFixed(1) : String(Number(v.toFixed(5))));
 const F = FEATURES;
@@ -82,13 +83,13 @@ vec3 qFace(vec3 rest) {
   // --- Who it is. The jaw and the chin.
   float jaw = 1.0 - smoothstep(231.0, 242.0, y);
   float across = 0.035 * man - 0.075 * woman - 0.1 * kid + 0.045 * own.x;
-  d.x += ax * across * jaw * smoothstep(-6.0, 2.0, q.z);
-  float chin = 1.0 - smoothstep(228.5, 234.0, y);
-  d.y -= chin * (0.55 * man - 0.25 * woman - 1.5 * kid + 0.4 * own.y) * smoothstep(-2.0, 8.0, q.z);
+  d.x += ax * across * jaw * smoothstep(-6.0, 2.0, q.z) * smoothstep(${f(NECK_TOP - 0.2)}, ${f(NECK_TOP + 0.1)}, y + q.z * 0.4);
+  float chin = (1.0 - smoothstep(228.5, 234.0, y)) * smoothstep(-2.0, 8.0, q.z);
+  d.y -= chin * (0.55 * man - 0.25 * woman - 1.5 * kid + 0.4 * own.y);
   d.z += chin * front * (0.5 * man - 0.35 * woman - 0.7 * kid) * exp(-ax * ax / 36.0);
   // A child's head draws in behind to its thin neck.
-  float nape = kid * (1.0 - smoothstep(228.0, 236.0, y)) * (1.0 - smoothstep(-7.0, 3.0, q.z));
-  d.z += nape * 2.2;
+  float nape = kid * smoothstep(${f(NECK_TOP - 0.2)}, ${f(NECK_TOP + 0.1)}, y) * (1.0 - smoothstep(230.0, 237.0, y)) * (1.0 - smoothstep(-7.0, 3.0, q.z));
+  d.z += nape * 1.6;
   // The brow's ridge.
   d.z += front * (0.35 * man - 0.35 * woman - 0.5 * kid) * qHill((y - 250.8) / 2.0, ax / 11.0);
   // The nose: how far it stands out, how long and how broad it is.
@@ -160,8 +161,8 @@ vec3 qFace(vec3 rest) {
   float arch = smoothstep(248.4, 250.4, y) * (1.0 - smoothstep(252.6, 256.5, y)) * front * (1.0 - smoothstep(11.0, 14.0, ax));
   d.y += arch * qBrow * ${f(FACE_REACH.brow)} * mix(1.0, 0.75, smoothstep(6.0, 11.0, ax));
   float inner = arch * qHill((ax - 3.6) / 2.6, 0.0);
-  d.x -= inner * qFrown * 0.85;
-  d.y -= inner * qFrown * 0.4;
+  d.x -= inner * qFrown * 0.75;
+  d.y -= (inner * 0.22 + arch * 0.2) * qFrown;
   d.z += inner * qFrown * 0.3;
   // --- What the paint needs to know.
   if (paint < 2.5) vQMood = vec4(smile, qOpen, purse, qLids);
@@ -189,7 +190,20 @@ vec3 qFace(vec3 rest) {
     }
 #endif
   }
-  return rest + vec3(d.x * side, d.y, d.z) * 0.001;
+  vec3 p = rest + vec3(d.x * side, d.y, d.z) * 0.001;
+  // What of the head's skin lies on the neck stays on it, however the head turns, nods or is scaled about it: the
+  // turn and the scale it is about to be given are taken from it first.
+  float onNeck = (1.0 - smoothstep(${f(NECK_TOP - 0.2)}, ${f(NECK_TOP + 0.1)}, y)) * (1.0 - smoothstep(2.0, 4.5, q.z)) * step(paint, 2.5);
+  if (onNeck > 0.0) {
+    const vec3 hub = vec3(${RIG_PIVOTS[RIG.head].map(f).join(', ')});
+    vec3 v = (rest - hub) / qUnpackScale(iFur.z);
+    float c1 = cos(qHy), s1 = sin(qHy);
+    v = vec3(v.x * c1 - v.z * s1, v.y, v.x * s1 + v.z * c1);
+    c1 = cos(qHx); s1 = sin(qHx);
+    v = vec3(v.x, v.y * c1 + v.z * s1, v.z * c1 - v.y * s1);
+    p = mix(p, v + hub, onNeck);
+  }
+  return p;
 }
 #endif
 `;
@@ -242,7 +256,7 @@ vec3 qFacePaint(vec3 c, vec3 p) {
   shade += 0.3 * wing;
   float nostril = exp(-pow(dot(n, n), 1.5)) * mix(0.75, 0.3, smoothstep(0.2, 0.6, e));
   // The light that comes back up from below keeps the nose's underside from going black.
-  c *= 1.0 + vec3(0.6, 0.5, 0.42) * smoothstep(3.6, 2.4, q.x) * smoothstep(238.2, 238.9, q.y) * smoothstep(240.6, 239.7, q.y);
+  c *= 1.0 + vec3(0.3, 0.27, 0.26) * smoothstep(3.6, 2.4, q.x) * smoothstep(238.2, 238.9, q.y) * smoothstep(240.6, 239.7, q.y);
 
   // --- The mouth: two lips a little redder than the skin, soft at their edges, and the line between them.
   vec3 lips = qLipEdges(q.x);
@@ -322,7 +336,7 @@ vec3 qFacePaint(vec3 c, vec3 p) {
   float outer = smoothstep(-1.0, 0.7, t);
   float lw = (0.3 + 0.09 * woman + 0.05 * kid) * (0.5 + 0.7 * outer);
   float reach = smoothstep(1.1 + 0.07 * woman, 0.98, abs(t));
-  c = mix(c, lash, qPen(ey - up - lw * 0.35 - 0.22 * woman * smoothstep(0.8, 1.15, t), lw, e) * reach * (0.8 + 0.12 * woman));
+  c = mix(c, lash, qPen(ey - up - lw * 0.35 - 0.16 * woman * (1.0 - shut) * smoothstep(0.8, 1.15, t), lw, e) * reach * (0.8 + 0.12 * woman));
   c = mix(c, lash, qPen(ey - lo + 0.06, 0.13, e) * smoothstep(1.02, 0.85, abs(t)) * (0.25 + 0.35 * outer) * (1.0 - shut));
 
   // --- The brow, in the hair's color: hairs that lie outward and up, thick by the nose and fine at the tail.

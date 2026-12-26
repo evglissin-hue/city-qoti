@@ -37,6 +37,8 @@ export const FEATURES = {
 } as const;
 const F = FEATURES;
 
+/** What of the head's skin lies below this height, but for the chin, lies on the neck. */
+export const NECK_TOP = 229.5;
 /** Half the height of the strip between the lips, shut. */
 export const LIP_GAP = 0.04;
 
@@ -264,6 +266,8 @@ export function headMesh(skull: (y: number, a: number) => V3, ring: (y: number) 
       const a = (j < n ? 1 : -1) * half[at]!;
       const x = skull(0.2466, a)[0] * 1000;
       const y = row(x, k >= SIDE_FROM);
+      // At the sides and behind, the last of it lies down the neck, so that a bowed head never shows the neck's end.
+      if (i > rows.length - 4 && k > NECK_FROM) return neckAt(a, i === rows.length - 3 ? 0 : 1);
       const p = skull(y / 1000, a);
       const front = ease(0.12, 0.62, Math.cos(a));
       const out = front > 0 ? relief(p[0] * 1000, y) * front : 0;
@@ -283,6 +287,23 @@ export function headMesh(skull: (y: number, a: number) => V3, ring: (y: number) 
     227,
   ];
   return { points, rings: heights.map((y) => ring(y / 1000)), slices };
+}
+
+/** The first column that ends on the neck instead of under the chin (`headMesh`), and the slice it lies on. */
+const NECK_FROM = COLUMNS.length - 1;
+export const NECK_SLICE = 2.2;
+/**
+ * A point of the skin that goes from the head down the neck, `end` 0 where it meets the neck and 1 at its edge: far
+ * down behind, and hardly at all under the ears. The neck is `TORSO`'s first two rings (residents.ts); the shader
+ * keeps it to them whatever the head's own scale (`y` below `NECK_TOP`, facePaint.ts).
+ */
+function neckAt(a: number, end: number): V3 {
+  const behind = ease(1.2, 2.2, Math.abs(a));
+  const y = end > 0 ? 228.7 - 3.2 * behind : NECK_TOP - 0.3 - 1.4 * behind;
+  const down = (230.5 - y) / 9;
+  const off = end > 0 ? 0.1 : 0.4;
+  const [across, back] = [7.4 + 0.8 * down + off, (Math.cos(a) > 0 ? 6.2 : 9) + 0.6 * down + off];
+  return [(Math.sin(a) * across) / 1000, y / 1000, (Math.cos(a) * back) / 1000];
 }
 
 /** The face's surface at a place across and up (figure units), for what lies on it: the relief alone. */

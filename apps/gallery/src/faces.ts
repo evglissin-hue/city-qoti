@@ -7,6 +7,7 @@
 //   &t=0.6            the moment of a still sheet, seconds
 //   &zoom=0.5         nearer (under 1) or further off; &px=60 every head that many pixels high (40 to 120 is
 //                     what a face has on the evening walk)
+//   &up=-10           looks that much higher or lower (thousandths of a figure unit: a head is 41 high)
 //   &level=full       the full level's face, for the change from one to the other
 //   &hats=1           hats on; &bare=1 no clothes over the body either
 //   &weary=1          everybody tired (a posture well below 0)
@@ -120,6 +121,7 @@ export function buildFacesPage(q: URLSearchParams, material: Material, nearMater
   const views = (q.get('views') ?? 'front').split(',').filter((v) => VIEWS[v]);
   const zoom = Number(q.get('zoom') ?? 1);
   const px = Number(q.get('px') ?? 0);
+  const up = Number(q.get('up') ?? 0) / 1000;
   const t0 = Number(q.get('t') ?? 0.6);
   const weary = q.get('weary') === '1' ? -0.8 : 0;
   interface Sitter {
@@ -206,7 +208,7 @@ export function buildFacesPage(q: URLSearchParams, material: Material, nearMater
         // The middle of the head, on its neck.
         const { scale, headScale } = c.p.look;
         const [, ny, nz] = RIG_PIVOTS[RIG.head];
-        const cy = (ny + 0.0225 * headScale[1] + (c.doing.at?.[0] ?? 0)) * scale[1];
+        const cy = (ny + 0.0225 * headScale[1] + (c.doing.at?.[0] ?? 0) + up) * scale[1];
         const cz = (nz + (c.doing.at?.[1] ?? 0)) * scale[2];
         const tall = 0.0415 * headScale[1] * scale[1];
         const dist = px > 0 ? (tall * ch) / (px * 2 * Math.tan((camera.fov * Math.PI) / 360)) : 0.27 * zoom;

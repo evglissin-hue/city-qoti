@@ -37,7 +37,7 @@ import { SURFACE } from '../surface';
 import { handProp, isHandProp, SEEDBAG_TOP } from './handProps';
 import { HAND_UP, lantern as poleLantern, lute as heldLute, recorder, reedPipe } from './instruments';
 import { FOLK_COLORS, personLook, type Beard, type Build, type HairStyle } from './people';
-import { faceRelief, FEATURES, headMesh, lipEdges, type HeadMesh } from './headForm';
+import { faceRelief, FEATURES, headMesh, lipEdges, NECK_SLICE, type HeadMesh } from './headForm';
 import type { Kit } from './types';
 import { ARM_FULL, armPoint, type ArmPose } from '../walk';
 
@@ -1085,7 +1085,7 @@ function head(b: RigBuilder, style: HairStyle, mk: Make): void {
         const edge = Math.min(hairLine(cut, j0), hairLine(cut, (j0 + j1) / 2), hairLine(cut, j1));
         const bare = edge < rings[i + 1]! + (cut.loose ? 0.4 : cut.lumps ? 1.4 : 1.1);
         // Nor behind, where the neck comes up into it.
-        if (rings[i]! > 9.2 && Math.min(j0, HEAD_SEG - j1) > 3) return null;
+        if (i === points.length - 2 && Math.min(j0, HEAD_SEG - j1) > NECK_SLICE) return null;
         const mid = (j0 + j1) / 2;
         const thinned = thin && (rings[i]! < 2.4 || Math.min(mid, HEAD_SEG - mid) < 2.3);
         return bare || thinned ? (mk.parts ? skinH : flushed) : null;
@@ -1184,7 +1184,8 @@ function head(b: RigBuilder, style: HairStyle, mk: Make): void {
   const hairAt = (I: number, J: number): V3 => {
     const i = I / k;
     let th = thickAt(i, J / kj);
-    if (!cut.loose) th = seam + (th - seam) * Math.min(1, Math.max(0, under(I, J)) / lie);
+    if (!cut.loose)
+      th = seam + (th - seam) * Math.min(1, Math.max(0, under(I, J)) / lie) ** (mk.near ? 1.6 : 1);
     const q = between(root, I, J);
     const a = (J / seg) * Math.PI * 2;
     const up = lerpAt(HAIR_UP, i);
@@ -1549,7 +1550,7 @@ function whiskers(b: RigBuilder, mk: Make): void {
             }
           }
           if (poly.length < 3) continue;
-          const ch = I / k >= BEARD_TOP + 2 ? shaded(beardCh, 0.93) : beardCh;
+          const ch = !mk.near && I / k >= BEARD_TOP + 2 ? shaded(beardCh, 0.93) : beardCh;
           const am = ((J + 0.5) / seg) * Math.PI * 2;
           const n: V3 = [s * Math.sin(am), 0, Math.cos(am)];
           const pts = poly.map(([pi, pj]) => at(s, pi, pj));
@@ -1564,7 +1565,7 @@ function whiskers(b: RigBuilder, mk: Make): void {
           -1,
           Math.cos(((J + 0.5) / seg) * Math.PI * 2),
         ];
-        const ch = shaded(beardCh, 0.86);
+        const ch = shaded(beardCh, mk.near ? 0.94 : 0.86);
         b.quad(at(s, jawRow * k, J), at(s, jawRow * k, J + 1), tuck(s, J + 1), tuck(s, J), ch, n);
         b.tri(tuck(s, J), tuck(s, J + 1), point, ch, n);
       }

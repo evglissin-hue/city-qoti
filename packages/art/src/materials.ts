@@ -1455,6 +1455,8 @@ vec3 qRigPoint(vec3 p) {
       p = (qSpineTurn(L * p + a - ${P_SPINE}, 1.0) + ${P_SPINE} - a) / L;
     } else p = qSpineTurn(p - ${P_SPINE}, qSw) + ${P_SPINE};
   }
+  // (A head, and a hat on it, is about to be scaled about its neck by the instance: the shift is the body's.)
+  if (qHb > 0.5 && iFur.z > 1.5) return p + qBody / (qUnpackScale(iFur.z) * qUnpackScale(iFur.w));
   return p + qBody;
 }
 vec3 qRigNormal(vec3 n) {
