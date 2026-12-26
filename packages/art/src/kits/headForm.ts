@@ -313,15 +313,15 @@ export function headMesh(skull: (y: number, a: number) => V3, ring: (y: number) 
 const NECK_FROM = COLUMNS.length - 1;
 export const NECK_SLICE = 2.2;
 /**
- * A point of the skin that goes from the head down the neck, `end` 0 where it meets the neck and 1 at its edge: far
- * down behind, and hardly at all under the ears. The neck is `TORSO`'s first two rings (residents.ts); the shader
+ * A point of the skin that goes from the head down the neck, `end` 0 where it meets the neck and 1 at its edge, which
+ * sinks into it: far down behind, and hardly at all under the ears. The neck is `TORSO`'s first two rings (residents.ts); the shader
  * keeps it to them whatever the head's own scale (`y` below `NECK_TOP`, facePaint.ts).
  */
 function neckAt(a: number, end: number): V3 {
   const behind = ease(1.2, 2.2, Math.abs(a));
   const y = end > 0 ? 228.7 - 3.2 * behind : NECK_TOP - 0.3 - 1.4 * behind;
   const down = (230.5 - y) / 9;
-  const off = end > 0 ? 0.1 : 0.4;
+  const off = end > 0 ? -0.35 : 0.35;
   const [across, back] = [7.4 + 0.8 * down + off, (Math.cos(a) > 0 ? 6.2 : 9) + 0.6 * down + off];
   return [(Math.sin(a) * across) / 1000, y / 1000, (Math.cos(a) * back) / 1000];
 }

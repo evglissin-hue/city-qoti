@@ -270,12 +270,12 @@ describe('the figure the game draws', () => {
     for (const style of HAIR_STYLES) {
       const head = headGeometry(style);
       const headNear = headGeometry(style, 'near');
-      // The caps: full at most 1,400, near at most 7,000. Measured: the body 952 and 4,256, the heads 392 (bob) to
-      // 428 (braid) and 2,354 (bob) to 2,744 (curls), so the worst figure is 1,380 and 7,000. (A near head took
+      // The caps: full at most 1,400, near at most 6,976. Measured: the body 952 and 4,256, the heads 392 (bob) to
+      // 428 (braid) and 2,346 (bob) to 2,720 (curls), so the worst figure is 1,380 and 6,976. (A near head took
       // 1,910 to 2,184 before its face had a form of its own; it may be a quarter more than that and no more.)
       expect(tris(body) + tris(head), style).toBeLessThanOrEqual(1400);
-      expect(tris(near) + tris(headNear), style).toBeLessThanOrEqual(7000);
-      expect(tris(headNear), style).toBeLessThanOrEqual(2744);
+      expect(tris(near) + tris(headNear), style).toBeLessThanOrEqual(6976);
+      expect(tris(headNear), style).toBeLessThanOrEqual(2720);
       expect(tris(headNear), style).toBeGreaterThan(tris(head) * 2);
       // A head is all on the head's group (a plait on the ears'). Up close its lids are paint, not a mesh
       // (facePaint.ts), so there are none on the lid's group either.

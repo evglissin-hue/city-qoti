@@ -1083,7 +1083,7 @@ function head(b: RigBuilder, style: HairStyle, mk: Make): void {
         const j0 = slices[j]!;
         const j1 = j + 1 < slices.length ? slices[j + 1]! : HEAD_SEG;
         const edge = Math.min(hairLine(cut, j0), hairLine(cut, (j0 + j1) / 2), hairLine(cut, j1));
-        const bare = edge < rings[i + 1]! + (cut.loose ? 0.4 : cut.lumps ? 1.4 : 1.1);
+        const bare = edge < rings[i + 1]! + (cut.loose ? 0.4 : cut.lumps ? 1.2 : 1.1);
         // Nor behind, where the neck comes up into it.
         if (i === points.length - 2 && Math.min(j0, HEAD_SEG - j1) > NECK_SLICE) return null;
         const mid = (j0 + j1) / 2;

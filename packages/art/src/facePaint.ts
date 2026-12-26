@@ -97,8 +97,14 @@ vec3 qFace(vec3 rest) {
   float jaw = 1.0 - smoothstep(231.0, 242.0, y);
   float across = 0.035 * man - 0.075 * woman - 0.1 * kid + 0.045 * own.x;
   d.x += ax * across * jaw * smoothstep(-6.0, 2.0, q.z) * smoothstep(${f(NECK_TOP - 0.2)}, ${f(NECK_TOP + 0.1)}, y + q.z * 0.4);
-  float chin = (1.0 - smoothstep(228.5, 234.0, y)) * smoothstep(-2.0, 8.0, q.z);
-  d.y -= chin * (0.55 * man - 0.25 * woman - 1.5 * kid + 0.4 * own.y);
+  float low_ = 1.0 - smoothstep(228.5, 234.0, y);
+  float chin = low_ * smoothstep(-2.0, 8.0, q.z);
+  d.y -= chin * (0.55 * man - 0.25 * woman + 0.4 * own.y);
+  // A child's is short, and what closes the head under it, inside the neck, comes up with it: seen from in front the
+  // jaw's underside stays behind the chin.
+  d.y += 1.2 * kid * low_ * smoothstep(3.0, 12.0, q.z);
+  float under = kid * step(0.0, q.z) * step(ax, 1.0) * step(y, 227.1);
+  d.y = mix(d.y, 1.5, under);
   d.z += chin * front * (0.5 * man - 0.35 * woman - 0.7 * kid) * exp(-ax * ax / 36.0);
   // A child's head draws in behind to its thin neck.
   float nape = kid * smoothstep(${f(NECK_TOP - 0.2)}, ${f(NECK_TOP + 0.1)}, y) * (1.0 - smoothstep(230.0, 237.0, y)) * (1.0 - smoothstep(-7.0, 3.0, q.z));
@@ -159,8 +165,8 @@ vec3 qFace(vec3 rest) {
   // The upper lip lifts off the teeth a little with it.
   d.y += open * (0.35 + 0.45 * max(0.0, smile)) * (1.0 - low) * (1.0 - c * c) * smoothstep(238.5, 235.2, y) * front;
   // The corners go out, up and back into the cheek, the cheek rounds over them.
-  float corner = qHill((ax - ${f(F.mouthW + 0.3)}) / 2.9, (y - ${f(F.mouthY - 0.1)}) / 2.5) * front;
-  d += vec3(0.85, 1.0, -0.4) * corner * smile * ${f(FACE_REACH.corner)};
+  float corner = qHill((ax - ${f(F.mouthW + 0.4)}) / 3.3, (y - ${f(F.mouthY - 0.1)}) / 2.7) * front;
+  d += vec3(1.2, 0.8, -0.45) * corner * smile * ${f(FACE_REACH.corner)};
   float apple = qHill((ax - 7.6) / 3.2, (y - 240.4) / 2.7) * front;
   d += vec3(0.1, 0.55, 0.6) * apple * max(0.0, smile);
   // Drawn in to a round, or pressed.
@@ -206,7 +212,7 @@ vec3 qFace(vec3 rest) {
   vec3 p = rest + vec3(d.x * side, d.y, d.z) * 0.001;
   // What of the head's skin lies on the neck stays on it, however the head turns, nods or is scaled about it: the
   // turn and the scale it is about to be given are taken from it first.
-  float onNeck = (1.0 - smoothstep(${f(NECK_TOP - 0.2)}, ${f(NECK_TOP + 0.1)}, y)) * (1.0 - smoothstep(2.0, 4.5, q.z)) * step(paint, 2.5);
+  float onNeck = (1.0 - smoothstep(${f(NECK_TOP - 0.2)}, ${f(NECK_TOP + 0.1)}, y)) * (1.0 - smoothstep(2.0, 4.5, q.z)) * step(paint, 2.5) * (1.0 - under);
   if (onNeck > 0.0) {
     const vec3 hub = vec3(${RIG_PIVOTS[RIG.head].map(f).join(', ')});
     vec3 v = (rest - hub) / qUnpackScale(iFur.z);
@@ -272,7 +278,7 @@ vec3 qFacePaint(vec3 c, vec3 p) {
     shade += 0.3 * wing;
     nostril = exp(-pow(dot(n, n), 1.5)) * mix(0.75, 0.3, smoothstep(0.2, 0.6, e));
     // The light that comes back up from below keeps the nose's underside from going black.
-    c *= 1.0 + vec3(0.3, 0.27, 0.26) * smoothstep(3.6, 2.4, q.x) * smoothstep(238.2, 238.9, q.y) * smoothstep(240.6, 239.7, q.y);
+    c *= 1.0 + vec3(0.22, 0.24, 0.34) * smoothstep(3.6, 2.4, q.x) * smoothstep(238.2, 238.9, q.y) * smoothstep(240.6, 239.7, q.y);
 
     // --- The mouth: two lips a little redder than the skin, soft at their edges, and the line between them.
     vec3 lips = qLipEdges(q.x);
@@ -358,8 +364,8 @@ vec3 qFacePaint(vec3 c, vec3 p) {
 
     // --- The brow, in the hair's color: hairs that lie outward and up, thick by the nose and fine at the tail.
     float bt = (q.x - ${f(F.browX)}) / (${f(F.browLong)} - 0.5 * woman);
-    float bow = mix(0.75, 1.35, woman) + 0.25 * own.w;
-    float by = ${f(F.browY)} + 0.3 * woman + bow * sin(3.14159 * clamp(bt * 0.72 + 0.06, 0.0, 1.0)) - 1.0 * bt * bt;
+    float bow = mix(0.75, 1.15, woman) + 0.25 * own.w;
+    float by = ${f(F.browY)} + 0.3 * woman + bow * sin(3.14159 * clamp(bt * 0.66 + 0.12, 0.0, 1.0)) - 1.0 * bt * bt;
     float thick = mix(1.25, 0.8, woman) * (1.0 - 0.22 * kid) * (0.92 + 0.12 * own.x) * (1.0 - 0.78 * smoothstep(0.35, 1.0, bt)) * smoothstep(-0.12, 0.14, bt);
     float bd = q.y - by;
     float hairs = 0.88 + 0.12 * sin(q.x * 17.0 - bd * 11.0 + sin(q.x * 3.7) * 2.4);
