@@ -350,7 +350,7 @@ function apron(b: RigBuilder): void {
   // The bib lies over a coat's waist when a baker wraps up for winter.
   b.rigAt = hung('apron');
   // (Its sides come in to the blouse, so there is no air behind it from the side.)
-  const bib = 0.0047;
+  const bib = 0.005;
   if (far) panel(b, top, 0.1698, 0.52, 0.0036, cloth, 2);
   else
     laid(
@@ -558,15 +558,15 @@ function kerchief(b: RigBuilder): void {
   // The knot at the throat, and the ends of it, one over the other.
   const y0 = 0.2176;
   for (const [side, x, len, lift] of [
-    [1, 0.0056, 0.0122, 0.0034],
-    [-1, -0.0038, 0.0142, 0.004],
+    [1, 0.0056, 0.0122, 0.0042],
+    [-1, -0.0038, 0.0142, 0.0048],
   ] as const) {
     const at = (t: number, k: number): V3 => {
       const w = 0.0012 + 0.0032 * Math.sin(Math.PI * Math.min(1, t * 0.62 + 0.06));
       return onChest(
         0.0006 + (x - 0.0006) * t + k * w,
         y0 - len * t - 0.0009 * k * side * t,
-        lift - 0.0011 * t,
+        lift - 0.0007 * t,
       );
     };
     const n = near ? 4 : 1;
@@ -582,7 +582,7 @@ function kerchief(b: RigBuilder): void {
       );
     b.shadeAs(null);
   }
-  b.nub(onChest(0.0006, y0 + 0.0004, 0.0038), [0.0028, 0.0023, 0.0017], shaded(cloth, 0.92));
+  b.nub(onChest(0.0006, y0 + 0.0004, 0.0045), [0.0028, 0.0023, 0.0017], shaded(cloth, 0.92));
   b.rigAt = null;
 }
 
@@ -644,7 +644,7 @@ function scarfEnd(
 function scarf(b: RigBuilder): void {
   b.rigAt = hung('other');
   scarfRoll(b);
-  scarfEnd(b, { x0: 0.006, x1: 0.0096, foot: 0.1915, wide: 0.0088, lift: 0.0042 });
+  scarfEnd(b, { x0: 0.006, x1: 0.0096, foot: 0.1915, wide: 0.0088, lift: 0.0056 });
   b.rigAt = null;
 }
 
@@ -653,7 +653,7 @@ function longScarf(b: RigBuilder): void {
   b.rigAt = hung('other');
   scarfRoll(b);
   const stripe: Channel = { ...fixed(0xf1ead8, RIG.tail), surface: SURFACE.cloth };
-  scarfEnd(b, { x0: 0.006, x1: 0.0102, foot: 0.166, wide: 0.0092, lift: 0.0042, stripe });
+  scarfEnd(b, { x0: 0.006, x1: 0.0102, foot: 0.166, wide: 0.0092, lift: 0.0056, stripe });
   scarfEnd(b, { x0: -0.0075, x1: -0.0108, foot: 0.1645, wide: 0.0092, lift: 0.004, back: true, stripe });
   b.rigAt = null;
 }
@@ -1758,7 +1758,7 @@ function coat(b: RigBuilder): void {
       b,
       near ? [0.2195, 0.213, 0.207, 0.201, 0.195, COAT_FRONT] : [0.2175, 0.203, COAT_FRONT],
       near ? [0, 0.5, 1] : [0, 1],
-      (t, y) => [(2 * t - 1) * (roll(y) + 0.035 * ease(0.19, 0.2, y)), 0.0028],
+      (t, y) => [(2 * t - 1) * (roll(y) + 0.035 * ease(0.19, 0.2, y)), 0.0026],
       () => ({ ...fixed(0xf0e7d6), surface: SURFACE.cloth }),
     );
   for (const side of [1, -1] as const) {
@@ -1771,7 +1771,7 @@ function coat(b: RigBuilder): void {
       near ? [0, 0.5, 1, 1.1] : [0, 1],
       (t, y) => [
         side * (roll(y) + (brim(y) - roll(y)) * Math.min(1, t) + Math.max(0, t - 1) * 0.42),
-        t > 1 ? 0.0024 : 0.0036 + 0.0006 * t,
+        t > 1 ? 0.0028 : 0.004 + 0.0006 * t,
       ],
       (_i, j) => (j === 2 ? shaded(cloth, 0.45) : trim),
     );
@@ -1787,14 +1787,14 @@ function coat(b: RigBuilder): void {
         near ? [0, 0.3, 0.7, 1] : [0, 0.6, 1],
         (t, y) => {
           const from = y > COAT_FRONT - 0.0001 ? roll(y) - 0.02 : side > 0 ? -0.1 : 0.06;
-          return [side * (from + (0.74 - from) * t), (side > 0 ? 0.003 : 0.0027) * (1 - t ** 3) + 0.0001];
+          return [side * (from + (0.74 - from) * t), (side > 0 ? 0.0034 : 0.0031) * (1 - t ** 3) + 0.0001];
         },
         () => cloth,
         (a, y, lift) =>
           y > 0.187 ? onBody(a, y, lift) : coatAt(a, y, lift * ease(0.1668, 0.186, y) * 0.75 + 0.0003),
       );
   for (const y of far ? [] : near ? [0.1865, 0.1787, 0.1706] : [0.1862, 0.1765])
-    stud(coatAt(0.01, y, 0.0004 + 0.0026 * ease(0.1668, 0.186, y)), [0, 0.05, 1]);
+    stud(coatAt(0.01, y, 0.0004 + 0.0029 * ease(0.1668, 0.186, y)), [0, 0.05, 1]);
   // The collar: up from the neck, folded over and down on the shoulders, open before and pointed there.
   const COLLAR = form([
     [0.2262, 0.0116, 0.0098, 0.0132, 2, 0, 0],
