@@ -3,12 +3,14 @@
 // the family is out (`agentsLayer().positionOf`), the dog trots at their side and sits when they
 // stop; when the family is all indoors it is at home by the door: waiting there in the morning and
 // at dusk, flopped in the sun on a fine day, asleep on the step at night, and indoors in the rain.
-// Looks only: the sim never hears of the dogs. The parts of kits/dogs.ts `dogArt` on the shared
-// gait's bones (dogMotion.ts): a walk, a trot and (catching up) a gallop, sitting, lying, curled up
-// asleep, a stretch and a shake getting up from a long lie, a scratch, a sniff, the head on its owner.
+// Looks only: the sim never hears of the dogs. The parts of kits/dogs.ts `dogArt` on a dog's own bones
+// (dogMotion.ts): a walk, a trot and (catching up) a gallop, sitting, lying, curled up asleep, a stretch and a shake
+// getting up from a long lie, a scratch, a sniff. On top of that what makes it a dog: it looks where it is going before
+// it goes there, leans into its turns, looks up at its owner with its head now and then on one side, and wags from
+// the hips, more the gladder it is.
 import {
   blendQuadPose,
-  catNear,
+  catArt,
   DOG_VARIANTS,
   dogArt,
   dogGait,
@@ -18,11 +20,17 @@ import {
   dogScale,
   dogShake,
   dogStretch,
+  dogTrunk,
+  dogTurn,
+  dogWag,
+  mixDogLook,
+  newFlex,
   newDogLook,
   newDogMatrices,
-  newQuadPose,
+  newDogPose,
   poseDog,
-  type DogArt,
+  setJoint,
+  setNeck,
   type DogGait,
   type DogRest,
 } from '@qoti/art';
@@ -39,6 +47,7 @@ import { groundY } from '../surface';
 import { catWeather, sunnyCats, type SunnyCat } from '../sunnySpots';
 import type { AgentsLayer } from './agents';
 import { blobChannel, type BlobChannel } from './blobs';
+import { CaninePools } from './caninePools';
 import type { LayerContext, RenderLayer } from './types';
 
 /** The share of households that keep a dog. */
@@ -193,9 +202,22 @@ interface Dog {
   act: DogAct | null;
   actAt: number;
   nextAct: number;
+  /** How fast it is turning (eased, rad a second), how glad it is (0 to 1, eased) and where its wag is in its swing. */
+  turn: number;
+  joy: number;
+  wag: number;
+  /** The head on one side: how far (eased), which way it is to be, and when that changes. */
+  tilt: number;
+  tiltTo: number;
+  tiltAt: number;
+  /** The head's turn a moment ago (the ears are always a little behind it). */
+  behind: number;
+  /** What it was doing by its look, what before that, and since when: one look eases into the next. */
+  motion: string;
+  before: string;
+  motionAt: number;
   /** When it lay down (the clock, or -1 when up), so a long lie ends in a stretch and a shake. */
   lay: number;
-  seed: number;
   /** The way it faced when it began to turn round. */
   from: number;
   /** Placed yet (the first frame snaps it to where it should be). */
@@ -214,9 +236,10 @@ export function dogTurns(u: number): { turned: number; off: number } {
   const k = Math.min(1, Math.max(0, u));
   return { turned: 3 * Math.PI * 2 * k * k * (3 - 2 * k), off: 0.055 * Math.sin(k * Math.PI) };
 }
-/** The jointed legs within this share of the dogs' distance, the one-piece legs within the next. */
+/** On its joints within this share of the dogs' distance, in two pieces beyond. */
 const JOINTED = 0.5;
-const LEGGED = 0.75;
+/** A change of look (sitting down, setting off) takes this long, seconds. */
+const LOOK_EASE = 0.35;
 /** A dog lain down this long (seconds) stretches and shakes as it gets up. */
 const LONG_LIE = 6;
 /**
@@ -263,20 +286,8 @@ export function petsLayer(): PetsLayer {
   const counts = { dogs: 0, out: 0 };
   let near = 0;
   let offSpots: (() => void) | null = null;
-  /** A dog's pools at a make: one per part; the far make's uppers share one pool (one geometry), and only it has the one-piece legs. */
-  interface DogPools {
-    art: DogArt;
-    body: FramePool;
-    head: FramePool;
-    ears: FramePool | null;
-    tail: FramePool;
-    upperFore: FramePool;
-    upperHind: FramePool;
-    lower: FramePool;
-    whole: FramePool | null;
-  }
-  const pools = new Map<number, DogPools>();
-  const catPools = new Map<number, FramePool>();
+  const pools = new Map<number, CaninePools>();
+  const catPools = new Map<number, { body: FramePool; tail: FramePool }>();
   let cats: SunnyCat[] = [];
   let catKey = '';
   const base = new Matrix4();
@@ -286,48 +297,27 @@ export function petsLayer(): PetsLayer {
   const up = new Vector3(0, 1, 0);
   const camPos = new Vector3();
   const along = new Vector3();
-  const pose = newQuadPose();
-  const other = newQuadPose();
-  const still = newQuadPose();
-  const lain = newQuadPose();
+  const pose = newDogPose();
+  const other = newDogPose();
+  const still = newDogPose();
+  const lain = newDogPose();
   const look = newDogLook();
+  const past = newDogLook();
   const mats = newDogMatrices();
+  const bend = newFlex();
 
-  function poolsFor(variant: number, close = false): DogPools | null {
-    const key = variant + (close ? 1000 : 0);
-    let pl = pools.get(key);
-    if (!pl && ctx) {
-      const c = ctx;
-      const art = dogArt(variant, close ? 'near' : 'far');
-      const made = (g: BufferGeometry): FramePool =>
-        new FramePool(c.scene, g.clone(), c.figures ?? c.material);
-      const limbs = art.quad.limbs;
-      const upperFore = made(limbs.upperFore);
-      pl = {
-        art,
-        body: made(art.body),
-        head: made(art.head),
-        ears: art.ears ? made(art.ears) : null,
-        tail: made(art.tail),
-        upperFore,
-        upperHind: limbs.upperHind === limbs.upperFore ? upperFore : made(limbs.upperHind),
-        lower: made(limbs.lower),
-        whole: close ? null : made(limbs.whole),
-      };
-      pools.set(key, pl);
+  function poolsFor(c: LayerContext, variant: number): CaninePools {
+    let pl = pools.get(variant);
+    if (!pl) {
+      pl = new CaninePools(
+        c.scene,
+        c.figures ?? c.material,
+        (level) => dogArt(variant, level),
+        () => dogTrunk(variant),
+      );
+      pools.set(variant, pl);
     }
-    return pl ?? null;
-  }
-
-  function each(pl: DogPools, f: (p: FramePool) => void): void {
-    f(pl.body);
-    f(pl.head);
-    if (pl.ears) f(pl.ears);
-    f(pl.tail);
-    f(pl.upperFore);
-    if (pl.upperHind !== pl.upperFore) f(pl.upperHind);
-    f(pl.lower);
-    if (pl.whole) f(pl.whole);
+    return pl;
   }
 
   function collect(mirror: Mirror): void {
@@ -371,9 +361,18 @@ export function petsLayer(): PetsLayer {
         act: null,
         actAt: 0,
         nextAct: 4 + hash2(home.household, 17, 5) * 12,
+        turn: 0,
+        joy: 0,
+        wag: hash2(home.household, 13, 7),
+        tilt: 0,
+        tiltTo: 0,
+        tiltAt: 0,
+        behind: 0,
+        motion: 'stand',
+        before: 'stand',
+        motionAt: -1,
         lay: -1,
         from: 0,
-        seed: hash2(home.household, 13, 7) * 40,
         placed: false,
       });
     }
@@ -400,7 +399,7 @@ export function petsLayer(): PetsLayer {
       collect(mirror);
     }
     clock += dt;
-    for (const pl of pools.values()) each(pl, (f) => f.begin());
+    for (const pl of pools.values()) pl.begin();
     blobs?.begin();
     const tick = mirror.tick.value;
     const hour = ctx.env ? ctx.env.shown.hour : hourOfTick(tick);
@@ -466,9 +465,7 @@ export function petsLayer(): PetsLayer {
       }
       // The near make inside its distance.
       const close = animalNear(d.x - camPos.x, d.z - camPos.z, camPos.y, near);
-      const pl = poolsFor(d.variant, close);
-      const art = pl?.art;
-      if (!pl || !art) continue;
+      const art = dogArt(d.variant, close ? 'near' : 'far');
       const legs = art.quad.legs;
       const gap = Math.hypot(tx - d.x, tz - d.z);
       // Getting up from a long lie: a stretch, then a shake, before it goes anywhere.
@@ -503,6 +500,7 @@ export function petsLayer(): PetsLayer {
       const turning = d.act === 'turn';
       // Toward the spot (faster when far behind), then settle into the pose.
       let moved = 0;
+      const faced = d.heading;
       if (turning) {
         const { turned, off } = dogTurns((clock - d.actAt) / ACT_LEN.turn);
         d.heading = d.from + turned;
@@ -518,6 +516,8 @@ export function petsLayer(): PetsLayer {
         moved = s;
         d.heading += angleDelta(d.heading, Math.atan2(tx - d.x, tz - d.z)) * Math.min(1, dt * 8);
       } else if (face !== null && !held) d.heading += angleDelta(d.heading, face) * Math.min(1, dt * 3);
+      const spin = dt > 0 ? Math.max(-5, Math.min(5, angleDelta(faced, d.heading) / dt)) : 0;
+      d.turn += (spin - d.turn) * Math.min(1, dt * 6);
       const settled = gap <= 0.12;
       const sitting = settled && want === 'sit';
       d.sit += ((sitting && !held ? 1 : 0) - d.sit) * Math.min(1, dt * 5);
@@ -564,14 +564,21 @@ export function petsLayer(): PetsLayer {
         if (d.sit > 0.01)
           blendQuadPose(
             still,
-            dogRest(legs, d.act === 'scratch' ? 'scratch' : 'sit', t * 0.6, other),
+            dogRest(
+              legs,
+              d.act === 'scratch' ? 'scratch' : 'sit',
+              d.act === 'scratch' ? t * 0.6 : breath,
+              other,
+            ),
             d.sit,
             still,
           );
         if (d.lie > 0.01) blendQuadPose(still, dogRest(legs, lie, breath, lain), d.lie, still);
       }
-      blendQuadPose(still, pose, held ? 0 : d.move, pose);
-      // The look: the motion's own, the head turned on its owner, the ears up when it is watching.
+      const going = held ? 0 : d.move;
+      blendQuadPose(still, pose, going, pose);
+      dogTurn(pose, 0.075 * d.turn * (1 - d.lie));
+      // The look: the motion's own, one easing into the next as it changes what it does.
       const motion = held
         ? d.act!
         : d.move > 0.5
@@ -585,38 +592,67 @@ export function petsLayer(): PetsLayer {
                 ? 'scratch'
                 : 'sit'
               : 'stand';
-      dogLookFor(motion, held ? actK : d.move > 0.5 ? d.phase : clock * (d.sit > 0.5 ? 2.2 : 0.8), look);
+      if (motion !== d.motion) {
+        d.before = d.motion;
+        d.motion = motion;
+        d.motionAt = clock;
+      }
+      const at = (m: string): number =>
+        m === 'stretch' || m === 'shake'
+          ? actK
+          : m in CADENCE
+            ? d.phase
+            : m === 'scratch'
+              ? t * 0.6
+              : clock * 0.8;
+      dogLookFor(motion, at(motion), look);
+      const eased = (clock - d.motionAt) / LOOK_EASE;
+      if (d.motionAt >= 0 && eased < 1)
+        mixDogLook(dogLookFor(d.before, at(d.before), past), look, eased, look);
+      look.neck += art.carriage.neck * going;
+      look.tailLift += art.carriage.tail * going;
+      // It looks up at its owner, and where it is turning before it gets there; now and then with its head on one side.
       const watching = owner !== null && motion !== 'sniff' && motion !== 'scratch' && !held;
-      const turn = watching ? angleDelta(d.heading, Math.atan2(owner.x - d.x, owner.z - d.z)) : 0;
-      d.look += (Math.max(-0.9, Math.min(0.9, turn)) - d.look) * Math.min(1, dt * 4);
-      const prick = watching && (clock - d.outAt < 3 || d.sit > 0.5) ? 1 : 0;
-      d.ears += (prick - d.ears) * Math.min(1, dt * 5);
-      look.headYaw += d.look * (1 - d.lie);
+      const aside = watching ? angleDelta(d.heading, Math.atan2(owner.x - d.x, owner.z - d.z)) : 0;
+      d.look += (Math.max(-1, Math.min(1, aside)) - d.look) * Math.min(1, dt * 4);
+      const waiting = watching && d.sit > 0.5;
+      d.ears += ((watching && (clock - d.outAt < 3 || waiting) ? 1 : 0) - d.ears) * Math.min(1, dt * 5);
+      if (clock >= d.tiltAt) {
+        const on = waiting && d.tiltTo === 0;
+        const r = hash2(d.home.household, Math.floor(clock * 3), 41);
+        d.tiltTo = on ? (r < 0.5 ? -0.34 : 0.34) : 0;
+        d.tiltAt = clock + (on ? 1.4 + r : 4 + 9 * r);
+      }
+      d.tilt += (d.tiltTo * (waiting ? 1 : 0) - d.tilt) * Math.min(1, dt * 7);
+      const free = 1 - d.lie;
+      look.headYaw += (d.look + 0.09 * d.turn * (1 - d.sit)) * free;
+      look.headTilt += d.tilt;
+      look.headPitch -= 0.5 * d.ears * free * (1 - 0.6 * going);
+      look.neck -= 0.12 * d.ears * free;
       look.ears += 0.6 * d.ears;
+      // The ears swing after the head.
+      const thrown = look.headYaw + look.headTilt;
+      d.behind += (thrown - d.behind) * Math.min(1, dt * 9);
+      look.earSwing += 0.5 * Math.abs(thrown - d.behind);
+      // A wag from the hips, more and quicker the gladder it is: at its family coming out, then at sitting beside them.
+      const glad = owner === null || held ? 0 : clock - d.outAt < GREET_WINDOW ? 1 : waiting ? 0.55 : 0.15;
+      d.joy += (glad - d.joy) * Math.min(1, dt * 2.5);
+      d.wag = (d.wag + dt * (1.5 + 1.7 * d.joy)) % 1;
+      dogWag(look, d.wag, 0.62 * d.joy * free, d.sit > 0.5 ? 0.4 : 1.5);
       q.setFromAxisAngle(up, d.heading);
       base.compose(p, q, size.setScalar(k));
       poseDog(art, pose, look, base, mats);
-      pl.body.push(mats.body);
-      pl.head.push(mats.head);
-      pl.ears?.push(mats.ears);
-      pl.tail.push(mats.tail);
       blobs?.push(d.x, y, d.z, art.shadow * 0.55 * k, art.shadow * k, d.heading);
-      // The legs: on their bones near, one piece each a little further, none beyond.
-      if (close || dist < far * JOINTED)
-        for (let i = 0; i < 4; i++) {
-          (i < 2 ? pl.upperFore : pl.upperHind).push(mats.upper[i]!);
-          pl.lower.push(mats.lower[i]!);
-        }
-      else if (pl.whole && dist < far * LEGGED && d.lie < 0.5)
-        for (let i = 0; i < 4; i++) pl.whole.push(mats.whole[i]!);
+      const make = close ? 'near' : dist < far * JOINTED ? 'far' : 'distant';
+      poolsFor(ctx, d.variant).push(make, mats, d.lie < 0.5);
     }
     drawCats(tick);
-    for (const pl of pools.values()) each(pl, (f) => f.finish());
+    for (const pl of pools.values()) pl.finish();
     blobs?.end();
     return busy || dogs.length > 0 || cats.length > 0;
   }
 
-  /** The cats on their walls and roofs: asleep but for a breath, and gone when the sun is. */
+  /** The cats on their walls and roofs: at rest, but alive (kits/cats.ts `catArt`), and gone when the sun is. */
   function drawCats(tick: number): void {
     const env = ctx?.env;
     if (!ctx || !env) return;
@@ -639,19 +675,45 @@ export function petsLayer(): PetsLayer {
           )
         : [];
     }
-    for (const pool of catPools.values()) pool.begin();
+    for (const pl of catPools.values()) {
+      pl.body.begin();
+      pl.tail.begin();
+    }
+    const alive = env.motion;
     for (const c of cats) {
-      let pool = catPools.get(c.seed);
-      if (!pool) {
-        pool = new FramePool(ctx.scene, catNear(c.seed), ctx.figures ?? ctx.material, 2);
-        catPools.set(c.seed, pool);
+      const art = catArt(c.seed);
+      let pl = catPools.get(c.seed);
+      if (!pl) {
+        const pool = (g: BufferGeometry): FramePool =>
+          new FramePool(ctx!.scene, g.clone(), ctx!.figures ?? ctx!.material, 2);
+        pl = { body: pool(art.body), tail: pool(art.tail) };
+        catPools.set(c.seed, pl);
       }
       q.setFromAxisAngle(up, c.heading);
       p.set(c.x, c.y - 0.003, c.z);
-      const breath = env.motion ? 1 + 0.014 * Math.sin(clock * 1.7 + c.seed) : 1;
-      pool.push(base.compose(p, q, size.set(1.15 * breath, 1.15 * (2 - breath), 1.15)));
+      const breath = alive ? 1 + 0.014 * Math.sin(clock * 1.7 + c.seed) : 1;
+      base.compose(p, q, size.set(1.15 * breath, 1.15 * (2 - breath), 1.15));
+      const t = alive ? clock + c.seed * 5.3 + c.x * 3 : 0;
+      // Awake it looks slowly from one thing to the next; dozing its head sinks and comes up again; asleep it does neither.
+      const { y, z, length, way } = art.neck;
+      const glance = Math.sin(t * 0.37) + 0.6 * Math.sin(t * 0.83);
+      const yaw =
+        art.pose === 'sit'
+          ? 0.62 * Math.max(-1, Math.min(1, 1.7 * glance))
+          : art.pose === 'loaf'
+            ? 0.12 * glance
+            : 0;
+      const nod = art.pose === 'loaf' ? 0.16 * Math.max(0, Math.sin(t * 0.29)) ** 2 : 0;
+      pl.body.push(base, setNeck(bend, y, z, length, way, nod * 0.4, yaw, nod * 0.6));
+      // The end of its tail has a mind of its own.
+      const { flick } = art;
+      const mood = Math.max(0, Math.sin(t * 0.41 + 1)) ** 3 * Math.max(0, Math.sin(t * 2.6));
+      pl.tail.push(base, setJoint(bend, flick.y, flick.z, 0.009, flick.way, -0.55 * mood, 0.35 * mood));
     }
-    for (const pool of catPools.values()) pool.finish();
+    for (const pl of catPools.values()) {
+      pl.body.finish();
+      pl.tail.finish();
+    }
   }
 
   return {
@@ -729,9 +791,13 @@ export function petsLayer(): PetsLayer {
     dispose() {
       offSpots?.();
       offSpots = null;
-      for (const pl of pools.values()) each(pl, (f) => f.dispose());
-      for (const pool of catPools.values()) pool.dispose();
+      for (const pl of pools.values()) pl.dispose();
+      for (const pl of catPools.values()) {
+        pl.body.dispose();
+        pl.tail.dispose();
+      }
       pools.clear();
+      catPools.clear();
     },
   };
 }
