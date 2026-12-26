@@ -6,7 +6,7 @@ import type { BufferGeometry } from 'three';
 import type { DogLegs } from '../dogMotion';
 import type { V3 } from '../geometry';
 import type { AnimalLevel } from './animals';
-import { blots, tone, type Mark } from './coat';
+import { blots, step, tone, type Mark } from './coat';
 import { COLLIE, coatOf, HOUND, SPANIEL, TERRIER, trunkPaint, WOLF } from './dogCoat';
 import type { CanineFrame } from './dogs';
 import type { QuadLimbs } from './limbs';
@@ -60,11 +60,12 @@ export function canineLimbs(fr: CanineFrame, level: AnimalLevel, legs: DogLegs):
       breed === COLLIE || breed === SPANIEL
         ? []
         : body.marks.slice(1).map((m) => ({ at: (p, n) => m.at(place(p), n), paint: m.paint }));
-    if (socks)
-      marks.push({
-        at: (p) => socks[hind ? 1 : 0] * H + 0.03 * H * edge(p) - p[1] - pivot[1],
-        paint: sockPaint,
-      });
+    if (!socks) return { ground: c.main, marks };
+    /** How far below a sock's top a place is (withers' heights). */
+    const below = (p: V3): number => socks[hind ? 1 : 0] + 0.03 * edge(p) - (p[1] + pivot[1]) / H;
+    // (A wolf has no socks: its legs pale toward its paws.)
+    if (breed === WOLF) return { ground: (p) => tone(c.main, sockPaint, step(-0.07, 0.07, below(p))), marks };
+    marks.push({ at: (p) => below(p) * H, paint: sockPaint });
     return { ground: c.main, marks };
   };
   const sec = ([y, z]: Joint, w: number, up: number, down: number, lean: number): Section => ({

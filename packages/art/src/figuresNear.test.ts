@@ -295,10 +295,10 @@ describe('the animals near make', () => {
       same(far.body, near.body, 'dog body');
       same(far.head, near.head, 'dog head');
       same(far.tail, near.tail, 'dog tail');
-      // Far off, its trunk in one piece on four whole legs: measured 540 to 640.
+      // Far off, its trunk in one piece on four whole legs: measured 520 to 647.
       expect(tris(dogTrunk(v)) + 4 * tris(far.leg)).toBeLessThanOrEqual(660);
-      // Sculpted, with a coat of their own each (the caps are 800 far and 5,000 near): measured 638 to 799 far
-      // and 4,190 to 4,730 near.
+      // Sculpted, with a coat of their own each (the caps are 800 far and 5,000 near): measured 634 to 797 far
+      // and 4,192 to 4,717 near.
       expect(jointedTris(far)).toBeLessThanOrEqual(800);
       expect(jointedTris(near)).toBeLessThanOrEqual(5000);
       expect(far.ears).toBeNull();
@@ -307,14 +307,36 @@ describe('the animals near make', () => {
     }
   });
 
+  it('ears that stand have body from wherever one looks, and are never a wire on its head', () => {
+    for (const [who, a] of [
+      ['collie', dogArt(2, 'near')],
+      ['wolf', wolfArt(0, 'near')],
+    ] as const) {
+      const p = a.ears!.getAttribute('position');
+      a.ears!.computeBoundingBox();
+      const { min, max } = a.ears!.boundingBox!;
+      // The lower half of the left one: how broad it is, seen from each way round.
+      const low: [number, number][] = [];
+      for (let i = 0; i < p.count; i++)
+        if (p.getX(i) > 0 && p.getY(i) < (min.y + max.y) / 2) low.push([p.getX(i), p.getZ(i)]);
+      const broad = Array.from({ length: 18 }, (_, k) => {
+        const [c, s] = [Math.cos((k * Math.PI) / 18), Math.sin((k * Math.PI) / 18)];
+        const across = low.map(([x, z]) => x * c + z * s);
+        return Math.max(...across) - Math.min(...across);
+      });
+      // Measured 0.68 (the collie) and 0.73 (the wolf); with the cup folded flat they were 0.20 and 0.30.
+      expect(Math.min(...broad) / Math.max(...broad), who).toBeGreaterThan(0.5);
+    }
+  });
+
   it("the wolf: on the dog's bones, longer in the leg, within the dog's caps", () => {
     for (let v = 0; v < WOLF_VARIANTS; v++) {
       const far = wolfArt(v, 'far');
       const near = wolfArt(v, 'near');
       expect(far.breed).toBe(4);
-      // Measured 751 far and 4,990 near.
+      // Measured 724 far and 4,832 near.
       expect(jointedTris(far)).toBeLessThanOrEqual(800);
-      expect(jointedTris(near)).toBeLessThanOrEqual(5050);
+      expect(jointedTris(near)).toBeLessThanOrEqual(5000);
       expect(far.hips[0]![1]).toBeGreaterThan(dogArt(6, 'far').hips[0]![1]);
     }
   });

@@ -110,9 +110,9 @@ export function trunkPaint(fr: CanineFrame, c: Coat): Painting {
         ground: c.main,
         marks: [
           { at: (p) => 0.57 + 0.035 * edge(p) - y(p) + 0.32 * bump(z(p), 0.52, 0.16), paint: c.light },
-          // The cape: down over the shoulders and back in a point to the tail.
+          // The cape: down behind the shoulders (under the neck it would only show in slivers) and back to the tail.
           {
-            at: (p) => y(p) - (0.88 - 0.12 * bump(z(p), 0.3, 0.32)) - 0.03 * fine(p) - 0.02 * edge(p),
+            at: (p) => y(p) - (0.88 - 0.12 * bump(z(p), 0.12, 0.3)) - 0.03 * fine(p) - 0.02 * edge(p),
             paint: c.dark,
           },
         ],
@@ -233,7 +233,7 @@ export function canineBody(fr: CanineFrame, level: AnimalLevel): BufferGeometry 
     for (const s of [-1, 1])
       for (const [z0, z1, a0, a1, n, fall] of [
         [0.3, -0.32, 0.1, 0.1, 5, 0.02],
-        [0.3, -0.3, 0.92, 0.56, 6, 0.35],
+        [0.12, -0.3, 0.84, 0.56, 5, 0.35],
         [0.24, -0.24, 2.6, 2.7, 4, 0.5],
       ] as const)
         h.locks(
@@ -345,13 +345,14 @@ export function canineTail(fr: CanineFrame, level: AnimalLevel): BufferGeometry 
     const pale = tone(c.main, c.light, coat === 0 ? 0.85 : 0.45);
     h.fringe(
       [0, 0.25, 0.5, 0.75, 1].map((u) => onForm(form, 0.35 + (last - 0.45) * u, Math.PI, -0.004 * T).p),
-      (u) => [0, -T * (0.3 + 0.12 * bump(u, 0.35, 0.5) - 0.18 * u), -T * (0.14 + 0.12 * u)],
+      (u) => [0, -T * (0.27 + 0.16 * bump(u, 0.35, 0.5) - 0.17 * u), -T * (0.2 + 0.1 * u)],
       {
         tufts: near ? 6 : 3,
         lit: [1, 0.6, 0],
         paint: coat === 0 ? pale : c.main,
         tip: pale,
-        ragged: 0.5,
+        ragged: 0.4,
+        hem: 0.6,
         salt: 21,
         plain: !near,
       },

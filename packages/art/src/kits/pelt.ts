@@ -133,8 +133,8 @@ export interface NetOptions {
   marks?: readonly Mark[];
   /** The points of a row do not run round to the first again. */
   open?: boolean;
-  /** Which way is out, for an open sheet. */
-  out?: V3 | ((p: V3) => V3);
+  /** Which way is out, for an open sheet: one way, or from a place in the band after row `i`. */
+  out?: V3 | ((p: V3, i: number) => V3);
   /** The rows its light is read from, where the hair stands off the form (as many points as `rows` has). */
   light?: readonly (readonly V3[])[];
   /** Its back is drawn too, in this paint. */
@@ -167,8 +167,8 @@ export interface LeafOptions {
   /** The way it is wide at its root and at its tip, and the way its outer face looks. */
   side: V3 | readonly [V3, V3];
   out: V3 | readonly [V3, V3];
-  /** How far its edges stand forward of its middle, a share of its width. */
-  cup?: number;
+  /** How far its edges stand forward of its middle, a share of its width: one, or one at each even step along it. */
+  cup?: number | readonly number[];
   /** Half its thickness at the middle. */
   thick?: number;
   /** Cuts across it and along it. */
@@ -322,7 +322,7 @@ export class Pelt extends Hide {
         const p = lerp3(lerp3(a, c, 0.5), lerp3(b, d, 0.5), 0.5);
         const out = o.out
           ? typeof o.out === 'function'
-            ? o.out(p)
+            ? o.out(p, i)
             : o.out
           : sub(p, lerp3(mid[i]!, mid[i + 1]!, 0.5));
         if (dot(f, out) < 0) f = [-f[0], -f[1], -f[2]];
@@ -411,28 +411,30 @@ export class Pelt extends Hide {
       Array.isArray(v[0]) ? [(v as [V3, V3])[0], (v as [V3, V3])[1]] : [v as V3, v as V3];
     const [s0, s1] = pair(o.side);
     const [o0, o1] = pair(o.out);
+    const cuts = Array.from({ length: length + 1 }, (_, i) => {
+      const v = i / length;
+      const w = Math.max(0, read(o.wide, v));
+      const cup = typeof o.cup === 'object' ? read(o.cup, v) : (o.cup ?? 0);
+      const out = norm(lerp3(o0, o1, v));
+      const side = lerp3(s0, s1, v);
+      // (Square to each other, or the cup folds flat into the sheet and an ear seen along it is a wire.)
+      return { v, c: along(o.line, v), w, cup, side: norm(add(side, out, -dot(side, out))), out };
+    });
     const face = (sign: number): V3[][] =>
-      Array.from({ length: length + 1 }, (_, i) => {
-        const v = i / length;
-        const c = along(o.line, v);
-        const w = Math.max(0, read(o.wide, v));
-        const [side, out] = [norm(lerp3(s0, s1, v)), norm(lerp3(o0, o1, v))];
-        return Array.from({ length: across + 1 }, (_, j) => {
+      cuts.map(({ v, c, w, cup, side, out }) =>
+        Array.from({ length: across + 1 }, (_, j) => {
           const u = (j / across) * 2 - 1;
           const bow = 1 - u * u;
-          return add(
-            add(c, side, u * w),
-            out,
-            -(o.cup ?? 0) * w * (1 - bow) +
-              sign * (o.thick ?? 0) * bow * Math.sqrt(Math.max(0, 1 - v * v * v)),
-          );
-        });
-      });
-    const looks = (sign: number): V3 => [
-      ((o0[0] + o1[0]) / 2) * sign,
-      ((o0[1] + o1[1]) / 2) * sign,
-      ((o0[2] + o1[2]) / 2) * sign,
-    ];
+          const thick = (o.thick ?? 0) * bow * Math.sqrt(Math.max(0, 1 - v * v * v));
+          return add(add(c, side, u * w), out, sign * thick - cup * w * (1 - bow));
+        }),
+      );
+    // Its outer face looks away from the hollow of its own cut: the sides of a deep cup stand across `out`.
+    const hollow = cuts.map(({ c, w, cup, out }) => add(c, out, -(cup + 0.3) * w));
+    const looks =
+      (sign: number) =>
+      (p: V3, i: number): V3 =>
+        add([0, 0, 0], sub(p, lerp3(hollow[i]!, hollow[i + 1]!, 0.5)), sign);
     this.net(face(1), { paint: o.outer, marks: o.marks, open: true, out: looks(1) });
     this.net(face(-1), { paint: o.inner ?? o.outer, open: true, out: looks(-1) });
     return this;
@@ -484,6 +486,8 @@ export class Pelt extends Hide {
       ragged?: number;
       salt?: number;
       swell?: number;
+      /** How much of its length hangs in one sheet before it parts into tufts (0.42 unless said). */
+      hem?: number;
       /** One face to a tuft, for far off. */
       plain?: boolean;
     },
@@ -509,20 +513,24 @@ export class Pelt extends Hide {
         swell * Math.sin(Math.PI * Math.min(1, k)),
       );
     };
-    const hem = 0.42;
+    const hem = o.hem ?? 0.42;
+    // No two tufts are as wide as each other: a row of even ones is bunting.
+    const knot = (i: number): number => (i <= 0 || i >= n ? i : i + 0.44 * (chance(i, salt + 9) - 0.5));
     for (let i = 0; i < n; i++) {
       const [r, q] = [chance(i, salt), chance(i, salt + 5)];
-      const [a, b] = [at(i, 0), at(i + 1, 0)];
-      const [d, c] = [at(i, hem), at(i + 1, hem)];
+      const [i0, i1] = [knot(i), knot(i + 1)];
+      const on = (k: number): number => i0 + (i1 - i0) * k;
+      const [a, b] = [at(i0, 0), at(i1, 0)];
+      const [d, c] = [at(i0, hem), at(i1, hem)];
       two(a, o.paint, b, o.paint, c, o.paint);
       two(a, o.paint, c, o.paint, d, o.paint);
       // A tuft from this place to the next, hooked over the way the line runs.
-      const t = at(i + 0.72 + 0.4 * q, 1 + ragged * (r - 0.4));
+      const t = at(on(0.72 + 0.4 * q), 1 + ragged * (r - 0.4));
       if (o.plain) {
         two(d, o.paint, c, o.paint, t, tip);
         continue;
       }
-      const [e, f] = [at(i + 0.3, 0.74), at(i + 0.98, 0.72)];
+      const [e, f] = [at(on(0.3), hem + 0.55 * (1 - hem)), at(on(0.98), hem + 0.52 * (1 - hem))];
       two(d, o.paint, c, o.paint, f, o.paint);
       two(d, o.paint, f, o.paint, e, o.paint);
       two(e, o.paint, f, o.paint, t, tip);

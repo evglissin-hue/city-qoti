@@ -98,7 +98,8 @@ function neck(h: Pelt, fr: CanineFrame, c: Coat, near: boolean): void {
   }
   if (breed === WOLF)
     marks.push(
-      { at: (p) => under(p) - 0.02 + 0.025 * edge(p), paint: c.light },
+      // (Its throat only, from cheek to cheek: the side of its neck is the gray of the shoulder it lies on.)
+      { at: (p) => under(p) - 0.13 + 0.13 * step(0.35, 1, along(p)) + 0.02 * edge(p), paint: c.light },
       { at: (p) => -under(p) - 0.07 + 0.02 * edge(p), paint: c.dark },
     );
   const form: Section[] = br.collar.map(([k, w, up, down]) => {
@@ -223,7 +224,7 @@ function faceMarks(fr: CanineFrame, c: Coat, face: (p: V3) => V3): Mark[] {
           // The wolf's pale cheek, up behind the eye, and the pale sides of its muzzle.
           at: (p) => {
             const [s, up, x] = face(p);
-            const cheek = Math.min(0.42 - s, s - 0.05, 0.06 - up, x - 0.12) * 4;
+            const cheek = Math.min(0.56 - s, s - 0.05, 0.06 - 0.05 * step(0.3, 0.42, s) - up, x - 0.1) * 4;
             const side = Math.min(s - 0.5, 0.035 - up, 0.95 - s) * 4;
             return Math.max(cheek, side) + 0.06 * edge(p);
           },
@@ -277,7 +278,7 @@ function muzzle(h: Pelt, fr: CanineFrame, near: boolean): void {
   for (const s of breed === TERRIER ? [] : [-1, 1]) {
     const line = [0, 0.17, 0.33, 0.5, 0.67, 0.83, 1].map((q): Place => {
       const round = 2.12 + 0.12 * Math.sin(q * 5) - 0.32 * step(0.62, 1, q);
-      return onForm(form, tip - 0.15 - (breed === WOLF ? 3.9 : 3.4) * q, s * round, 0.006 * hl, fr.u);
+      return onForm(form, tip - 0.15 - (breed === WOLF ? 3.9 : 3.4) * q, s * round, 0.003 * hl, fr.u);
     });
     h.wisp(
       line.map((l) => l.p),
@@ -452,6 +453,9 @@ function whiskers(h: Pelt, fr: CanineFrame, c: Coat): void {
   );
 }
 
+/** How deep an ear that stands is, along it: a cup at its root, broad from wherever one looks, and flat at its tip. It opens ahead and a little to its own side. */
+const CUP = [1.25, 1.05, 0.7, 0.35, 0.15] as const;
+
 /** The ears, in the head's frame: tipped, a button, hanging in waves, hanging and thin, or a wolf's. */
 function ears(h: Pelt, fr: CanineFrame, near: boolean): void {
   const { br, breed, coat, hl } = fr;
@@ -466,15 +470,16 @@ function ears(h: Pelt, fr: CanineFrame, near: boolean): void {
       const base = P(0.14, 0.13)[1];
       h.leaf({
         line: line([
-          [0.14, 0.13, 0.115],
-          [0.115, 0.26, 0.142],
-          [0.105, 0.39, 0.158],
-          [0.12, 0.51, 0.158],
+          [0.1, 0.09, 0.118],
+          [0.085, 0.215, 0.135],
+          [0.085, 0.345, 0.147],
+          [0.105, 0.465, 0.145],
         ]),
-        wide: k([0.105, 0.092, 0.055, 0.004]),
-        side: norm([-s * 0.62, 0.1, 0.78]),
-        out: norm([s * 0.62, 0.2, -0.75]),
-        cup: 0.85,
+        wide: k([0.098, 0.1, 0.068, 0.005]),
+        // (The outer corner of its root is lower, down the side of the skull.)
+        side: [norm([s * 0.72, -0.5, -0.42]), norm([s * 0.85, 0.05, -0.5])],
+        out: [norm([-s * 0.45, 0.12, -0.85]), norm([-s * 0.5, 0.15, -0.85])],
+        cup: CUP,
         thick: 0.022 * hl,
         cuts: near ? [4, 6] : [2, 2],
         outer: near
@@ -497,16 +502,16 @@ function ears(h: Pelt, fr: CanineFrame, near: boolean): void {
       // It stands to a fold, and the tip tumbles forward over it.
       h.leaf({
         line: line([
-          [0.15, 0.13, 0.13],
-          [0.125, 0.26, 0.175],
-          [0.13, 0.352, 0.208],
-          [0.185, 0.39, 0.232],
-          [0.265, 0.32, 0.25],
+          [0.1, 0.08, 0.122],
+          [0.085, 0.21, 0.145],
+          [0.095, 0.32, 0.162],
+          [0.16, 0.365, 0.172],
+          [0.235, 0.29, 0.18],
         ]),
-        wide: k([0.14, 0.142, 0.12, 0.084, 0.006]),
-        side: norm([-s * 0.62, 0.05, 0.78]),
-        out: [norm([s * 0.62, 0.2, -0.78]), norm([s * 0.35, 0.75, 0.45])],
-        cup: 0.55,
+        wide: k([0.1, 0.108, 0.094, 0.074, 0.006]),
+        side: [norm([s * 0.72, -0.5, -0.42]), norm([s * 0.95, 0.05, -0.3])],
+        out: [norm([-s * 0.45, 0.12, -0.85]), norm([s * 0.2, 0.75, 0.6])],
+        cup: CUP,
         thick: 0.016 * hl,
         cuts: near ? [4, 7] : [2, 3],
         outer: c.main,
@@ -519,7 +524,7 @@ function ears(h: Pelt, fr: CanineFrame, near: boolean): void {
             n: [s * 0.4, 0.2, 0.9] as V3,
             way: norm([s * 0.25, 1, -0.1]),
           })),
-          { long: 0.15 * hl, w: 0.022 * hl, paint: tone(c.main, c.light, 0.35), both: true, salt: 79 + s },
+          { long: 0.12 * hl, w: 0.02 * hl, paint: tone(c.main, c.light, 0.2), both: true, salt: 79 + s },
         );
       continue;
     }
@@ -534,9 +539,9 @@ function ears(h: Pelt, fr: CanineFrame, near: boolean): void {
           [0.32, 0.0, 0.2],
         ]),
         wide: k([0.09, 0.112, 0.118, 0.09, 0.008]),
-        side: [norm([-s * 0.4, 0, 0.92]), norm([-s * 0.1, 0.15, 1])],
-        out: [norm([s * 0.6, 0.5, -0.6]), norm([s, 0.3, 0.1])],
-        cup: 0.1,
+        side: [norm([-s * 0.45, 0, 0.9]), norm([-s * 0.1, 0.15, 1])],
+        out: [norm([-s * 0.8, 0.45, -0.4]), norm([s, 0.3, 0.1])],
+        cup: [0.7, 0.3, 0.12, 0.1],
         thick: 0.018 * hl,
         cuts: near ? [4, 8] : [2, 3],
         outer: c.dark,

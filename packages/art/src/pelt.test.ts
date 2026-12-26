@@ -2,7 +2,7 @@
 // whole, and what grows on it grows from its skin.
 import { describe, expect, it } from 'vitest';
 import type { V3 } from './geometry';
-import { norm } from './kits/coat';
+import { norm, sub } from './kits/coat';
 import { onForm, painted, Pelt, through, trunk, washed } from './kits/pelt';
 
 const BARREL = trunk([
@@ -87,6 +87,46 @@ describe('a coat', () => {
     expect(painted(w)([0, 1, 1], [0, 1, 0])).toBe(0x333333);
     expect(painted(w)([0, 1, -1], [0, 1, 0])).toBe(0x222222);
     expect(washed(coat).marks).toHaveLength(0);
+  });
+});
+
+describe('an ear', () => {
+  it('is a cup: as deep as it is said to be, its lining toward the hollow and its back away from it', () => {
+    for (const side of [
+      [1, 0, 0],
+      [0.7, 0, 0.7],
+    ] as V3[]) {
+      const g = new Pelt(1)
+        .leaf({
+          line: [
+            [0, 0, 0],
+            [0, 0.5, 0],
+            [0, 1, 0],
+          ],
+          wide: [0.2, 0.2, 0.2],
+          side,
+          out: [0, 0, -1],
+          cup: [1.2, 1.2, 1.2],
+          cuts: [6, 4],
+          outer: 0xff0000,
+          inner: 0x0000ff,
+        })
+        .build();
+      g.computeBoundingBox();
+      const { min, max } = g.boundingBox!;
+      expect(max.x - min.x).toBeCloseTo(0.4, 5);
+      expect(max.z - min.z).toBeCloseTo(0.24, 5);
+      const [p, c] = [g.getAttribute('position'), g.getAttribute('color')];
+      for (let i = 0; i < p.count; i += 3) {
+        const [a, b, d] = [0, 1, 2].map((k) => [p.getX(i + k), p.getY(i + k), p.getZ(i + k)] as V3);
+        const [e, f] = [sub(b!, a!), sub(d!, a!)];
+        // The way the face looks, level, against the way to it from the middle of the hollow.
+        const [nx, nz] = [e[1] * f[2] - e[2] * f[1], e[0] * f[1] - e[1] * f[0]];
+        const [x, z] = [(a![0] + b![0] + d![0]) / 3, (a![2] + b![2] + d![2]) / 3];
+        const away = nx * x + nz * (z - 0.3);
+        expect(Math.sign(away)).toBe(c.getX(i) > c.getZ(i) ? 1 : -1);
+      }
+    }
   });
 });
 
