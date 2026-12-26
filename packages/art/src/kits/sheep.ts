@@ -316,10 +316,12 @@ const SHORN: StockBuild = {
   blade: [0.262, 0.078],
   tail: { root: [0, 0.302, -0.182], length: 0.07 },
 };
+// (It comes out from under the hide at the flank, and is well in under it above: two skins as near each other as that
+// would take turns to be the one that is seen.)
 const SHORN_THIGH: Mass[] = [
-  egg([0.047, 0.224, -0.13], [0.0235, 0.06, 0.05], 0.02, 0.14),
-  limb([0.046, 0.262, -0.126], [0.047, 0.19, -0.112], 0.0295, 0.0285, 0.03, 0.68),
-  limb([0.043, 0.238, -0.168], [0.047, 0.172, -0.142], 0.019, 0.0175, 0.03, 0.74),
+  egg([0.0445, 0.202, -0.13], [0.0245, 0.05, 0.047], 0.02, 0.14),
+  limb([0.034, 0.25, -0.124], [0.047, 0.185, -0.112], 0.026, 0.0285, 0.03, 0.68),
+  limb([0.034, 0.226, -0.156], [0.0465, 0.17, -0.142], 0.019, 0.0175, 0.03, 0.74),
 ];
 
 /** A lamb: long legs under a small tight coat, a head and ears too big for it. */
