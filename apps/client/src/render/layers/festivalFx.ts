@@ -1,4 +1,4 @@
-import { BONFIRE_FLAME, bonfireFlame, seeded } from '@qoti/art';
+import { BONFIRE_FLAME, bonfireFlame, DANCE, HELD, MOTION, seeded } from '@qoti/art';
 import {
   BufferAttribute,
   BufferGeometry,
@@ -8,6 +8,7 @@ import {
   IcosahedronGeometry,
   InstancedMesh,
   Matrix4,
+  Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
   Quaternion,
@@ -16,9 +17,18 @@ import {
 import { audio } from '../../audio/api';
 import { BURSTS, SKY_BURSTS } from '../bursts';
 import { dayOfTick, eraShowDue } from '../eraMoment';
-import { setFestivalFinale } from '../festivalDance';
-import { activeSite, festivalSite, sitePosts } from '../festivalSite';
+import {
+  festivalFire,
+  festivalMaypole,
+  ribbonTurn,
+  setFestivalFinale,
+  type Maypole,
+  type RibbonHold,
+} from '../festivalDance';
 import { lineClear, openTile } from '../festivalGround';
+import { idleEnd, layRibbon, ribbonGeometry, type Pole, type Ribbon } from '../festivalRibbons';
+import { activeSite, festivalSite, sitePosts } from '../festivalSite';
+import { newBodyPose, poseBody } from '../gait';
 import { groundY } from '../surface';
 import { decorMatrix } from '../kitGeometry';
 import type { LayerContext, RenderLayer } from './types';
@@ -57,9 +67,16 @@ interface Rocket {
 const FLAG_GAP = 0.38;
 const FLAG_COLORS = [0xe9707a, 0xf3d35b, 0x8fb8d9, 0x9cc38a, 0xf4ecdd, 0xd99a5e];
 
+/** Ribbons and bunting are stirred while the camera is this near (tiles). */
+const SEEN = 60;
+/** A ribbon's width, for an eye close by and for one at the play camera (tiles), and where the second is reached. */
+const RIBBON = [0.017, 0.034] as const;
+const RIBBON_FAR = 20;
+
 /**
  * Festival effects that move on their own (a moving layer, never cached, no sun shadows): the
- * bonfire's flames licking and leaning and embers drifting up and fading, and fireworks for a
+ * bonfire's flames licking and leaning and embers drifting up and fading, the maypole's ribbons in the
+ * hands of whoever dances round it, and fireworks for a
  * rank-up or a sealed Charter (the `fireworks` together moment) and for a new era's first evening
  * (render/eraMoment.ts, in a solo valley too). Fireworks are gentle on purpose
  * (accessibility, 17-presentation.md): each burst blooms over a second and fades over three, in
@@ -89,7 +106,9 @@ export function festivalFxLayer(): FestivalFxLayer {
   let showDay = -1;
   /** The sim's day a show of any kind last went up on, so an evening has one show, not two. */
   let eveningShow = -1;
-  let siteFire: Vector3 | null = null;
+  /** The maypole's ribbons, how many, and how firmly each is in somebody's hand (0 hanging by the pole, 1 held). */
+  let ribbons: Mesh | null = null;
+  let grips: number[] = [];
   const flagGeo = (() => {
     const g = new BufferGeometry();
     g.setAttribute(
@@ -100,6 +119,7 @@ export function festivalFxLayer(): FestivalFxLayer {
     return g;
   })();
   const flagMat = new MeshLambertMaterial({ side: DoubleSide });
+  const ribbonMat = new MeshLambertMaterial({ side: DoubleSide, vertexColors: true });
   const flameGeo = bonfireFlame();
   const emberGeo = new IcosahedronGeometry(0.012, 0);
   const sparkGeo = new IcosahedronGeometry(0.075, 0);
@@ -156,16 +176,12 @@ export function festivalFxLayer(): FestivalFxLayer {
       decorMatrix(mirror, d.fx, d.fz, d.rot, m);
       fires.push(new Vector3(...BONFIRE_FLAME).applyMatrix4(m));
     }
-    // In winter the festival's own bonfire burns at the ring's middle (its stones are the site's).
-    const site = activeSite(mirror.festival.value, mirror.tick.value);
-    siteFire = null;
-    if (site && mirror.clock.value.season === 3 && fires.length < MAX_FIRES) {
-      const cx = site.x;
-      const cz = site.z + 0.6;
-      siteFire = new Vector3(cx, groundY(mirror, cx, cz) + 0.04, cz);
-      fires.push(siteFire);
-    }
-    rebuildFlags(site);
+    // In winter the festival's own bonfire burns on the stones the site was given (layers/festival.ts).
+    const own = festivalFire();
+    fireKey = hearth();
+    if (own && fires.length < MAX_FIRES)
+      fires.push(new Vector3(own.x, groundY(mirror, own.x, own.z) + 0.04, own.z));
+    rebuildFlags(activeSite(mirror.festival.value, mirror.tick.value));
     if (fires.length) {
       flames = new InstancedMesh(flameGeo, flameMat, fires.length * FLAMES_PER_FIRE);
       embers = new InstancedMesh(emberGeo, emberMat, fires.length * EMBERS_PER_FIRE);
@@ -180,6 +196,92 @@ export function festivalFxLayer(): FestivalFxLayer {
     }
     animate(0);
     ctx.invalidate();
+  }
+
+  /** Where the festival's own fire was last seen to burn, as a key ('' for nowhere). */
+  let fireKey = '';
+  function hearth(): string {
+    const own = festivalFire();
+    return own ? `${own.x},${own.z}` : '';
+  }
+
+  const pole: Pole = { x: 0, y: 0, z: 0, top: 0 };
+  const end = { x: 0, y: 0, z: 0 };
+  const hand = { x: 0, y: 0, z: 0 };
+  const body = newBodyPose();
+  /** Where the hand with the ribbon is, as the rig draws whoever it is on. */
+  function handOf(h: RibbonHold): void {
+    const { at, guest } = h;
+    poseBody(MOTION.dance, DANCE.ribbon, at.phase, 0, 0, 0, false, false, body);
+    const [px, py, pz] = HELD.ribbon.at;
+    const [side, , fore] = HELD.ring.at;
+    const across = (px * guest.reach * body.sxz) / side;
+    const ahead = (pz * guest.fore * body.sxz) / fore;
+    const [c, s] = [Math.cos(at.heading), Math.sin(at.heading)];
+    hand.x = at.x + across * c + ahead * s;
+    hand.z = at.z - across * s + ahead * c;
+    hand.y = groundY(ctx!.mirror, at.x, at.z) + at.lift + body.y + py * guest.tall * body.sy;
+  }
+
+  function clearRibbons(): void {
+    if (!ribbons) return;
+    ctx?.scene.remove(ribbons);
+    ribbons.geometry.dispose();
+    ribbons = null;
+    grips = [];
+  }
+
+  /** The ribbons from the maypole to the hands they are in; true while there are any near enough to be seen. */
+  function plait(dt: number): boolean {
+    const may: Maypole | null = ctx && festivalMaypole();
+    if (!ctx || !may) {
+      clearRibbons();
+      return false;
+    }
+    const n = may.held.length;
+    if (grips.length !== n) {
+      clearRibbons();
+      ribbons = new Mesh(ribbonGeometry(n), ribbonMat);
+      ribbons.frustumCulled = false;
+      ribbons.castShadow = false;
+      ribbons.renderOrder = 3;
+      ctx.scene.add(ribbons);
+      grips = may.held.map((h) => (h ? 1 : 0));
+    }
+    pole.x = may.x;
+    pole.y = groundY(ctx.mirror, may.x, may.z);
+    pole.z = may.z;
+    pole.top = may.top;
+    const cam = ctx.camera.position;
+    const far = Math.hypot(cam.x - pole.x, cam.y - pole.y, cam.z - pole.z);
+    ribbons!.visible = far < SEEN;
+    if (far >= SEEN) {
+      // Nobody sees one taken up: whoever comes near finds them in hand.
+      grips = may.held.map((h) => (h ? 1 : 0));
+      return false;
+    }
+    const wide = RIBBON[0] + (RIBBON[1] - RIBBON[0]) * Math.min(1, far / RIBBON_FAR);
+    const g = ribbons!.geometry;
+    for (let k = 0; k < n; k++) {
+      const h = may.held[k];
+      const grip = (grips[k] = Math.min(1, Math.max(0, grips[k]! + (h ? dt * 1.6 : -dt * 1.6))));
+      const { tied, round, passed } = ribbonTurn(k, n);
+      idleEnd(pole, tied, end);
+      const r: Ribbon = { tied, round: h ? round : 0, passed: h ? passed : 0, ...end, heading: tied };
+      if (h) {
+        // Taken up from where it hung.
+        handOf(h);
+        const u = grip * grip * (3 - 2 * grip);
+        r.x += (hand.x - r.x) * u;
+        r.y += (hand.y - r.y) * u;
+        r.z += (hand.z - r.z) * u;
+        r.heading = h.at.heading;
+      }
+      layRibbon(g, k, pole, r, time, wide);
+    }
+    g.getAttribute('position').needsUpdate = true;
+    g.getAttribute('normal').needsUpdate = true;
+    return true;
   }
 
   /** Where a show goes: over the live festival's site, else the town's middle. */
@@ -454,16 +556,20 @@ export function festivalFxLayer(): FestivalFxLayer {
           const [x, z] = showPlace();
           startShow(x, z);
         }
-        const key = activeSite(f, ctx.mirror.tick.value);
-        if ((key ? key.rect.join(',') : '') !== flagKey) rebuildFlags(key);
+        // (The festival's day begins and ends with the clock, and its site may be dressed over again.)
+        const site = activeSite(f, tick);
+        if (hearth() !== fireKey) rebuild();
+        else if ((site ? site.rect.join(',') : '') !== flagKey) rebuildFlags(site);
       }
-      // The bunting stirs only while the camera is near enough to see it.
-      let stirring = false;
+      // The bunting stirs only while the camera is near enough to see it, and so do the ribbons.
+      let stirring = plait(dt);
       if (flags && ctx) {
         const cam = ctx.camera.position;
         const f = flagSpots[0]!;
-        stirring = Math.hypot(cam.x - f.x, cam.z - f.z) < 60;
-        if (stirring) flutter(time);
+        if (Math.hypot(cam.x - f.x, cam.z - f.z) < SEEN) {
+          stirring = true;
+          flutter(time);
+        }
       }
       if (!flames && !sparks && !stirring) return false;
       animate(dt);
@@ -477,9 +583,11 @@ export function festivalFxLayer(): FestivalFxLayer {
     dispose() {
       clearFires();
       clearFlags();
+      clearRibbons();
       setFestivalFinale(false);
       flagGeo.dispose();
       flagMat.dispose();
+      ribbonMat.dispose();
       if (sparks) {
         ctx?.scene.remove(sparks);
         sparks.dispose();
