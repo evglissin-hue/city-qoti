@@ -40,6 +40,7 @@ import {
   hair,
   HAND_TURN,
   hairTint,
+  HEEL,
   HIP_X,
   LEG_FORM,
   LEG_HEM,
@@ -610,16 +611,23 @@ function hemLining(b: RigBuilder, side: 1 | -1, near: boolean, thick: number, le
   s.lay(b);
 }
 
-/** A point of the left shoe at a ring of its form: narrow at the heel, broad at the ball, turned out a little. */
+/**
+ * A point of the left shoe at a ring of its form: narrow at the heel, broad at the ball, turned out a little. Its sole
+ * is a heel's block behind and thinner before, with an arch between them.
+ */
 function shoePoint(r: readonly number[], slot: number, thick: number): V3 {
   const p = ringPoint(r, legAngle(slot), thick);
-  const [x, z] = [p[0] - HIP_X, p[2]];
+  const low = 1 - ease(0.0028, 0.0106, r[0]!);
+  // (The corners at the sides are the arch's end and the front of the heel.)
+  const arch = slot === 4 || slot === 10;
+  const [x, z] = [p[0] - HIP_X, p[2] + low * (arch ? 0.0024 : slot === 5 || slot === 9 ? 0.0034 : 0)];
+  const y = r[0]! > 0 ? r[0]! + low * HEEL.lift * (1 - ease(HEEL.to, HEEL.from, z)) : arch ? 0.0015 : 0;
   const t = Math.min(1, Math.max(0, (z - FIGURE.heelZ) / (FIGURE.ballZ - FIGURE.heelZ)));
   // (The inner side runs straighter than the outer.)
   const wide = 1 + (mix(0.8, 1.03, t) - 1) * (1 - ease(0.012, 0.019, r[0]!));
   const [c, s] = [Math.cos(TOE_OUT), Math.sin(TOE_OUT)];
   const zz = z - FIGURE.ankleZ;
-  return [HIP_X + x * wide * c + zz * s, r[0]!, FIGURE.ankleZ + zz * c - x * wide * s];
+  return [HIP_X + x * wide * c + zz * s, y, FIGURE.ankleZ + zz * c - x * wide * s];
 }
 
 function shoe(b: RigBuilder, side: 1 | -1, near: boolean, thick: number): void {
@@ -633,16 +641,13 @@ function shoe(b: RigBuilder, side: 1 | -1, near: boolean, thick: number): void {
     skinOf.light();
     skinOf.lay(b);
   };
-  rows.forEach((r, i) => {
-    const next = slots.map((slot) => {
-      const p = shoePoint(r, slot, thick);
-      // The sole is arched between the heel and the ball.
-      if (i === rows.length - 1 && p[2] > -0.006 && p[2] < 0.006) p[1] += 0.0013;
-      return knot(mirror(p, side), p[1] > 0.0185 ? shin : foot);
-    });
-    if (ring) s.band(ring, next, fixed(r[0] < 0.0026 ? SOLE : SHOE));
+  for (const r of rows) {
+    const next = slots.map((slot) =>
+      knot(mirror(shoePoint(r, slot, thick), side), r[0] > 0.0185 ? shin : foot),
+    );
+    if (ring) s.band(ring, next, fixed(r[0] < 0.0025 ? SOLE : SHOE));
     ring = next;
-  });
+  }
   lay(s);
   // Its underside, flat.
   const under = new OneSkin();

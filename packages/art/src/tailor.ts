@@ -9,6 +9,7 @@
 // color with cream in it. A line is never finer than a pixel: as the eye draws off, the finest go first.
 import { FACE_FRAGMENT } from './facePaint';
 import { FINGERS, fingerJoints, HAND } from './hands';
+import { HEEL } from './kits/figureForm';
 import { FIGURE, HEAD_CZ } from './rig';
 
 const f = (v: number): string => v.toFixed(5);
@@ -297,7 +298,8 @@ ${FINGERS.map((k, i) => {
     // --- A shoe: laced, with a cap over the toes, a counter behind and light along the instep. It is turned out.
     vec2 q = vec2(ax - ${f(FIGURE.hipX)}, p.z - ${f(FIGURE.ankleZ)});
     q = vec2(q.x * 0.99 - q.y * 0.1395, q.x * 0.1395 + q.y * 0.99 + ${f(FIGURE.ankleZ)});
-    if (p.y > 0.003) {
+    float welt = p.y - 0.0028 - ${f(HEEL.lift)} * (1.0 - smoothstep(${f(HEEL.to)}, ${f(HEEL.from)}, q.y));
+    if (welt > -0.0004) {
       float cap = q.y - 0.0176 - q.x * q.x * 70.0;
       line = max(line, qSeam(cap, w, px) * 0.85 * step(0.25, vQWho.x));
       line = max(line, qSeam(q.y + 0.0045 + (p.y - 0.004) * 0.25, w * 0.8, px) * 0.6 * step(p.y, 0.014));
@@ -307,7 +309,7 @@ ${FINGERS.map((k, i) => {
       line = max(line, lace * (1.0 - step(0.55, thread)) * 0.5);
       line = max(line, qSeam(abs(q.x) - 0.0033, w * 0.8, px) * step(0.005, q.y) * step(q.y, 0.0146) * 0.8);
       h += qFold(q.x - 0.002, 0.002) * qFold(q.y - 0.0205, 0.003) * 0.6;
-      s += qFold(p.y - 0.003, 0.0008) * 0.4;
+      s += qFold(welt, 0.0008) * 0.4;
     }
   } else if (paint < 0.5 && p.y > ${f(BELT[0] - 0.0004)} && p.y < ${f(BELT[1] + 0.0004)} && max(c.r, c.g) < 0.2 && pow(ax / 0.02275, 2.2) + pow(abs(p.z) / (back ? 0.01145 : 0.0149), 2.2) < 1.1) {
     // (Close on the waist: a strap or a satchel at that height stands further out.)

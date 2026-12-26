@@ -290,20 +290,23 @@ export const LEG_FORM: Form = form([
 ]);
 
 /**
- * The left shoe: a collar up inside the trouser hem, an instep that slopes to a fine toe, a heel, and a welt a hair
- * proud of a dark sole. `FIGURE` has its heel, ball and toe; it stands turned out a little (`TOE_OUT`).
+ * The left shoe: a collar up inside the trouser hem, an instep that comes down to a round toe, a heel drawn in under
+ * the ankle, and a welt a hair proud of a dark sole. `FIGURE` has its heel, ball and toe; it stands turned out a
+ * little (`TOE_OUT`), its heel on a block (`heelLift`).
  */
 export const SHOE_FORM: Form = form([
-  [0.0225, 0.0052, 0.0057, 0.0066, 2, HIP_X, -0.0002],
-  [0.0168, 0.0056, 0.0068, 0.0079, 2, HIP_X, -0.0002],
-  [0.0128, 0.0059, 0.0096, 0.009, 2.05, HIP_X, -0.0002],
-  [0.0101, 0.0062, 0.0136, 0.0099, 2.1, HIP_X, 0],
-  [0.0081, 0.0065, 0.018, 0.0105, 2.2, HIP_X, 0],
-  [0.0058, 0.0068, 0.0222, 0.0111, 2.25, HIP_X, 0],
-  [0.0029, 0.007, 0.0248, 0.0117, 2.3, HIP_X, 0],
-  [0.0024, 0.0073, 0.0254, 0.0123, 2.3, HIP_X, 0],
-  [0, 0.0071, 0.0251, 0.0122, 2.3, HIP_X, 0],
+  [0.0225, 0.0052, 0.0057, 0.0062, 2, HIP_X, -0.0002],
+  [0.0168, 0.0055, 0.0067, 0.0069, 2, HIP_X, -0.0002],
+  [0.0132, 0.0058, 0.0092, 0.0091, 2.05, HIP_X, -0.0002],
+  [0.0106, 0.0062, 0.0138, 0.0107, 2.1, HIP_X, 0],
+  [0.0087, 0.0065, 0.0186, 0.0114, 2.2, HIP_X, 0],
+  [0.0065, 0.0068, 0.023, 0.0116, 2.25, HIP_X, 0],
+  [0.0028, 0.007, 0.0247, 0.0115, 2.3, HIP_X, 0],
+  [0.0022, 0.0073, 0.0254, 0.0121, 2.3, HIP_X, 0],
+  [0, 0.0071, 0.0251, 0.012, 2.3, HIP_X, 0],
 ]);
+/** How much thicker the sole is under the heel, and from where to where along the foot it comes to that. */
+export const HEEL = { lift: 0.0013, from: 0.005, to: -0.003 } as const;
 export const TOE_OUT = 0.14;
 
 export const SOLE = 0x2f241b;
