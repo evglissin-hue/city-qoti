@@ -1977,8 +1977,9 @@ vec3 qKitSurface(vec3 c) {
     gy = vec2(dot(dy.xz, t), dy.y * vk);
   }
 #ifdef Q_RESIDENT_SNOW
-  // On folk the weave is that of clothes: at the kit's scale a thread of it was as wide as a hand.
-  if (si == ${SURFACE.cloth}) { uv *= 8.0; gx *= 8.0; gy *= 8.0; }
+  // On folk the weave is that of clothes, and faint: at the kit's scale a thread of it was as wide as a hand, and at the
+  // kit's strength it was a grid ruled on an apron.
+  if (si == ${SURFACE.cloth}) { uv *= 11.0; gx *= 11.0; gy *= 11.0; sp.z *= 0.4; }
 #endif
   vec4 p = textureGrad(uPat, vec3(uv * sp.x, float(si)), gx * sp.x, gy * sp.x);
   vec3 o;

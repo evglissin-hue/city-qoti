@@ -172,7 +172,7 @@ vec3 qTailor(vec3 c) {
       s += much * smoothstep(0.1, -1.0, c1) * 0.5;
       h += much * smoothstep(0.35, 1.0, c1) * 0.34;
       // (A fold's far flank turns from the eye, but it is no edge of hers: the pen is lifted there.)
-      qFaceInk *= 1.0 - much * smoothstep(0.75, 0.1, c1);
+      qFaceInk *= 1.0 - smoothstep(0.02, 0.3, much) * smoothstep(0.9, 0.35, c1);
       // The gathers under the band, and small folds that die before the knee.
       float g = qTNoise(a * 17.0 + 5.0 + p.y * 30.0);
       float drop = 0.012 + 0.03 * qTNoise(a * 9.0 + 2.0);
