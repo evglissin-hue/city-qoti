@@ -3,7 +3,14 @@
 // its skirt; seated the cloth lies on the lap and nothing of it flies off; and a garment over another stays over it.
 import { describe, expect, it } from 'vitest';
 import type { BufferGeometry } from 'three';
-import { FIGURE_SHAPE, packShape, shapePoint, stockingRing, unpackShape, type FigureShape } from './figureShape';
+import {
+  FIGURE_SHAPE,
+  packShape,
+  shapePoint,
+  stockingRing,
+  unpackShape,
+  type FigureShape,
+} from './figureShape';
 import type { V3 } from './geometry';
 import { FOLD, HEM, HEM_KIND, hemGlsl, SKIRT_BAND, skirtRing } from './hem';
 import { bodyGeometry, extraGeometry, residentLook, type ExtraKind } from './kits/residents';
@@ -40,10 +47,10 @@ function readHem(): Hem {
     const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
     const mix = (a, b, t) => a + (b - a) * t;
     const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-    let qHemL, qHemR, qHemUp, qHemSway, qHemWay, qHemThick, qHemSkirt;
+    let qHemL, qHemR, qHemUp, qHemSway, qHemWay, qHemThick, qHemSkirt, qHemFull;
     ${js}
     return {
-      set(o) { ({ qHemL, qHemR, qHemUp, qHemSway, qHemWay, qHemThick, qHemSkirt } = o); },
+      set(o) { ({ qHemL, qHemR, qHemUp, qHemSway, qHemWay, qHemThick, qHemSkirt, qHemFull } = o); },
       qHem, qHemWalk,
     };`)() as Hem;
 }
@@ -112,6 +119,8 @@ function clothPoint(p: V3, rig: number, shape: FigureShape, pose: Pose): V3 {
     qHemThick:
       (1 + FIGURE_SHAPE.legThick * shape.limbs + 0.06 * shape.hips) * (shape.skirt ? HEM.stocking : 1),
     qHemSkirt: shape.skirt ?? 0,
+    // (As narrow a skirt as anybody has.)
+    qHemFull: -0.1,
   });
   const o = hem.qHem(q[0], q[1], q[2], p[0], p[1], p[2], FIGURE_SHAPE.leg * shape.hips, rig - RIG.tail);
   return [o.x, o.y, o.z];
@@ -188,7 +197,10 @@ const WEARERS: [string, FigureShape][] = [
 ];
 
 describe('a skirt round the legs', () => {
-  const skirts = { near: vertices(extraGeometry('skirt', 'near')), full: vertices(extraGeometry('skirt', 'full')) };
+  const skirts = {
+    near: vertices(extraGeometry('skirt', 'near')),
+    full: vertices(extraGeometry('skirt', 'full')),
+  };
   const skin = { near: legs('near'), full: legs('full') };
 
   for (const level of ['near', 'full'] as const)
@@ -216,7 +228,9 @@ describe('a skirt round the legs', () => {
               // Within the cloth, there is cloth further out; and below the hem (it rises on a knee) there is none at all.
               if (meets(cloth, q, d) < Infinity) covered++;
               else if (meets(cloth, [0, q[1], 0], d) < far - 0.0002)
-                out.push(`${who}: stride ${stride} damp ${damp} at ${k}/16, ${v.p.map((x) => x.toFixed(3)).join(' ')}`);
+                out.push(
+                  `${who}: stride ${stride} damp ${damp} at ${k}/16, ${v.p.map((x) => x.toFixed(3)).join(' ')}`,
+                );
             }
           }
       }
@@ -247,7 +261,8 @@ describe('a skirt round the legs', () => {
     for (const vs of rows.values()) {
       if (new Set(vs.map((v) => v.p[0].toFixed(4))).size < 24) continue;
       const still = around(vs, walking(0, 0, 1));
-      for (let k = 0; k < 16; k++) most = Math.max(most, around(vs, walking((k / 16) * Math.PI * 2, 0, 0)) / still);
+      for (let k = 0; k < 16; k++)
+        most = Math.max(most, around(vs, walking((k / 16) * Math.PI * 2, 0, 0)) / still);
     }
     expect(most).toBeGreaterThan(1.02);
     expect(most).toBeLessThan(1.3);
@@ -262,7 +277,10 @@ describe('a skirt round the legs', () => {
     };
     const still = middle(walking(0, 0, 1));
     // Side to side through a stride, a beat after the hips (which are over the right foot at half a turn).
-    const side = Array.from({ length: 16 }, (_, k) => middle(walking((k / 16) * Math.PI * 2, 0, 0))[0] - still[0]);
+    const side = Array.from(
+      { length: 16 },
+      (_, k) => middle(walking((k / 16) * Math.PI * 2, 0, 0))[0] - still[0],
+    );
     const right = side.indexOf(Math.max(...side)) / 16;
     expect(Math.max(...side)).toBeGreaterThan(0.002);
     expect(right).toBeGreaterThan(0.5);
@@ -364,7 +382,13 @@ describe('what a build says of a skirt', () => {
 
   it('puts whoever wears one in stockings, which the cloth clears, and nobody else', () => {
     for (let id = 1; id < 200; id++) {
-      const look = residentLook({ species: 'otter', look: id, id, family: 'Marsh', stage: id % 5 ? 'adult' : 'child' });
+      const look = residentLook({
+        species: 'otter',
+        look: id,
+        id,
+        family: 'Marsh',
+        stage: id % 5 ? 'adult' : 'child',
+      });
       const worn = look.extras.some((e) => e.kind === 'skirt');
       expect(!!look.shape.skirt, `${id}`).toBe(worn);
       if (worn && look.child) expect(look.shape.skirt).toBe(1);

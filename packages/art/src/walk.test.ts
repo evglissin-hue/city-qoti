@@ -419,7 +419,9 @@ describe('the walk (P9D)', () => {
     const v = shader.vertexShader;
     // Whatever the legs do in a motion, the cloth is told: the same code turns a leg and is asked for it (hem.ts and its
     // test have what is done with it).
-    const [left, right, own] = ['qRigSetAs(3.0);', 'qRigSetAs(4.0);', 'qRigSetAs(qOver'].map((x) => v.indexOf(x));
+    const [left, right, own] = ['qRigSetAs(3.0);', 'qRigSetAs(4.0);', 'qRigSetAs(qOver'].map((x) =>
+      v.indexOf(x),
+    );
     expect(left).toBeGreaterThan(0);
     expect(right).toBeGreaterThan(left!);
     expect(own).toBeGreaterThan(right!);

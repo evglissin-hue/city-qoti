@@ -187,7 +187,13 @@ function trunk(s: Readonly<FigureShape>, [x, y, z]: Readonly<V3>): V3 {
  * where an arm or a thigh grows out of it (`limbShare`), which is also how much of a limb it is here. `cloth` says the
  * point is of a leg's cloth and not of a shoe: under a skirt it is a stocking's.
  */
-export function shapePoint(s: Readonly<FigureShape>, p: Readonly<V3>, rig: Rig, share = 1, cloth = false): V3 {
+export function shapePoint(
+  s: Readonly<FigureShape>,
+  p: Readonly<V3>,
+  rig: Rig,
+  share = 1,
+  cloth = false,
+): V3 {
   const g = rigGroup(rig);
   if (g === RIG.none || g === RIG.tail) return trunk(s, p);
   if (g === RIG.head || g === RIG.lid || g === RIG.ears) return [p[0], p[1], p[2]];

@@ -24,7 +24,7 @@ export const TAILOR_VERTEX = /* glsl */ `
   vQRest = vec4(position, paint);
   // What this is of and how it is patterned rides in the paint's fraction, all of it less than a fifth: a garment's kind
   // (hem.ts) by the wearer's patterns, a blouse's and a skirt's; or, on a leg, that it is in a stocking.
-  if (paint > 0.5 && paint < 1.5 || paint > 6.5 && paint < 8.5) {
+  if (paint > 0.5 && paint < 1.5 || paint > 6.5 && paint < 7.5 && iFur.x < 0.0) {
     float qLoose = rig < 0.5 || (rig > 5.5 && rig < 6.5) ? floor((rig - floor(rig + 0.5)) * 10.0 + 0.3) : 0.0;
     float qAbove = floor(fract(iMotion.z * 0.7313) * 9.0);
     float qBelow = floor(fract(iMotion.z * 0.3171 + 0.4) * 8.0);
@@ -95,16 +95,22 @@ vec3 qTailor(vec3 c) {
     float a = atan(p.x, p.z);
     s += 0.3 * qTNoise(a * 5.0 + p.y * 420.0 + 7.0) * smoothstep(0.35, 0.8, qTNoise(p.y * 900.0 + a * 2.2));
     h += 0.16 * (0.5 + 0.5 * sin(p.y * 2300.0 + sin(a * 60.0) * 0.8)) * (1.0 - smoothstep(0.0005, 0.0011, px));
+  } else if (made == 1.0 && paint == 1.0 && p.y > 0.166) {
+    // An apron's bib and band: hemmed along its top, stitched round, and nothing of the blouse under it.
+    line = max(line, qSeam(p.y - 0.2022, w * 0.7, px) * 0.45);
+    line = max(line, qSeam(p.y - 0.1704, w * 0.7, px) * 0.6);
+    s += (1.0 - smoothstep(0.0, 0.006, p.y - 0.1704)) * step(0.1704, p.y) * 0.3 * qTNoise(p.x * 900.0 + 5.0);
   } else if (made == 2.0 && paint == 1.0 && p.y > 0.1495) {
     // A coat above its skirts: a seam down the middle of the back and two that come in from under the arms to the waist,
     // the seam of the waist itself, stitching along the front's edge, and its cloth pressed: the light lies broad on it.
     if (back) {
-      line = max(line, qSeam(p.x, w, px) * step(p.y, 0.2168));
+      line = max(line, qSeam(p.x, w * 0.8, px) * step(p.y, 0.2168) * step(0.0022, abs(p.y - 0.1682)) * 0.75);
       float in1 = mix(0.0098, 0.0218, smoothstep(0.172, 0.21, p.y));
-      line = max(line, qSeam(ax - in1, w, px) * step(p.y, 0.2125) * 0.8);
-      s += qFold(ax - in1 + 0.0012, 0.0016) * 0.22 * step(p.y, 0.2125);
+      line = max(line, qSeam(ax - in1, w * 0.8, px) * step(p.y, 0.2125) * step(0.1718, p.y) * 0.62);
+      s += qFold(ax - in1 + 0.0012, 0.0016) * 0.22 * step(p.y, 0.2125) * step(0.1718, p.y);
       h += qFold(ax - in1 * 0.55, 0.0035) * 0.14 * smoothstep(0.176, 0.19, p.y);
-      line = max(line, qSeam(abs(p.y - 0.1682) - 0.0027, w * 0.7, px) * step(ax, 0.0198) * 0.5);
+      line = max(line, qSeam(abs(p.y - 0.1682) - 0.0025, w * 0.6, px) * step(ax, 0.0198) * 0.35);
+      s += (1.0 - smoothstep(0.0, 0.0016, 0.1648 - p.y)) * step(p.y, 0.1648) * step(ax, 0.0205) * 0.5;
     } else {
       line = max(line, qSeam(p.x + 0.0008, w * 0.7, px) * step(p.y, 0.1885) * 0.6);
       s += qFold(p.x + 0.0026, 0.0011) * 0.35 * step(p.y, 0.1885);
@@ -112,8 +118,6 @@ vec3 qTailor(vec3 c) {
     float a = atan(p.x, p.z);
     s += qFold(p.y - 0.1722 - 0.0012 * sin(a * 7.0), 0.0016) * 0.3 * step(back ? 0.02 : 0.004, ax);
     line = max(line, qSeam(p.y - 0.1664, w, px) * step(back ? 0.0205 : 0.0, ax) * 0.7);
-    // Under the pocket's flap.
-    line = max(line, qSeam(p.y - 0.1462, w, px) * step(0.0, p.z) * step(0.0165, ax) * 0.0);
   } else if (p.y > ${f(FIGURE.waist)} && (paint == 1.0 || paint == 7.0 || paint == 8.0) && p.y < 0.2222) {
     bool sleeve = ax > 0.0275 && p.y < 0.2125;
     if (!sleeve) {
@@ -183,8 +187,9 @@ vec3 qTailor(vec3 c) {
       // Two pockets, and the hem's stitches.
       vec2 q = abs(vec2(ax - 0.0112, p.y - 0.1335)) - vec2(0.0062, 0.0068);
       float box = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
-      line = max(line, qSeam(box, w * 0.8, px) * 0.8);
-      line = max(line, qSeam(p.y - 0.1382, w * 0.7, px) * step(box, 0.0) * 0.6);
+      line = max(line, qSeam(box, w * 0.7, px) * 0.5);
+      line = max(line, qSeam(p.y - 0.1382, w * 0.6, px) * step(box, 0.0) * 0.4);
+      s += qFold(p.y - 0.1412, 0.0009) * step(abs(ax - 0.0112), 0.0058) * 0.3;
     } else {
       // A coat's skirts and a cloak: heavy cloth, its folds few and long.
       float turn = made == 2.0 ? 6.0 * (3.14159 - abs(a)) - 1.2 : 9.0 * (a - 3.14159) + 0.6 * sin(2.0 * a);
@@ -193,10 +198,11 @@ vec3 qTailor(vec3 c) {
       h += where * smoothstep(0.4, 1.0, cos(turn)) * 0.22;
       if (made == 2.0) {
         // Stitched along the vent, the fronts' edges and the hem.
-        line = max(line, qSeam(ax - 0.0018, w * 0.7, px) * step(p.z, 0.0) * step(p.y, 0.136) * 0.5);
+        line = max(line, qSeam(ax - 0.0021, w * 0.6, px) * step(p.z, 0.0) * step(p.y, 0.133) * 0.28);
+        line = max(line, qSeam(p.x, w * 0.8, px) * step(p.z, 0.0) * 0.75);
         line = max(line, qSeam(p.y - 0.0828, w * 0.7, px) * 0.5);
         float flap = step(0.0, p.z) * step(0.0168, ax) * step(ax, 0.0288);
-        s += flap * qFold(p.y - 0.1444, 0.0011) * 0.6;
+        s += flap * qFold(p.y - 0.1443, 0.0012) * 0.8;
       }
     }
     if (made < 0.5) {
@@ -257,6 +263,16 @@ vec3 qTailor(vec3 c) {
       line = max(line, lace * (1.0 - step(0.52, fract(p.z * 460.0))) * 0.5);
       h += qFold(x - 0.0022, 0.0018) * qFold(p.z - 0.02, 0.0034) * 0.5;
     }
+  }
+  if (above > 0.5 && ((made < 0.5 && p.y > 0.1695 && p.y < 0.2212) || made == 2.0) && (paint == 1.0 || paint == 7.0)) {
+    // And in some shirts, and coats: a stripe down them, a small check, a fine line round, or a fleck in the wool.
+    bool arm = paint == 7.0 || (made < 0.5 && ax > 0.0275 && p.y < 0.2135);
+    float turns = arm ? atan(p.z, ax - 0.0338) * 8.0 : atan(p.x, p.z) * 30.0;
+    float fade = 1.0 - smoothstep(0.0006, 0.0015, px);
+    if (above == 1.0) h += fade * smoothstep(0.55, 0.8, cos(turns)) * 0.3;
+    else if (above == 2.0) s += fade * (smoothstep(0.0, 0.4, cos(turns * 0.8)) + smoothstep(0.0, 0.4, cos(p.y * 1000.0))) * 0.13;
+    else if (above == 3.0) s += fade * smoothstep(0.7, 0.9, cos(p.y * 1500.0)) * 0.24;
+    else h += fade * smoothstep(0.72, 0.9, qTNoise(turns * 2.3 + 40.0) * qTNoise(p.y * 1900.0 + 9.0) * 1.7) * 0.4;
   }
   vec3 dim = c * vec3(0.56, 0.52, 0.64);
   vec3 lit = min(c * vec3(1.42, 1.36, 1.26) + 0.012, 1.0);

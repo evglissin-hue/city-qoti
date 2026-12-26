@@ -1401,6 +1401,7 @@ void qRigSetAs(float rig) {
       qHemSkirt = qShSkirt;
       qHemThick = (1.0 + ${gl(FIGURE_SHAPE.legThick)} * qSh.w + 0.06 * qSh.z) * (qShSkirt > 0.5 ? ${gl(HEM.stocking)} : 1.0);
       if (!qShOn) qHemThick = 1.0;
+      qHemFull = qShSkirt > 0.5 ? 0.24 * (fract(seed * 0.618) - 0.42) : 0.0;
       qHemSway = vec4(wind * 0.06, 0.0, wind * 0.7, 0.0);
       qHemWay = vec4(0.0, 0.0, -1.0, 0.0);
       if (walk) {

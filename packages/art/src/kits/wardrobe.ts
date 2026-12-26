@@ -144,8 +144,8 @@ interface Sheet {
   foot?: number;
   /** How far apart down it two places are for its slope, when its rows are not heights. */
   step?: number;
-  /** It lies so close on the body that it takes the body's own light, and its edges do not show. */
-  flush?: boolean;
+  /** How much of the body's own light it takes at a place (1 where it lies so close that its edges must not show). */
+  flush?: (y: number) => number;
 }
 
 function sheet(b: RigBuilder, s: Sheet): void {
@@ -157,16 +157,26 @@ function sheet(b: RigBuilder, s: Sheet): void {
       const e = 0.01;
       const h = s.step ?? 0.0004;
       const [u0, u1] = [s.at(a - e, y), s.at(a + e, y)];
-      const [v0, v1] = [s.at(a, s.foot !== undefined && y >= s.foot ? Math.max(s.foot, y - h) : y - h), s.at(a, y + h)];
-      const n = cross([u1[0] - u0[0], u1[1] - u0[1], u1[2] - u0[2]], [v1[0] - v0[0], v1[1] - v0[1], v1[2] - v0[2]]);
+      const [v0, v1] = [
+        s.at(a, s.foot !== undefined && y >= s.foot ? Math.max(s.foot, y - h) : y - h),
+        s.at(a, y + h),
+      ];
+      const n = cross(
+        [u1[0] - u0[0], u1[1] - u0[1], u1[2] - u0[2]],
+        [v1[0] - v0[0], v1[1] - v0[1], v1[2] - v0[2]],
+      );
       const out = n[0] * Math.sin(a) + n[2] * Math.cos(a) >= 0 !== !!s.inside ? 1 : -1;
       const l = out * (Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) || 1);
-      normals.set(p, [n[0] / l, n[1] / l, n[2] / l]);
+      const own = s.flush?.(y) ?? 0;
+      const m = own > 0 ? bodyNormal(p) : ([0, 0, 0] as V3);
+      const q = n.map((v, k) => (v / l) * (1 - own) + m[k]! * own);
+      const d = Math.sqrt(q[0]! * q[0]! + q[1]! * q[1]! + q[2]! * q[2]!) || 1;
+      normals.set(p, [q[0]! / d, q[1]! / d, q[2]! / d]);
       if (s.dim) dims.set(p, s.dim(a, y));
       return p;
     }),
   );
-  b.shadeAs(s.flush ? bodyNormal : (p) => normals.get(p) ?? null);
+  b.shadeAs((p) => normals.get(p) ?? null);
   b.washAt = (p) => dims.get(p) ?? 0;
   for (let i = 0; i < s.rows.length - 1; i++)
     for (let j = 0; j < s.cols.length - 1; j++) {
@@ -187,7 +197,8 @@ function sheet(b: RigBuilder, s: Sheet): void {
  * sheet lie on them (a crest, its two flanks, its hollow), so however few there are the folds are whole; and the near
  * level paints them where they are (`FOLDS_GLSL` in tailor.ts says the same phase).
  */
-const foldPhase = (a: number): number => a + FOLD.two * Math.sin(2 * a + FOLD.twoAt) + FOLD.three * Math.sin(3 * a + FOLD.threeAt);
+const foldPhase = (a: number): number =>
+  a + FOLD.two * Math.sin(2 * a + FOLD.twoAt) + FOLD.three * Math.sin(3 * a + FOLD.threeAt);
 
 /** The angle at which the folds' phase is `v` (it only ever rises). */
 function foldAngle(v: number): number {
@@ -338,13 +349,13 @@ function apron(b: RigBuilder): void {
   const top = 0.2045;
   // The bib lies over a coat's waist when a baker wraps up for winter.
   b.rigAt = hung('apron');
-  panel(b, top, 0.1735, 0.52, 0.0029, cloth, far ? 2 : 4);
-  const waist = 0.1742;
+  panel(b, top, 0.1698, 0.52, 0.0029, cloth, far ? 2 : 4);
+  const waist = 0.1704;
   const rows = near
-    ? [waist, 0.1695, 0.162, 0.1505, 0.139, 0.126, 0.112, 0.099, 0.086, APRON_HEM + 0.0035, APRON_HEM]
+    ? [waist, 0.1662, 0.1605, 0.1505, 0.139, 0.126, 0.112, 0.099, 0.086, APRON_HEM + 0.0035, APRON_HEM]
     : far
       ? [waist, 0.158, 0.126, APRON_HEM]
-      : [waist, 0.1655, 0.1505, 0.13, 0.108, 0.086, APRON_HEM];
+      : [waist, 0.1662, 0.1505, 0.13, 0.108, 0.086, APRON_HEM];
   const cols = near ? 12 : far ? 4 : 6;
   // How far it stands off whatever is under it: over a coat's skirts, who wears both.
   const off = (y: number): number => 0.0026 + 0.0026 * ease(0.168, 0.12, y);
@@ -356,7 +367,7 @@ function apron(b: RigBuilder): void {
       const a = t * (0.94 + 0.2 * u);
       // Three folds, the middle one the shallowest.
       const fold = far ? 0 : 0.0017 * u * (0.5 + 0.5 * Math.cos(7.4 * a + 0.5)) * (0.55 + 0.45 * Math.abs(t));
-      const over = y > 0.1688 ? trunkRow(y, 0.0033) : overSkirt(y, off(y) + (far ? 0.0016 : 0));
+      const over = y > 0.1688 ? trunkRow(y, 0.0036) : overSkirt(y, off(y) + (far ? 0.0016 : 0));
       const p = ringPoint(over, a, 1, fold);
       // Round at the corners.
       const c = Math.max(0, (Math.abs(t) - 0.62) / 0.38);
@@ -364,8 +375,14 @@ function apron(b: RigBuilder): void {
       return p;
     },
     foot: APRON_HEM,
-    face: (i) => (near && i === rows.length - 2 ? edge : !near && !far && i === rows.length - 2 ? shaded(cloth, 0.95) : cloth),
-    ...(far ? {} : { dim: (t: number, y: number) => 0.4 * ease(0.16, APRON_HEM, y) * Math.max(0, -Math.cos(7.4 * t * 1.1 + 0.5)) }),
+    face: (i) =>
+      i === rows.length - 2 && !far ? (near ? edge : shaded(cloth, 0.95)) : i === 0 && !far ? edge : cloth,
+    ...(far
+      ? {}
+      : {
+          dim: (t: number, y: number) =>
+            0.4 * ease(0.16, APRON_HEM, y) * Math.max(0, -Math.cos(7.4 * t * 1.1 + 0.5)),
+        }),
   });
   // The ties round the waist, over the skirt's band.
   const tie = (a: number, y: number, lift: number): V3 => {
@@ -374,8 +391,11 @@ function apron(b: RigBuilder): void {
     return p;
   };
   sheet(b, {
-    rows: [0.1702, 0.1662],
-    cols: Array.from({ length: (near ? 12 : far ? 4 : 6) + 1 }, (_, k) => 0.9 + ((Math.PI * 2 - 1.8) * k) / (near ? 12 : far ? 4 : 6)),
+    rows: [0.1704, 0.1662],
+    cols: Array.from(
+      { length: (near ? 12 : far ? 4 : 6) + 1 },
+      (_, k) => 0.9 + ((Math.PI * 2 - 1.8) * k) / (near ? 12 : far ? 4 : 6),
+    ),
     at: (a, y) => tie(a, y, 0),
     face: () => edge,
   });
@@ -392,7 +412,14 @@ function apron(b: RigBuilder): void {
   for (const side of [1, -1]) {
     for (let i = 0; i < steps; i++) {
       const [t0, t1] = [i / steps, (i + 1) / steps];
-      b.quad(loop(side, 1, t0), loop(side, 1, t1), loop(side, 0.32, t1), loop(side, 0.32, t0), edge, [0, 0.1, -1]);
+      b.quad(
+        loop(side, 1, t0),
+        loop(side, 1, t1),
+        loop(side, 0.32, t1),
+        loop(side, 0.32, t0),
+        edge,
+        [0, 0.1, -1],
+      );
     }
     ribbon(
       b,
@@ -459,7 +486,8 @@ function wound(b: RigBuilder, w: Wound, face: (a: number, v: number) => Channel)
   const far = b.segScale < 1;
   const n = near ? 20 : far ? 6 : 10;
   const neck = formAt(TORSO, 0.2225);
-  const wave = (a: number, v: number): number => Math.cos(Math.PI * 2 * w.turns * v + a + 0.9 * Math.sin(a));
+  const wave = (a: number, v: number): number =>
+    Math.cos(Math.PI * 2 * w.turns * v + 1.7 * Math.sin(a + 0.5) + 0.8 * Math.sin(2 * a));
   const at = (a: number, v: number): V3 => {
     const low = w.foot(a);
     const y = low + (w.top - 0.0016 * Math.cos(a) - low) * v;
@@ -483,7 +511,12 @@ function wound(b: RigBuilder, w: Wound, face: (a: number, v: number) => Channel)
     at,
     step: 0.03,
     face: (i, j) => face(((j + 0.5) / n) * Math.PI * 2, (rows[i]! + rows[i + 1]!) / 2),
-    ...(far ? {} : { dim: (a: number, v: number) => (w.turns > 0 ? 0.55 * Math.max(0, -wave(a, v)) * ease(0, 0.15, v) : 0.5 * ease(0.8, 1, v)) }),
+    ...(far
+      ? {}
+      : {
+          dim: (a: number, v: number) =>
+            w.turns > 0 ? 0.55 * Math.max(0, -wave(a, v)) * ease(0, 0.15, v) : 0.5 * ease(0.8, 1, v),
+        }),
   });
 }
 
@@ -499,7 +532,10 @@ function kerchief(b: RigBuilder): void {
     {
       top: 0.2262,
       // A point down the back, short on the shoulders, and in under the knot before.
-      foot: (a) => 0.2212 - 0.0168 * Math.max(0, 1 - (Math.PI - about(a)) / 1.1) ** 1.1 - 0.003 * bump(about(a) / 0.62),
+      foot: (a) =>
+        0.2219 -
+        0.0175 * Math.max(0, 1 - (Math.PI - about(a)) / 1.05) ** 1.05 -
+        0.0038 * bump(about(a) / 0.62),
       fat: 0.0036,
       turns: 0,
       deep: 0,
@@ -515,12 +551,23 @@ function kerchief(b: RigBuilder): void {
   ] as const) {
     const at = (t: number, k: number): V3 => {
       const w = 0.0012 + 0.0032 * Math.sin(Math.PI * Math.min(1, t * 0.62 + 0.06));
-      return onChest(0.0006 + (x - 0.0006) * t + k * w, y0 - len * t - 0.0009 * k * side * t, lift - 0.0011 * t);
+      return onChest(
+        0.0006 + (x - 0.0006) * t + k * w,
+        y0 - len * t - 0.0009 * k * side * t,
+        lift - 0.0011 * t,
+      );
     };
     const n = near ? 4 : 1;
     b.shadeAs(bodyNormal);
     for (let i = 0; i < n; i++)
-      b.quad(at(i / n, -1), at(i / n, 1), at((i + 1) / n, 1), at((i + 1) / n, -1), shaded(cloth, side > 0 ? 0.9 : 1), [0, 0.1, 1]);
+      b.quad(
+        at(i / n, -1),
+        at(i / n, 1),
+        at((i + 1) / n, 1),
+        at((i + 1) / n, -1),
+        shaded(cloth, side > 0 ? 0.9 : 1),
+        [0, 0.1, 1],
+      );
     b.shadeAs(null);
   }
   b.nub(onChest(0.0006, y0 + 0.0006, 0.0042), [0.0031, 0.0027, 0.0022], shaded(cloth, 0.92));
@@ -532,12 +579,12 @@ function scarfRoll(b: RigBuilder): void {
   wound(
     b,
     {
-      top: 0.2296,
-      foot: () => 0.2211,
-      fat: 0.0078,
-      turns: 2.4,
-      deep: 0.0012,
-      lift: 0.0012,
+      top: 0.2292,
+      foot: (a) => 0.2204 - 0.0022 * bump(about(a) / 0.9),
+      fat: 0.0072,
+      turns: 1.7,
+      deep: 0.0013,
+      lift: 0.0018,
     },
     (_a, v) => (v > 0.9 ? shaded(cloth, 0.8) : cloth),
   );
@@ -566,7 +613,8 @@ function scarfEnd(
   for (let i = 0; i < n; i++) {
     const [t0, t1] = [i / n, (i + 1) / n];
     const ch = o.stripe && (i === n - 1 || i === n - 3) ? o.stripe : shaded(end, i === n - 1 ? 0.94 : 1);
-    for (const k of [-1, 0]) b.quad(at(t0, k), at(t0, k + 1), at(t1, k + 1), at(t1, k), k < 0 ? ch : shaded(ch, 0.95), out);
+    for (const k of [-1, 0])
+      b.quad(at(t0, k), at(t0, k + 1), at(t1, k + 1), at(t1, k), k < 0 ? ch : shaded(ch, 0.95), out);
   }
   if (b.segScale >= 1) {
     const m = near ? 5 : 3;
@@ -630,11 +678,20 @@ function shawl(b: RigBuilder): void {
   const top = NECK_FOOT + 0.0012;
   // Where its edge is: a point behind, short over the arms, and down to the pin before.
   const foot = (a: number): number =>
-    0.191 - 0.0245 * bump((Math.PI - about(a)) / 0.52) - 0.0065 * bump((Math.PI - about(a)) / 1.1) - 0.0085 * bump(about(a) / 0.62);
+    0.191 -
+    0.0245 * bump((Math.PI - about(a)) / 0.52) -
+    0.0065 * bump((Math.PI - about(a)) / 1.1) -
+    0.0085 * bump(about(a) / 0.62);
   const at = (a: number, v: number): V3 => {
     const y = foot(a) + (top - foot(a)) * v;
     const u = 1 - v;
-    const fold = far ? 0 : 0.0011 * Math.sin(u * 9 + 2.4 * Math.cos(a)) * ease(0.15, 0.5, u) * ease(0, 0.12, v) * ease(0.3, 0.9, Math.abs(Math.sin(a)));
+    const fold = far
+      ? 0
+      : 0.0011 *
+        Math.sin(u * 9 + 2.4 * Math.cos(a)) *
+        ease(0.15, 0.5, u) *
+        ease(0, 0.12, v) *
+        ease(0.3, 0.9, Math.abs(Math.sin(a)));
     const r = formAt(FALL, y);
     // It comes in to the body before and behind, below the shoulders.
     const lay = ease(0.2, 0.185, y) * (1 - ease(0.35, 0.8, Math.abs(Math.sin(a))));
@@ -646,14 +703,19 @@ function shawl(b: RigBuilder): void {
     p[1] = y;
     return p;
   };
-  const rows = near ? [1, 0.9, 0.78, 0.64, 0.48, 0.3, 0.1, 0] : far ? [1, 0.72, 0.4, 0] : [1, 0.8, 0.56, 0.26, 0];
+  const rows = near
+    ? [1, 0.9, 0.78, 0.64, 0.48, 0.3, 0.1, 0]
+    : far
+      ? [1, 0.72, 0.4, 0]
+      : [1, 0.8, 0.56, 0.26, 0];
   sheet(b, {
     rows,
     cols: Array.from({ length: n + 1 }, (_, k) => (k / n) * Math.PI * 2),
     at,
     step: 0.03,
     face: (i) => shaded(cloth, i === rows.length - 2 ? 0.82 : i === 0 ? 0.92 : 1),
-    dim: (a, v) => (far ? 0 : 0.35 * ease(0.2, 0.6, 1 - v) * Math.max(0, -Math.sin((1 - v) * 9 + 2.4 * Math.cos(a)))),
+    dim: (a, v) =>
+      far ? 0 : 0.35 * ease(0.2, 0.6, 1 - v) * Math.max(0, -Math.sin((1 - v) * 9 + 2.4 * Math.cos(a))),
   });
   if (near) {
     // The fringe: strands in twos from the edge, longer at the point.
@@ -693,7 +755,12 @@ function cloak(b: RigBuilder): void {
     (lift: number) =>
     (a: number, y: number): V3 => {
       const u = ease(0.205, CLOAK_HEM, y);
-      const fold = far ? 0 : 0.0032 * u * Math.cos(9 * (a - Math.PI) + 0.6 * Math.sin(2 * a)) * ease(CLOAK_OPEN - 0.2, 1.9, about(a));
+      const fold = far
+        ? 0
+        : 0.0032 *
+          u *
+          Math.cos(9 * (a - Math.PI) + 0.6 * Math.sin(2 * a)) *
+          ease(CLOAK_OPEN - 0.2, 1.9, about(a));
       const p = ringPoint(formAt(f, y), a, 1, lift + fold);
       p[1] = y;
       return p;
@@ -702,7 +769,11 @@ function cloak(b: RigBuilder): void {
   b.rigAt = hung('cloak');
   // The mantle, right round.
   sheet(b, {
-    rows: near ? [MANTLE[0]![0], 0.2198, 0.2172, 0.213, 0.206, 0.199] : far ? [0.2205, 0.213, 0.199] : [MANTLE[0]![0], 0.218, 0.2125, 0.199],
+    rows: near
+      ? [MANTLE[0]![0], 0.2198, 0.2172, 0.213, 0.206, 0.199]
+      : far
+        ? [0.2205, 0.213, 0.199]
+        : [MANTLE[0]![0], 0.218, 0.2125, 0.199],
     cols: Array.from({ length: n + 1 }, (_, k) => (k / n) * Math.PI * 2),
     at: at(0),
     face: () => cloth,
@@ -710,14 +781,25 @@ function cloak(b: RigBuilder): void {
   // The fall behind, and its lining, seen from before past the arms.
   const m = near ? 20 : far ? 4 : 8;
   const cols = Array.from({ length: m + 1 }, (_, k) => CLOAK_OPEN + ((Math.PI * 2 - 2 * CLOAK_OPEN) * k) / m);
-  const down = near ? [0.199, 0.182, 0.164, 0.1482, 0.13, 0.11, 0.088, CLOAK_HEM] : far ? [0.199, 0.14, CLOAK_HEM] : [0.199, 0.172, 0.1482, 0.11, CLOAK_HEM];
+  const down = near
+    ? [0.199, 0.182, 0.164, 0.1482, 0.13, 0.11, 0.088, CLOAK_HEM]
+    : far
+      ? [0.199, 0.14, CLOAK_HEM]
+      : [0.199, 0.172, 0.1482, 0.11, CLOAK_HEM];
   sheet(b, {
     rows: down,
     cols,
     at: at(0),
     foot: CLOAK_HEM,
     face: (i) => (i === down.length - 2 && near ? shaded(cloth, 0.94) : cloth),
-    ...(far ? {} : { dim: (a: number, y: number) => 0.55 * ease(0.2, CLOAK_HEM, y) * Math.max(0, 0.1 - Math.cos(9 * (a - Math.PI) + 0.6 * Math.sin(2 * a))) }),
+    ...(far
+      ? {}
+      : {
+          dim: (a: number, y: number) =>
+            0.55 *
+            ease(0.2, CLOAK_HEM, y) *
+            Math.max(0, 0.1 - Math.cos(9 * (a - Math.PI) + 0.6 * Math.sin(2 * a))),
+        }),
   });
   if (!far)
     sheet(b, {
@@ -1213,8 +1295,20 @@ function satchel(b: RigBuilder): void {
   const n: V3 = [-Math.sin(at), 0, -Math.cos(at)];
   const u: V3 = [Math.cos(at), 0, -Math.sin(at)];
   const c: V3 = [-Math.sin(at) * (r[0] + 0.0012), mid, -Math.cos(at) * (r[2] + 0.0012)];
-  const on = (x: number, y: number, z: number): V3 => [c[0] + u[0] * x + n[0] * z, c[1] + y, c[2] + u[2] * x + n[2] * z];
-  const block = (w: number, y0: number, y1: number, z0: number, z1: number, belly: number, ch: Channel): void => {
+  const on = (x: number, y: number, z: number): V3 => [
+    c[0] + u[0] * x + n[0] * z,
+    c[1] + y,
+    c[2] + u[2] * x + n[2] * z,
+  ];
+  const block = (
+    w: number,
+    y0: number,
+    y1: number,
+    z0: number,
+    z1: number,
+    belly: number,
+    ch: Channel,
+  ): void => {
     // A box a little rounder before than a box is.
     const col = (x: number): [V3, V3] => [
       on(x, y0, z1 + belly * (1 - (x / w) ** 2)),
@@ -1372,7 +1466,21 @@ function skirt(b: RigBuilder): void {
   const near = b.fine > 1;
   const far = b.segScale < 1;
   const rows = near
-    ? [0.1688, 0.1645, 0.1602, 0.1505, 0.139, 0.124, 0.107, 0.09, 0.079, 0.068, 0.0535, HEM.foot, HEM.foot - 0.0005]
+    ? [
+        0.1688,
+        0.1645,
+        0.1602,
+        0.1505,
+        0.139,
+        0.124,
+        0.107,
+        0.09,
+        0.079,
+        0.068,
+        0.0535,
+        HEM.foot,
+        HEM.foot - 0.0005,
+      ]
     : far
       ? [0.1688, 0.158, 0.138, 0.1, 0.0535, HEM.foot]
       : [0.1688, 0.1602, 0.1425, 0.1265, 0.104, 0.08, 0.0535, HEM.foot];
@@ -1522,7 +1630,7 @@ function laid(
       return (on ?? onBody)(a, y, lift);
     },
     face,
-    flush: !on,
+    ...(on ? {} : { flush: () => 1 }),
   });
 }
 
@@ -1535,7 +1643,7 @@ function laid(
 function coat(b: RigBuilder): void {
   const near = b.fine > 1;
   const far = b.segScale < 1;
-  const trim = shaded(cloth, 0.86);
+  const trim = shaded(cloth, 0.84);
   const lining = shaded(cloth, 0.46);
   b.rigAt = hung('coat');
   const rows = near
@@ -1556,13 +1664,18 @@ function coat(b: RigBuilder): void {
     const at =
       (lift: number) =>
       (q: number, y: number): V3 =>
-        coatAt(angle((side * q) / Math.PI, y), y, lift - (y < COAT_HEM ? 0.0016 : 0) + (side > 0 ? 0.0003 : 0) * ease(0.6, 0.3, q));
+        coatAt(
+          angle((side * q) / Math.PI, y),
+          y,
+          lift - (y < COAT_HEM ? 0.0016 : 0) + (side > 0 ? 0.0003 : 0) * ease(0.6, 0.3, q),
+        );
     const cols = Array.from({ length: n + 1 }, (_, k) => (side * k * Math.PI) / n);
     sheet(b, {
       rows,
       cols,
       at: at(0),
       foot: COAT_HEM,
+      flush: (y) => ease(0.158, 0.1688, y),
       face: (i) => (rows[i]! <= COAT_HEM ? lining : cloth),
       dim: (q, y) => {
         const a = Math.abs(angle((side * q) / Math.PI, y));
@@ -1606,8 +1719,8 @@ function coat(b: RigBuilder): void {
       b,
       near ? [mid + 0.0033, mid, mid - 0.0033] : [mid + 0.0033, mid - 0.0033],
       near ? [0, 0.06, 0.25, 0.5, 0.75, 0.94, 1] : [0, 0.33, 0.67, 1],
-      (t) => [Math.PI + (2 * t - 1) * 1.02, 0.001],
-      () => trim,
+      (t) => [Math.PI + (2 * t - 1) * 1.02, 0.0012],
+      () => shaded(cloth, 0.78),
       (a, y, lift) => {
         const k = (Math.abs(a) - Math.PI) / 1.02;
         return coatAt(a, mid + (y - mid) * Math.sqrt(Math.max(0.12, 1 - k ** 8)), lift);
@@ -1616,10 +1729,15 @@ function coat(b: RigBuilder): void {
   }
   const button = fixed(0x33291f);
   const stud = (p: V3, out: V3): void => {
-    if (near) b.dome(p, out, [out[2], 0, -out[0]], 0.0016, 0.0016, 0.0009, 6, 2, (r) => (r === 0 ? shaded(button, 1) : fixed(0x221a13)));
+    if (near)
+      b.dome(p, out, [out[2], 0, -out[0]], 0.0016, 0.0016, 0.0009, 6, 2, (r) =>
+        r === 0 ? shaded(button, 1) : fixed(0x221a13),
+      );
     else if (!far) b.nub(p, [0.0016, 0.0016, 0.0009], button);
   };
-  if (near) for (const k of [1, -1]) stud(coatAt(Math.PI + 0.84 * k, 0.1682, 0.0011), [-Math.sin(0.84 * k), 0, -Math.cos(0.84 * k)]);
+  if (near)
+    for (const k of [1, -1])
+      stud(coatAt(Math.PI + 0.84 * k, 0.1682, 0.0011), [-Math.sin(0.84 * k), 0, -Math.cos(0.84 * k)]);
   // The shirt in the opening, and the lapels rolled back from it.
   const roll = (y: number): number => 0.045 + 0.37 * ease(COAT_FRONT, 0.2165, y);
   if (!far)
@@ -1637,9 +1755,12 @@ function coat(b: RigBuilder): void {
     laid(
       b,
       near ? [0.2145, 0.2105, 0.205, 0.199, 0.193, COAT_FRONT] : [0.2145, 0.206, COAT_FRONT],
-      near ? [0, 0.5, 1] : [0, 1],
-      (t, y) => [side * (roll(y) + (brim(y) - roll(y)) * t), 0.0017 + 0.0008 * t],
-      () => trim,
+      near ? [0, 0.5, 1, 1.1] : [0, 1],
+      (t, y) => [
+        side * (roll(y) + (brim(y) - roll(y)) * Math.min(1, t) + Math.max(0, t - 1) * 0.42),
+        t > 1 ? 0.0006 : 0.0017 + 0.0008 * t,
+      ],
+      (_i, j) => (j === 2 ? shaded(cloth, 0.45) : trim),
     );
   }
   if (near)
@@ -1655,32 +1776,34 @@ function coat(b: RigBuilder): void {
   for (const y of far ? [] : near ? [0.1865, 0.1787, 0.1706] : [0.1862, 0.1765])
     stud(coatAt(0.01, y, near ? 0.0016 : 0.0008), [0, 0.05, 1]);
   // The collar: up from the neck, folded over and down on the shoulders, open before and pointed there.
-  // (The shoulders are nearly flat here, so what lies over a neckerchief on them clears it upward: a ring a little lower.)
   const COLLAR = form([
     [0.2262, 0.0116, 0.0098, 0.0132, 2, 0, 0],
-    [0.2247, 0.0142, 0.0118, 0.0154, 2, 0, 0],
+    [0.2247, 0.0138, 0.0116, 0.0152, 2, 0, 0],
     ...[0.2228, 0.2212, 0.2195, 0.2175, 0.215, 0.21, 0.205].map((y): FormRow => {
-      const r = trunkRow(y - 0.0022, 0.0022);
-      return [y, Math.max(0.0164, r[1]!), Math.max(0.0126, r[2]!), Math.max(0.0162, r[3]!), r[4]!, 0, 0];
+      const r = trunkRow(y - 0.0009, 0.0019);
+      return [y, Math.max(0.0158, r[1]!), Math.max(0.0126, r[2]!), Math.max(0.016, r[3]!), r[4]!, 0, 0];
     }),
   ]);
   if (!far) {
     const top = 0.2262;
     const n = near ? 14 : 8;
+    const rows = near ? [1, 0.74, 0.46, 0.2, 0, -0.09] : [1, 0.45, 0];
     sheet(b, {
-      rows: near ? [1, 0.74, 0.46, 0.2, 0] : [1, 0.45, 0],
+      rows,
       cols: Array.from({ length: n + 1 }, (_, k) => 0.44 + ((Math.PI * 2 - 0.88) * k) / n),
       at: (a, v) => {
         // How far down it falls: over the blades behind, short on the shoulder, and to a point before.
         const from = Math.min(a, Math.PI * 2 - a);
-        const low = 0.2213 - 0.0044 * ease(1.75, 2.5, from) - 0.0096 * bump((from - 0.6) / 0.38);
+        const low = 0.2196 - 0.0027 * ease(1.75, 2.5, from) - 0.0082 * bump((from - 0.6) / 0.38);
         const y = low + (top - low) * v;
-        const p = ringPoint(formAt(COLLAR, y), a);
+        // (Under its edge, the last of it, it turns in to the coat: a line of shade there.)
+        const p = ringPoint(formAt(COLLAR, y), a, 1, v < 0 ? -0.0014 : 0);
         p[1] = y;
         return p;
       },
       step: 0.04,
-      face: () => trim,
+      foot: 0,
+      face: (i) => (rows[i]! <= 0 ? shaded(cloth, 0.42) : trim),
     });
   }
   b.rigAt = null;

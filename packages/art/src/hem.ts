@@ -64,11 +64,12 @@ export const HEM = {
  * The folds of hanging cloth: how many go round, how unevenly (their phase runs ahead and falls behind by two waves of
  * the angle), and how far they stand out at the hem. The wardrobe makes them and the tailor paints them.
  */
-export const FOLD = { n: 8, two: 0.1, twoAt: 0.6, three: 0.07, threeAt: 2.2, deep: 0.0034 } as const;
+export const FOLD = { n: 8, two: 0.1, twoAt: 0.6, three: 0.07, threeAt: 2.2, deep: 0.003 } as const;
 
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(Number(n.toFixed(6))));
 
-const ring = (c: readonly [number, number, number]): string => `${f(c[0])} + d * (${f(c[1])} + ${f(c[2])} * d)`;
+const ring = (c: readonly [number, number, number]): string =>
+  `${f(c[0])} + d * (${f(c[1])} + ${f(c[2])} * d)`;
 
 /**
  * `qHemSet...` is the rig's to fill for a hem's vertex; `qHem(px, py, pz, x, y, z, wide, kind)` is where the cloth has
@@ -89,6 +90,8 @@ vec4 qHemWay;
 // How thick the legs are (1 as built), and whether they are in stockings under a skirt (0 trousers, 1 to 3 a skirt).
 float qHemThick;
 float qHemSkirt;
+// How much fuller her skirt is than another's, at the hem (a share).
+float qHemFull;
 // One leg's place at a height, hanging: its middle (x, z), half its breadth and half its depth. Below a bent knee the
 // cloth falls from the knee before and from the heel behind, so the two ends of it part there. \`arc\` is how far down
 // the leg this cloth would lie along it: of a shin folded behind, the hem takes no more than that, and the rest is out.
@@ -176,6 +179,9 @@ vec3 qHem(float px, float py, float pz, float x, float y, float z, float wide, f
   float len = skirt < 0.5 || qHemSkirt < 0.5 ? 1.0 : qHemSkirt < 1.5 ? ${f(HEM.long[0])} : qHemSkirt < 2.5 ? ${f(HEM.long[1])} : ${f(HEM.long[2])};
   py = py - max(0.0, d) * (len - 1.0);
   float deep = ${f(FIGURE.hipY)} - py;
+  float fuller = 1.0 + qHemFull * clamp(deep / 0.09, 0.0, 1.0);
+  px = px * fuller;
+  pz = pz * fuller;
   // What is made to go over a skirt is taken in where there is none.
   float below = clamp(deep / 0.05, -0.3, 1.4);
   float slim = (1.0 - skirt) * bare;
