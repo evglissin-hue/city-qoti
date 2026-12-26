@@ -719,11 +719,12 @@ function shawl(b: RigBuilder): void {
       far ? 0 : 0.35 * ease(0.2, 0.6, 1 - v) * Math.max(0, -Math.sin((1 - v) * 9 + 2.4 * Math.cos(a))),
   });
   if (near) {
-    // The fringe: strands in twos from the edge, longer at the point.
-    const m = 34;
+    // The fringe: strands in twos from the edge, longer at the point. (Each has a corner of the shawl's own mesh, so an
+    // arm that goes up and draws the shawl out of shape takes them all along.)
+    const m = 2 * n;
     for (let k = 0; k < m; k++) {
       const a = ((k + 0.5) / m) * Math.PI * 2;
-      const [p, q] = [at(a - 0.05, 0.02), at(a + 0.05, 0.02)];
+      const [p, q] = [at((k / m) * Math.PI * 2, 0), at(((k + 1) / m) * Math.PI * 2, 0)];
       const long = 0.0042 + 0.0022 * bump((Math.PI - about(a)) / 0.5);
       const t: V3 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - long, (p[2] + q[2]) / 2];
       b.tri(p, q, t, shaded(cloth, k % 2 ? 0.86 : 0.76), [Math.sin(a), 0, Math.cos(a)]);
@@ -762,6 +763,7 @@ function cloak(b: RigBuilder): void {
           u *
           Math.cos(9 * (a - Math.PI) + 0.6 * Math.sin(2 * a)) *
           ease(CLOAK_OPEN - 0.2, 1.9, about(a));
+      // (The fall begins a little way up under the mantle's edge.)
       const p = ringPoint(formAt(f, y), a, 1, lift + fold);
       p[1] = y;
       return p;
@@ -783,14 +785,14 @@ function cloak(b: RigBuilder): void {
   const m = near ? 20 : far ? 4 : 8;
   const cols = Array.from({ length: m + 1 }, (_, k) => CLOAK_OPEN + ((Math.PI * 2 - 2 * CLOAK_OPEN) * k) / m);
   const down = near
-    ? [0.199, 0.182, 0.164, 0.1482, 0.13, 0.11, 0.088, CLOAK_HEM]
+    ? [0.2035, 0.184, 0.165, 0.1482, 0.13, 0.11, 0.088, CLOAK_HEM]
     : far
-      ? [0.199, 0.14, CLOAK_HEM]
-      : [0.199, 0.172, 0.1482, 0.11, CLOAK_HEM];
+      ? [0.2035, 0.14, CLOAK_HEM]
+      : [0.2035, 0.174, 0.1482, 0.11, CLOAK_HEM];
   sheet(b, {
     rows: down,
     cols,
-    at: at(0),
+    at: (a, y) => at(-0.0009 * ease(0.193, 0.2, y))(a, y),
     foot: CLOAK_HEM,
     face: (i) => (i === down.length - 2 && near ? shaded(cloth, 0.94) : cloth),
     ...(far
