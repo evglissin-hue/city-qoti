@@ -1,15 +1,23 @@
 import {
   blendRabbit,
   buckAntlers,
-  DEER_GRAZE,
+  carry,
+  DEER_TROT,
+  DEER_WALK,
+  deerBound,
   deerCoat,
   deerGraze,
+  FOX_TROT,
+  foxCarries,
+  foxGo,
   foxPaw,
   foxPounce,
+  foxPounceLook,
   heronFly,
   heronStalk,
   heronStand,
   heronStrike,
+  mixQuadPose,
   newDeerLook,
   newFoxLook,
   newHeronPose,
@@ -20,16 +28,26 @@ import {
   poseFox,
   poseHeron,
   poseRabbit,
-  poseStock,
-  poseWhole,
+  BADGER_WALK,
+  poseBadger,
+  poseHedgehog,
+  poseOtterFloat,
+  poseOtterSwim,
+  poseSquirrelGoing,
+  poseSquirrelSat,
   quadGait,
   quadRest,
+  quadSolve,
   quadStride,
   RABBIT_COATS,
   rabbitHop,
   rabbitRest,
   WILD_KINDS,
   wildArt,
+  type QuadGaitDef,
+  type QuadGaitName,
+  type QuadLegs,
+  type FoxLook,
   type RabbitDo,
   type RabbitPose,
   type WildArt,
@@ -58,6 +76,7 @@ import { registerSoundSpots, type SoundSpot, type SpotQuery } from '../soundSpot
 import { groundY, SurfaceTiles, WATER_Y, type SurfaceReader } from '../surface';
 import { swimRoom, wadeY, wadingSpot } from '../waterside';
 import { planShy, SHY_CAP, shyAbout, type ShyReader } from '../wildPlan';
+import { WILD_SIZE, wildSize } from '../wildSize';
 import { standing, trunkAt } from '../woods';
 import { animalNear } from './animals';
 import { blobChannel, type BlobChannel } from './blobs';
@@ -338,7 +357,7 @@ export function planWildlife(m: WildReader, inp: WildPlanInput): Wild[] {
             z: z + 0.5 + oz,
             cx: x + 0.5 + ox + run[0] * 2.2,
             cz: z + 0.5 + oz + run[1] * 2.2,
-            scale: 1.25 + h(28, i) * 0.25,
+            scale: 0.92 + h(28, i) * 0.16,
           });
           n.rabbit++;
         }
@@ -746,19 +765,20 @@ const RABBIT_DOINGS: [RabbitDo, number][] = [
 /** Seconds a rabbit keeps at one doing, and the blend into the next. */
 const DOING = 2.6;
 const BLEND = 0.35;
-/** A rabbit's unhurried hop (tiles at scale 1, seconds), and its bolt's. */
-const HOP = 0.26;
-const HOP_TIME = 0.42;
-const BOLT = 0.5;
-/**
- * Rabbits are drawn half again larger than life: true to size one sank into the meadow grass and
- * was a brown dot at the play camera; at this size its ears and hop read there.
- */
-const RABBIT_SIZE = 1.5;
+/** A rabbit's unhurried hop at scale 1 (tiles), and the ground it covers so (tiles a second). */
+const HOP = 0.27;
+const HOP_PACE = 0.72;
+/** A bound of its bolt at scale 1 (tiles). */
+const BOUND = 0.77;
+/** A larger one's hop is longer, but not by as much (the share of its size that goes into its hop, as a power). */
+const HOP_GROWS = 0.55;
 /** How fast each flees (tiles a second). */
 const FLEE: Partial<Record<WildKind, number>> = { deer: 2.6, rabbit: 3.2, hare: 4.2 };
-/** A hare to a rabbit, and the round two of them take when the boxing turns to a chase. */
-const HARE_SIZE = 1.75;
+/** A bound of a deer's flight at scale 1 (tiles). */
+const LEAP = 1.15;
+/** Two of a heron's slow steps, at scale 1 (tiles). */
+const STALK = 0.16;
+/** The round two hares take when the boxing turns to a chase (tiles). */
 const CHASE = 0.42;
 /** A folk's step this near rolls a hedgehog up (tiles), and it stays so for a while after (seconds). */
 const HEDGEHOG_FEAR = 1.1;
@@ -766,6 +786,14 @@ const HEDGEHOG_WAIT = 5;
 /** A fox crossing's pace (tiles a second), and its pause halfway (seconds). */
 const FOX_PACE = 0.75;
 const FOX_PAUSE = 3.2;
+
+/** From 0 to 1 with no speed at either end. */
+const ease = (u: number): number => u * u * (3 - 2 * u);
+
+/** One look of the fox's eased toward another. */
+function blendFox(a: FoxLook, b: FoxLook, u: number): void {
+  for (const k of Object.keys(a) as (keyof FoxLook)[]) a[k] += (b[k] - a[k]) * u;
+}
 
 function pickDoing(r: number): RabbitDo {
   let acc = 0;
@@ -796,6 +824,8 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
   let nextLook = 0;
   let lastDrawn = false;
   let season = 0;
+  /** How large the one being drawn is, by its kind and its distance (wildSize.ts). */
+  let grown = 1;
   const m = new Matrix4();
   const base = new Matrix4();
   const q = new Quaternion();
@@ -807,8 +837,11 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
   const rabbitA = newRabbitPose();
   const rabbitB = newRabbitPose();
   const quad = newQuadPose();
+  const still = newQuadPose();
   const deerLook = newDeerLook();
   const foxLook = newFoxLook();
+  const foxLookB = newFoxLook();
+  const badgerLook = { neck: 0, poll: 0, yaw: 0 };
   const heron = newHeronPose();
   const coat = new Color();
 
@@ -871,6 +904,15 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
     }
   }
 
+  /**
+   * The ground one cycle of a gait covers (tiles): asked of the animal at its size near the eye, so no zoom changes its
+   * step. Long and unhurried: it goes a little lower for it.
+   */
+  function groundStride(w: Wild, legs: QuadLegs, gait: QuadGaitName | QuadGaitDef, speed: number): number {
+    const own = w.scale * WILD_SIZE[w.kind]![0];
+    return quadStride(legs, gait, speed / own, w.kind === 'badger' ? 0.08 : 0.05) * own;
+  }
+
   function here(w: Wild): Pose {
     return wander(
       w,
@@ -885,17 +927,59 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
   function where(w: Wild): [number, number] {
     const pose = here(w);
     if (w.kind !== 'rabbit' || !pose.moving) return [pose.x, pose.z];
-    const hop = rabbitHops(w, pose);
-    return [pose.ax + (pose.bx - pose.ax) * hop.done, pose.az + (pose.bz - pose.az) * hop.done];
+    const { done } = hopsAlong(pose, 1);
+    return [pose.ax + (pose.bx - pose.ax) * done, pose.az + (pose.bz - pose.az) * done];
   }
 
-  /** A rabbit's hops along a move: how many, the phase through them, and the share of the way done. */
-  function rabbitHops(w: Wild, pose: Pose): { n: number; ph: number; done: number; len: number } {
+  /**
+   * A rabbit's hops along a move: how many, the phase through them, the share of the way done, a hop's length (tiles)
+   * and the seconds since the last. The way goes by the clock alone; its size `s` says in how many hops.
+   */
+  function hopsAlong(
+    pose: Pose,
+    s: number,
+  ): { n: number; ph: number; done: number; len: number; rested: number } {
     const dist = Math.hypot(pose.bx - pose.ax, pose.bz - pose.az);
-    const n = Math.max(1, Math.round(dist / (HOP * w.scale * RABBIT_SIZE)));
-    const each = Math.min(HOP_TIME, pose.span / n);
-    const ph = Math.min(n, pose.since / each);
-    return { n, ph, done: ph / n, len: dist / n };
+    const n = Math.max(1, Math.round(dist / (HOP * Math.pow(s, HOP_GROWS))));
+    const time = Math.min(pose.span, Math.max(0.3, dist / HOP_PACE));
+    const done = Math.min(1, pose.since / time);
+    return { n, ph: done * n, done, len: dist / n, rested: pose.since - time };
+  }
+
+  /** A hopper on its way (a rabbit, a hare): out of its sitting into the first hop, and down to sit after the last. */
+  function hopping(w: Wild, at: Pose, s: number, art: WildArt, coatHex: number): boolean {
+    const hop = hopsAlong(at, s);
+    const [dx, dz] = [at.bx - at.ax, at.bz - at.az];
+    const l = Math.hypot(dx, dz) || 1;
+    const pose = rabbitHop(hop.ph, hop.len / s, false, rabbitA);
+    const go = hop.done * l + (hop.done < 1 ? pose.ahead * s : 0);
+    pose.ahead = 0;
+    const into = Math.min(1, hop.ph / 0.15);
+    const settled = Math.min(1, Math.max(0, hop.rested) / BLEND);
+    const sit = rabbitRest('sit', clock, w.seed, rabbitB);
+    if (into < 1) blendRabbit(sit, pose, into, pose);
+    if (settled > 0) blendRabbit(pose, sit, settled, pose);
+    return put(art, pose, at.ax + (dx / l) * go, at.az + (dz / l) * go, Math.atan2(dx, dz), s, coatHex);
+  }
+
+  /** A hopper bolting along `fl`, `run` tiles into it. */
+  function bolting(
+    w: Wild,
+    fl: Flight,
+    run: number,
+    bound: number,
+    s: number,
+    art: WildArt,
+    coatHex: number,
+  ): boolean {
+    const len = bound * Math.pow(s, HOP_GROWS);
+    const pose = rabbitHop(run / len, len / s, true, rabbitA);
+    // Out of its crouch into the first bound.
+    if (run < len * 0.3)
+      blendRabbit(rabbitRest('sit', clock, w.seed, rabbitB), pose, run / (len * 0.3), pose);
+    const go = run + pose.ahead * s;
+    pose.ahead = 0;
+    return put(art, pose, fl.x + fl.dx * go, fl.z + fl.dz * go, Math.atan2(fl.dx, fl.dz), s, coatHex);
   }
 
   function draw(dt: number): boolean {
@@ -948,6 +1032,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
     camPos.setFromMatrixPosition(ctx.camera.matrixWorld);
     for (const w of wilds) {
       const close = w.kind !== 'starling' && animalNear(w.x - camPos.x, w.z - camPos.z, camPos.y, figureNear);
+      grown = wildSize(w.kind, Math.hypot(w.x - camPos.x, w.z - camPos.z, camPos.y));
       const art = wildArt(w.kind, close ? 'near' : 'far', deerCoat(season, env.shown.day));
       let fl = flights.get(w.seed);
       if (!fl && w.kind === 'heron' && env.shown.hour >= heronLeaves(w.seed)) {
@@ -1006,63 +1091,23 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
    * in long low bounds with its scut up.
    */
   function drawRabbit(w: Wild, art: WildArt, fl: Flight | undefined): boolean {
-    if (!ctx) return false;
-    const s = w.scale * RABBIT_SIZE;
-    let x: number;
-    let z: number;
-    let heading: number;
-    let pose: RabbitPose;
+    const s = w.scale * grown;
+    const coatHex = RABBIT_COATS[w.seed % RABBIT_COATS.length]!;
     if (fl) {
       const run = (clock - fl.at) * FLEE.rabbit!;
-      if (run >= fl.dist) return false;
-      heading = Math.atan2(fl.dx, fl.dz);
-      pose = rabbitHop(run / (BOLT * s), BOLT, true, rabbitA);
-      // Out of its crouch into the first bound.
-      if (run < BOLT * s * 0.3)
-        blendRabbit(rabbitRest('sit', clock, w.seed, rabbitB), pose, run / (BOLT * s * 0.3), pose);
-      const go = run + pose.ahead * s;
-      x = fl.x + fl.dx * go;
-      z = fl.z + fl.dz * go;
-      pose.ahead = 0;
-    } else {
-      const at = here(w);
-      heading = at.heading;
-      if (at.moving) {
-        const hop = rabbitHops(w, at);
-        const dx = at.bx - at.ax;
-        const dz = at.bz - at.az;
-        const l = Math.hypot(dx, dz) || 1;
-        pose = rabbitHop(hop.ph, hop.len / s, false, rabbitA);
-        const go = hop.done * l + (hop.ph < hop.n ? pose.ahead * s : 0);
-        x = at.ax + (dx / l) * go;
-        z = at.az + (dz / l) * go;
-        pose.ahead = 0;
-        heading = Math.atan2(dx, dz);
-        // Into the first hop from sitting, and down to sit after the last.
-        const into = Math.min(1, hop.ph / 0.15);
-        const done =
-          hop.ph >= hop.n ? Math.min(1, (at.since - hop.n * Math.min(HOP_TIME, at.span / hop.n)) / BLEND) : 0;
-        const sit = rabbitRest('sit', clock, w.seed, rabbitB);
-        if (into < 1) blendRabbit(sit, pose, into, pose);
-        if (done > 0) blendRabbit(pose, sit, done, pose);
-      } else {
-        x = at.x;
-        z = at.z;
-        // Doings of a few seconds each, chosen by seed; the first after a run of hops is a sit.
-        const i = Math.floor(at.since / DOING);
-        const doing = (j: number): RabbitDo =>
-          wary.has(w.seed) ? 'freeze' : j === 0 ? 'sit' : pickDoing(rnd(w.seed, at.k * 31 + j, 51));
-        pose = rabbitRest(doing(i), clock, w.seed, rabbitA);
-        const into = (at.since - i * DOING - (DOING - BLEND)) / BLEND;
-        if (into > 0 && at.since < at.span - BLEND)
-          blendRabbit(pose, rabbitRest(doing(i + 1), clock, w.seed, rabbitB), Math.min(1, into), pose);
-      }
+      return run < fl.dist && bolting(w, fl, run, BOUND, s, art, coatHex);
     }
-    const y = groundY(ctx.mirror, x, z);
-    place(x, y, z, heading, 0, s);
-    poseRabbit(art, pose, base, RABBIT_COATS[w.seed % RABBIT_COATS.length]!, frame);
-    blobs?.push(x, y, z, art.shadow * s, art.shadow * s * 1.6, heading);
-    return true;
+    const at = here(w);
+    if (at.moving) return hopping(w, at, s, art, coatHex);
+    // Doings of a few seconds each, chosen by seed; the first after a run of hops is a sit.
+    const i = Math.floor(at.since / DOING);
+    const doing = (j: number): RabbitDo =>
+      wary.has(w.seed) ? 'freeze' : j === 0 ? 'sit' : pickDoing(rnd(w.seed, at.k * 31 + j, 51));
+    const pose = rabbitRest(doing(i), clock, w.seed, rabbitA);
+    const into = (at.since - i * DOING - (DOING - BLEND)) / BLEND;
+    if (into > 0 && at.since < at.span - BLEND)
+      blendRabbit(pose, rabbitRest(doing(i + 1), clock, w.seed, rabbitB), Math.min(1, into), pose);
+    return put(art, pose, at.x, at.z, at.heading, s, coatHex);
   }
 
   /**
@@ -1071,29 +1116,27 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
    */
   function drawDeer(w: Wild, art: WildArt, fl: Flight | undefined): boolean {
     if (!ctx) return false;
-    const s = w.scale;
+    const s = w.scale * grown;
     const legs = art.legs!;
     let x: number;
     let z: number;
     let heading: number;
-    Object.assign(deerLook, { headPitch: 0.1, headYaw: 0, prick: 0.5 });
+    Object.assign(deerLook, { headYaw: 0, prick: 0.5 });
     deerLook.flick[0] = deerLook.flick[1] = 0;
-    const buck = s > 0.9 && rnd(w.seed, 0, 71) < 0.4;
+    const grownUp = w.scale > 0.9;
     const antlers = buckAntlers(season, ctx.env!.shown.day);
-    deerLook.antlers = buck ? antlers.grown : 0;
+    deerLook.antlers = grownUp && rnd(w.seed, 0, 71) < 0.4 ? antlers.grown : 0;
     deerLook.velvet = antlers.velvet;
-    deerLook.spots = s < 0.9 && season <= 1;
+    deerLook.spots = !grownUp && season <= 1;
     if (fl) {
       const run = (clock - fl.at) * FLEE.deer!;
       if (run >= fl.dist) return false;
       x = fl.x + fl.dx * run;
       z = fl.z + fl.dz * run;
       heading = Math.atan2(fl.dx, fl.dz);
-      const speed = FLEE.deer! / s;
-      const stride = quadStride(legs, 'bound', speed);
-      quadGait(legs, 'bound', run / s / stride, stride, quad);
-      deerLook.headPitch = -0.25;
-      deerLook.prick = 1;
+      const leap = LEAP * w.scale;
+      deerBound(legs, run / leap, leap / s, quad);
+      carry(deerLook, 'bound').prick = 0.1;
     } else {
       const at = here(w);
       x = at.x;
@@ -1101,23 +1144,29 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
       heading = at.heading;
       if (at.moving) {
         const dist = Math.hypot(at.bx - at.ax, at.bz - at.az);
-        const speed = dist / Math.max(0.5, at.span) / s;
-        const gait = speed > 0.55 ? 'trot' : 'walk';
-        const stride = quadStride(legs, gait, speed);
+        const speed = dist / Math.max(0.5, at.span);
+        const trots = speed > 0.5;
+        const gait = trots ? DEER_TROT : DEER_WALK;
+        const stride = groundStride(w, legs, gait, speed);
         const e = at.u * at.u * (3 - 2 * at.u);
-        quadGait(legs, gait, (e * dist) / s / stride, stride, quad);
-        deerLook.headPitch = 0.12;
+        quadGait(legs, gait, (e * dist) / stride, stride / s, quad);
+        // Into it from standing and out of it again.
+        const go = Math.min(1, at.u * 6, (1 - at.u) * 6);
+        if (go < 1) mixQuadPose(quadRest(legs, 'stand', clock * 0.3, still), quad, go, quad);
+        carry(deerLook, 'graze', trots ? 'trot' : 'walk', Math.min(1, at.u * 5, (1 - at.u) * 5));
       } else {
         // Grazing, with a look up now and then (head high, ears pricked), the ears flicking at flies.
         const look = rnd(w.seed, at.k, 21) < 0.5 && at.rest > 0.35 && at.rest < 0.65;
-        const lookW = look ? Math.min(1, Math.min(at.rest - 0.35, 0.65 - at.rest) * 12) : 0;
-        deerGraze(legs, 1 - lookW, clock, quad);
-        deerLook.headPitch =
-          (DEER_GRAZE + Math.sin(clock * 3 + w.seed) * 0.04) * (1 - lookW) +
-          (-0.15 + Math.sin(clock * 0.9 + w.seed) * 0.06) * lookW;
+        const up = look ? ease(Math.min(1, Math.min(at.rest - 0.35, 0.65 - at.rest) * 12)) : 0;
+        deerGraze(legs, 1 - up, clock * 0.3, quad);
+        carry(deerLook, 'graze', 'alert', up);
+        // The jaw at work, and the muzzle going from tuft to tuft.
+        deerLook.poll += Math.sin(clock * 9 + w.seed) * 0.018 * (1 - up);
+        deerLook.neck += Math.sin(clock * 0.8 + w.seed) * 0.05 * (1 - up);
         deerLook.headYaw =
-          (Math.sin(clock * 0.5 + w.seed) * 0.15 + 0.3 * Math.sin(clock * 0.31 + w.seed * 2)) * lookW;
-        deerLook.prick = 0.2 + 0.8 * lookW;
+          (Math.sin(clock * 0.5 + w.seed) * 0.15 + 0.4 * Math.sin(clock * 0.31 + w.seed * 2)) * up +
+          Math.sin(clock * 0.43 + w.seed) * 0.22 * (1 - up);
+        deerLook.prick = 0.2 + 0.8 * up;
         for (const side of [0, 1]) {
           const f = Math.sin(clock * 0.7 + w.seed * (side + 1.3));
           deerLook.flick[side] = Math.max(0, (f - 0.93) / 0.07);
@@ -1139,7 +1188,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
   function drawHeron(w: Wild, art: WildArt, fl: Flight | undefined): boolean {
     if (!ctx) return false;
     const m = ctx.mirror;
-    const s = w.scale;
+    const s = w.scale * grown;
     if (fl) {
       const t = clock - fl.at;
       const run = Math.max(0, t - 0.25) * 1.6 * Math.min(1, t);
@@ -1168,7 +1217,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
     const ahead = Math.atan2(bx - ax, bz - az);
     const walk0 = 0.3;
     const walk1 = 0.55;
-    const steps = Math.max(1, Math.round(dist / 0.16));
+    const steps = Math.max(1, Math.round(dist / (STALK * WILD_SIZE.heron![0])));
     let x = ax;
     let z = az;
     let heading = angleLerp(before, ahead, Math.min(1, Math.max(0, (ph - 0.12) / 0.15)));
@@ -1201,6 +1250,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
    */
   function drawFox(w: Wild, art: WildArt): boolean {
     if (!ctx) return false;
+    const s = w.scale * grown;
     const legs = art.legs!;
     const dx = w.cx - w.x;
     const dz = w.cz - w.z;
@@ -1221,35 +1271,39 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
     let x = w.x + dx * u;
     let z = w.z + dz * u;
     const heading = Math.atan2(back ? -dx : dx, back ? -dz : dz);
-    Object.assign(foxLook, { headPitch: 0.05, headYaw: 0, brushLift: 0.02, brushSway: 0 });
+    const stride = groundStride(w, legs, FOX_TROT, FOX_PACE);
+    foxGo(legs, FOX_TROT, along / stride, stride / s, quad);
+    foxCarries(foxLook, 'trot', along / stride);
     if (t >= half && t < half + FOX_PAUSE) {
       const p = (t - half) / FOX_PAUSE;
+      // Out of its trot and back into it.
+      const into = ease(Math.min(1, p * 9, (1 - p) * 9));
       if (pounce) {
         // A short leap forward onto the mouse.
-        const pu = Math.min(1, p * 1.6);
-        foxPounce(legs, pu, quad);
-        const hop = 0.2 * w.scale * Math.min(1, Math.max(0, (pu - 0.3) / 0.5));
+        const pu = Math.min(0.999, p * 1.25);
+        mixQuadPose(quad, foxPounce(legs, pu, still), into, quad);
+        const hop = 0.24 * s * Math.min(1, Math.max(0, (pu - 0.34) / 0.42));
         x += Math.sin(heading) * hop;
         z += Math.cos(heading) * hop;
-        foxLook.brushLift = 0.35 * Math.sin(Math.PI * pu);
+        blendFox(foxLook, foxPounceLook(foxLookB, pu), into);
       } else {
         // Stopped, a forepaw up, looking off to one side and back.
-        const up = Math.min(1, p * 5, (1 - p) * 5);
-        foxPaw(legs, up, clock, quad);
-        foxLook.headPitch = -0.15 * up;
-        foxLook.headYaw = 0.55 * Math.sin(Math.PI * p) * (rnd(w.seed, k, 47) < 0.5 ? 1 : -1);
-        foxLook.brushLift = -0.08 * up;
+        mixQuadPose(
+          quad,
+          foxPaw(legs, ease(Math.min(1, p * 5, (1 - p) * 5)), clock * 0.3, still),
+          into,
+          quad,
+        );
+        Object.assign(foxLookB, { neck: -0.12, poll: 0.02, brushLift: -0.8, brushCurl: 0.8, brushSway: 0 });
+        foxLookB.headYaw = 0.75 * Math.sin(Math.PI * p) * (rnd(w.seed, k, 47) < 0.5 ? 1 : -1);
+        foxLookB.brushSweep = 0.12 * Math.sin(clock * 2.1);
+        blendFox(foxLook, foxLookB, into);
       }
-    } else {
-      const speed = FOX_PACE / w.scale;
-      const stride = quadStride(legs, 'trot', speed);
-      quadGait(legs, 'trot', along / w.scale / stride, stride, quad);
-      foxLook.brushSway = Math.sin((along / w.scale / stride) * Math.PI * 2) * 0.06;
     }
     const y = groundY(ctx.mirror, x, z);
-    place(x, y, z, heading, 0, w.scale);
+    place(x, y, z, heading, 0, s);
     poseFox(art, quad, base, foxLook, frame);
-    blobs?.push(x, y, z, art.shadow, art.shadow * 1.8, heading);
+    blobs?.push(x, y, z, art.shadow * s, art.shadow * s * 1.8, heading);
     return true;
   }
 
@@ -1258,34 +1312,14 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
    * round and round, and they sit and get their breath. One alone lies low, sits up tall, or lopes off.
    */
   function drawHare(w: Wild, art: WildArt, fl: Flight | undefined): boolean {
-    if (!ctx) return false;
-    const s = w.scale * HARE_SIZE;
+    const s = w.scale * grown;
     if (fl) {
       const run = (clock - fl.at) * FLEE.hare!;
-      if (run >= fl.dist * 2.2) return false;
-      const len = BOLT * 1.5;
-      const p = rabbitHop(run / (len * s), len, true, rabbitA);
-      const go = run + p.ahead * s;
-      p.ahead = 0;
-      return put(art, p, fl.x + fl.dx * go, fl.z + fl.dz * go, Math.atan2(fl.dx, fl.dz), s);
+      return run < fl.dist * 2.2 && bolting(w, fl, run, BOUND * 1.2, s, art, 0xffffff);
     }
     if (w.pair === undefined) {
       const at = here(w);
-      if (at.moving) {
-        const hop = rabbitHops(w, at);
-        const p = rabbitHop(hop.ph, hop.len / s, false, rabbitA);
-        const l = Math.hypot(at.bx - at.ax, at.bz - at.az) || 1;
-        const go = hop.done * l + (hop.ph < hop.n ? p.ahead * s : 0);
-        p.ahead = 0;
-        return put(
-          art,
-          p,
-          at.ax + ((at.bx - at.ax) / l) * go,
-          at.az + ((at.bz - at.az) / l) * go,
-          Math.atan2(at.bx - at.ax, at.bz - at.az),
-          s,
-        );
-      }
+      if (at.moving) return hopping(w, at, s, art, 0xffffff);
       const what: RabbitDo =
         at.rest < 0.25 ? 'sit' : at.rest < 0.6 ? 'freeze' : rnd(w.seed, at.k, 61) < 0.5 ? 'up' : 'nibble';
       return put(art, rabbitRest(what, clock, w.seed, rabbitA), at.x, at.z, at.heading, s);
@@ -1312,10 +1346,12 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
       p.rise += jump * 0.05;
       for (const f of [0, 1] as const) {
         const punch = Math.max(0, Math.sin(t * 17 + f * Math.PI + w.pair * 1.3));
+        // (Upright, the body's own -y is before it and its +z up.)
         const paw = p.foreBody[f];
-        paw[1] += 0.012 + 0.012 * punch;
-        paw[2] += 0.004 + 0.019 * punch;
-        if (jump > 0) for (const h of p.hind) h[1] += jump * 0.018;
+        paw[1] -= 0.006 + 0.022 * punch;
+        paw[2] += 0.012 + 0.012 * punch;
+        p.paw[f] = 0.9 - 0.7 * punch;
+        if (jump > 0) p.hind[f][1] += jump * 0.018;
       }
       p.head[0] -= 0.25;
       const into = Math.min(1, t / 0.4, (box - t) / 0.3);
@@ -1330,8 +1366,8 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
       const grow = Math.min(1, u / 0.5) * Math.min(1, (chase - u) / 0.5);
       const a = turn + 1.6 + (speed * u) / CHASE - apart(grow);
       const r = 0.12 * s + (CHASE - 0.12 * s) * grow;
-      const len = BOLT * 0.9;
-      const p = rabbitHop((speed * u) / (len * s), len, true, rabbitA);
+      const len = BOUND * 0.8 * Math.pow(s, HOP_GROWS);
+      const p = rabbitHop((speed * u) / len, len / s, true, rabbitA);
       p.ahead = 0;
       return put(art, p, w.x + Math.sin(a) * r, w.z + Math.cos(a) * r, a + Math.PI / 2, s);
     }
@@ -1343,7 +1379,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
       const round = Math.atan2(Math.sin(next - a), Math.cos(next - a));
       const at = a + round * back;
       const r = (0.2 - 0.112 * back) * s;
-      const p = rabbitHop(back * 2, BOLT * 0.5, false, rabbitA);
+      const p = rabbitHop(back * 2, 0.24, false, rabbitA);
       p.ahead = 0;
       return put(
         art,
@@ -1359,11 +1395,19 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
   }
 
   /** A rabbit's or a hare's pose in its place. */
-  function put(art: WildArt, p: RabbitPose, x: number, z: number, heading: number, s: number): boolean {
+  function put(
+    art: WildArt,
+    p: RabbitPose,
+    x: number,
+    z: number,
+    heading: number,
+    s: number,
+    coatHex = 0xffffff,
+  ): boolean {
     if (!ctx) return false;
     const y = groundY(ctx.mirror, x, z);
     place(x, y, z, heading, 0, s);
-    poseRabbit(art, p, base, 0xffffff, frame);
+    poseRabbit(art, p, base, coatHex, frame);
     blobs?.push(x, y, z, art.shadow * s, art.shadow * s * 1.6, heading);
     return true;
   }
@@ -1395,22 +1439,37 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
     const z = w.z + dz * u + nz * bow;
     const slope = (Math.cos(u * Math.PI * 2) * 0.28 * Math.PI * 2) / len;
     let heading = Math.atan2(dx + nx * slope * len, dz + nz * slope * len) + (back ? Math.PI : 0);
-    const s = w.scale;
-    const stride = quadStride(legs, 'walk', pace / s);
-    let pitch = 0.18;
-    let yaw = 0;
-    if (going) quadGait(legs, 'walk', (i * legLen + t * pace) / s / stride, stride, quad);
-    else {
+    const s = w.scale * grown;
+    const stride = groundStride(w, legs, BADGER_WALK, pace);
+    const ph = (i * legLen + Math.min(legLen, t * pace)) / stride;
+    quadGait(legs, BADGER_WALK, ph, stride / s, quad);
+    // Its nose along the ground, from side to side of the way.
+    badgerLook.neck = 0.42;
+    badgerLook.poll = -0.12 + 0.05 * Math.sin(clock * 5.3);
+    badgerLook.yaw = 0.2 * Math.sin(ph * Math.PI * 2 + 0.8) + 0.16 * Math.sin(clock * 0.9 + w.seed);
+    if (!going) {
       const v = t - legLen / pace;
-      quadRest(legs, 'stand', clock * 0.3, quad);
-      const down = Math.min(1, v * 2, (dig - v) * 2);
-      pitch += 0.42 * down + Math.sin(clock * 9) * 0.06 * down;
-      yaw = Math.sin(clock * 2.3 + w.seed) * 0.35 * down;
-      heading += Math.sin(v * 1.3) * 0.25;
+      const down = ease(Math.min(1, v * 2, (dig - v) * 2));
+      // At it with both forepaws, one and then the other, and a look at what has come up.
+      const work = Math.max(0, Math.sin(v * 1.7)) > 0.25 ? 1 : 0;
+      quadRest(legs, 'stand', clock * 0.3, still);
+      still.pitch = 0.1;
+      still.rise -= 0.006;
+      for (const f of [0, 1] as const) {
+        const paw = Math.sin(clock * 13 + f * Math.PI);
+        still.feet[f][1] += 0.014 * Math.max(0, paw) * work;
+        still.feet[f][2] += (0.012 + 0.018 * Math.cos(clock * 13 + f * Math.PI)) * work;
+      }
+      quadSolve(legs, still);
+      mixQuadPose(quad, still, down, quad);
+      badgerLook.neck += (0.78 - 0.42 + 0.04 * Math.sin(clock * 13) * work) * down;
+      badgerLook.poll += 0.18 * down;
+      badgerLook.yaw += (Math.sin(clock * 2.3 + w.seed) * 0.35 - badgerLook.yaw) * down;
+      heading += Math.sin(v * 1.3) * 0.25 * down;
     }
     const y = groundY(ctx.mirror, x, z);
     place(x, y, z, heading, 0, s);
-    poseStock(art, quad, base, pitch, yaw, Math.sin(clock * 3) * 0.12, frame);
+    poseBadger(art, quad, base, badgerLook, frame);
     blobs?.push(x, y, z, art.shadow * s, art.shadow * s * 1.5, heading);
     return true;
   }
@@ -1424,23 +1483,12 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
     const at = wander(w, clock * 0.8, 0.42, open, 0.6);
     const folk = ctx.mirror.folk;
     if (folk.length && folkNear(folk, at.x, at.z, HEDGEHOG_FEAR)) heard.set(w.seed, clock);
-    const since = clock - (heard.get(w.seed) ?? -99);
-    const ball = since < HEDGEHOG_WAIT;
-    const s = w.scale * 1.25;
+    const ball = clock - (heard.get(w.seed) ?? -99) < HEDGEHOG_WAIT;
+    const s = w.scale * grown;
     const y = groundY(ctx.mirror, at.x, at.z);
-    const amble = at.moving ? clock * 11 : clock * 2.2;
-    e.set(
-      ball ? 0 : 0.04 + Math.sin(amble) * (at.moving ? 0.03 : 0.05),
-      at.heading + (ball ? 0 : Math.sin(clock * 0.9 + w.seed) * 0.2),
-      ball ? 0 : Math.sin(amble * 0.5) * 0.07,
-    );
-    q.setFromEuler(e);
-    p.set(at.x, y, at.z);
-    // Breath, quicker when it is frightened.
-    const breath = 1 + Math.sin(clock * (ball ? 6 : 3)) * 0.012;
-    sc.set(s * breath, s * breath, s);
-    base.compose(p, q, sc);
-    poseWhole(art, ball, base, frame);
+    const going = at.moving ? ease(Math.min(1, at.u * 8, (1 - at.u) * 8)) : 0;
+    place(at.x, y, at.z, at.heading, 0, s);
+    poseHedgehog(art, ball, clock * 1.9, going, clock + (w.seed % 40), base, frame);
     blobs?.push(at.x, y, at.z, art.shadow * s * 1.1, art.shadow * s * 1.5, at.heading);
     return true;
   }
@@ -1463,9 +1511,11 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
     const d = Math.hypot(nx - tx, nz - tz);
     const foot = 0.13;
     const [climb, dash] = [1.5, (d - foot) / 0.95];
-    const s = 1.35;
+    const s = w.scale * grown;
     const high = 1.05;
     const sit = cyc - 2 * (climb + dash) - 3.5;
+    // A bound is about its own length and a half.
+    const bound = 0.24 * Math.pow(s, HOP_GROWS);
     let u = t;
     const trunk = (up: number, down: boolean): boolean => {
       // On the bark, head up or head down, belly to the wood.
@@ -1477,22 +1527,15 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
       p.set(x, y, z);
       sc.set(s, s, s);
       base.compose(p, q, sc);
-      poseWhole(art, true, base, frame);
+      poseSquirrelGoing(art, (up * high * 1.6) / bound, base, frame, 1);
       return true;
     };
-    const ground = (x: number, z: number, heading: number, run: boolean, ph: number): boolean => {
+    const ground = (x: number, z: number, heading: number, run: number): boolean => {
       const y = groundY(m, x, z);
-      const hop = run ? Math.abs(Math.sin(ph * Math.PI)) : 0;
-      place(
-        x,
-        y + hop * 0.055,
-        z,
-        heading,
-        run ? Math.cos(ph * Math.PI * 2) * -0.22 : Math.sin(clock * 11) * 0.02,
-        s,
-      );
-      poseWhole(art, run, base, frame);
-      blobs?.push(x, y, z, art.shadow * s, art.shadow * s * (run ? 2 : 1.2), heading);
+      place(x, y, z, heading, 0, s);
+      if (run >= 0) poseSquirrelGoing(art, run / bound, base, frame);
+      else poseSquirrelSat(art, clock, w.seed % 40, base, frame);
+      blobs?.push(x, y, z, art.shadow * s, art.shadow * s * (run >= 0 ? 2 : 1.2), heading);
       return true;
     };
     if (u < climb) return trunk(1 - u / climb, true);
@@ -1501,11 +1544,11 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
       const r = foot + (d - foot) * v;
       return [tx + Math.sin(away) * r, tz + Math.cos(away) * r];
     };
-    if (u < dash) return ground(...along(u / dash), away, true, u * 4.2);
+    if (u < dash) return ground(...along(u / dash), away, u * 0.95);
     u -= dash;
-    if (u < sit) return ground(nx, nz, away + (rnd(w.seed, k, 99) - 0.5) * 2.2, false, 0);
+    if (u < sit) return ground(nx, nz, away + (rnd(w.seed, k, 99) - 0.5) * 2.2, -1);
     u -= sit;
-    if (u < dash) return ground(...along(1 - u / dash), away + Math.PI, true, u * 4.2);
+    if (u < dash) return ground(...along(1 - u / dash), away + Math.PI, u * 0.95);
     u -= dash;
     if (u < climb) return trunk(u / climb, false);
     return false;
@@ -1526,36 +1569,32 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
     ];
     const swim = 11;
     const under = 2.2;
-    const s = 1.1;
+    const s = w.scale * grown;
     const bob = Math.sin(clock * 1.9 + w.seed) * 0.006;
     const y = WATER_Y;
     if (t < swim) {
       const a = from + way * t * 0.42;
       const [x, z] = ring(a);
       const [x2, z2] = ring(a + way * 0.05);
-      // Down by the head at the end of it.
+      // Down by the head at the end of it, the back and then the rudder following it over.
       const dive = Math.max(0, (t - swim + 0.9) / 0.9);
       place(
         x,
-        y + bob - dive * dive * 0.2,
+        y + bob + (0.02 * Math.sin(dive * Math.PI) - dive * dive * 0.2) * s,
         z,
-        Math.atan2(x2 - x, z2 - z) + Math.sin(clock * 5) * 0.05,
-        dive * 0.9 + Math.sin(clock * 4) * 0.02,
+        Math.atan2(x2 - x, z2 - z),
+        0,
         s,
       );
-      poseWhole(art, false, base, frame);
+      poseOtterSwim(art, clock, dive, base, frame);
       return true;
     }
     if (t < swim + under) return false;
     const u = t - swim - under;
     const [x, z] = ring(from + way * (swim + 3) * 0.42);
     const up = Math.min(1, u / 0.6, (cyc - t) / 0.5);
-    e.set(0, from + u * 0.12 * way, Math.sin(clock * 1.3) * 0.12);
-    q.setFromEuler(e);
-    p.set(x, y + bob - (1 - up) * 0.09, z);
-    sc.set(s, s, s);
-    base.compose(p, q, sc);
-    poseWhole(art, true, base, frame);
+    place(x, y + bob - (1 - up) * 0.09, z, from + u * 0.12 * way, 0, s);
+    poseOtterFloat(art, clock, base, frame);
     return true;
   }
 

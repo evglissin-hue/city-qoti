@@ -250,6 +250,7 @@ const dogBeast = (make: (l: AnimalLevel) => DogArt): Beast => ({
 
 /** The registered animals, one line each (alphabetical). `-c4e` entries are the old animals, for befores. */
 export const BEASTS: Record<string, Beast | WildBeast> = {
+  badger: WILD_BEASTS.badger,
   calf: stock('cow', 0, 'calf'),
   collie: dogBeast((l) => dogArt(2, l)),
   'collie-red': dogBeast((l) => dogArt(3, l)),
@@ -260,11 +261,14 @@ export const BEASTS: Record<string, Beast | WildBeast> = {
   fox: WILD_BEASTS.fox,
   goat: stock('goat'),
   'goat-brown': stock('goat', 1),
+  hare: WILD_BEASTS.hare,
+  hedgehog: WILD_BEASTS.hedgehog,
   heron: WILD_BEASTS.heron,
   hound: dogBeast((l) => dogArt(6, l)),
   'hound-tricolor': dogBeast((l) => dogArt(7, l)),
   kid: stock('goat', 0, 'kid'),
   lamb: stock('sheep', 0, 'lamb'),
+  otter: WILD_BEASTS.otter,
   pig: stock('pig'),
   'pig-ginger': stock('pig', 2),
   'pig-saddle': stock('pig', 1),
@@ -296,6 +300,7 @@ export const BEASTS: Record<string, Beast | WildBeast> = {
   shorn: stock('sheep', 0, 'shorn'),
   spaniel: dogBeast((l) => dogArt(4, l)),
   'spaniel-golden': dogBeast((l) => dogArt(5, l)),
+  squirrel: WILD_BEASTS.squirrel,
   terrier: dogBeast((l) => dogArt(0, l)),
   'terrier-gray': dogBeast((l) => dogArt(1, l)),
   wolf: dogBeast((l) => wolfArt(0, l)),
