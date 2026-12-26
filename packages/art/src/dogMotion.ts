@@ -436,7 +436,7 @@ function turnOut(leg: DogLeg, pose: DogPose, i: number): void {
 }
 
 /** The turn that lays the axes on these three. */
-function turnOf(x: QV, y: QV, z: QV, out: Turn): void {
+function turnOf(x: Readonly<QV>, y: Readonly<QV>, z: Readonly<QV>, out: Turn): void {
   const [xx, yy, zz] = [x[0], y[1], z[2]];
   // From the largest of the four, or a half turn is lost in rounding.
   const by = [1 + xx - yy - zz, 1 - xx + yy - zz, 1 - xx - yy + zz, 1 + xx + yy + zz];
