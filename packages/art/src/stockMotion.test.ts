@@ -195,15 +195,35 @@ describe('the farm beasts about their business', () => {
         newQuadPose(),
       );
       let was = stood.rise;
+      const cut = legs.map((l) => ({ ...l, lower: 0 })) as unknown as typeof legs;
+      const bent = [0, 0, 0, 0];
       for (let k = 0; k <= 60; k++) {
         const pose = stockDown(a, stood, k / 60, 0, newQuadPose());
         expect(Math.abs(pose.rise - was), `${kind} at ${k}`).toBeLessThan(0.08 * h);
+        for (let i = 0; i < 4; i++) {
+          // On the ground all the way and never in it: neither a hoof nor the knee or hock above it.
+          expect(quadFoot(legs, pose, i)[1], `${kind} hoof ${i} at ${k}`).toBeGreaterThan(-1e-6);
+          expect(quadFoot(cut, pose, i)[1], `${kind} joint ${i} at ${k}`).toBeGreaterThan(0);
+          // The hind feet stay where they stood until it is on its knees.
+          if (i > 1 && k <= 30) {
+            const [x, y, z] = quadFoot(legs, pose, i);
+            const [x0, y0, z0] = stood.feet[i]!;
+            expect(Math.hypot(x - x0, y - y0, z - z0), `${kind} hind foot ${i} at ${k}`).toBeLessThan(
+              1e-3 * h,
+            );
+          }
+          // (0.09 rad at the most, a cow's as she goes down behind: a joint that snaps would be three times that.)
+          if (k) expect(Math.abs(pose.lower[i]! - bent[i]!), `${kind} leg ${i} at ${k}`).toBeLessThan(0.12);
+          bent[i] = pose.lower[i]!;
+        }
         was = pose.rise;
       }
       // Lying, it is on its belly, and no hoof or hock is far under the ground or up in the air.
       for (const side of [-1, 0, 1] as const) {
         const pose = stockDown(a, stood, 1, 0, newQuadPose(), side);
-        expect(a.belly! + pose.rise, kind).toBeCloseTo(0.03 * a.belly!, 6);
+        // (A hair over the ground: 0.03 of what its belly hangs at, and a pig 0.007 of a leg more, on her short knees.)
+        expect(a.belly! + pose.rise, kind).toBeGreaterThan(0);
+        expect(a.belly! + pose.rise, kind).toBeLessThan(0.03 * a.belly! + 0.01 * h);
         for (let i = 0; i < 4; i++) {
           expect(quadFoot(legs, pose, i)[1], `${kind} foot ${i}`).toBeGreaterThan(-0.06 * h);
           expect(quadFoot(legs, pose, i)[1], `${kind} foot ${i}`).toBeLessThan(0.4 * h);

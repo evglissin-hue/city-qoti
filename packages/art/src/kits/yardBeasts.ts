@@ -68,8 +68,9 @@ const PIG: StockBuild = {
   ],
   soft: [0.045, 0.045],
   thigh: [
-    egg([0.049, 0.133, -0.112], [0.0365, 0.06, 0.05], 0.02),
-    limb([0.049, 0.125, -0.104], [0.049, 0.09, -0.1], 0.036, 0.029, 0.03, 0.86),
+    // (Well under the ham's own skin where it lies in it, and out of it only lower down: two skins in one place are a saw.)
+    egg([0.0475, 0.126, -0.112], [0.0275, 0.05, 0.043], 0.02),
+    limb([0.049, 0.12, -0.104], [0.049, 0.09, -0.1], 0.0305, 0.0285, 0.03, 0.86),
   ],
   shoulder: [egg([0.047, 0.128, 0.08], [0.027, 0.042, 0.032], 0.03)],
   spines: {
@@ -271,26 +272,16 @@ function pigFace(
     const root: V3 = [s * 0.0315, 0.1965, 0.152];
     const tip: V3 = [s * (0.0315 + 0.034 * ear), 0.1965 - 0.016 * ear, 0.152 + 0.05 * ear];
     if (!near) {
-      for (const y of [1, -1]) {
-        const mid: V3 = [s * 0.05, 0.2, 0.18];
-        h.tri3(
-          add(root, [s, 0, 0], 0.016),
-          [s * 0.3, y, 0],
-          add(root, [-s, 0, 0], 0.016),
-          [s * 0.3, y, 0],
-          mid,
-          [s * 0.3, y, 0],
-          tone(dark, c.under, 0.3),
-        );
-        h.tri3(
-          add(root, [-s, 0, 0], 0.016),
-          [s * 0.3, y, 0],
-          mid,
-          [s * 0.3, y, 0],
-          tip,
-          [s * 0.3, y, 0.2],
-          tone(dark, c.under, 0.3),
-        );
+      // (Its under face lit from the side, not from below: a flap that lies on the head is no dark hole in it.)
+      const own = tone(dark, c.under, 0.3);
+      const [a, b]: [V3, V3] = [add(root, [s, 0, 0], 0.016), add(root, [-s, 0, 0], 0.016)];
+      const mid: V3 = [s * 0.05, 0.2, 0.18];
+      for (const n of [
+        [s * 0.5, 0.85, 0.1],
+        [s, -0.3, 0],
+      ] as V3[]) {
+        h.two(a, n, own, b, n, own, mid, n, own);
+        h.two(b, n, own, mid, n, own, tip, n, own);
       }
       continue;
     }
@@ -394,10 +385,9 @@ const GOAT: StockBuild = {
     limb([0, 0.297, 0.03], [0, 0.299, -0.1], 0.0145, 0.017, 0.034, 1.7),
     both(egg([0.035, 0.258, 0.068], [0.018, 0.05, 0.032], 0.03, -0.2)),
     both(limb([0.031, 0.232, 0.1], [0.036, 0.204, 0.078], 0.018, 0.018, 0.028, 0.84)),
-    egg([0, 0.266, -0.112], [0.042, 0.042, 0.052], 0.03),
+    egg([0, 0.265, -0.114], [0.045, 0.044, 0.054], 0.034),
     both(egg([0.0415, 0.2985, -0.1], [0.0098, 0.0115, 0.0158], 0.019, 0.1, -0.3)),
-    both(egg([0.018, 0.286, -0.157], [0.0085, 0.01, 0.01], 0.034)),
-    limb([0, 0.302, -0.1], [0, 0.3, -0.155], 0.011, 0.009, 0.026),
+    limb([0, 0.301, -0.1], [0, 0.294, -0.15], 0.0105, 0.0085, 0.034),
     both(egg([0.033, 0.228, -0.117], haunch ? [0.025, 0.056, 0.047] : [0.0215, 0.052, 0.043], 0.033, 0.1)),
     carve(both(egg([0.079, 0.273, -0.062], [0.025, 0.029, 0.026], 0.03))),
   ],
@@ -696,10 +686,11 @@ function goatFace(
     h.wear('warm');
     const pts: V3[] = [
       [s * 0.0115, 0.397, 0.157],
-      [s * 0.0165, 0.433, 0.152],
-      [s * 0.0245, 0.463, 0.129],
-      [s * 0.034, 0.478, 0.094],
-      [s * 0.043, 0.477, 0.064],
+      // (Swept back from the root: one that rises straight points ahead like a feeler when she grazes.)
+      [s * 0.0165, 0.426, 0.14],
+      [s * 0.0245, 0.449, 0.111],
+      [s * 0.034, 0.459, 0.075],
+      [s * 0.043, 0.454, 0.044],
     ];
     const horn: Paint = (p) =>
       tone(

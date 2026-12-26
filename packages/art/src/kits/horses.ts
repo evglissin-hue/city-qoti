@@ -354,7 +354,7 @@ function harness(h: Hide, c: Coat, near: boolean, f: Forms): void {
         [s, 0, 0],
       ],
       ...[1.62, 1.9, 2.2, 2.55, 2.86, Math.PI].map((b): readonly [V3, V3] =>
-        // (High on the quarter, where the thigh hardly moves under it.)
+        // (High on the quarter, where the thigh hardly moves under it, and off it by as much as it does.)
         touch(all, [0, 0.336, -0.16], [s * Math.sin(b), 0, Math.cos(b)], 0.0105),
       ),
     ];

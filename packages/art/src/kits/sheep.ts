@@ -252,7 +252,7 @@ const SHORN: StockBuild = {
     both(limb([0.039, 0.225, 0.112], [0.044, 0.2, 0.088], 0.022, 0.021, 0.034, 0.84)),
     egg([0, 0.262, -0.128], [0.051, 0.05, 0.06], 0.036),
     both(egg([0.049, 0.298, -0.112], [0.0115, 0.013, 0.018], 0.024, 0.1, -0.3)),
-    both(egg([0.023, 0.289, -0.186], [0.01, 0.012, 0.012], 0.022)),
+    both(egg([0.022, 0.285, -0.181], [0.01, 0.012, 0.012], 0.036)),
     limb([0, 0.303, -0.11], [0, 0.3, -0.18], 0.013, 0.01, 0.03),
     both(egg([0.038, 0.222, -0.132], haunch ? [0.031, 0.063, 0.055] : [0.027, 0.059, 0.051], 0.04, 0.1)),
     carve(both(egg([0.092, 0.272, -0.072], [0.03, 0.03, 0.028], 0.035))),
@@ -299,8 +299,8 @@ const SHORN: StockBuild = {
       neck: {
         path: [
           [0, 0.262, 0.095],
-          [0, 0.292, 0.145],
-          [0, 0.317, 0.186],
+          [0, 0.29, 0.145],
+          [0, 0.309, 0.178],
         ],
         back: [],
         front: [0.8],
@@ -638,8 +638,7 @@ export function sheepArt(breed: number, level: AnimalLevel, guise: SheepGuise = 
     const h = dress(new Hide(tall));
     lay(h, f.neck, paint, undefined, (p) => f.headThere(p[0], p[1], p[2]) < -0.008);
     onHead(h, b, () => {
-      if (kind !== 'shorn' || near)
-        topknot(h, br, near, kind === 'shorn' ? tone(br.clip, br.wool, 0.6) : wool, young);
+      topknot(h, br, near, kind === 'shorn' ? tone(br.clip, br.wool, 0.6) : wool, young);
       paintFace(h, br, near, f, young);
       if (ram) horn(h, br, near);
     });

@@ -2,12 +2,13 @@
 // a head, and that a dozen pied cows are a dozen different ones.
 import { Matrix4, Vector3, type BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
-import { HIDE_MAPS, hideMap, piedAt } from '../coatPaint';
+import { CALF_MAP, HIDE_MAPS, hideMap, piedAt } from '../coatPaint';
 import { MOVER } from '../flex';
 import type { V3 } from '../geometry';
 import { quadRest } from '../quadGait';
 import { COAT } from '../surface';
 import { animalArt, standingAnimal, type AnimalGuise, type AnimalLevel } from './animals';
+import { PIED } from './coat';
 import { newQuadMatrices, poseQuad } from './limbs';
 import type { AnimalKind } from './types';
 
@@ -38,7 +39,7 @@ function cost(kind: AnimalKind, breed: number, level: AnimalLevel, guise?: Anima
 
 describe('the beasts of the farm', () => {
   it('stay under 900 triangles far and 6,000 near, every breed in everything it wears', () => {
-    // (Measured: 682, a lamb, to 886, a ram, far; 4,190, a piglet, to 5,990, a cow, near.)
+    // (Measured: 692, a lamb, to 886, a ram, far; 4,198, a piglet, to 5,986, a cow, near.)
     for (const [kind, guise] of KEPT)
       for (let breed = 0; breed < 3; breed++) {
         const what = `${kind} ${breed} ${guise ?? ''}`;
@@ -124,17 +125,37 @@ describe('the maps of a pied hide', () => {
           const [p, q] = [maps[a]!.places, maps[b]!.places];
           let differ = 0;
           for (let i = 0; i < p.length; i++) if (p[i] !== q[i]) differ++;
-          // (Two of the calves' are a tenth apart; any two cows a fifth.)
-          expect(differ / p.length, `${a} and ${b}`).toBeGreaterThan(young ? 0.09 : 0.18);
+          // (Measured: the nearest two of them, cows or calves, differ over 0.24 of the flank.)
+          expect(differ / p.length, `${a} and ${b}`).toBeGreaterThan(0.2);
         }
     }
   });
 
-  it('the legs and the belly are pale, the neck and the shoulder of the dark coat, whatever the map', () => {
-    for (let map = 0; map < HIDE_MAPS; map++) {
-      expect(piedAt(hideMap(map, 1), [0.076, 0.12, -0.2])).toBeLessThan(0);
-      expect(piedAt(hideMap(map, 1), [0, 0.165, -0.1])).toBeLessThan(0);
-      expect(piedAt(hideMap(map, 1), [0.06, 0.42, 0.2])).toBeGreaterThan(0);
+  it('the legs and the belly are pale, whatever the map, and the shoulder is dark all round where the neck joins it', () => {
+    for (const young of [false, true]) {
+      const a = animalArt('cow', 0, 'near', young ? 'calf' : undefined);
+      const [p, s] = [a.body.getAttribute('position'), a.body.getAttribute('surface')];
+      const k = young ? CALF_MAP : 1;
+      // (The neck is painted dark from end to end: a pale island beside it would end in a straight line.)
+      const collar: V3[] = [];
+      for (let i = 0; i < p.count; i++) {
+        const at: V3 = [p.getX(i), p.getY(i), p.getZ(i)];
+        if (
+          Math.floor(s.getX(i) / PIED) === 1 &&
+          at[2] > a.neck[2] - 0.05 * k &&
+          at[1] > a.neck[1] - 0.03 * k
+        )
+          collar.push(at);
+      }
+      expect(collar.length).toBeGreaterThan(200);
+      for (let map = 0; map < HIDE_MAPS; map++) {
+        const number = hideMap(map, 1, young);
+        expect(Math.min(...collar.map((at) => piedAt(number, at))), `map ${map}`).toBeGreaterThan(0.15);
+        for (const leg of a.quad!.legs)
+          expect(piedAt(number, [leg.pivot[0], 0.4 * leg.pivot[1], leg.pivot[2]]), `map ${map}`).toBeLessThan(
+            0,
+          );
+      }
     }
   });
 });

@@ -50,8 +50,8 @@ const CUTS: readonly V3[] = [
   [3.41, 0.18, 1.62],
   [3.99, 0.53, 0.77],
   [4.52, 0.91, 1.29],
-  [5.07, 0.36, 0.44],
-  [5.63, 0.74, 1.85],
+  [0.91, 0.18, 0.46],
+  [1.83, 0.57, 0.02],
 ];
 
 /** A wave through the beast: the way it runs (radians a tile), where it starts, and how strong it is. */
@@ -75,6 +75,8 @@ const DABS: readonly Grain[] = [
   [29, 13, -27, 1.2, 1],
   [93, 71, -83, 0, 0.3],
 ];
+/** How surely a shoulder is of the dark coat, whatever the waves say there: a pale island would be cut off straight where the neck begins. */
+const COLLAR = 4.4;
 /** Where one of the pig's maps is from the next. */
 const DAB_CUT: V3 = [0.37, 0.11, 0.23];
 /** How far up a cow the pale of her legs and belly goes, and how that line rises and falls along her. */
@@ -116,7 +118,7 @@ export function piedAt(number: number, p: Readonly<V3>): number {
   const cut = CUTS[map]!;
   const [x, y, z] = [px + cut[0], py + cut[1], pz + cut[2]];
   const up = young ? py * 1.4 - 0.205 : py;
-  const f = sum(PIED, x, y, z) + 3.6 * ramp(0.06, 0.15, pz) * ramp(0.22, 0.33, up);
+  const f = sum(PIED, x, y, z) + COLLAR * ramp(0.06, 0.15, pz) * ramp(0.22, 0.33, up);
   return f * 0.6 + 0.12 - 2.7 * (1 - ramp(0.2, 0.31, up + sum(TIDE, x, y, z)));
 }
 
@@ -133,7 +135,7 @@ float qPiedGrain(vec3 p, float up, int map) {
   vec3 q = p + cuts[map];
   float f = ${glsl(PIED)};
   // The head and the neck are always of the dark coat, the legs and the belly always pale.
-  f += 3.6 * smoothstep(0.06, 0.15, p.z) * smoothstep(0.22, 0.33, up);
+  f += ${COLLAR.toFixed(1)} * smoothstep(0.06, 0.15, p.z) * smoothstep(0.22, 0.33, up);
   return f * 0.6 + 0.12 - 2.7 * (1.0 - smoothstep(0.2, 0.31, up + ${glsl(TIDE)}));
 }
 // The same on a pig: a few dabs thrown at it, no two alike, their edges a little rough.

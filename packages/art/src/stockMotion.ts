@@ -20,6 +20,7 @@ import {
   quadGait,
   quadHeight,
   quadRest,
+  quadSolve,
   restFoot,
   type QuadGaitDef,
   type QuadGaitName,
@@ -396,6 +397,68 @@ function couch(art: AnimalArt, breath: number, side: number, out: QuadPose): Qua
   return out;
 }
 
+const kneesOf = new WeakMap<QuadLegs, QuadLegs>();
+/** The same legs cut off at the joint, whose feet are then the knees and the hocks. */
+function knees(legs: QuadLegs): QuadLegs {
+  let k = kneesOf.get(legs);
+  if (!k) kneesOf.set(legs, (k = legs.map((l) => ({ ...l, lower: 0 })) as unknown as QuadLegs));
+  return k;
+}
+const spot: [number, number, number] = [0, 0, 0];
+
+/** Tips the forehand up about the hind feet until its knees are on the ground and not in it. */
+function upFore(legs: QuadLegs, pose: QuadPose): void {
+  const long = legs[0].pivot[2] - legs[2].pivot[2];
+  for (let n = 0; n < 4; n++) {
+    let sunk = 0;
+    for (let i = 0; i < 2; i++)
+      sunk = Math.max(sunk, 0.06 * legs[i]!.upper - quadFoot(knees(legs), pose, i, spot)[1]);
+    if (sunk < 1e-6) return;
+    pose.rise += sunk / 2;
+    pose.pitch -= sunk / long;
+  }
+}
+
+const loose = new Float64Array(16);
+/**
+ * Bends the legs over hooves that stay where they are (`feet`) under a body on its way down, as far as they are not yet
+ * let go: `fore` and `hind` are how far each pair is on its own way already (0 planted to 1).
+ */
+function overFeet(legs: QuadLegs, pose: QuadPose, feet: QuadPose['feet'], fore: number, hind: number): void {
+  const each = [pose.upper, pose.lower, pose.splay, pose.hoof];
+  each.forEach((a, k) => {
+    for (let i = 0; i < 4; i++) loose[4 * k + i] = a[i]!;
+  });
+  for (let i = 0; i < 4; i++) {
+    pose.planted[i] = true;
+    for (let c = 0; c < 3; c++) pose.feet[i]![c] = feet[i]![c]!;
+  }
+  quadSolve(legs, pose);
+  each.forEach((a, k) => {
+    for (let i = 0; i < 4; i++) a[i] = mix(a[i]!, loose[4 * k + i]!, i < 2 ? fore : hind);
+  });
+  for (let i = 0; i < 4; i++) pose.planted[i] = (i < 2 ? fore : hind) <= 0;
+}
+
+/** Folds each leg as much more as brings its hoof out of the ground: between two poses joints go in straight lines, and take it under. */
+function foldOut(legs: QuadLegs, pose: QuadPose): QuadPose {
+  for (let i = 0; i < 4; i++) {
+    if (quadFoot(legs, pose, i, spot)[1] < -1e-7) {
+      const from = pose.lower[i]!;
+      let [low, high] = [0, 1.6];
+      for (let k = 0; k < 14; k++) {
+        const mid = (low + high) / 2;
+        pose.lower[i] = from - legs[i]!.bend * mid;
+        if (quadFoot(legs, pose, i, spot)[1] < 0) low = mid;
+        else high = mid;
+      }
+      pose.lower[i] = from - legs[i]!.bend * high;
+    }
+    quadFoot(legs, pose, i, pose.feet[i]);
+  }
+  return pose;
+}
+
 /**
  * Down (`down` 0 on its feet to 1 lying) through the forelegs' knees, the hind legs after, and up the same way back,
  * the hind first: over whatever pose it stood in. `breath` is its breath (cycles), `side` the side its hind legs lie to.
@@ -409,9 +472,23 @@ export function stockDown(
   side: -1 | 0 | 1 = 1,
 ): QuadPose {
   if (down <= 0.001) return from;
-  quadRest(art.quad!.legs, 'kneel', breath, kneeling);
-  if (down < 0.5) return mixQuadPose(from, kneeling, smooth(0, 0.5, down), out);
-  return mixQuadPose(kneeling, couch(art, breath, side, lying), smooth(0.5, 1, down), out);
+  const { legs } = art.quad!;
+  // On its knees, the hind feet where they stood: they do not stir until the hind quarters go down after them.
+  quadRest(legs, 'kneel', breath, kneeling);
+  upFore(legs, kneeling);
+  overFeet(legs, kneeling, from.feet, 1, 0);
+  if (down < 0.5) {
+    const u = smooth(0, 0.5, down);
+    mixQuadPose(from, kneeling, u, out);
+    upFore(legs, out);
+    overFeet(legs, out, from.feet, smooth(0.25, 0.85, u), 0);
+    return foldOut(legs, out);
+  }
+  const u = smooth(0.5, 1, down);
+  mixQuadPose(kneeling, couch(art, breath, side, lying), u, out);
+  upFore(legs, out);
+  overFeet(legs, out, from.feet, 1, smooth(0.08, 0.7, u));
+  return foldOut(legs, out);
 }
 
 const tread: { s: StockStep | null; legs: QuadLegs | null; high: number } = { s: null, legs: null, high: 0 };
