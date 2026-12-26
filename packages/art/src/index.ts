@@ -298,7 +298,7 @@ export {
 export { SPADE_TOP, spadeArt, WATERFOWL, waterfowlArt, type Waterfowl } from './kits/birdPaint';
 export { beatWings, WING_STYLES, type Winged, type WingStyle } from './birdMotion';
 export { catArt, catCoat, catMaking, catNear, catPose, type CatArt, type CatPose } from './kits/cats';
-export { FLYERS, flyerParts, swimmerParts, SWIMMERS } from './kits/smallOnes';
+export { flyerMaking, FLYERS, flyerParts, swimmerMaking, swimmerParts, SWIMMERS } from './kits/smallOnes';
 export {
   DEER,
   FOX,

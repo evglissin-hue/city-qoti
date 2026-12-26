@@ -8,9 +8,11 @@ import { describe, expect, it } from 'vitest';
 import { readValleyFile } from '../app/valleyFile';
 import { Mirror } from '../state/mirror';
 import { Ahead, LONG_ENOUGH_MS, SETTLED_MS, SHARE, type Coming, type Moment } from './ahead';
+import { createWorldEnv } from './env';
 import { isBird } from './herd';
 import { animalsLayer } from './layers/animals';
 import { cartsLayer } from './layers/carts';
+import { crittersLayer } from './layers/critters';
 import { dogOf, petsLayer } from './layers/pets';
 import type { LayerContext } from './layers/types';
 
@@ -222,5 +224,33 @@ describe('the farms', () => {
     layer.frame!(0.016);
     expect(layer.lives().some((l) => l.beasts.some((b) => !isBird(b.stock)))).toBe(true);
     expect(layer.coming!()).toEqual([]);
+  });
+});
+
+describe('the smallest ones', () => {
+  it('are not waited for by the first picture, and are there as soon as there was a moment for them', () => {
+    const { ahead, frame } = bench();
+    const camera = new PerspectiveCamera();
+    const scene = new Scene();
+    const layer = crittersLayer();
+    layer.init({
+      scene,
+      mirror: new Mirror(),
+      material: undefined as never,
+      invalidate: () => {},
+      camera,
+      env: createWorldEnv(camera),
+      ahead,
+    } as LayerContext);
+    expect(scene.children).toHaveLength(0);
+    expect(ahead.left).toBe(2);
+    for (let i = 0; i < 3; i++) {
+      frame(null);
+      layer.frame!(0.016);
+    }
+    // The flyers and the swimmers, a batch each.
+    expect(scene.children).toHaveLength(2);
+    expect(ahead.spent.made).toBe(2);
+    layer.dispose();
   });
 });

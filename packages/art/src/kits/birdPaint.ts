@@ -862,10 +862,10 @@ const ROBIN_WING = (flight: number, under: number): SpreadWing => ({
 });
 
 /** One wing of a small bird, the right, flat from the shoulder at its origin toward +x (the critters' batch turns it itself). */
-export function songWing(): BufferGeometry {
+export function* songWing(): Steps<BufferGeometry> {
   const h = new Pelt(0.05, 0.05);
   const w = ROBIN_WING(ROBIN.wing, ROBIN.white);
-  finish(spreadWings(h, false, { ...w, root: [0, 0] }, [1]));
+  yield* spreadWings(h, false, { ...w, root: [0, 0] }, [1]);
   return h.build();
 }
 
@@ -1269,12 +1269,15 @@ export function* storkOf(near: boolean): Steps<StorkArt> {
 export const WATERFOWL = ['drake', 'duck', 'duckling', 'swan', 'cygnet'] as const;
 export type Waterfowl = (typeof WATERFOWL)[number];
 
-/**
- * One of the waterfowl on the water (y 0 the waterline, a little of it below), facing +z. The head and neck are
- * apart: they turn about `neck` when the bird dabbles.
- */
-export function waterfowlArt(kind: Waterfowl): { body: BufferGeometry; head: BufferGeometry; neck: V3 } {
-  if (kind === 'swan' || kind === 'cygnet') return swan(kind === 'cygnet');
+/** One of the waterfowl on the water (y 0 the waterline, a little of it below), facing +z. The head and neck are apart: they turn about `neck` when the bird dabbles. */
+export interface WaterfowlArt {
+  body: BufferGeometry;
+  head: BufferGeometry;
+  neck: V3;
+}
+
+export function* waterfowl(kind: Waterfowl): Steps<WaterfowlArt> {
+  if (kind === 'swan' || kind === 'cygnet') return yield* swan(kind === 'cygnet');
   const drake = kind === 'drake';
   const young = kind === 'duckling';
   const [back, side, breast] = drake
@@ -1293,7 +1296,7 @@ export function waterfowlArt(kind: Waterfowl): { body: BufferGeometry; head: Buf
     [0.051, 0.037, 0.008, 0.0235, 0.0165],
   ]);
   h.wear('feather');
-  h.form(body, {
+  yield* h.forming(body, {
     rings: 6,
     seg: 10,
     ends: [0.005, 0.009],
@@ -1306,18 +1309,16 @@ export function waterfowlArt(kind: Waterfowl): { body: BufferGeometry; head: Buf
   });
   if (!young) {
     const dark = tone(back, 0x3a2f26, 0.45);
-    finish(
-      foldedWings(h, body, false, {
-        from: 4.1,
-        to: 0.6,
-        top: [0.95, 0.55, 0.42, 0.4],
-        low: [1.25, 1.5, 1.42, 0.95],
-        lift: 0.0048,
-        plumb: UP,
-        paint: (p) => tone(back, dark, step(0, -0.05, p[2])),
-        tips: { long: 0.018, w: 0.0062, n: 1, paint: dark },
-      }),
-    );
+    yield* foldedWings(h, body, false, {
+      from: 4.1,
+      to: 0.6,
+      top: [0.95, 0.55, 0.42, 0.4],
+      low: [1.25, 1.5, 1.42, 0.95],
+      lift: 0.0048,
+      plumb: UP,
+      paint: (p) => tone(back, dark, step(0, -0.05, p[2])),
+      tips: { long: 0.018, w: 0.0062, n: 1, paint: dark },
+    });
     // The flash on the wing: blue between two white lines.
     for (const s of [-1, 1])
       for (const [z0, z1, r0, r1, off, hex] of [
@@ -1361,7 +1362,7 @@ export function waterfowlArt(kind: Waterfowl): { body: BufferGeometry; head: Buf
   const cap = drake ? green : young ? 0x7a6234 : 0x7f6140;
   const n = new Pelt(0.1, 0.01);
   n.wear('feather');
-  n.form(
+  yield* n.forming(
     neckRows([
       [0.0245, 0.033, 0.016, 0.015, 0.0165],
       [0.0375, 0.0455, 0.0118, 0.0115, 0.0128],
@@ -1403,8 +1404,10 @@ export function waterfowlArt(kind: Waterfowl): { body: BufferGeometry; head: Buf
   return { body: h.build(), head: n.build(), neck: [0, 0.03, 0.036] };
 }
 
+export const waterfowlArt = (kind: Waterfowl): WaterfowlArt => finish(waterfowl(kind));
+
 /** A swan with her wings a little lifted, like sails; a cygnet, gray and round. */
-function swan(young: boolean): ReturnType<typeof waterfowlArt> {
+function* swan(young: boolean): Steps<WaterfowlArt> {
   const white = young ? 0xb7ada0 : 0xfaf7ee;
   const shade = young ? 0x9b9186 : 0xe4dfd2;
   const h = new Pelt(0.14, 0.02);
@@ -1417,7 +1420,7 @@ function swan(young: boolean): ReturnType<typeof waterfowlArt> {
     [0.078, 0.057, 0.008, 0.032, 0.0255],
   ]);
   h.wear('feather');
-  h.form(body, { rings: 7, seg: 10, ends: [0.009, 0.014], bands: 1, plumb: UP, paint: white });
+  yield* h.forming(body, { rings: 7, seg: 10, ends: [0.009, 0.014], bands: 1, plumb: UP, paint: white });
   if (!young)
     for (const s of [-1, 1])
       // Three rows of feathers a side, each over the next, their ends lifted off the back.
@@ -1468,7 +1471,7 @@ function swan(young: boolean): ReturnType<typeof waterfowlArt> {
         [0.1765, 0.1105, 0.0134],
         [0.166, 0.1285, 0.0092],
       ];
-  n.form(neckRows(line.map(([y, z, r]) => [y, z, r, r, r] as const)), {
+  yield* n.forming(neckRows(line.map(([y, z, r]) => [y, z, r, r, r] as const)), {
     rings: young ? 6 : 9,
     seg: 8,
     ends: [0, 0.006],
