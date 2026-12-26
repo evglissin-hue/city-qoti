@@ -57,14 +57,16 @@ describe('the painted beasts', () => {
   });
 
   it('the small wild ones and the cats stay small', () => {
+    // Their caps are every wild one's (900 far, 5,000 near). A badger is drawn from two of its parts four times each:
+    // 4,178 near and 762 far as it stands; the others are one piece.
     for (const [near, far, most] of [
-      [badgerArt('near'), badgerArt('far'), [1250, 300]],
-      [hedgehogPiece('near', false), hedgehogPiece('far', false), [560, 190]],
-      [hedgehogPiece('near', true), hedgehogPiece('far', true), [560, 190]],
-      [squirrelPiece('near', false), squirrelPiece('far', false), [420, 260]],
-      [squirrelPiece('near', true), squirrelPiece('far', true), [420, 260]],
-      [otterPiece('near', false), otterPiece('far', false), [420, 200]],
-      [otterPiece('near', true), otterPiece('far', true), [420, 200]],
+      [badgerArt('near').parts, badgerArt('far').parts, [2850, 520]],
+      [hedgehogPiece('near', false), hedgehogPiece('far', false), [3100, 480]],
+      [hedgehogPiece('near', true), hedgehogPiece('far', true), [3000, 450]],
+      [squirrelPiece('near', false), squirrelPiece('far', false), [2450, 560]],
+      [squirrelPiece('near', true), squirrelPiece('far', true), [2300, 520]],
+      [otterPiece('near', false), otterPiece('far', false), [1600, 260]],
+      [otterPiece('near', true), otterPiece('far', true), [2050, 450]],
     ] as const) {
       const count = (a: unknown): number => pieces(a).reduce((n, g) => n + tris(g), 0);
       expect(count(near)).toBeLessThanOrEqual(most[0]);

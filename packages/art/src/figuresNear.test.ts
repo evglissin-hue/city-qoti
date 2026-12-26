@@ -380,15 +380,18 @@ describe('the wildlife near make', () => {
       expect(b.stride).toBe(a.stride);
       const farMost = Math.max(...far.get(kind)!.map(frameTris));
       const nearMost = Math.max(...near.get(kind)!.map(frameTris));
-      // Budget (cycle-p11-finer-figures.md): far under 800 an animal, near under 4,500.
-      // Measured (P11F round two), the most of its poses: rabbit 776 / 3664, deer 710 (a buck) /
-      // 4424 (a spotted fawn), fox 630 / 4384, heron 629 / 4396 (in flight, the wings out).
-      expect(farMost, `${kind} far`).toBeLessThanOrEqual(305);
-      expect(nearMost, `${kind} near`).toBeLessThanOrEqual(1600);
+      // Budget (cycle-p17-livelier-folk-and-beasts.md): far under 900 an animal, near under 5,000.
+      // Measured, the most of its poses: rabbit 852 / 4552, deer 864 (a buck) / 4952 (a spotted fawn),
+      // fox 876 / 4236, heron 849 / 4335 (in flight, the wings out).
+      expect(farMost, `${kind} far`).toBeLessThanOrEqual(900);
+      expect(nearMost, `${kind} near`).toBeLessThanOrEqual(5000);
       expect(nearMost).toBeGreaterThan(farMost * 2);
-      a.body.computeBoundingBox();
-      b.body.computeBoundingBox();
-      expect(Math.abs(b.body.boundingBox!.max.y - a.body.boundingBox!.max.y)).toBeLessThan(0.02);
+      // (Each is built at its coat's grain, wildFrame.ts: read at life size.)
+      const top = (g: BufferGeometry): number => {
+        g.computeBoundingBox();
+        return g.boundingBox!.max.y / ((g.userData.grain as number | undefined) ?? 1);
+      };
+      expect(Math.abs(top(b.body) - top(a.body)), kind).toBeLessThan(0.006);
     }
     expect(wildArt('starling', 'near')).toBe(wildArt('starling', 'far'));
   });
@@ -411,14 +414,14 @@ describe('the wildlife near make', () => {
       expect(deerGraze(deer.legs!, down, 2).miss, `graze ${down}`).toBeLessThan(0.002);
   });
 
-  it('every kind out at once takes at most 16 instanced draws at one make', () => {
+  it('every kind out at once takes at most 21 instanced draws at one make', () => {
     for (const level of ['far', 'near'] as const) {
       const geos = new Set<BufferGeometry>([wildArt('starling', level).body]);
       for (const fs of posed(level).values())
         for (const f of fs) for (let i = 0; i < f.n; i++) geos.add(f.geo[i]!);
-      // 16 at the far make; 19 near, where the deer's hind uppers and ears are parts of their own (limbs.ts,
-      // wildlife.ts). The fawn's spots and the buck's antlers are the far stick.
-      expect(geos.size, level).toBeLessThanOrEqual(level === 'far' ? 16 : 19);
+      // 18 at the far make; 21 near, where a deer's hind uppers and ears and a fox's shanks are parts of their own.
+      // One stick serves every kind that has any (a buck's antlers, a fawn's spots, a fox's and a heron's legs).
+      expect(geos.size, level).toBeLessThanOrEqual(level === 'far' ? 18 : 21);
     }
   });
 });
