@@ -138,6 +138,22 @@ describe('sitting for real', () => {
     expect(a.heading).toBeCloseTo(b.heading, 6);
   });
 
+  it("has nobody in anybody's lap when more come to a bench than it seats: they sit on the grass at its ends", () => {
+    const m = mirror();
+    const bench = [...m.decor.values()].filter((d) => d.def === 'bench').sort((a, b) => a.id - b.id)[0]!;
+    const ids = [...m.residents.keys()].sort((a, b) => a - b).slice(0, 5);
+    const at = [fpToWorld(bench.fx), fpToWorld(bench.fz)] as const;
+    const rows = frameRows(frame(ids.map((id) => [id, at[0], at[1], 0, AgentAnim.sit])));
+    const out = new Map<number, SitPlan>();
+    planSitting(m, rows, out);
+    const all = [...out.values()];
+    expect(all.length).toBe(5);
+    expect(all.filter((s) => s.on === bench.id).length).toBe(2);
+    for (const s of all.filter((o) => o.on === 'ground')) expect(s.lift).toBeLessThan(SIT_LIFT);
+    for (const a of all)
+      for (const b of all) if (a.id < b.id) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(0.16);
+  });
+
   it('puts a porch sitter on the doorstep, and anyone else seated on the ground', () => {
     const m = mirror();
     const home = [...m.buildings.values()].find((b) => b.def === 'cottage' && b.stage === 'built')!;

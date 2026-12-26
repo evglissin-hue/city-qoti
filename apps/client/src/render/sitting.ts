@@ -63,6 +63,17 @@ const ON_PIECE = 0.4;
 /** How far from a home's door a porch's sitter may be. */
 const ON_STEP = 1.3;
 
+/**
+ * Where one more sits than a piece has places for (folk walk to it at their own pace, so whoever has had the seat may
+ * still be on it as the next one comes): on the grass at the one end of it or the other, `n` counted from 0, never in
+ * somebody's lap.
+ */
+function besideIt(places: readonly Place[], n: number): Place {
+  const [, z, fx, fz] = places[0]!;
+  const end = Math.max(...places.map(([x]) => Math.abs(x)));
+  return [(n % 2 === 0 ? 1 : -1) * (end + 0.26 + 0.24 * Math.floor(n / 2)), z + fz * 0.1, fx, fz];
+}
+
 /** Every resident the sim has seated at `tick`, on their seat (into `out`, cleared first). */
 export function planSitting(m: Mirror, rows: ReadonlyMap<number, FrameRow>, out: Map<number, SitPlan>): void {
   out.clear();
@@ -90,7 +101,8 @@ export function planSitting(m: Mirror, rows: ReadonlyMap<number, FrameRow>, out:
       const kit = SEAT_PIECES.get(piece.def)!;
       const k = atPiece.get(piece.id) ?? 0;
       atPiece.set(piece.id, k + 1);
-      const [lx, lz, fx, fz] = kit.places[k % kit.places.length]!;
+      const more = k - kit.places.length;
+      const [lx, lz, fx, fz] = more < 0 ? kit.places[k]! : besideIt(kit.places, more);
       const a = (-piece.rot * 2 * Math.PI) / DECOR_ROTATIONS;
       const c = Math.cos(a);
       const sn = Math.sin(a);
@@ -101,8 +113,8 @@ export function planSitting(m: Mirror, rows: ReadonlyMap<number, FrameRow>, out:
         x: x + lx * c + lz * sn,
         z: z - lx * sn + lz * c,
         heading: Math.atan2(fx * c + fz * sn, -fx * sn + fz * c),
-        lift: seatLift(kit.top),
-        on: piece.id,
+        lift: more < 0 ? seatLift(kit.top) : GROUND_LIFT,
+        on: more < 0 ? piece.id : 'ground',
       });
       continue;
     }
