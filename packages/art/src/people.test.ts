@@ -272,8 +272,8 @@ describe('the figure the game draws', () => {
     for (const style of HAIR_STYLES) {
       const head = headGeometry(style);
       const headNear = headGeometry(style, 'near');
-      // The caps: full at most 1,400, near at most 6,976. Measured: the body 934 and 4,176, the heads 392 (bob) to
-      // 428 (braid) and 2,346 (bob) to 2,720 (curls), so the worst figure is 1,362 and 6,896. (A near head took
+      // The caps: full at most 1,400, near at most 6,976. Measured: the body 936 and 4,176, the heads 392 (bob) to
+      // 428 (braid) and 2,346 (bob) to 2,720 (curls), so the worst figure is 1,364 and 6,896. (A near head took
       // 1,910 to 2,184 before its face had a form of its own; it may be a quarter more than that and no more.)
       expect(tris(body) + tris(head), style).toBeLessThanOrEqual(1400);
       expect(tris(near) + tris(headNear), style).toBeLessThanOrEqual(6976);

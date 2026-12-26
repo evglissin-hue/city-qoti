@@ -96,6 +96,8 @@ const RINGS: readonly (readonly [y: number, full: boolean])[] = [
   [BELT_TOP, true],
   [BELT_LOW, true],
 ];
+/** Where the full level's shirt front comes to its point over a waistcoat. */
+const V_FOOT = 0.188;
 /** The rings an armhole lies between, and the columns: three of the full level's. */
 const HOLE = { top: 0.2162, mid: 0.2085, low: 0.2005, from: 4, to: 8 } as const;
 
@@ -341,6 +343,7 @@ export function body(b: RigBuilder, mk: Make): void {
   // The full level's limbs have six sides, set out to their rounds' thickness (`coarse`).
   const thick = near ? 1 : coarse(6);
   const { rows, heights } = trunkGrid(near);
+  const point = knot(trunkPoint(0, V_FOOT), RIG.none);
   const inHole = (i: number, k: number): boolean => {
     const from = k < 10 ? k : otherSide(k + step);
     return heights[i]! <= HOLE.top && heights[i]! > HOLE.low && from >= HOLE.from && from < HOLE.to;
@@ -352,6 +355,16 @@ export function body(b: RigBuilder, mk: Make): void {
       if (inHole(i, k)) continue;
       const front = k < 2;
       const next = (k + step) % COLUMNS;
+      if (!near && front && (heights[i] === HOLE.low || heights[i] === V_FOOT)) {
+        // The full level's shirt front comes to a point over the waistcoat, at a corner of its own.
+        const above = heights[i] === HOLE.low;
+        const [a, b, c, d] = [top[k]!, low[k]!, low[next]!, top[next]!];
+        s.tri(a, b, point, vest);
+        if (above) s.tri(a, point, d, cloth);
+        else s.tri(point, b, c, vest);
+        s.tri(point, c, d, vest);
+        continue;
+      }
       s.quad(top[k]!, low[k]!, low[next]!, top[next]!, trunkPaint(y, front, near, { legs, vest }));
     }
   }
@@ -451,8 +464,8 @@ function trunkPaint(y: number, front: boolean, near: boolean, of: { legs: Channe
   if (y < BELT_TOP) return fixed(BELT);
   // Near, the open collar and the waistcoat's edges are painted on (tailor.ts).
   if (near) return of.vest;
-  if (y > 0.2186) return front && y > 0.2203 ? shaded(skin, 0.97) : shaded(cloth, y > 0.2203 ? 0.92 : 1);
-  if (y > 0.2162 || (front && y > 0.182)) return cloth;
+  if (y > 0.2203) return front ? shaded(skin, 0.97) : shaded(cloth, 0.92);
+  if (front && y > HOLE.low) return cloth;
   return y < 0.172 ? shaded(of.vest, 0.94) : of.vest;
 }
 
