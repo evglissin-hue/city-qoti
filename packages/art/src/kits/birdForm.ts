@@ -7,10 +7,9 @@
 // beat by bending (flex.ts `setWings`).
 import type { V3 } from '../geometry';
 import { add, cross, lerp3, norm, step, sub, tone, type Mark, type Paint } from './coat';
-import { along, onForm, Pelt, read, through, type Plumb, type Section } from './pelt';
+import { along, onForm, read, type Pelt, type Plumb, type Section } from './pelt';
 
 export const UP: V3 = [0, 1, 0];
-const TAU = Math.PI * 2;
 
 /** A row of a body: how far along (z), its top, its floor, the height of its widest place and half its width. */
 export type BirdRow = readonly [z: number, top: number, low: number, mid: number, w: number];
@@ -42,7 +41,7 @@ export interface FoldedWing {
 
 /** Both wings folded on a body: shells that lie along its sides, thick at the shoulder and in the middle, thin at every edge. */
 export function foldedWings(h: Pelt, body: readonly Section[], near: boolean, w: FoldedWing): void {
-  const [rows, cols] = near ? [7, 5] : [3, 2];
+  const [rows, cols] = near ? [6, 5] : [3, 2];
   const n = body.length - 1;
   for (const s of [-1, 1]) {
     const at = (u: number, v: number): V3 => {
@@ -85,7 +84,7 @@ export function foldedWings(h: Pelt, body: readonly Section[], near: boolean, w:
         wide: [wide * 0.6, wide, wide * 0.12],
         side: up,
         out,
-        cuts: near ? [2, 3] : [1, 2],
+        cuts: [near ? 2 : 1, 2],
         cup: 0,
         thick: wide * 0.1,
         outer: paint,
@@ -344,7 +343,10 @@ export function birdLeg(hip: number, hock: number, back: number, foot = 0): Bird
   return { bones: [a, b], stand: [-Math.atan2(back, hip - hock), Math.atan2(back + foot, hock)] };
 }
 
-/** A bird's leg hanging from its hip at the origin: the feathered top of it, a thin shank, toes or a web. It bends at the hock. */
+/**
+ * A bird's leg hanging from its hip at the origin: the feathered top of it (which far off is lost in its body), a thin
+ * shank, toes or a web. It bends at the hock.
+ */
 export function legForm(
   h: Pelt,
   near: boolean,
@@ -363,7 +365,8 @@ export function legForm(
   const hock: V3 = [0, -a * Math.cos(s0), a * Math.sin(s0)];
   const sole: V3 = [0, hock[1] - b * Math.cos(s1), hock[2] + b * Math.sin(s1)];
   const { r } = o;
-  const [w, up, down] = o.thigh;
+  const [, up, down] = o.thigh;
+  const w = near ? o.thigh[0] : 0;
   if (w) {
     h.wear('feather');
     h.form(
@@ -374,8 +377,8 @@ export function legForm(
         { y: -down, z: hock[2] * 0.8, w: r * 1.25, up: r * 1.3, down: r * 1.3 },
       ],
       {
-        rings: near ? [0, 1, 2, 3] : [0, 1, 3],
-        seg: near ? 7 : 4,
+        rings: [0, 1, 2, 3],
+        seg: 6,
         ends: [up * 0.4, r],
         bands: 1,
         plumb: [0, 0, 1],
@@ -385,7 +388,7 @@ export function legForm(
   }
   h.wear('warm');
   const from = w ? lerp3([0, 0, 0], hock, Math.min(0.9, down / -hock[1])) : ([0, 0, 0] as V3);
-  h.bar([from, hock, [sole[0], sole[1] + r * 0.9, sole[2]]], [r * 1.05, r * 1.18, r], near ? 5 : 3, o.skin);
+  h.bar([from, hock, [sole[0], sole[1] + r * 0.9, sole[2]]], [r * 1.05, r * 1.18, r], near ? 4 : 3, o.skin);
   const y = sole[1] + r * 0.45;
   const spread = o.web ? [-0.55, 0, 0.55] : near ? [-0.6, 0, 0.6] : [-0.35, 0.35];
   const ends = spread.map((t): V3 => [Math.sin(t) * o.toes, y - r * 0.1, sole[2] + Math.cos(t) * o.toes]);
@@ -426,5 +429,3 @@ export const neckRows = (
   k = 1,
 ): Section[] =>
   rows.map(([y, z, w, up, down]) => ({ y: y * k, z: z * k, w: w * k, up: up * k, down: down * k }));
-
-export { through, TAU };

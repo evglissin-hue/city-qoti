@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { clockHandArt, flierArt, kiteArt, KITE_COLORS, storkArt, storkNest, vaneArt } from './kits/birds';
 import { WATERFOWL, waterfowlArt } from './kits/birdPaint';
+import { fowlArt } from './kits/fowl';
 import { kitById } from './kits';
 import { ICICLE_GLOW, ICICLE_RANKS } from './kits/roofs';
 
@@ -9,16 +10,21 @@ const tris = (g: { getAttribute(n: string): { count: number } }): number =>
 
 describe('birds, wind toys and icicles', () => {
   it('builds small: a stork, its nest, the fliers, a kite, a vane and a clock hand', () => {
-    // The caps for a bird are 900 near and 200 far. Measured, standing: a stork 1,068 and 301, the others 740 to
-    // 1,002 and 229 to 256 (their legs and feet are two draws of a part); in the air 594 to 852 and 166 to 230.
+    // The caps for a bird, its legs in: 900 near and 200 far. Measured, standing: 762 (the crow) to 859 (the stork)
+    // near and 181 to 195 far; in the air 594 (the crow) to 852 (the kestrel) and 166 to 198; in the yard 795 (a hen)
+    // to 886 (the cock) and 167 to 195, a chick 245 and 102.
     for (const level of ['near', 'far'] as const) {
-      const near = level === 'near';
+      const cap = level === 'near' ? 900 : 200;
       const a = storkArt(level);
-      expect(tris(a.body) + tris(a.legs), level).toBeLessThan(near ? 1100 : 320);
-      expect(tris(a.air.body), level).toBeLessThan(near ? 900 : 240);
+      expect(tris(a.body) + tris(a.legs), level).toBeLessThanOrEqual(cap);
+      expect(tris(a.air.body), level).toBeLessThanOrEqual(cap);
+      for (const kind of ['chick', 'cock', 'goose', 'gosling', 'hen'] as const) {
+        const f = fowlArt(kind, 0, level);
+        expect(tris(f.body) + 2 * tris(f.leg), `${kind} ${level}`).toBeLessThanOrEqual(cap);
+      }
       for (const kind of ['swallow', 'goose', 'rook', 'kestrel', 'owl', 'robin'] as const) {
         const f = flierArt(kind, level);
-        expect(tris(f.body), `${kind} ${level}`).toBeLessThan(near ? 900 : 240);
+        expect(tris(f.body), `${kind} ${level}`).toBeLessThanOrEqual(cap);
         // Its wings are as long as they are said to be, either side of it.
         f.body.computeBoundingBox();
         const { min, max } = f.body.boundingBox!;
@@ -27,9 +33,7 @@ describe('birds, wind toys and icicles', () => {
         expect(max.x, kind).toBeLessThan((f.wing.x + f.wing.length) * 1.12);
         if (!f.perch) continue;
         // A bird that perches stands on its own feet.
-        expect(tris(f.perch.body) + 2 * tris(f.perch.leg), `${kind} ${level}`).toBeLessThan(
-          near ? 1020 : 270,
-        );
+        expect(tris(f.perch.body) + 2 * tris(f.perch.leg), `${kind} ${level}`).toBeLessThanOrEqual(cap);
         f.perch.leg.computeBoundingBox();
         expect(f.perch.leg.boundingBox!.min.y, kind).toBeCloseTo(-f.perch.length, 2);
       }

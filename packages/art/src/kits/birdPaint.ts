@@ -50,7 +50,7 @@ function air(near: boolean, o: Air, rest: (h: Pelt) => void): FlierArt {
   const coat = near ? drawn : washed(drawn);
   h.wear('feather');
   h.form(birdRows(o.rows), {
-    rings: near ? Math.min(10, o.rows.length + 2) : 5,
+    rings: near ? Math.min(10, o.rows.length + 2) : Math.min(5, o.rows.length),
     seg: near ? (o.seg ?? 10) : 6,
     ends: [o.rows[0]![4] * 0.7, o.rows[o.rows.length - 1]![4] * 0.7],
     bands: 1,
@@ -534,23 +534,51 @@ const OWL_GOLD = 0xd19a52;
 const OWL_DEEP = 0xa9773c;
 const OWL_WHITE = 0xf8f3e8;
 
+/** The edge of the heart far off, from the notch over the bill round by one cheek to the chin and back. */
+const OWL_HEART = [
+  [0, 0.0135],
+  [0.0115, 0.0195],
+  [0.0225, 0.009],
+  [0.0175, -0.0095],
+  [0, -0.0225],
+  [-0.0175, -0.0095],
+  [-0.0225, 0.009],
+  [-0.0115, 0.0195],
+] as const;
+
 /** The heart of a barn owl's face, on a head whose middle is at `c`, looking along +z. */
 function owlHead(h: Pelt, near: boolean, c: V3): void {
   h.wear('feather');
-  h.ball(c, [0.0305, 0.0285, 0.0265], near ? 10 : 6, near ? 7 : 4, OWL_GOLD, {
-    marks: [
-      {
-        // A heart: two lobes over the eyes, a point under the bill.
-        at: (p) => {
-          const [x, y] = [Math.abs(p[0] - c[0]) / 0.0255, (p[1] - c[1]) / 0.0245];
-          const lobe = 1 - ((x - 0.42) / 0.62) ** 2 - ((y - 0.16) / 0.66) ** 2;
-          const point = Math.min(1 - Math.abs(x) * 1.25 - Math.max(0, -y) * 0.95, 0.5 - y);
-          return p[2] - c[2] > 0.002 ? Math.max(lobe, point) : -1;
+  if (near)
+    h.ball(c, [0.0305, 0.0285, 0.0265], 10, 7, OWL_GOLD, {
+      marks: [
+        {
+          // A heart: two lobes over the eyes, a point under the bill.
+          at: (p) => {
+            const [x, y] = [Math.abs(p[0] - c[0]) / 0.0255, (p[1] - c[1]) / 0.0245];
+            const lobe = 1 - ((x - 0.42) / 0.62) ** 2 - ((y - 0.16) / 0.66) ** 2;
+            const point = Math.min(1 - Math.abs(x) * 1.25 - Math.max(0, -y) * 0.95, 0.5 - y);
+            return p[2] - c[2] > 0.002 ? Math.max(lobe, point) : -1;
+          },
+          paint: OWL_WHITE,
         },
-        paint: OWL_WHITE,
-      },
-    ],
-  });
+      ],
+    });
+  else {
+    // Far off the heart is a leaf of its own on the front of a rounder head: a cut edge would cost more than the head.
+    h.ball(c, [0.0305, 0.0285, 0.0265], 6, 4, OWL_GOLD);
+    const rim = OWL_HEART.map(([x, y]): V3 => [
+      c[0] + x,
+      c[1] + y,
+      c[2] + 0.0265 * Math.sqrt(Math.max(0, 1 - (x / 0.0305) ** 2 - (y / 0.0285) ** 2)) + 0.003,
+    ]);
+    const mid: V3 = [c[0], c[1] + 0.001, c[2] + 0.0285];
+    rim.forEach((p, i) => {
+      const q = rim[(i + 1) % rim.length]!;
+      const face = (r: V3): V3 => [(r[0] - c[0]) * 12, (r[1] - c[1]) * 12, 1];
+      h.tri3(mid, [0, 0, 1], p, face(p), q, face(q), OWL_WHITE);
+    });
+  }
   for (const s of [-1, 1]) {
     if (near)
       bead(h, [c[0] + s * 0.0107, c[1] + 0.0032, c[2] + 0.025], [s * 0.35, 0.05, 1], 0.0047, 0xe9ddc6);
@@ -835,8 +863,8 @@ function robinSitting(near: boolean): FowlArt {
   const coat = { ground: olive, marks: robinMarks(0.0245, 0.0085) };
   const worn = near ? coat : washed(coat, 2);
   h.form(body, {
-    rings: near ? 7 : 4,
-    seg: near ? 10 : 7,
+    rings: near ? 6 : 4,
+    seg: near ? 10 : 6,
     ends: [0.005, 0.006],
     bands: 1,
     plumb: UP,
@@ -871,7 +899,7 @@ function robinSitting(near: boolean): FowlArt {
     narrow: 0.0035,
     wide: 0.0062,
     round: 0.05,
-    feathers: 3,
+    feathers: near ? 3 : 2,
     paint: wing,
   });
   bill(
@@ -971,8 +999,8 @@ export function storkOf(near: boolean): StorkArt {
         { y: 0.212, z: 0.005, w: 0.0082, up: 0.0085, down: 0.0085 },
       ].map((r) => ({ ...r, x })),
       {
-        rings: [0, 1, 2],
-        seg: near ? 7 : 4,
+        rings: near ? [0, 1, 2] : [0, 2],
+        seg: near ? 6 : 3,
         ends: [0, 0.004],
         bands: 1,
         plumb: [0, 0, 1],
@@ -980,23 +1008,22 @@ export function storkOf(near: boolean): StorkArt {
       },
     );
     legs.wear('warm');
+    const foot: V3 = [x, 0.006, 0.004];
+    if (!near) {
+      // Far off: a red line to the ground and the spread of its toes.
+      legs.bar([[x, 0.225, 0.003], foot], [0.0068, 0.0062], 3, STORK_RED);
+      legs.tri([x, 0.005, -0.004], [x - 0.02, 0.003, 0.042], [x + 0.02, 0.003, 0.042], STORK_RED, UP);
+      continue;
+    }
     legs.bar(
-      [
-        [x, 0.225, 0.005],
-        [x, 0.142, -0.006],
-        [x, 0.13, -0.006],
-        [x, 0.006, 0.004],
-      ],
+      [[x, 0.225, 0.005], [x, 0.142, -0.006], [x, 0.13, -0.006], foot],
       [0.0068, 0.0066, 0.0082, 0.0056],
-      near ? 6 : 3,
+      4,
       STORK_RED,
     );
-    for (const a of near ? [-0.6, 0, 0.6, Math.PI] : [-0.4, 0.4])
+    for (const a of [-0.6, 0, 0.6, Math.PI])
       legs.bar(
-        [
-          [x, 0.006, 0.004],
-          [x + Math.sin(a) * 0.04, 0.003, 0.004 + Math.cos(a) * (a > 3 ? 0.018 : 0.042)],
-        ],
+        [foot, [x + Math.sin(a) * 0.04, 0.003, 0.004 + Math.cos(a) * (a > 3 ? 0.018 : 0.042)]],
         [0.0046, 0.002],
         3,
         STORK_RED,
@@ -1013,14 +1040,19 @@ export function storkOf(near: boolean): StorkArt {
   ]);
   h.wear('feather');
   h.form(body, {
-    rings: near ? 9 : 5,
-    seg: near ? 12 : 7,
+    rings: near ? 8 : 4,
+    seg: near ? 10 : 6,
     ends: [0.016, 0.018],
     bands: 1,
     plumb: UP,
     paint: STORK_WHITE,
   });
   // The wings: white at the shoulder, and from under that the black of the long feathers, down over the tail.
+  const wing = {
+    ground: STORK_WHITE,
+    marks: [{ at: (p: V3) => -0.03 - p[2] + 0.016 * edge(p) - (p[1] - 0.325) * 0.9, paint: STORK_BLACK }],
+  };
+  const folded = near ? wing : washed(wing);
   foldedWings(h, body, near, {
     from: 3.7,
     to: 0.4,
@@ -1028,8 +1060,8 @@ export function storkOf(near: boolean): StorkArt {
     low: [1.35, 1.75, 1.85, 1.72, 1.05],
     lift: 0.0095,
     plumb: UP,
-    paint: STORK_WHITE,
-    marks: [{ at: (p) => -0.03 - p[2] + 0.016 * edge(p) - (p[1] - 0.325) * 0.9, paint: STORK_BLACK }],
+    paint: folded.ground,
+    marks: folded.marks,
     tips: { long: 0.058, w: 0.014, n: near ? 4 : 1, paint: STORK_BLACK, drop: 0.014 },
   });
   h.wear('feather');
@@ -1055,8 +1087,8 @@ export function storkOf(near: boolean): StorkArt {
     [0.5135, 0.134, 0.0138, 0.0112, 0.0128],
   ]);
   h.form(neck, {
-    rings: near ? 10 : [0, 1.5, 3.2, 5, 6],
-    seg: near ? 9 : 5,
+    rings: near ? 9 : [0, 1.5, 3.2, 5, 6],
+    seg: near ? 8 : 5,
     ends: [0, 0.008],
     bands: 1,
     paint: STORK_WHITE,

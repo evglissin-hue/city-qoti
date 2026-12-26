@@ -279,7 +279,8 @@ function hen(coat: number, near: boolean, cock: boolean): FowlArt {
   h.wear('feather');
   h.form(body, {
     rings: near ? 7 : 4,
-    seg: near ? 10 : 6,
+    // (His cape and his tail lie over most of him.)
+    seg: near ? (cock ? 9 : 10) : 6,
     ends: [0.007 * k, 0.0085 * k],
     bands: 1,
     plumb: UP,
@@ -306,7 +307,8 @@ function hen(coat: number, near: boolean, cock: boolean): FowlArt {
       narrow: 0.0085 * k,
       wide: 0.0245 * k,
       round: 0.26,
-      feathers: 4,
+      // (Under a cock's sickles three do.)
+      feathers: cock ? 3 : 4,
       paint: near
         ? (p) => tone(tone(c.body, c.tail, cock ? 1 : 0.7), c.tail, step(root[1], root[1] + 0.03 * k, p[1]))
         : c.tail,
@@ -371,7 +373,7 @@ function hen(coat: number, near: boolean, cock: boolean): FowlArt {
     h.ball(
       [0, hy, hz],
       [0.0108 * k, 0.0112 * k, 0.0132 * k],
-      8,
+      cock ? 7 : 8,
       5,
       cock ? tone(c.hackle, 0xc9602c, 0.25) : c.hackle,
     );
@@ -475,7 +477,7 @@ function hen(coat: number, near: boolean, cock: boolean): FowlArt {
     h.ball(
       [s * 0.0142 * k, 0.0355 * k, 0.0005],
       [0.0122 * k, 0.0145 * k, 0.0158 * k],
-      6,
+      cock ? 5 : 6,
       4,
       tone(c.body, c.breast, cock ? 0.4 : 0.7),
     );
@@ -656,7 +658,6 @@ function goose(coat: number, near: boolean): FowlArt {
     [0.2535, 0.0955, 0.0166, 0.0142, 0.0165],
     [0.2545, 0.112, 0.0126, 0.0108, 0.0128],
   ]);
-  h.wear('feather');
   // (Its neck is velvet, not tiles.)
   h.wear('hide');
   h.form(neck, {
