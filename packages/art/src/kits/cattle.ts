@@ -3,10 +3,9 @@
 // out level under short horns; a bell. A herd is of one breed: the red pied, the black pied, both with maps the coat's
 // own shader lays on them (coatPaint.ts), so no two that graze together are alike; and the fawn, dark at her ends with
 // a pale ring round the nose. Calves in spring: all legs, knees and ears. Tile units, facing +z on y 0.
-import { neckRun } from '../flex';
 import type { V3 } from '../geometry';
 import { quadLeg, type QuadLegs } from '../quadGait';
-import { grazePose, type AnimalArt, type AnimalLevel } from './animals';
+import type { AnimalArt, AnimalLevel } from './animals';
 import { add, bump, Hide, norm, step, tone, type Mark, type Paint } from './coat';
 import { brushLine, curved, hollowEar, mildEye } from './faces';
 import {
@@ -17,7 +16,6 @@ import {
   form,
   lay,
   limb,
-  once,
   softly,
   spine,
   touch,
@@ -25,7 +23,8 @@ import {
   type Mass,
   type Skin,
 } from './form';
-import { formedLimbs, legMasses, type LegMeasures } from './limbs';
+import { formedLimbs } from './limbs';
+import { onHead, stockArt, stockForms, type Forms, type Run, type StockBuild } from './stock';
 
 interface Breed {
   base: number;
@@ -89,34 +88,78 @@ const BREEDS: readonly Breed[] = [
 /** How many breeds of cattle there are. */
 export const COW_BREEDS = BREEDS.length;
 
-
 const PI = Math.PI;
 
-/** A cow's build, or a calf's, which is no small cow: her masses, her bones and where her parts hang. */
-interface Build {
+/** A cow's build, or a calf's, which is no small cow. */
+interface Build extends StockBuild {
   young: boolean;
-  /** `haunch`: with the thigh's full shape in the trunk too (far, where the leg has none). */
-  trunk: (haunch: boolean) => Mass[];
+  /** What a leg goes on into over its pivots, near. */
   thigh: Mass[];
   shoulder: Mass[];
-  neckMasses: Mass[];
-  headMasses: Mass[];
-  /** A head is made at a cow's size and place, and set on at this size with the first point on the second. */
-  headSet: { k: number; from: V3; to: V3 };
-  /** Where the hip and the blade stay on the trunk. */
-  hip: [number, number];
-  blade: [number, number];
-  legs: QuadLegs;
-  measures: LegMeasures;
-  /** The spines the trunk and the neck are cast from, near and far. */
-  spines: Record<'far' | 'near', { trunk: V3[]; neck: V3[] }>;
-  /** The neck's root and its run to the poll. */
-  neck: V3;
-  run: { length: number; way: number };
-  tail: { root: V3; length: number; thick: number };
-  stride: number;
-  pace: number;
-  shadow: number;
+  /** The tail's thickness over a cow's. */
+  thick: number;
+}
+
+const half = PI / 2;
+const ENDS = {
+  near: {
+    trunk: [
+      [0.32, 0.64, 0.96, 1.26, half],
+      [0.35, 0.7, 1.05, half],
+    ],
+    head: [
+      [0.45, 0.95, half],
+      [0.4, 0.8, 1.2, half],
+    ],
+  },
+  far: {
+    trunk: [
+      [0.6, 1.1, half],
+      [0.7, half],
+    ],
+    head: [
+      [0.8, half],
+      [0.7, half],
+    ],
+  },
+} as const;
+/** The spines of a make: a trunk's and a neck's points, and a head's, which are the same for both but for a calf's length. */
+function spines(
+  level: AnimalLevel,
+  trunk: V3[],
+  neck: V3[],
+  long: number,
+): { trunk: Run; neck: Run; head: Run } {
+  const near = level === 'near';
+  const face: [number, number][] = near
+    ? [
+        [0.442, 0.318],
+        [0.434, 0.334],
+        [0.425, 0.352],
+        [0.414, 0.372],
+        [0.403, 0.392],
+        [0.392, 0.412],
+        [0.382, 0.43],
+        [0.372, 0.448],
+        [0.364, 0.462],
+      ]
+    : [
+        [0.438, 0.324],
+        [0.412, 0.374],
+        [0.38, 0.434],
+        [0.364, 0.46],
+      ];
+  const e = ENDS[level];
+  return {
+    trunk: { path: trunk, back: [...e.trunk[0]], front: [...e.trunk[1]], seg: near ? 22 : 12 },
+    neck: { path: neck, back: [], front: near ? [0.6] : [], seg: near ? 18 : 9 },
+    head: {
+      path: face.map(([y, z]) => [0, 0.442 + (y - 0.442) * long, 0.318 + (z - 0.318) * long]),
+      back: [...e.head[0]],
+      front: [...e.head[1]],
+      seg: near ? 18 : 8,
+    },
+  };
 }
 
 const cowLeg = (x: number, z: number, hind: boolean): QuadLegs[number] =>
@@ -126,26 +169,26 @@ const cowLeg = (x: number, z: number, hind: boolean): QuadLegs[number] =>
 
 /** Her trunk: ribs, belly and brisket, the withers, the shelf of the loin, hips and pins with a hollow before them. */
 const cowTrunk = (haunch: boolean): Mass[] => [
-    egg([0, 0.353, 0.012], [0.13, 0.126, 0.178], 0),
-    egg([0, 0.338, -0.085], [0.141, 0.122, 0.16], 0.07),
-    egg([0, 0.34, 0.134], [0.09, 0.114, 0.104], 0.06),
-    egg([0, 0.262, 0.178], [0.038, 0.042, 0.06], 0.06),
-    limb([0, 0.444, 0.02], [0, 0.45, 0.092], 0.027, 0.029, 0.05, 0.9),
-    limb([0, 0.45, 0.092], [0, 0.434, 0.2], 0.029, 0.012, 0.04, 0.9),
-    limb([0, 0.446, 0.02], [0, 0.45, -0.2], 0.03, 0.032, 0.05, 2),
-    both(egg([0.076, 0.376, 0.138], [0.036, 0.092, 0.056], 0.05, -0.22)),
-    both(limb([0.066, 0.324, 0.182], [0.073, 0.296, 0.142], 0.036, 0.034, 0.045, 0.82)),
-    egg([0, 0.4, -0.225], [0.083, 0.078, 0.096], 0.05),
-    both(egg([0.083, 0.458, -0.198], [0.018, 0.02, 0.028], 0.036, 0.1, -0.3)),
-    both(egg([0.036, 0.448, -0.326], [0.015, 0.018, 0.017], 0.03)),
-    limb([0, 0.462, -0.2], [0, 0.462, -0.318], 0.021, 0.014, 0.045),
-    both(
-      haunch
-        ? egg([0.062, 0.335, -0.232], [0.047, 0.105, 0.092], 0.06, 0.1)
-        : egg([0.056, 0.338, -0.232], [0.044, 0.098, 0.086], 0.06, 0.1),
-    ),
-    carve(both(egg([0.15, 0.424, -0.132], [0.05, 0.046, 0.042], 0.05))),
-  ];
+  egg([0, 0.353, 0.012], [0.13, 0.126, 0.178], 0),
+  egg([0, 0.338, -0.085], [0.141, 0.122, 0.16], 0.07),
+  egg([0, 0.34, 0.134], [0.09, 0.114, 0.104], 0.06),
+  egg([0, 0.262, 0.178], [0.038, 0.042, 0.06], 0.06),
+  limb([0, 0.444, 0.02], [0, 0.45, 0.092], 0.027, 0.029, 0.05, 0.9),
+  limb([0, 0.45, 0.092], [0, 0.434, 0.2], 0.029, 0.012, 0.04, 0.9),
+  limb([0, 0.446, 0.02], [0, 0.45, -0.2], 0.03, 0.032, 0.05, 2),
+  both(egg([0.076, 0.376, 0.138], [0.036, 0.092, 0.056], 0.05, -0.22)),
+  both(limb([0.066, 0.324, 0.182], [0.073, 0.296, 0.142], 0.036, 0.034, 0.045, 0.82)),
+  egg([0, 0.4, -0.225], [0.083, 0.078, 0.096], 0.05),
+  both(egg([0.083, 0.458, -0.198], [0.018, 0.02, 0.028], 0.036, 0.1, -0.3)),
+  both(egg([0.036, 0.448, -0.326], [0.015, 0.018, 0.017], 0.03)),
+  limb([0, 0.462, -0.2], [0, 0.462, -0.318], 0.021, 0.014, 0.045),
+  both(
+    haunch
+      ? egg([0.062, 0.335, -0.232], [0.047, 0.105, 0.092], 0.06, 0.1)
+      : egg([0.056, 0.338, -0.232], [0.044, 0.098, 0.086], 0.06, 0.1),
+  ),
+  carve(both(egg([0.15, 0.424, -0.132], [0.05, 0.046, 0.042], 0.05))),
+];
 
 const THIGH: Mass[] = [
   // From the hip down to the stifle, and the long muscle behind it from the pin to the gaskin.
@@ -181,13 +224,13 @@ const alongFace =
     ((p[2] - 0.298) * 0.87 - (p[1] - 0.462) * 0.49) / (young ? 0.204 : 0.226);
 
 const COW: Build = {
+  key: 'cow',
   young: false,
   trunk: cowTrunk,
   thigh: THIGH,
   shoulder: [egg([0.062, 0.322, 0.15], [0.026, 0.05, 0.04], 0.04)],
-  neckMasses: NECK,
-  headMasses: HEAD,
-  headSet: { k: 1, from: [0, 0, 0], to: [0, 0, 0] },
+  neck: NECK,
+  head: HEAD,
   hip: [0.425, -0.226],
   blade: [0.385, 0.14],
   legs: [
@@ -207,8 +250,9 @@ const COW: Build = {
     cloven: true,
   },
   spines: {
-    near: {
-      trunk: [
+    near: spines(
+      'near',
+      [
         [0, 0.4, -0.246],
         [0, 0.392, -0.216],
         [0, 0.384, -0.186],
@@ -223,7 +267,7 @@ const COW: Build = {
         [0, 0.354, 0.136],
         [0, 0.35, 0.166],
       ],
-      neck: [
+      [
         [0, 0.37, 0.12],
         [0, 0.381, 0.155],
         [0, 0.392, 0.19],
@@ -232,9 +276,11 @@ const COW: Build = {
         [0, 0.422, 0.278],
         [0, 0.428, 0.296],
       ],
-    },
-    far: {
-      trunk: [
+      1,
+    ),
+    far: spines(
+      'far',
+      [
         [0, 0.4, -0.24],
         [0, 0.375, -0.16],
         [0, 0.355, -0.08],
@@ -242,16 +288,19 @@ const COW: Build = {
         [0, 0.353, 0.09],
         [0, 0.35, 0.16],
       ],
-      neck: [
+      [
         [0, 0.374, 0.14],
         [0, 0.4, 0.22],
         [0, 0.428, 0.294],
       ],
-    },
+      1,
+    ),
   },
-  neck: [0, 0.374, 0.165],
+  root: [0, 0.374, 0.165],
   run: { length: 0.155, way: 0.42 },
-  tail: { root: [0, 0.466, -0.322], length: 0.362, thick: 1 },
+  lip: [0, 0.338, 0.482],
+  tail: { root: [0, 0.466, -0.322], length: 0.362 },
+  thick: 1,
   stride: 0.22,
   pace: 0.15,
   shadow: 0.34,
@@ -263,7 +312,9 @@ const calfLeg = (x: number, z: number, hind: boolean): QuadLegs[number] =>
     : quadLeg({ x, z, upper: 0.113, lower: 0.094, bend: 1, rest: [0.1, -0.05], slide: 0.34 });
 
 const CALF: Build = {
+  key: 'calf',
   young: true,
+  soft: [0.03, 0.03],
   trunk: (haunch) => [
     egg([0, 0.246, 0.012], [0.06, 0.06, 0.112], 0),
     egg([0, 0.242, -0.058], [0.061, 0.058, 0.092], 0.05),
@@ -287,13 +338,13 @@ const CALF: Build = {
     limb([0.031, 0.24, -0.172], [0.04, 0.178, -0.144], 0.02, 0.017, 0.03, 0.8),
   ],
   shoulder: [egg([0.036, 0.222, 0.082], [0.015, 0.03, 0.022], 0.025)],
-  neckMasses: [
+  neck: [
     limb([0, 0.25, 0.066], [0, 0.302, 0.142], 0.053, 0.034, 0, 0.72),
     limb([0, 0.282, 0.05], [0, 0.312, 0.13], 0.019, 0.016, 0.03, 0.9),
     limb([0, 0.282, 0.146], [0, 0.23, 0.112], 0.017, 0.026, 0.03, 0.5),
   ],
   // A short face under a round brow.
-  headMasses: [
+  head: [
     egg([0, 0.432, 0.334], [0.052, 0.05, 0.053], 0, 0.5),
     egg([0, 0.456, 0.322], [0.046, 0.033, 0.037], 0.03),
     limb([0, 0.424, 0.352], [0, 0.383, 0.424], 0.038, 0.0275, 0.03, 0.98),
@@ -323,8 +374,9 @@ const CALF: Build = {
     cloven: true,
   },
   spines: {
-    near: {
-      trunk: [
+    near: spines(
+      'near',
+      [
         [0, 0.258, -0.146],
         [0, 0.254, -0.124],
         [0, 0.249, -0.1],
@@ -336,7 +388,7 @@ const CALF: Build = {
         [0, 0.244, 0.074],
         [0, 0.242, 0.096],
       ],
-      neck: [
+      [
         [0, 0.248, 0.062],
         [0, 0.26, 0.082],
         [0, 0.273, 0.102],
@@ -344,110 +396,34 @@ const CALF: Build = {
         [0, 0.297, 0.137],
         [0, 0.304, 0.148],
       ],
-    },
-    far: {
-      trunk: [
+      0.86,
+    ),
+    far: spines(
+      'far',
+      [
         [0, 0.258, -0.142],
         [0, 0.249, -0.09],
         [0, 0.244, -0.03],
         [0, 0.244, 0.03],
         [0, 0.242, 0.09],
       ],
-      neck: [
+      [
         [0, 0.252, 0.07],
         [0, 0.28, 0.112],
         [0, 0.304, 0.148],
       ],
-    },
+      0.86,
+    ),
   },
-  neck: [0, 0.252, 0.09],
+  root: [0, 0.252, 0.09],
   run: { length: 0.092, way: 0.72 },
-  tail: { root: [0, 0.292, -0.19], length: 0.2, thick: 0.62 },
+  lip: [0, 0.352, 0.458],
+  tail: { root: [0, 0.292, -0.19], length: 0.2 },
+  thick: 0.62,
   stride: 0.17,
   pace: 0.2,
   shadow: 0.21,
 };
-
-interface Forms {
-  trunk: Skin;
-  neck: Skin;
-  head: Skin;
-  light: Field;
-  bodyField: Field;
-  neckField: Field;
-  /** In the place the head is made in, and in the beast's. */
-  headField: Field;
-  headThere: Field;
-}
-
-function formsOf(b: Build, near: boolean): Forms {
-  return once(`cow:${b.young}:${near}`, () => {
-    const half = PI / 2;
-    const bodyField = form(b.trunk(!near));
-    const neckField = form(b.neckMasses);
-    const headField = form(b.headMasses);
-    const { k, from, to } = b.headSet;
-    const headThere: Field = (x, y, z) =>
-      headField(x / k, (y - to[1]) / k + from[1], (z - to[2]) / k + from[2]) * k;
-    const whole = form([...b.trunk(true), ...b.neckMasses.map((m, i) => (i ? m : { ...m, k: b.young ? 0.03 : 0.045 }))]);
-    const legs = form(legMasses(b.legs, b.measures));
-    const light: Field = (x, y, z) => Math.min(whole(x, y, z), legs(x, y, z));
-    // The head and the neck's end are one form to the light, in either's place.
-    const joined = form([
-      { d: neckField, k: 0 },
-      { d: headThere, k: 0.03 },
-    ]);
-    const neckLight: Field = (x, y, z) => Math.min(light(x, y, z), joined(x, y, z));
-    const headLight: Field = (x, y, z) =>
-      joined(x * k, (y - from[1]) * k + to[1], (z - from[2]) * k + to[2]) / k;
-    const paths = b.spines[near ? 'near' : 'far'];
-    const tilt = b.young ? 0.86 : 1;
-    const face: V3[] = near
-      ? [
-          [0, 0.442, 0.318],
-          [0, 0.434, 0.334],
-          [0, 0.425, 0.352],
-          [0, 0.414, 0.372],
-          [0, 0.403, 0.392],
-          [0, 0.392, 0.412],
-          [0, 0.382, 0.43],
-          [0, 0.372, 0.448],
-          [0, 0.364, 0.462],
-        ]
-      : [
-          [0, 0.438, 0.324],
-          [0, 0.412, 0.374],
-          [0, 0.38, 0.434],
-          [0, 0.364, 0.46],
-        ];
-    return {
-      bodyField,
-      neckField,
-      headField,
-      headThere,
-      light,
-      trunk: cast(
-        bodyField,
-        spine(
-          paths.trunk,
-          near ? [0.32, 0.64, 0.96, 1.26, half] : [0.6, 1.1, half],
-          near ? [0.35, 0.7, 1.05, half] : [0.7, half],
-        ),
-        { seg: near ? 22 : 12, light },
-      ),
-      neck: cast(neckField, spine(paths.neck, [], near ? [0.6] : []), { seg: near ? 18 : 9, light: neckLight }),
-      head: cast(
-        headField,
-        spine(
-          face.map((p) => [0, 0.442 + (p[1] - 0.442) * tilt, 0.318 + (p[2] - 0.318) * tilt]),
-          near ? [0.45, 0.95, half] : [0.8, half],
-          near ? [0.4, 0.8, 1.2, half] : [0.7, half],
-        ),
-        { seg: near ? 18 : 8, light: headLight },
-      ),
-    };
-  });
-}
 
 /** The face: a blaze widening over a wet nose, mild eyes with lashes, ears that hang out level, short horns. */
 function paintFace(h: Hide, br: Breed, near: boolean, young: boolean, f: Field, skin: Skin): void {
@@ -528,7 +504,12 @@ function paintFace(h: Hide, br: Breed, near: boolean, young: boolean, f: Field, 
       const [np, nn] = touch(f, [0, my, mz], [s * 0.62, 0.14, 0.86], 0.0004);
       h.spot(np, nn, 0.0064, 0.0004, 8, tone(br.nose, 0x3a1f22, 0.75), 1.5, s * 0.5);
       const lip = [0.05, 0.3, 0.55, 0.8, 1].map((t) =>
-        touch(f, [0, my - 0.008 + 0.006 * t, mz - 0.035 * t], [s * (0.12 + t), -0.62 + 0.26 * t, 0.9 - 0.95 * t], 0.0012),
+        touch(
+          f,
+          [0, my - 0.008 + 0.006 * t, mz - 0.035 * t],
+          [s * (0.12 + t), -0.62 + 0.26 * t, 0.9 - 0.95 * t],
+          0.0012,
+        ),
       );
       brushLine(h, lip, (t) => 0.0026 * (1 - 0.5 * t), 0x5e3434);
     }
@@ -571,9 +552,16 @@ function paintFace(h: Hide, br: Breed, near: boolean, young: boolean, f: Field, 
 }
 
 /** The neck with its strap and bell. */
-function paintNeck(h: Hide, br: Breed, near: boolean, young: boolean, { neckField: f, neck: skin, headThere }: Forms): void {
+function paintNeck(
+  h: Hide,
+  br: Breed,
+  near: boolean,
+  young: boolean,
+  { neckField: f, neck: skin, headThere }: Forms,
+): void {
   const own = br.pied ? br.patch : br.face;
-  const paint: Paint = (_p, n) => tone(own, br.pied ? 0x5a3440 : br.under, (br.pied ? 0.3 : 0.6) * step(0, -0.9, n[1]));
+  const paint: Paint = (_p, n) =>
+    tone(own, br.pied ? 0x5a3440 : br.under, (br.pied ? 0.3 : 0.6) * step(0, -0.9, n[1]));
   h.wear('hair');
   lay(h, skin, paint, undefined, (p) => headThere(p[0], p[1], p[2]) < -0.006);
   if (!near || young) return;
@@ -584,7 +572,11 @@ function paintNeck(h: Hide, br: Breed, near: boolean, young: boolean, { neckFiel
       const a = (i / 20) * PI * 2;
       return touch(f, [0, y, z], [Math.sin(a), Math.cos(a) * 0.94, -Math.cos(a) * 0.34], lift);
     });
-  const [a, b, c] = [round(0.4085, 0.238, 0.0014), round(0.411, 0.2455, 0.0046), round(0.4135, 0.253, 0.0014)];
+  const [a, b, c] = [
+    round(0.4085, 0.238, 0.0014),
+    round(0.411, 0.2455, 0.0046),
+    round(0.4135, 0.253, 0.0014),
+  ];
   for (const [p, q] of [
     [a, b],
     [b, c],
@@ -601,7 +593,14 @@ function paintNeck(h: Hide, br: Breed, near: boolean, young: boolean, { neckFiel
     ry: r * 0.86,
   });
   h.skin({
-    rings: [bell(0.019, 0), bell(0.017, 0.009), bell(0.008, 0.0138), bell(-0.012, 0.017), bell(-0.0185, 0.0205), bell(-0.0145, 0.012)],
+    rings: [
+      bell(0.019, 0),
+      bell(0.017, 0.009),
+      bell(0.008, 0.0138),
+      bell(-0.012, 0.017),
+      bell(-0.0185, 0.0205),
+      bell(-0.0145, 0.012),
+    ],
     seg: 10,
     up: [0, 0, 1],
     paint: (p) => tone(0xe6b651, 0x8f5f28, 0.8 * step(at[1] + 0.012, at[1] - 0.02, p[1])),
@@ -610,7 +609,7 @@ function paintNeck(h: Hide, br: Breed, near: boolean, young: boolean, { neckFiel
 }
 
 /** The tail: a rope from between the pins to a switch at the hocks, straight as it hangs (`tailWhip` bends it). */
-function tailOf(h: Hide, br: Breed, near: boolean, { root, length, thick }: Build['tail']): void {
+function tailOf(h: Hide, br: Breed, near: boolean, { tail: { root, length }, thick }: Build): void {
   const at = (down: number, back = 0.024): V3 => [0, root[1] - down * length, root[2] - back * thick];
   const ring = (down: number, r: number, back?: number): { p: V3; rx: number; ry: number } => ({
     p: at(down, back),
@@ -633,7 +632,11 @@ function tailOf(h: Hide, br: Breed, near: boolean, { root, length, thick }: Buil
       : [ring(-0.01, 0.016, -0.006), ring(0.08, 0.013, 0.022), ring(0.4, 0.0085), ring(0.74, 0.008)],
     seg: near ? 7 : 4,
     paint: (p) =>
-      tone(br.pied ? tone(br.base, br.under, 0.25) : br.base, br.switch, 0.7 * step(at(0.5)[1], at(0.74)[1], p[1])),
+      tone(
+        br.pied ? tone(br.base, br.under, 0.25) : br.base,
+        br.switch,
+        0.7 * step(at(0.5)[1], at(0.74)[1], p[1]),
+      ),
   });
   h.wear('fur');
   h.skin({
@@ -706,7 +709,7 @@ export function cowArt(breed: number, level: AnimalLevel, young = false): Animal
   const br = BREEDS[breed % BREEDS.length]!;
   const near = level === 'near';
   const b = young ? CALF : COW;
-  const f = formsOf(b, near);
+  const f = stockForms(b, near);
   const tall = young ? 0.31 : 0.5;
   const [body, head, tail] = [new Hide(tall), new Hide(tall), new Hide(tall)];
   const s = young ? 0.62 : 1;
@@ -721,11 +724,17 @@ export function cowArt(breed: number, level: AnimalLevel, young = false): Animal
   body.wear('hair', br.pied);
   // (What lies deep in the neck's root is never seen, wherever the neck goes.)
   const { neckField } = f;
-  lay(body, f.trunk, coat, undefined, (p) => p[2] > b.neck[2] - 0.03 && neckField(p[0], p[1], p[2]) < -0.02 * s);
+  lay(
+    body,
+    f.trunk,
+    coat,
+    undefined,
+    (p) => p[2] > b.root[2] - 0.03 && neckField(p[0], p[1], p[2]) < -0.02 * s,
+  );
   if (!young) udder(body, br, near, f);
   paintNeck(head, br, near, young, f);
-  head.within(b.headSet.k, b.headSet.from, b.headSet.to, () => paintFace(head, br, near, young, f.headField, f.head));
-  tailOf(tail, br, near, b.tail);
+  onHead(head, b, () => paintFace(head, br, near, young, f.headField, f.head));
+  tailOf(tail, br, near, b);
   const limbs = formedLimbs(level, b.legs, {
     measures: b.measures,
     thigh: b.thigh,
@@ -737,28 +746,10 @@ export function cowArt(breed: number, level: AnimalLevel, young = false): Animal
     lower:
       br.leg === br.shin
         ? br.leg
-        : (p) => tone(br.leg, br.shin, 0.12 + 0.8 * step(-b.measures.knee * 0.6, -b.measures.knee * 2.6, p[1])),
+        : (p) =>
+            tone(br.leg, br.shin, 0.12 + 0.8 * step(-b.measures.knee * 0.6, -b.measures.knee * 2.6, p[1])),
     hoofPaint: br.hoof,
     pied: br.pied,
   });
-  const run = neckRun(b.run.length, b.run.way);
-  const { k, from, to } = b.headSet;
-  const lip: V3 = young ? [0, 0.352, 0.458] : [0, 0.338, 0.482];
-  const muzzle: V3 = [0, (lip[1] - from[1]) * k + to[1], (lip[2] - from[2]) * k + to[2]];
-  return {
-    body: body.build(),
-    head: head.build(),
-    leg: limbs.whole,
-    hips: b.legs.map((l) => [...l.pivot] as V3),
-    neck: b.neck,
-    stride: b.stride,
-    pace: b.pace,
-    shadow: b.shadow,
-    quad: { legs: b.legs, limbs },
-    tail: tail.build(),
-    tailRoot: b.tail.root,
-    tailWhip: { length: b.tail.length, way: -PI / 2 },
-    poll: { at: [0, 0], way: 0, band: 0, run },
-    ...grazePose(b.neck, run, muzzle, -0.34),
-  };
+  return stockArt(b, { body, head, tail }, limbs);
 }

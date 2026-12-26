@@ -540,7 +540,9 @@ function hoofOf(h: Hide, L: number, m: LegMeasures, near: boolean, paint: number
         : [ring(top, r * 0.3, w * 0.84, r * 0.84), ring(-L, r * 0.48, w, r * 1.16), ring(-L, r * 0.5, 0, 0)],
       seg,
       up: [0, 0, 1],
-      paint: near ? (p) => tone(paint, pale, Math.min(1, Math.max(0, (p[1] - top + r * 0.35) / (r * 0.4)))) : paint,
+      paint: near
+        ? (p) => tone(paint, pale, Math.min(1, Math.max(0, (p[1] - top + r * 0.35) / (r * 0.4))))
+        : paint,
     });
   };
   h.wear('warm');
@@ -579,7 +581,10 @@ export function formedLimbs(level: AnimalLevel, legs: QuadLegs, s: FormedLimb): 
     const [c, n] = [Math.cos(leg.rest[0]), Math.sin(leg.rest[0])];
     // From the bone's own frame (the pivot at nought, the bone hanging down) to the body's at rest.
     const out = (x: number, y: number, z: number): V3 => [px + x, py + y * c + z * n, pz - y * n + z * c];
-    const f = form([...own, ...(more ?? []).map((q): Mass => ({ ...q, d: (x, y, z) => q.d(...out(x, y, z)) }))]);
+    const f = form([
+      ...own,
+      ...(more ?? []).map((q): Mass => ({ ...q, d: (x, y, z) => q.d(...out(x, y, z)) })),
+    ]);
     const joint = fore ? m.knee : m.hock;
     const [ty, tz] = fore ? s.blade : s.hip;
     const top: V3 = [0, (ty - py) * c - (tz - pz) * n, (ty - py) * n + (tz - pz) * c];
@@ -675,7 +680,10 @@ export function formedLimbs(level: AnimalLevel, legs: QuadLegs, s: FormedLimb): 
     seg: 3,
     up: [0, 0, 1],
     turn: 0.5,
-    paint: typeof s.upper === 'number' ? s.upper : (p, n) => (s.upper as (p: V3, n: V3) => number)(add(p, [0, py, pz]), n),
+    paint:
+      typeof s.upper === 'number'
+        ? s.upper
+        : (p, n) => (s.upper as (p: V3, n: V3) => number)(add(p, [0, py, pz]), n),
   });
   return {
     upperFore,
@@ -782,15 +790,7 @@ export function poseQuad(
   if (poll?.run) {
     // It stays where it grows from the shoulders, and bends there and at the poll.
     const [y, z] = [neck[1], neck[2]];
-    setNeck(
-      out.bend.head,
-      y,
-      z,
-      poll.run,
-      pose.nod + headPitch,
-      pose.poll + pollPitch,
-      headYaw + pollYaw,
-    );
+    setNeck(out.bend.head, y, z, poll.run, pose.nod + headPitch, pose.poll + pollPitch, headYaw + pollYaw);
   } else {
     if (poll)
       setJoint(out.bend.head, poll.at[0], poll.at[1], poll.band, poll.way, pose.poll + pollPitch, pollYaw);

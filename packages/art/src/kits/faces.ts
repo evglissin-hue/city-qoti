@@ -71,9 +71,16 @@ export function mildEye(h: Hide, o: EyeOptions): void {
     h.two(p[0], p[1], pc, t[0], t[1], tc, q[0], q[1], qc);
   }
   if (o.pupil !== undefined)
-    h.spot(put(0, 0, r * 0.62), out, r * (o.slit ? 0.27 : 0.46), r * 0.03, 8, o.pupil, o.slit ? 2.3 : 1);
+    h.spot(put(0, 0, r * 0.62), out, r * (o.slit ? 0.33 : 0.46), r * 0.03, 8, o.pupil, o.slit ? 1.9 : 1);
   h.spot(put(r * 0.34, r * 0.3, swell(r * 0.34, r * 0.3) + r * 0.02), out, r * 0.22, r * 0.03, 6, 0xfffcf4);
-  h.spot(put(-r * 0.42, -r * 0.34, swell(r * 0.42, r * 0.34) + r * 0.01), out, r * 0.1, r * 0.02, 5, 0xe9cdb0);
+  h.spot(
+    put(-r * 0.42, -r * 0.34, swell(r * 0.42, r * 0.34) + r * 0.01),
+    out,
+    r * 0.1,
+    r * 0.02,
+    5,
+    0xe9cdb0,
+  );
   // The lids: the upper one a fold standing over the ball, its edge dark; the lower a thin pale rim.
   const steps = 8;
   const arch = (x: number): number => Math.sqrt(Math.max(0, 1 - (x / (r * wide * 1.06)) ** 2));
@@ -169,8 +176,8 @@ export function hollowEar(h: Hide, o: EarOptions): void {
   const cup = o.cup ?? 0.6;
   const place = (u: number, v: number, back: number): V3 => {
     const w = width(u);
-    // Rolled at the root, open at the middle, and nearly flat at the tip.
-    const deep = cup * w * (1 - v * v) * (1.25 - 0.8 * u) + back;
+    // Rolled at the root, open at the middle, and nearly flat at the tip: its edges stand up from the line of it.
+    const deep = back - cup * w * v * v * (1.25 - 0.8 * u);
     const p = lerp3(o.root, o.tip, u);
     p[1] -= (o.sag ?? 0) * Math.sin(Math.PI * u);
     return at3(p, side, w * v, face, -deep, run, 0);
@@ -188,13 +195,14 @@ export function hollowEar(h: Hide, o: EarOptions): void {
         Array.from({ length: cols + 1 }, (_, j) => {
           const [u, v] = [i / rows, (j / cols) * 2 - 1];
           const t = back ? thick * (1 - v * v) * (width(u) / o.w) : 0;
-          const e = 0.02;
-          const du = sub(place(Math.min(1, u + e), v, t), place(Math.max(0, u - e), v, t));
-          const dv = sub(place(u, Math.min(1, v + e), t), place(u, Math.max(-1, v - e), t));
+          // (At the tip it has no width to be square to: it faces as it does just before.)
+          const [e, q] = [0.02, Math.min(u, 0.94)];
+          const du = sub(place(q + e, v, t), place(Math.max(0, q - e), v, t));
+          const dv = sub(place(q, Math.min(1, v + e), t), place(q, Math.max(-1, v - e), t));
           let n = norm(cross(du, dv));
           if (dot(n, face) < 0 !== back) n = [-n[0], -n[1], -n[2]];
           // (Seen edge on it is one leaf: its rims share a light.)
-          return { p: place(u, v, t), n: norm(add(n, side, v * (back ? 1.8 : -0.25))), u, v };
+          return { p: place(u, v, t), n: norm(add(n, side, v * (back ? 0.9 : -0.25))), u, v };
         }),
       );
       const color = (g: { u: number; v: number }): number =>

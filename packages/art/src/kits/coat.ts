@@ -4,13 +4,7 @@
 //
 // Everything comes out as the kit's own attributes (position, normal, color, glow, surface), plain
 // surface, so a part joins the pools the beasts were always drawn in.
-import {
-  BufferGeometry,
-  Color,
-  Float32BufferAttribute,
-  SRGBColorSpace,
-  Uint8BufferAttribute,
-} from 'three';
+import { BufferGeometry, Color, Float32BufferAttribute, SRGBColorSpace, Uint8BufferAttribute } from 'three';
 import { MOVER } from '../flex';
 import type { V3 } from '../geometry';
 import { COAT, type CoatKind } from '../surface';
@@ -660,7 +654,10 @@ export class Hide {
     g.setAttribute('normal', new Float32BufferAttribute(this.nor, 3));
     g.setAttribute('color', new Float32BufferAttribute(this.col, 3));
     g.setAttribute('glow', new Float32BufferAttribute(new Float32Array(n), 1));
-    g.setAttribute('surface', new Uint8BufferAttribute(cold ? new Uint8Array(n) : Uint8Array.from(this.worn), 1));
+    g.setAttribute(
+      'surface',
+      new Uint8BufferAttribute(cold ? new Uint8Array(n) : Uint8Array.from(this.worn), 1),
+    );
     g.computeBoundingBox();
     g.computeBoundingSphere();
     return g;

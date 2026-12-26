@@ -104,23 +104,27 @@ float qCoatStrokes(vec2 q, vec2 size) {
   p.x += 1.7 * qCoatHash(vec2(floor(p.y), 3.0));
   return qCoatNoise(p);
 }
-// Wool: rounds pressed together. x the hollow between two (0 to 1), y the height of the one it is on.
-vec2 qCoatCurls(vec2 q, float size) {
+// Wool: soft rounds lying over one another, and on some of them the stroke of a curl. x the shade (0 to 1), y the light.
+vec2 qCoatCurls(vec2 q, float size, float strokes) {
   vec2 p = q / size;
   vec2 i = floor(p);
   float a = 9.0;
-  float b = 9.0;
-  float up = 0.0;
+  vec2 off = vec2(0.0);
+  vec2 cell = vec2(0.0);
   for (int y = -1; y <= 1; y++)
     for (int x = -1; x <= 1; x++) {
       vec2 c = i + vec2(float(x), float(y));
-      vec2 o = c + 0.5 + 0.62 * (vec2(qCoatHash(c), qCoatHash(c + 17.7)) - 0.5) - p;
+      vec2 o = p - (c + 0.5 + 0.6 * (vec2(qCoatHash(c), qCoatHash(c + 17.7)) - 0.5));
       float d = dot(o, o);
-      if (d < a) { b = a; a = d; up = o.y; }
-      else if (d < b) b = d;
+      if (d < a) { a = d; off = o; cell = c; }
     }
-  float edge = sqrt(b) - sqrt(a);
-  return vec2(1.0 - smoothstep(0.02, 0.36, edge), clamp(0.5 - up * 0.9, 0.0, 1.0));
+  float d = sqrt(a);
+  // (Each turned a little its own way, the shade on its lower side; down is + y here.)
+  float turn = (qCoatHash(cell + 5.1) - 0.5) * 1.9;
+  float low = dot(off / max(d, 1e-3), vec2(sin(turn), cos(turn)));
+  float shade = smoothstep(0.22, 0.72, d) * (0.42 + 0.58 * smoothstep(-0.5, 0.8, low));
+  float curl = (1.0 - smoothstep(0.03, 0.1, abs(d - 0.36))) * smoothstep(-0.25, 0.5, low) * step(0.38, qCoatHash(cell + 9.3));
+  return vec2(shade * 0.75 + curl * strokes, (1.0 - smoothstep(0.0, 0.5, d)) * (0.5 - 0.5 * low));
 }
 // Feathers in rows, each lying over the one behind: x the shadow under a tip, y the pale of the tip itself.
 vec2 qCoatRows(vec2 q, vec2 size) {
@@ -136,11 +140,11 @@ vec2 qCoatFlat(vec2 q, int kind, float px) {
   if (kind == ${COAT.fleece}) {
     float near = 1.0 - smoothstep(0.0035, 0.011, px);
     float far = 1.0 - smoothstep(0.012, 0.03, px);
-    vec2 big = qCoatCurls(q, 0.042);
-    vec2 r = vec2(big.x * 0.62 * far, big.y * 0.3 * far);
+    vec2 big = qCoatCurls(q, 0.036, 0.35 * near);
+    vec2 r = vec2(big.x * 0.52, big.y * 0.44) * far;
     if (near > 0.0) {
-      vec2 small = qCoatCurls(q * vec2(1.0, 1.15) + 3.1, 0.0165);
-      r += vec2(small.x * 0.42, small.y * 0.24) * near;
+      vec2 small = qCoatCurls(q * vec2(1.0, 1.12) + 3.1, 0.0155, 0.6);
+      r += vec2(small.x * 0.42, small.y * 0.36) * near;
     }
     return r;
   }
@@ -186,8 +190,9 @@ vec3 qCoat(vec3 c, int kind) {
   }
   if (w.y > 0.06) r += w.y * qCoatFlat(vec2(-p.z, p.x + step(n.y, 0.0) * 0.53), kind, px);
   if (w.z > 0.06) r += w.z * qCoatFlat(vec2(-p.y, p.x + 0.19 + step(n.z, 0.0) * 0.41), kind, px);
-  float ragged = kind == ${COAT.fur} ? 3.4 : kind == ${COAT.fleece} ? 2.4 : kind == ${COAT.feather} ? 1.2 : 1.1;
-  qCoatTick = (r.x - r.y) * ragged * (1.0 - smoothstep(0.003, 0.012, px));
+  float ragged = kind == ${COAT.fur} ? 3.4 : kind == ${COAT.fleece} ? 1.7 : kind == ${COAT.feather} ? 1.2 : 1.1;
+  // (Wool has hardly a line round it at all: broken, and only where a hollow meets the edge.)
+  qCoatTick = ((r.x - r.y) * ragged - (kind == ${COAT.fleece} ? 0.6 : 0.0)) * (1.0 - smoothstep(0.003, 0.012, px));
   if (pied) c = qPied(c, map, (r.x - r.y) * 0.34);
   // Shade is a color here (cool, a little violet) and light the coat's own with cream in it, as on folk.
   c = mix(c, c * vec3(0.6, 0.55, 0.64), clamp(r.x, 0.0, 1.0));

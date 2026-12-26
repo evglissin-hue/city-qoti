@@ -1,13 +1,29 @@
-// The sheep. A flock is of one breed, and a breed is a wool, a face and a pair of legs: the down
-// sheep, cream wool on a charcoal face; the hill sheep, gray and white-faced, the rams with a curl of
-// horn; and the heath sheep, brown with a blaze. Each stands in its fleece, in curls laid row over row
-// so that they break its outline; shorn, thin and faintly combed, for the summer; and there
-// are lambs, all legs and ears. Tile units, facing +z on y 0.
+// The sheep. A flock is of one breed, and a breed is a wool, a face and a pair of legs: the down sheep, cream wool on
+// a charcoal face; the hill sheep, gray and white-faced, the rams with a curl of horn; and the heath sheep, brown with
+// a blaze. Each stands in its fleece, one deep soft mass in puffs with the curls painted on it; shorn, thin and faintly
+// combed, with its hips showing, for the summer; and there are lambs, all legs and ears. Tile units, facing +z on y 0.
 import type { V3 } from '../geometry';
 import { quadLeg, type QuadLegs } from '../quadGait';
-import { animalArt, grazeAngle, type AnimalArt, type AnimalLevel } from './animals';
-import { bump, Hide, norm, ringsAt, step, tone, type Mark, type Paint, type Ring } from './coat';
-import { paintedLimbs, type PaintedLimb } from './limbs';
+import { animalArt, type AnimalArt, type AnimalLevel } from './animals';
+import { add, bump, Hide, norm, step, tone, type Mark, type Paint } from './coat';
+import { brushLine, curved, hollowEar, mildEye } from './faces';
+import {
+  both,
+  carve,
+  cast,
+  egg,
+  form,
+  lay,
+  limb,
+  softly,
+  spine,
+  touch,
+  woolly,
+  type Field,
+  type Mass,
+} from './form';
+import { formedLimbs, type LegMeasures } from './limbs';
+import { onHead, stockArt, stockForms, type Forms, type Run, type StockBuild } from './stock';
 
 /** What a sheep is wearing: its fleece, its fleece and a ram's horns, nothing but a clip, or a lamb's first wool. */
 export type SheepGuise = 'fleece' | 'lamb' | 'ram' | 'ramShorn' | 'shorn';
@@ -30,34 +46,34 @@ interface Breed {
 
 const BREEDS: readonly Breed[] = [
   {
-    wool: 0xf6eedd,
-    deep: 0xc2b3ae,
-    clip: 0xeaddc6,
-    face: 0x3a312f,
-    muzzle: 0x5b4d49,
-    leg: 0x3a312f,
-    inner: 0x8b6a66,
+    wool: 0xf8f1e2,
+    deep: 0xcbbab4,
+    clip: 0xefe2cc,
+    face: 0x3f3634,
+    muzzle: 0x6a5a55,
+    leg: 0x3f3634,
+    inner: 0x96726c,
     eye: 0xd8a44a,
     horn: 0xd2bd95,
   },
   {
-    wool: 0xc4bcb6,
+    wool: 0xcac2bb,
     deep: 0x8a7f86,
-    clip: 0xa9a09c,
+    clip: 0xb3aaa5,
     face: 0xf2ebe0,
-    muzzle: 0xd9c4ba,
+    muzzle: 0xdcc3b8,
     leg: 0xece3d5,
     inner: 0xdba9a0,
-    eye: 0x3a2c22,
+    eye: 0x4a3426,
     horn: 0xd2bd95,
   },
   {
-    wool: 0x96704e,
+    wool: 0x9c7655,
     deep: 0x5f4540,
-    clip: 0x7d5c44,
-    face: 0x4a3530,
-    muzzle: 0x6b524a,
-    leg: 0x4a3530,
+    clip: 0x86644b,
+    face: 0x4e3934,
+    muzzle: 0x745a51,
+    leg: 0x4e3934,
     inner: 0x9b736a,
     eye: 0xd8a44a,
     blaze: 0xf3ebde,
@@ -68,423 +84,555 @@ const BREEDS: readonly Breed[] = [
 /** How many breeds of sheep there are. */
 export const SHEEP_BREEDS = BREEDS.length;
 
-/** A fleece's shape under the curls: rump to chest, deep and round, the belly hanging. */
-const BARREL: Ring[] = [
-  { p: [0, 0.246, -0.208], rx: 0, ry: 0 },
-  { p: [0, 0.247, -0.188], rx: 0.08, ry: 0.082 },
-  { p: [0, 0.238, -0.12], rx: 0.114, ry: 0.109 },
-  { p: [0, 0.232, -0.015], rx: 0.119, ry: 0.113 },
-  { p: [0, 0.238, 0.08], rx: 0.109, ry: 0.108 },
-  { p: [0, 0.25, 0.142], rx: 0.081, ry: 0.086 },
-  { p: [0, 0.256, 0.17], rx: 0, ry: 0 },
+const half = Math.PI / 2;
+
+// ------------------------------------------------------------------------------------------------ the forms
+
+const HEAD: Mass[] = [
+  egg([0, 0.3175, 0.226], [0.0335, 0.0315, 0.036], 0, 0.55),
+  // A long nose, a little bowed, on a neat narrow mouth.
+  limb([0, 0.3165, 0.24], [0, 0.281, 0.302], 0.0262, 0.0182, 0.02),
+  egg([0, 0.2695, 0.317], [0.0198, 0.018, 0.0198], 0.02, 0.6),
+  both(egg([0.0165, 0.297, 0.242], [0.0155, 0.0275, 0.0285], 0.022, 0.5)),
+  limb([0, 0.291, 0.25], [0, 0.26, 0.304], 0.0172, 0.0128, 0.02),
+  both(egg([0.0272, 0.3245, 0.246], [0.0108, 0.0085, 0.0145], 0.014, 0.5)),
 ];
 
-/** A point on rings along z at `z` and the angle `a` from the top, and the way out of the skin there. */
-function onRings(rings: readonly Ring[], z: number, a: number): [V3, V3] {
-  let i = 0;
-  while (i < rings.length - 2 && rings[i + 1]!.p[2] < z) i++;
-  const [r, q] = [rings[i]!, rings[i + 1]!];
-  const t = Math.min(1, Math.max(0, (z - r.p[2]) / (q.p[2] - r.p[2])));
-  const mix = (x: number, y: number): number => x + (y - x) * t;
-  const [rx, ry, cy] = [mix(r.rx, q.rx), mix(r.ry, q.ry), mix(r.p[1], q.p[1])];
-  // How fast it draws in along the spine tips the skin toward the nearer end.
-  const tip = -(q.rx + q.ry - r.rx - r.ry) / 2 / (q.p[2] - r.p[2]);
-  const n = norm([Math.sin(a) / Math.max(rx, 0.02), Math.cos(a) / Math.max(ry, 0.02), 0]);
-  return [
-    [Math.sin(a) * rx, cy + Math.cos(a) * ry, z],
-    norm([n[0], n[1], Math.max(-2.5, Math.min(2.5, tip))]),
-  ];
-}
+/** A lamb's head: a round brow, a short nose, cheeks. */
+const LAMB_HEAD: Mass[] = [
+  egg([0, 0.3185, 0.226], [0.0355, 0.0355, 0.0375], 0, 0.5),
+  egg([0, 0.329, 0.234], [0.0295, 0.025, 0.026], 0.02),
+  limb([0, 0.311, 0.24], [0, 0.288, 0.278], 0.0258, 0.0192, 0.022),
+  egg([0, 0.281, 0.289], [0.0198, 0.018, 0.0185], 0.018, 0.6),
+  both(egg([0.0175, 0.301, 0.24], [0.0165, 0.0255, 0.0262], 0.02, 0.5)),
+  limb([0, 0.294, 0.246], [0, 0.2715, 0.279], 0.0178, 0.0138, 0.02),
+];
 
-const hash = (seed: number, i: number, k: number): number => {
-  const s = Math.sin(seed * 7.3 + i * 12.9898 + k * 78.233) * 43758.5453;
-  return s - Math.floor(s);
+/** Along the face from the poll (0) to the lip (1); a lamb's is short. */
+const alongFace =
+  (young: boolean) =>
+  (p: V3): number =>
+    ((p[2] - 0.2) * 0.85 - (p[1] - 0.335) * 0.52) / (young ? 0.122 : 0.153);
+
+const FACE_NEAR: V3[] = [
+  [0, 0.322, 0.216],
+  [0, 0.316, 0.228],
+  [0, 0.309, 0.242],
+  [0, 0.301, 0.257],
+  [0, 0.293, 0.272],
+  [0, 0.285, 0.287],
+  [0, 0.277, 0.3],
+  [0, 0.27, 0.312],
+];
+const head = (near: boolean, long = 1): Run => ({
+  path: (near ? FACE_NEAR : [FACE_NEAR[1]!, FACE_NEAR[3]!, FACE_NEAR[6]!]).map(([, y, z]) => [
+    0,
+    0.322 + (y - 0.322) * long,
+    0.216 + (z - 0.216) * long,
+  ]),
+  back: near ? [0.5, 1, half] : [0.8, half],
+  front: near ? [0.45, 0.9, 1.25, half] : [0.7, half],
+  seg: near ? 14 : 7,
+});
+
+const leg = (x: number, z: number, hind: boolean): QuadLegs[number] =>
+  hind
+    ? quadLeg({ x, z, upper: 0.108, lower: 0.074, bend: -1, rest: [-0.36, 0.14], slide: 0.2 })
+    : quadLeg({ x, z, upper: 0.096, lower: 0.078, bend: 1, rest: [0.1, -0.05], slide: 0.34 });
+const LEGS: QuadLegs = [
+  leg(0.048, 0.094, false),
+  leg(-0.048, 0.094, false),
+  leg(0.047, -0.116, true),
+  leg(-0.047, -0.116, true),
+];
+const MEASURES: LegMeasures = {
+  arm: 0.0188,
+  knee: 0.0112,
+  shank: 0.0078,
+  gaskin: 0.0235,
+  hock: 0.0132,
+  hoof: 0.0118,
+  fetlock: 0.0235,
+  cloven: true,
 };
 
-/** The wool's two paints: its crowns, cooler underneath, and the foot of a curl where it tucks under the next. */
-const crownOf =
-  (br: Breed): Paint =>
-  (_p, n) =>
-    tone(br.wool, br.deep, 0.42 * step(0.25, -0.8, n[1]));
-const footOf =
-  (br: Breed): Paint =>
-  (_p, n) =>
-    tone(br.wool, br.deep, 0.72 + 0.28 * step(0.4, -0.7, n[1]));
+const zs = (list: readonly number[], y: (z: number) => number): V3[] => list.map((z) => [0, y(z), z]);
 
-/** The curls of a fleece: rows round the barrel from rump to chest, each lying in the gaps of the last. */
-function fleece(h: Hide, br: Breed, seed: number): void {
-  const [crown, foot] = [crownOf(br), footOf(br)];
-  const rows = [-0.2, -0.15, -0.092, -0.032, 0.028, 0.088, 0.14];
-  rows.forEach((z, r) => {
-    const end = r === 0 || r === rows.length - 1;
-    const reach = end ? 1.8 : 2.3;
-    const n = r === 0 ? 4 : end ? 5 : r % 2 ? 6 : 7;
-    for (let i = 0; i < n; i++) {
-      const k = r * 11 + i;
-      const a = ((i / (n - 1)) * 2 - 1) * reach + (hash(seed, k, 1) - 0.5) * 0.24;
-      const [p, out] = onRings(BARREL, z + (hash(seed, k, 2) - 0.5) * 0.024, a);
-      const s = 0.86 + 0.34 * hash(seed, k, 3);
-      // The wool falls down the sides and back.
-      const lie = norm([
-        Math.sin(a) * 0.9,
-        -Math.abs(Math.sin(a)) - 0.12,
-        -0.55 + (hash(seed, k, 4) - 0.5) * 0.9,
-      ]);
-      h.curl({
-        at: p,
-        out,
-        lie,
-        r: 0.042 * s,
-        h: 0.031 * s,
-        n: 6,
-        crown,
-        foot,
-        spin: hash(seed, k, 5),
-      });
-    }
-  });
-}
+const FLEECE: StockBuild = {
+  key: 'fleece',
+  trunk: () => [
+    egg([0, 0.247, -0.018], [0.115, 0.107, 0.168], 0),
+    egg([0, 0.252, -0.108], [0.106, 0.1, 0.088], 0.06),
+    egg([0, 0.246, 0.074], [0.097, 0.103, 0.082], 0.06),
+    // A broad level back, wool on the haunches and the shoulders, a belly that hangs a little.
+    limb([0, 0.306, -0.11], [0, 0.306, 0.055], 0.046, 0.044, 0.06, 1.4),
+    both(egg([0.066, 0.2, -0.115], [0.046, 0.06, 0.06], 0.05)),
+    both(egg([0.06, 0.205, 0.082], [0.042, 0.058, 0.05], 0.05)),
+    egg([0, 0.188, -0.015], [0.08, 0.052, 0.11], 0.05),
+  ],
+  neck: [
+    limb([0, 0.256, 0.07], [0, 0.312, 0.186], 0.08, 0.045, 0),
+    egg([0, 0.262, 0.158], [0.052, 0.048, 0.046], 0.04),
+  ],
+  head: HEAD,
+  soft: [0.04, 0.012],
+  // (Far, only the broadest of it: a coarse mesh would make stones of puffs.)
+  rough: (f, near) => (near ? woolly(f, 0.054, 0.0105) : woolly(f, 0.12, 0.007)),
+  spines: {
+    near: {
+      trunk: {
+        path: zs([-0.118, -0.095, -0.072, -0.048, -0.024, 0, 0.024, 0.048, 0.07, 0.09], () => 0.246),
+        back: [0.24, 0.48, 0.72, 0.96, 1.18, 1.38, half],
+        front: [0.28, 0.56, 0.84, 1.12, 1.36, half],
+        seg: 36,
+      },
+      neck: {
+        path: [
+          [0, 0.256, 0.09],
+          [0, 0.266, 0.11],
+          [0, 0.277, 0.13],
+          [0, 0.288, 0.15],
+          [0, 0.299, 0.168],
+          [0, 0.308, 0.183],
+        ],
+        back: [],
+        front: [0.4, 0.8, 1.2, half],
+        seg: 22,
+      },
+      head: head(true),
+    },
+    far: {
+      trunk: {
+        path: zs([-0.115, -0.05, 0.02, 0.09], () => 0.244),
+        back: [0.5, 1, half],
+        front: [0.55, 1.05, half],
+        seg: 13,
+      },
+      neck: {
+        path: [
+          [0, 0.258, 0.095],
+          [0, 0.285, 0.145],
+          [0, 0.308, 0.182],
+        ],
+        back: [],
+        front: [0.8, half],
+        seg: 9,
+      },
+      head: head(false),
+    },
+  },
+  legs: LEGS,
+  measures: MEASURES,
+  hip: [0.25, -0.13],
+  blade: [0.25, 0.08],
+  root: [0, 0.262, 0.112],
+  run: { length: 0.108, way: 0.6 },
+  lip: [0, 0.256, 0.326],
+  open: -0.42,
+  tail: { root: [0, 0.29, -0.2], length: 0.075 },
+  stride: 0.19,
+  pace: 0.18,
+  shadow: 0.22,
+};
 
-const FACE: Ring[] = [
-  { p: [0, 0.335, 0.196], rx: 0, ry: 0 },
-  { p: [0, 0.331, 0.21], rx: 0.032, ry: 0.03 },
-  { p: [0, 0.317, 0.24], rx: 0.037, ry: 0.039 },
-  { p: [0, 0.291, 0.281], rx: 0.0265, ry: 0.032 },
-  { p: [0, 0.268, 0.313], rx: 0.0225, ry: 0.0235 },
-  { p: [0, 0.256, 0.331], rx: 0, ry: 0 },
+/** A shorn sheep's frame: a goat's, very nearly. */
+const SHORN: StockBuild = {
+  ...FLEECE,
+  key: 'shorn',
+  trunk: (haunch) => [
+    egg([0, 0.244, 0.004], [0.073, 0.078, 0.138], 0),
+    egg([0, 0.238, -0.045], [0.077, 0.075, 0.11], 0.05),
+    egg([0, 0.244, 0.082], [0.056, 0.077, 0.07], 0.05),
+    limb([0, 0.297, 0.02], [0, 0.302, 0.08], 0.017, 0.018, 0.04, 0.9),
+    limb([0, 0.302, 0.08], [0, 0.292, 0.145], 0.018, 0.009, 0.034, 0.9),
+    limb([0, 0.298, 0.04], [0, 0.299, -0.11], 0.019, 0.022, 0.04, 1.7),
+    both(egg([0.044, 0.256, 0.078], [0.024, 0.058, 0.038], 0.036, -0.2)),
+    both(limb([0.039, 0.225, 0.112], [0.044, 0.2, 0.088], 0.022, 0.021, 0.034, 0.84)),
+    egg([0, 0.262, -0.128], [0.051, 0.05, 0.06], 0.036),
+    both(egg([0.049, 0.298, -0.112], [0.0115, 0.013, 0.018], 0.024, 0.1, -0.3)),
+    both(egg([0.023, 0.289, -0.186], [0.01, 0.012, 0.012], 0.022)),
+    limb([0, 0.303, -0.11], [0, 0.3, -0.18], 0.013, 0.01, 0.03),
+    both(egg([0.038, 0.222, -0.132], haunch ? [0.031, 0.063, 0.055] : [0.027, 0.059, 0.051], 0.04, 0.1)),
+    carve(both(egg([0.092, 0.272, -0.072], [0.03, 0.03, 0.028], 0.035))),
+  ],
+  neck: [
+    limb([0, 0.258, 0.08], [0, 0.318, 0.188], 0.06, 0.033, 0, 0.74),
+    limb([0, 0.292, 0.07], [0, 0.331, 0.18], 0.018, 0.014, 0.03, 0.9),
+  ],
+  soft: [0.035, 0.02],
+  rough: undefined,
+  spines: {
+    near: {
+      trunk: {
+        path: zs(
+          [-0.14, -0.118, -0.095, -0.07, -0.042, -0.012, 0.018, 0.046, 0.072, 0.096],
+          (z) => 0.247 + 0.09 * Math.max(0, -z - 0.05),
+        ),
+        back: [0.35, 0.7, 1.05, half],
+        front: [0.35, 0.7, 1.05, half],
+        seg: 20,
+      },
+      neck: {
+        path: [
+          [0, 0.258, 0.085],
+          [0, 0.27, 0.106],
+          [0, 0.282, 0.127],
+          [0, 0.294, 0.148],
+          [0, 0.306, 0.168],
+          [0, 0.317, 0.186],
+        ],
+        back: [],
+        front: [0.6],
+        seg: 14,
+      },
+      head: head(true),
+    },
+    far: {
+      trunk: {
+        path: zs([-0.135, -0.08, -0.01, 0.045, 0.092], () => 0.248),
+        back: [0.6, 1.1, half],
+        front: [0.7, half],
+        seg: 11,
+      },
+      neck: {
+        path: [
+          [0, 0.262, 0.095],
+          [0, 0.292, 0.145],
+          [0, 0.317, 0.186],
+        ],
+        back: [],
+        front: [],
+        seg: 8,
+      },
+      head: head(false),
+    },
+  },
+  hip: [0.272, -0.132],
+  blade: [0.262, 0.078],
+  tail: { root: [0, 0.302, -0.182], length: 0.07 },
+};
+const SHORN_THIGH: Mass[] = [
+  egg([0.041, 0.224, -0.13], [0.03, 0.06, 0.05], 0.02, 0.14),
+  limb([0.043, 0.262, -0.126], [0.047, 0.19, -0.112], 0.032, 0.029, 0.03, 0.72),
+  limb([0.036, 0.238, -0.168], [0.045, 0.172, -0.142], 0.022, 0.018, 0.03, 0.8),
 ];
 
-/** The face: a long Roman nose, the eyes out at the sides of a flat brow, ears that hang out level. */
-function face(h: Hide, br: Breed, near: boolean, k = 1, eyes = 0.0088): void {
-  const marks: Mark[] = [
-    // The bare muzzle, and a blaze where the breed has one.
-    { at: (p) => p[2] - 0.303 + (p[1] - 0.262) * 0.35, paint: br.muzzle },
-  ];
-  if (br.blaze !== undefined)
-    marks.unshift({
-      at: (p, n) => 0.011 + 0.006 * step(0.26, 0.21, p[2]) - Math.abs(p[0]) - (n[1] + n[2] < 0.1 ? 1 : 0),
-      paint: br.blaze,
-    });
-  h.skin({
-    rings: near ? FACE : FACE.filter((_, i) => i !== 1 && i !== 3),
-    seg: near ? 8 : 5,
-    turn: near ? 0 : 0.5,
-    shape: (u, a) =>
-      1 +
-      0.1 * Math.max(0, Math.cos(a)) ** 2 * bump(u, 0.62, 0.28) +
-      0.1 * Math.max(0, -Math.cos(a)) * bump(u, 0.42, 0.24),
-    paint: (_p, n) => tone(br.face, 0x9a8a92, 0.1 * step(0.4, 1, n[1])),
-    marks: near ? marks : undefined,
-  });
+/** A lamb: long legs under a small tight coat, a head and ears too big for it. */
+const lambLeg = (x: number, z: number, hind: boolean): QuadLegs[number] =>
+  hind
+    ? quadLeg({ x, z, upper: 0.085, lower: 0.064, bend: -1, rest: [-0.38, 0.16], slide: 0.2 })
+    : quadLeg({ x, z, upper: 0.075, lower: 0.068, bend: 1, rest: [0.1, -0.05], slide: 0.34 });
+const LAMB: StockBuild = {
+  key: 'lamb',
+  trunk: (haunch) => [
+    egg([0, 0.171, 0], [0.0405, 0.0405, 0.082], 0),
+    egg([0, 0.174, -0.052], [0.039, 0.039, 0.045], 0.03),
+    egg([0, 0.172, 0.044], [0.035, 0.041, 0.04], 0.03),
+    both(egg([0.023, 0.153, -0.06], haunch ? [0.02, 0.036, 0.032] : [0.017, 0.033, 0.029], 0.026)),
+    both(egg([0.024, 0.16, 0.044], [0.014, 0.032, 0.022], 0.026)),
+  ],
+  neck: [limb([0, 0.18, 0.04], [0, 0.231, 0.094], 0.033, 0.0215, 0, 0.84)],
+  head: LAMB_HEAD,
+  headSet: { k: 0.76, from: [0, 0.322, 0.212], to: [0, 0.24, 0.1] },
+  soft: [0.026, 0.02],
+  rough: (f, near) => (near ? woolly(f, 0.019, 0.0028) : f),
+  spines: {
+    near: {
+      trunk: {
+        path: zs([-0.056, -0.042, -0.028, -0.014, 0, 0.014, 0.028, 0.042, 0.054], () => 0.171),
+        back: [0.3, 0.6, 0.9, 1.2, half],
+        front: [0.32, 0.64, 0.96, half],
+        seg: 24,
+      },
+      neck: {
+        path: [
+          [0, 0.182, 0.046],
+          [0, 0.193, 0.058],
+          [0, 0.204, 0.07],
+          [0, 0.216, 0.082],
+          [0, 0.228, 0.094],
+        ],
+        back: [],
+        front: [0.6],
+        seg: 14,
+      },
+      head: head(true, 0.77),
+    },
+    far: {
+      trunk: {
+        path: zs([-0.054, -0.018, 0.018, 0.05], () => 0.171),
+        back: [0.7, half],
+        front: [0.7, half],
+        seg: 10,
+      },
+      neck: {
+        path: [
+          [0, 0.184, 0.048],
+          [0, 0.206, 0.072],
+          [0, 0.229, 0.095],
+        ],
+        back: [],
+        front: [],
+        seg: 7,
+      },
+      head: head(false, 0.77),
+    },
+  },
+  legs: [
+    lambLeg(0.027, 0.05, false),
+    lambLeg(-0.027, 0.05, false),
+    lambLeg(0.027, -0.058, true),
+    lambLeg(-0.027, -0.058, true),
+  ],
+  measures: {
+    arm: 0.0108,
+    knee: 0.0079,
+    shank: 0.0048,
+    gaskin: 0.0138,
+    hock: 0.0092,
+    hoof: 0.0076,
+    fetlock: 0.0168,
+    cloven: true,
+  },
+  hip: [0.18, -0.062],
+  blade: [0.178, 0.044],
+  root: [0, 0.184, 0.056],
+  run: { length: 0.07, way: 0.88 },
+  lip: [0, 0.267, 0.299],
+  open: -0.3,
+  tail: { root: [0, 0.196, -0.09], length: 0.118 },
+  stride: 0.13,
+  pace: 0.24,
+  shadow: 0.13,
+};
+const LAMB_THIGH: Mass[] = [
+  egg([0.0245, 0.155, -0.06], [0.0185, 0.034, 0.029], 0.02, 0.14),
+  limb([0.026, 0.176, -0.058], [0.027, 0.145, -0.054], 0.019, 0.018, 0.02, 0.76),
+];
+
+// ------------------------------------------------------------------------------------------------ the paint
+
+/** The wool's paint: cream in the open, cooler as it turns to the ground. (Its creases know that they are creases.) */
+const woolOf =
+  (br: Breed, wool = br.wool) =>
+  (_p: V3, n: V3): number =>
+    tone(wool, br.deep, 0.5 * step(0.15, -0.85, n[1]));
+
+/** The face: a long nose, the eyes out at the sides of a flat brow, ears that hang out level, and a mouth that is nearly a smile. */
+function paintFace(
+  h: Hide,
+  br: Breed,
+  near: boolean,
+  { headField: f, head: skin }: Forms,
+  young: boolean,
+): void {
+  const along = alongFace(young);
+  const mask = (v: number, soft: number): number => step(-soft, soft, v);
+  const blaze = (p: V3, n: V3): number =>
+    0.0105 + 0.0055 * step(0.45, 0.8, along(p)) - Math.abs(p[0]) - (n[1] + n[2] < 0.12 ? 1 : 0);
+  const nose = (p: V3): number => along(p) - 0.78 - 2.2 * Math.abs(p[0]) * 0.5;
+  const pale = br.eye < 0x600000;
+  // (A lamb's eyes are big and dark, whatever they will be.)
+  const dark = pale || young;
+  const paint: Paint = (p, n) => {
+    let c = tone(br.face, pale ? 0xb79a94 : 0x231c1f, 0.34 * step(-0.2, -0.95, n[1]));
+    c = tone(c, pale ? 0xffffff : 0x8a7a80, 0.12 * step(0.35, 1, n[1]));
+    if (br.blaze !== undefined) c = tone(c, br.blaze, mask(blaze(p, n), 0.002));
+    const d = Math.hypot((Math.abs(p[0]) - 0.034) * 0.8, p[1] - 0.319, p[2] - 0.2495);
+    c = tone(c, pale ? 0xa48276 : 0x1d1719, 0.5 * step(0.017, 0.007, d));
+    return tone(c, br.muzzle, 0.9 * mask(nose(p), 0.07));
+  };
+  const marks: Mark[] = br.blaze === undefined ? [] : softly(blaze, 0.002, paint);
+  h.wear('hide');
+  lay(h, skin, paint, near ? marks : undefined);
+  const k = young ? 1.16 : 1;
   for (const s of [-1, 1]) {
-    // An ear: a leaf from the side of the poll, out and a little down, its pink side forward.
-    const root: V3 = [s * 0.027, 0.329, 0.213];
-    const tip: V3 = [s * 0.092 * k, 0.311, 0.203];
-    if (near) {
-      h.lock({
-        from: root,
-        to: tip,
-        out: [0, 0.35, 1],
-        w: 0.0165 * k,
-        belly: 0.004,
-        root: 0.5,
-        paint: br.inner,
-      });
-      h.lock({
-        from: root,
-        to: tip,
-        out: [0, 0.35, -1],
-        w: 0.0175 * k,
-        belly: 0.006,
-        root: 0.5,
-        paint: br.face,
-      });
-      // Gold with the pupil lying across it on a dark face, dark on a pale one; the lid low, for she is a sheep.
-      const pale = br.eye < 0x500000;
-      h.eye({
-        at: [s * 0.0352, 0.3195, 0.2485],
-        out: [s * 0.93, 0.28, 0.3],
-        r: eyes,
-        iris: br.eye,
-        pupil: pale ? undefined : 0x17110f,
-        slit: true,
-        lid: 0.75,
-        lidPaint: pale ? 0x6d574c : tone(br.face, 0x000000, 0.4),
-      });
-      h.spot([s * 0.0092, 0.2665, 0.3215], [s * 0.45, 0.25, 1], 0.0036, 0.0006, 4, 0x1d1614, 1.4);
-    } else {
+    const root: V3 = [s * 0.0262, 0.3305, 0.215];
+    const tip: V3 = [s * 0.094 * k, young ? 0.322 : 0.313, 0.206];
+    h.wear('hide');
+    if (!near) {
       const [up, low]: [V3, V3] = [
-        [s * 0.014, 0.341, 0.212],
-        [s * 0.014, 0.317, 0.212],
+        [s * 0.022, 0.343, 0.214],
+        [s * 0.022, 0.316, 0.214],
       ];
-      for (const z of [1, -1]) h.tri3(up, [0, 0.5, z], low, [0, 0.1, z], tip, [0, 0.3, z], br.face);
+      for (const z of [1, -1])
+        h.tri3(
+          up,
+          [0, 0.5, z],
+          low,
+          [0, 0.1, z],
+          tip,
+          [0, 0.3, z],
+          z > 0 ? tone(br.inner, br.face, 0.4) : br.face,
+        );
+      continue;
     }
+    hollowEar(h, {
+      root,
+      tip,
+      face: [0, 0.2, 1],
+      w: 0.0172 * k,
+      widest: 0.44,
+      root0: 0.45,
+      cup: 0.66,
+      sag: -0.004,
+      outer: br.face,
+      inner: br.inner,
+      rows: 5,
+      flicks: true,
+    });
+    h.wear('warm');
+    // Gold with the pupil lying across it on a dark face, dark on a pale one; the lid low, for she is a sheep.
+    const [at, out] = touch(f, [0, 0.316, 0.249], [s, 0.1, 0.05]);
+    mildEye(h, {
+      at: add(at, out, -0.0014),
+      out: norm([s, 0.2, 0.26]),
+      r: young ? 0.0118 : 0.0088,
+      iris: dark ? 0x2c1f19 : 0x5c3d1f,
+      low: dark ? 0x84583a : 0xc9954a,
+      pupil: dark ? undefined : 0x17110f,
+      slit: true,
+      lid: young ? 0.16 : 0.3,
+      lidPaint: pale ? 0xa88b7c : tone(br.face, 0x8c7a74, 0.07),
+      slant: 0.14,
+    });
+    const [my, mz] = young ? [0.2815, 0.288] : [0.27, 0.316];
+    const [np, nn] = touch(f, [0, my, mz], [s * 0.42, 0.12, 0.9], 0.0004);
+    h.spot(np, nn, 0.0034, 0.0002, 6, tone(br.muzzle, 0x1d1416, 0.75), 1.5, s * 0.9);
+    const lip = [0.02, 0.3, 0.6, 1].map((t) =>
+      touch(
+        f,
+        [0, 0.2625 + 0.007 * t, 0.314 - 0.02 * t],
+        [s * (0.05 + t), -0.36 + 0.3 * t, 0.94 - 0.9 * t],
+        0.0008,
+      ),
+    );
+    brushLine(h, lip, (t) => 0.0017 * (1 - 0.4 * t), tone(br.muzzle, 0x1d1416, 0.72));
   }
 }
 
-/** A ram's horn: out from the poll, back, down and forward again under the ear. */
+/** A topknot falling over the brow. */
+function topknot(h: Hide, br: Breed, near: boolean, wool: number, young: boolean): void {
+  const cap = form([
+    egg([0, 0.345, 0.208], young ? [0.0235, 0.0165, 0.022] : [0.0265, 0.0185, 0.0265], 0),
+    egg([0, young ? 0.349 : 0.339, 0.226], [0.018, 0.012, 0.0155], 0.016),
+  ]);
+  const f: Field = near ? woolly(cap, 0.0155, 0.0062, 5) : cap;
+  h.wear('fleece');
+  lay(
+    h,
+    cast(
+      f,
+      spine(
+        near
+          ? [
+              [0, 0.342, 0.203],
+              [0, 0.341, 0.213],
+              [0, 0.339, 0.223],
+            ]
+          : [
+              [0, 0.342, 0.204],
+              [0, 0.339, 0.222],
+            ],
+        near ? [0.5, 1, half] : [half],
+        near ? [0.5, 1, half] : [half],
+      ),
+      { seg: near ? 14 : 6 },
+    ),
+    woolOf(br, young ? tone(wool, br.deep, 0.1) : wool),
+  );
+}
+
+/** A ram's horn: out from the poll, back, down and forward again under the ear, ringed as it grew. */
 function horn(h: Hide, br: Breed, near: boolean): void {
   const turns: [number, number, number, number][] = [
     // side, up, forward (from the poll), radius
-    [0.012, 0.014, 0.012, 0.0185],
-    [0.034, 0.03, -0.006, 0.0185],
-    [0.054, 0.022, -0.03, 0.0165],
-    [0.066, -0.006, -0.036, 0.0145],
-    [0.07, -0.034, -0.016, 0.0118],
-    [0.074, -0.04, 0.014, 0.0085],
-    [0.083, -0.024, 0.032, 0.005],
-    [0.09, -0.008, 0.032, 0],
+    [0.011, 0.012, 0.012, 0.0172],
+    [0.033, 0.03, -0.004, 0.0182],
+    [0.054, 0.025, -0.029, 0.0168],
+    [0.067, -0.004, -0.038, 0.0146],
+    [0.072, -0.033, -0.018, 0.0118],
+    [0.076, -0.04, 0.013, 0.0085],
+    [0.085, -0.025, 0.031, 0.0048],
+    [0.093, -0.008, 0.032, 0.0006],
   ];
+  h.wear('warm');
   for (const s of [-1, 1]) {
     const pts = (near ? turns : turns.filter((_, i) => i % 2 === 0 || i === 7)).map(
       ([x, y, z, r]) => [[s * x, 0.33 + y, 0.215 + z] as V3, r] as const,
     );
-    h.bar(
-      pts.map(([p]) => p),
-      pts.map(([, r]) => r),
-      near ? 4 : 3,
-      // Ringed as it grew.
-      (p) => tone(br.horn, 0x9a7f63, 0.35 + 0.35 * Math.sin((p[1] + p[2] * 0.6) * 260)),
-    );
-  }
-}
-
-const NECK: Ring[] = [
-  { p: [0, 0.236, 0.075], rx: 0.07, ry: 0.078 },
-  { p: [0, 0.268, 0.145], rx: 0.062, ry: 0.066 },
-  { p: [0, 0.3, 0.198], rx: 0.046, ry: 0.05 },
-  { p: [0, 0.315, 0.222], rx: 0, ry: 0 },
-];
-
-function woolHead(h: Hide, br: Breed, near: boolean): void {
-  if (!near) {
-    h.skin({
-      rings: NECK,
-      seg: 6,
-      shape: (u, a) => 1.16 + 0.08 * Math.cos(a * 3) * Math.cos(u * 9),
-      paint: (_p, n) => tone(br.wool, br.deep, 0.2 + 0.45 * step(0.2, -0.7, n[1])),
-    });
-    h.lock({
-      from: [0, 0.35, 0.19],
-      to: [0, 0.338, 0.246],
-      out: [0, 1, 0.2],
-      w: 0.03,
-      belly: 0.012,
-      root: 0.8,
-      paint: br.wool,
-    });
-    return;
-  }
-  const [crown, foot] = [crownOf(br), footOf(br)];
-  h.skin({ rings: NECK, seg: 6, paint: foot });
-  // The ruff, and a topknot falling over the brow.
-  for (const [z, n, off] of [
-    [0.118, 5, 0],
-    [0.176, 5, 0.5],
-  ] as const)
-    for (let i = 0; i < n; i++) {
-      const a = (((i + off) / n) * 2 - 1) * Math.PI + Math.PI / n;
-      const [p, out] = onRings(NECK, z, a);
-      const r = 0.038 - off * 0.008;
-      h.curl({
-        at: p,
-        out,
-        lie: norm([Math.sin(a), -0.5, -0.5]),
-        r,
-        h: 0.027,
-        crown,
-        foot,
-        spin: hash(3, i, n),
-      });
-    }
-  h.curl({
-    at: [0, 0.348, 0.206],
-    out: norm([0, 0.93, 0.2]),
-    lie: [0, -0.4, 1],
-    r: 0.027,
-    h: 0.021,
-    crown,
-    foot,
-  });
-  for (const s of [-1, 1])
-    h.curl({
-      at: [s * 0.018, 0.345, 0.218],
-      out: norm([s * 0.5, 0.8, 0.4]),
-      lie: norm([s * 0.3, -0.5, 1]),
-      r: 0.019,
-      h: 0.018,
-      crown,
-      foot,
-      spin: 0.3 * s,
-    });
-}
-
-/** The far fleece: the barrel itself in lumps, light on the crowns and deep between. */
-function farFleece(h: Hide, br: Breed): void {
-  const lump = (u: number, a: number): number => Math.cos(u * Math.PI * 8) * Math.cos(a * 4);
-  const z = [-0.226, -0.196, -0.145, -0.09, -0.034, 0.022, 0.078, 0.13, 0.17];
-  h.skin({
-    rings: z.map((q, i) => {
-      const [side, up] = [onRings(BARREL, q, Math.PI / 2)[0], onRings(BARREL, q, 0)[0]];
-      const end = i === 0 || i === z.length - 1;
-      const cy = onRings(BARREL, q, Math.PI / 2)[0][1];
-      return { p: [0, cy, q] as V3, rx: end ? 0 : side[0], ry: end ? 0 : up[1] - cy };
-    }),
-    seg: 8,
-    shape: (u, a) => 1.17 + 0.1 * lump(u, a),
-    paint: (p, n) => {
-      const u = z.findIndex((q) => Math.abs(q - p[2]) < 0.012);
-      const a = Math.round((Math.atan2(p[0], p[1] - 0.24) / Math.PI) * 4);
-      return tone(br.wool, br.deep, ((u + a) & 1 ? 0.62 : 0) + 0.38 * step(0.15, -0.8, n[1]));
-    },
-  });
-}
-
-const LEGS: QuadLegs = [
-  quadLeg({ x: 0.058, z: 0.112, upper: 0.098, lower: 0.074, bend: 1, rest: [0.2, -0.15] }),
-  quadLeg({ x: -0.058, z: 0.112, upper: 0.098, lower: 0.074, bend: 1, rest: [0.2, -0.15] }),
-  quadLeg({ x: 0.058, z: -0.135, upper: 0.112, lower: 0.07, bend: -1, rest: [-0.36, 0.2] }),
-  quadLeg({ x: -0.058, z: -0.135, upper: 0.112, lower: 0.07, bend: -1, rest: [-0.36, 0.2] }),
-];
-
-function limbShape(br: Breed): PaintedLimb {
-  return {
-    top: 0.024,
-    depth: 1.25,
-    joint: 0.0125,
-    shank: 0.0078,
-    foot: 'cloven',
-    footR: 0.0115,
-    upper: br.leg,
-    lower: br.leg,
-    hoof: tone(br.leg, 0x1c1716, 0.7),
-  };
-}
-
-/** A shorn sheep's frame: a goat's, very nearly. */
-const SHORN: Ring[] = [
-  { p: [0, 0.25, -0.196], rx: 0, ry: 0 },
-  { p: [0, 0.254, -0.182], rx: 0.05, ry: 0.056 },
-  { p: [0, 0.248, -0.13], rx: 0.071, ry: 0.076 },
-  { p: [0, 0.236, -0.03], rx: 0.079, ry: 0.079 },
-  { p: [0, 0.236, 0.06], rx: 0.073, ry: 0.082 },
-  { p: [0, 0.246, 0.128], rx: 0.054, ry: 0.066 },
-  { p: [0, 0.254, 0.158], rx: 0, ry: 0 },
-];
-
-/** What the shears leave: a thin sheep in short wool, combed in bands where the blades went round her. */
-function shorn(body: Hide, head: Hide, br: Breed, near: boolean): void {
-  const pale = tone(br.clip, br.wool, 0.7);
-  const paint: Paint = (_p, n) => tone(br.clip, br.deep, 0.45 * step(0.25, -0.8, n[1]));
-  const swath: Paint = (_p, n) => tone(pale, br.deep, 0.45 * step(0.25, -0.8, n[1]));
-  body.skin({
-    rings: ringsAt(SHORN, near ? 14 : 6),
-    seg: near ? 9 : 7,
-    // The hips show, and the hollow before them.
-    shape: (u, a) => {
-      const w = Math.min(a, Math.PI * 2 - a);
-      return (
-        1 +
-        0.12 * bump(u, 0.27, 0.13) * Math.max(0, Math.cos(2 * (w - 0.8))) -
-        0.1 * bump(u, 0.45, 0.14) * step(0.9, 0.2, Math.abs(w - 1.6))
-      );
-    },
-    // Each swath leans back over the ribs, the way the shearer turned her.
-    warp: near ? (p) => [p[0], p[1], p[2] + (p[1] - 0.24) * 0.16] : undefined,
-    paint,
-    band: near ? (i) => (i % 2 ? swath : undefined) : undefined,
-  });
-  head.skin({
-    rings: [
-      { p: [0, 0.244, 0.075], rx: 0.048, ry: 0.066 },
-      { p: [0, 0.282, 0.15], rx: 0.036, ry: 0.048 },
-      { p: [0, 0.318, 0.204], rx: 0.028, ry: 0.034 },
-      { p: [0, 0.326, 0.222], rx: 0, ry: 0 },
-    ],
-    seg: near ? 7 : 5,
-    paint,
-  });
-  if (near)
-    head.curl({
-      at: [0, 0.342, 0.208],
-      out: norm([0, 0.95, 0.15]),
-      lie: [0, -0.3, 1],
-      r: 0.02,
-      h: 0.013,
-      crown: pale,
-      foot: br.clip,
-    });
-}
-
-/** A lamb's legs: long for it, and not quite in hand. */
-const LAMB_LEGS: QuadLegs = [
-  quadLeg({ x: 0.033, z: 0.062, upper: 0.072, lower: 0.06, bend: 1, rest: [0.16, -0.12] }),
-  quadLeg({ x: -0.033, z: 0.062, upper: 0.072, lower: 0.06, bend: 1, rest: [0.16, -0.12] }),
-  quadLeg({ x: 0.034, z: -0.07, upper: 0.08, lower: 0.057, bend: -1, rest: [-0.36, 0.2] }),
-  quadLeg({ x: -0.034, z: -0.07, upper: 0.08, lower: 0.057, bend: -1, rest: [-0.36, 0.2] }),
-];
-
-function lamb(body: Hide, head: Hide, tail: Hide, br: Breed, near: boolean): void {
-  // Tight new wool, whiter than its mother's: small knots all over, no curls yet.
-  const wool = tone(br.wool, 0xffffff, 0.35);
-  const foot = tone(wool, br.deep, 0.55);
-  const n = near ? 9 : 6;
-  const len = near ? 9 : 5;
-  const rings: Ring[] = Array.from({ length: len }, (_, i) => {
-    const u = i / (len - 1);
-    const k = i === 0 || i === len - 1 ? 0 : Math.pow(Math.sin(Math.PI * (0.06 + 0.88 * u)), 0.55);
-    return {
-      p: [0, 0.153 + 0.012 * (1 - u) * u * 4 + 0.012 * step(0.6, 1, u), -0.112 + 0.206 * u] as V3,
-      rx: 0.045 * k,
-      ry: 0.05 * k,
-    };
-  });
-  let i = 0;
-  body.skin({
-    rings,
-    seg: n,
-    shape: (u, a) =>
-      1.03 + (near ? 0.075 : 0.05) * Math.cos(u * Math.PI * (len - 1)) * Math.cos(a * (near ? 4.5 : 3)),
-    paint: (_p, m) => tone(wool, foot, (i++ % 2 ? 0.55 : 0.05) + 0.4 * step(0.2, -0.8, m[1])),
-  });
-  head.skin({
-    rings: [
-      { p: [0, 0.152, 0.05], rx: 0.034, ry: 0.041 },
-      { p: [0, 0.184, 0.088], rx: 0.026, ry: 0.031 },
-      { p: [0, 0.21, 0.112], rx: 0.019, ry: 0.022 },
-      { p: [0, 0.216, 0.12], rx: 0, ry: 0 },
-    ],
-    seg: near ? 7 : 5,
-    paint: (_p, m) => tone(wool, foot, 0.2 + 0.4 * step(0.2, -0.8, m[1])),
-  });
-  const poll: V3 = [0, 0.33, 0.2];
-  const at: V3 = [0, 0.226, 0.108];
-  head.within(0.74, poll, at, () => {
-    face(head, br, near, 1.18, 0.0112);
+    const ringed: Paint = (p) =>
+      tone(br.horn, 0x86694f, 0.3 + 0.34 * Math.sin((p[1] + p[2] * 0.6 + Math.abs(p[0]) * 0.4) * 330));
     if (near)
-      head.curl({
-        at: [0, 0.343, 0.21],
-        out: norm([0, 0.93, 0.2]),
-        lie: [0, -0.3, 1],
-        r: 0.026,
-        h: 0.017,
-        crown: wool,
-        foot,
-      });
-  });
-  // The tail, long until somebody docks it, and never still.
-  const to = near ? tail : body;
-  to.bar(
-    [
-      [0, 0.176, -0.104],
-      [0, 0.158, -0.123],
-      [0, 0.118, -0.126],
-      ...(near ? [[0, 0.088, -0.122] as V3] : []),
-      [0, 0.074, -0.119],
-    ],
-    near ? [0.01, 0.0125, 0.0125, 0.0105, 0] : [0.01, 0.012, 0.01, 0],
-    near ? 5 : 3,
-    (_p, m) => tone(wool, foot, 0.15 + 0.5 * step(0.2, -0.6, m[1])),
+      curved(
+        h,
+        pts.map(([p]) => p),
+        pts.map(([, r]) => r),
+        7,
+        4,
+        ringed,
+      );
+    else
+      h.bar(
+        pts.map(([p]) => p),
+        pts.map(([, r]) => r),
+        4,
+        ringed,
+      );
+  }
+}
+
+/** What the shears leave: short wool, combed in bands where the blades went round her. */
+const clipped = (br: Breed): ((p: V3, n: V3) => number) => {
+  const pale = tone(br.clip, br.wool, 0.75);
+  return (p, n) => {
+    const swath = 0.5 + 0.5 * Math.sin((p[2] + (p[1] - 0.24) * 0.3) * 205);
+    return tone(
+      tone(br.clip, pale, 0.15 + 0.7 * step(0.25, 0.75, swath)),
+      br.deep,
+      0.5 * step(0.2, -0.8, n[1]),
+    );
+  };
+};
+
+/** The tail: a last puff over the breech, docked; a lamb's long one, never still. */
+function tailOf(h: Hide, br: Breed, near: boolean, b: StockBuild, guise: 'fleece' | 'lamb' | 'shorn'): void {
+  const { root, length } = b.tail;
+  const young = guise === 'lamb';
+  const wide = young ? 0.0108 : guise === 'shorn' ? 0.0125 : 0.021;
+  const back = young ? 0.012 : 0.01;
+  const shape = form([
+    limb(
+      [0, root[1] - 0.004, root[2] + 0.008],
+      [0, root[1] - length * 0.3, root[2] - back],
+      wide * 0.72,
+      wide,
+      0,
+    ),
+    limb(
+      [0, root[1] - length * 0.3, root[2] - back],
+      [0, root[1] - length * 0.86, root[2] - back],
+      wide,
+      wide * 0.55,
+      0.01,
+    ),
+  ]);
+  const f =
+    near && guise !== 'shorn' ? woolly(shape, young ? 0.014 : 0.026, young ? 0.0022 : 0.005, 9) : shape;
+  const downs = near ? [0.12, 0.3, 0.48, 0.66, 0.82] : [0.15, 0.75];
+  h.wear(guise === 'shorn' ? 'hair' : 'fleece');
+  lay(
+    h,
+    cast(
+      f,
+      spine(
+        [[0, root[1], root[2] + 0.004], ...downs.map((t): V3 => [0, root[1] - length * t, root[2] - back])],
+        [half],
+        near ? [0.8, half] : [half],
+      ),
+      { seg: near ? 10 : 5 },
+    ),
+    guise === 'shorn' ? clipped(br) : woolOf(br, young ? tone(br.wool, 0xffffff, 0.35) : br.wool),
   );
 }
 
@@ -492,74 +640,49 @@ function lamb(body: Hide, head: Hide, tail: Hide, br: Breed, near: boolean): voi
 export function sheepArt(breed: number, level: AnimalLevel, guise: SheepGuise = 'fleece'): AnimalArt {
   const br = BREEDS[breed % BREEDS.length]!;
   const near = level === 'near';
-  if (guise === 'ram' || guise === 'ramShorn') {
-    // A ram is a ewe with another head on, so a flock's bodies and legs stay in the batches they are in.
-    const ewe = animalArt('sheep', breed, level, guise === 'ram' ? 'fleece' : 'shorn');
-    const head = new Hide(0.36);
-    if (guise === 'ram') woolHead(head, br, near);
-    else shorn(new Hide(), head, br, near);
-    face(head, br, near);
-    horn(head, br, near);
-    return { ...ewe, head: head.build() };
-  }
-  const young = guise === 'lamb';
-  const tall = young ? 0.24 : 0.36;
-  const body = new Hide(tall);
-  const head = new Hide(tall);
-  const tail = new Hide(tall);
-  const legs = young ? LAMB_LEGS : LEGS;
-  const bare = guise === 'shorn';
-  if (young) lamb(body, head, tail, br, near);
-  else {
-    if (bare) shorn(body, head, br, near);
-    else {
-      if (near) {
-        body.skin({ rings: BARREL.filter((_, i) => i !== 3), seg: 6, paint: footOf(br) });
-        fleece(body, br, breed);
-      } else farFleece(body, br);
-      woolHead(head, br, near);
-    }
-    face(head, br, near);
-    // The docked tail, a last curl hanging over the breech.
-    const to = near ? tail : body;
-    const slim = bare ? 0.7 : 1;
-    to.curl({
-      at: [0, 0.266, bare ? -0.196 : -0.226],
-      out: norm([0, 0.3, -1]),
-      lie: [0, -1, 0],
-      r: 0.025 * slim,
-      h: 0.024 * slim,
-      long: 1.6,
-      n: near ? 6 : 3,
-      crown: bare ? br.clip : crownOf(br),
-      foot: footOf(br),
+  const ram = guise === 'ram' || guise === 'ramShorn';
+  const kind = guise === 'ram' ? 'fleece' : guise === 'ramShorn' ? 'shorn' : guise;
+  const b = kind === 'fleece' ? FLEECE : kind === 'shorn' ? SHORN : LAMB;
+  const young = kind === 'lamb';
+  const f = stockForms(b, near);
+  const tall = young ? 0.25 : 0.36;
+  // Tight new wool is whiter than its mother's.
+  const wool = young ? tone(br.wool, 0xffffff, 0.35) : br.wool;
+  const paint = kind === 'shorn' ? clipped(br) : woolOf(br, wool);
+  const dress = (h: Hide): Hide => h.wear(kind === 'shorn' ? 'hair' : 'fleece');
+  const makeHead = (): Hide => {
+    const h = dress(new Hide(tall));
+    lay(h, f.neck, paint, undefined, (p) => f.headThere(p[0], p[1], p[2]) < -0.008);
+    onHead(h, b, () => {
+      if (kind !== 'shorn' || near)
+        topknot(h, br, near, kind === 'shorn' ? tone(br.clip, br.wool, 0.6) : wool, young);
+      paintFace(h, br, near, f, young);
+      if (ram) horn(h, br, near);
     });
-  }
-  const shape = limbShape(br);
-  const k = young ? 0.68 : 1;
-  const limbs = paintedLimbs(level, legs, {
-    ...shape,
-    // Short wool to the thigh, where a fleece hid it.
-    ...(bare ? { upperMarks: [{ at: (p: V3) => p[1] + 0.052, paint: br.clip }] } : {}),
-    top: shape.top * k,
-    joint: shape.joint * (young ? 0.8 : 1),
-    shank: shape.shank * (young ? 0.78 : 1),
-    footR: shape.footR * (young ? 0.76 : 1),
-  });
-  const neck: V3 = young ? [0, 0.158, 0.062] : [0, 0.235, 0.1];
-  const muzzle: V3 = young ? [0, 0.226 - 0.074 * 0.74, 0.108 + 0.131 * 0.74] : [0, 0.256, 0.331];
-  return {
-    body: body.build(),
-    head: head.build(),
-    leg: limbs.whole,
-    hips: legs.map((l) => [...l.pivot] as V3),
-    neck,
-    stride: young ? 0.13 : 0.19,
-    pace: young ? 0.24 : 0.18,
-    shadow: young ? 0.13 : 0.22,
-    quad: { legs, limbs },
-    tail: near ? tail.build() : undefined,
-    tailRoot: young ? [0, 0.176, -0.104] : [0, 0.288, -0.2],
-    graze: grazeAngle(neck, muzzle),
+    return h;
   };
+  if (ram) {
+    // A ram is a ewe with another head on, so a flock's bodies and legs stay in the batches they are in.
+    return { ...animalArt('sheep', breed, level, kind), head: makeHead().build() };
+  }
+  const [body, tail] = [dress(new Hide(tall)), new Hide(tall)];
+  const s = young ? 0.62 : 1;
+  lay(body, f.trunk, paint, undefined, (p) => p[2] > b.root[2] && f.neckField(p[0], p[1], p[2]) < -0.022 * s);
+  tailOf(tail, br, near, b, kind);
+  const bare = kind === 'shorn';
+  const [wooled, legged] = young ? [0.155, 0.142] : bare ? [0.196, 0.15] : [0.17, 0.15];
+  const limbs = formedLimbs(level, b.legs, {
+    measures: b.measures,
+    thigh: bare ? SHORN_THIGH : young ? LAMB_THIGH : undefined,
+    shoulder: bare ? [egg([0.036, 0.216, 0.086], [0.016, 0.03, 0.024], 0.03)] : undefined,
+    hip: b.hip,
+    blade: b.blade,
+    light: f.light,
+    // Short wool to the thigh, where a fleece hid it.
+    upper: (p, n) =>
+      tone(paint(p, n), tone(br.leg, br.deep, 0.12 * bump(n[1], -1, 0.6)), step(wooled, legged, p[1])),
+    lower: br.leg,
+    hoofPaint: tone(br.leg, 0x1c1716, 0.7),
+  });
+  return stockArt(b, { body, head: makeHead(), tail }, limbs);
 }

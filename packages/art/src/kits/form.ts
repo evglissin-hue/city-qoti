@@ -26,6 +26,7 @@ export function egg(c: V3, r: V3, k = 0.03, lean = 0, turn = 0): Mass {
   const [cx, cy, cz] = c;
   const [ix, iy, iz] = [1 / r[0], 1 / r[1], 1 / r[2]];
   const [cl, sl, ct, st] = [Math.cos(lean), Math.sin(lean), Math.cos(turn), Math.sin(turn)];
+  const least = Math.min(r[0], r[1], r[2]);
   return {
     k,
     d: (x, y, z) => {
@@ -40,7 +41,8 @@ export function egg(c: V3, r: V3, k = 0.03, lean = 0, turn = 0): Mass {
       const k0 = Math.sqrt(a * a + b * b + e * e);
       const [a2, b2, e2] = [a * ix, b * iy, e * iz];
       const k1 = Math.sqrt(a2 * a2 + b2 * b2 + e2 * e2);
-      return k1 < 1e-9 ? -Math.min(r[0], r[1], r[2]) : (k0 * (k0 - 1)) / k1;
+      // (Never deeper than its least half size, or a ray across it from its middle would step through its side.)
+      return k1 < 1e-9 ? -least : Math.max(-least, (k0 * (k0 - 1)) / k1);
     },
   };
 }
@@ -93,6 +95,35 @@ export function form(masses: readonly Mass[]): Field {
   };
 }
 
+const hash = (x: number, y: number, z: number, k: number): number => {
+  let h =
+    (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791) ^ Math.imul(k, 2654435)) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+
+/** Wool over a form: puffs pressed together, `size` across and standing up to `deep` off it, with soft creases between them. */
+export function woolly(f: Field, size: number, deep: number, seed = 1): Field {
+  return (x, y, z) => {
+    const d = f(x, y, z);
+    // (Only at the skin does it matter what the wool does.)
+    if (d > deep * 4 || d < -deep * 4) return d;
+    const [qx, qy, qz] = [x / size, y / size, z / size];
+    const [ix, iy, iz] = [Math.floor(qx), Math.floor(qy), Math.floor(qz)];
+    let near = 9;
+    for (let a = ix - 1; a <= ix + 1; a++)
+      for (let b = iy - 1; b <= iy + 1; b++)
+        for (let c = iz - 1; c <= iz + 1; c++) {
+          const dx = a + 0.15 + 0.7 * hash(a, b, c, seed) - qx;
+          const dy = b + 0.15 + 0.7 * hash(a, b, c, seed + 1) - qy;
+          const dz = c + 0.15 + 0.7 * hash(a, b, c, seed + 2) - qz;
+          const e = dx * dx + dy * dy + dz * dz;
+          if (e < near) near = e;
+        }
+    return d - deep * (0.62 - 1.5 * Math.min(near, 0.75));
+  };
+}
+
 const E = 0.0016;
 /** The way out of a skin at a point. */
 export function facing(f: Field, p: Readonly<V3>): V3 {
@@ -122,7 +153,7 @@ function reach(f: Field, o: V3, d: V3, most: number): number {
   for (let i = 0; i < 64; i++) {
     const v = f(o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t);
     if (v > -1.5e-4) break;
-    t += Math.max(3e-4, -v * 0.92);
+    t += Math.max(3e-4, -v * 0.88);
     if (t > most) return most;
   }
   return t;
