@@ -107,15 +107,8 @@ function bodyPart(level: AnimalLevel): BufferGeometry {
     const neck = step(0.045, 0.075, p[2]);
     const under = step(0.15, -0.6, n[1]);
     const trunk = tone(tone(GRAY, MANTLE, 0.6 * step(0.2, 0.9, n[1])), PALE, 0.8 * under);
-    // The neck is pale, white before, with the dark streaks that run down the front of it.
-    const front = step(0.1, 0.9, n[2] * 0.3 - n[1] * 0.95);
-    const pale = tone(0xcfd1d2, PALE, front);
-    const streak = near
-      ? step(0.0062, 0.0034, Math.abs(Math.abs(p[0]) - 0.0045)) *
-        step(0.35, 0.75, Math.sin(p[2] * 420 + p[0] * 300)) *
-        step(0.4, 0.8, front)
-      : 0;
-    return tone(tone(trunk, pale, neck), BLACK, 0.8 * streak * neck);
+    // The neck is pale, and white before.
+    return tone(trunk, tone(0xcfd1d2, PALE, step(0.1, 0.9, n[2] * 0.3 - n[1] * 0.95)), neck);
   };
   TRUNK.skin(h, {
     spine: [
@@ -166,9 +159,9 @@ function bodyPart(level: AnimalLevel): BufferGeometry {
     // Long pale plumes from the shoulder, laid down the wing.
     h.wear('warm');
     for (const [y, z, len, hex] of [
-      [0.345, -0.012, 0.105, tone(GRAY, 0xffffff, 0.42)],
-      [0.334, -0.02, 0.118, tone(GRAY, 0xffffff, 0.3)],
-      [0.323, -0.03, 0.112, tone(GRAY, 0xffffff, 0.16)],
+      [0.345, -0.012, 0.105, tone(GRAY, 0xffffff, 0.26)],
+      [0.334, -0.02, 0.118, tone(GRAY, 0xffffff, 0.18)],
+      [0.323, -0.03, 0.112, tone(GRAY, 0xffffff, 0.1)],
     ] as const) {
       const from = WING.out([0.03, y - 0.004, z], [1, 0.1, 0]);
       const to = WING.out([0.02, y - 0.004 - len * 0.27, z - len], [1, 0.1, 0]);
@@ -176,33 +169,28 @@ function bodyPart(level: AnimalLevel): BufferGeometry {
         from: [s * from[0], from[1], from[2]],
         to: [s * (to[0] + 0.0012), to[1], to[2]],
         out: [s, 0.25, 0],
-        w: 0.0052,
-        belly: 0.0028,
+        w: 0.0042,
+        belly: 0.0026,
         root: 0.7,
         round: 0.4,
         paint: hex,
       });
     }
   }
-  if (near)
-    // The breast's hanging plumes.
-    for (const [x, len] of [
-      [-0.0085, 0.034],
-      [0.0085, 0.036],
-      [0, 0.044],
-    ] as const)
-      h.lock({
-        from: [x, 0.302, 0.0655],
-        to: [x * 1.4, 0.302 - len, 0.052],
-        out: [x * 20, 0, 1],
-        w: 0.0058,
-        belly: 0.006,
-        root: 0.7,
-        round: 0.5,
-        paint: PALE,
-        tip: 0xd3d4d4,
-      });
+  if (near) streaks(h, TRUNK, (u) => nape(lerp(0.12, 0.95, u)), [0, -Math.cos(N.way), Math.sin(N.way)], 4);
   return fineCoat(h.build(), GRAIN);
+}
+
+/** The dark streaks down the front of the neck: two broken rows of `count` dabs, a little out of step. */
+function streaks(h: Hide, form: Form, at: (u: number) => V3, front: V3, count: number): void {
+  h.wear('warm');
+  for (let k = 0; k < count; k++)
+    for (const s of [-1, 1]) {
+      const u = (k + (s > 0 ? 0.1 : 0.4)) / count;
+      const way = norm([s * 0.42, front[1], front[2]]);
+      const [a, b] = [form.out(at(u), way), form.out(at(u + 0.6 / count), way)];
+      h.stroke(add(a, way, 0.0005), add(b, way, 0.0005), way, 0.0032, 0, BLACK);
+    }
 }
 
 /** A part turned over to its other side (x), its faces still looking out. */
@@ -238,19 +226,7 @@ function headPart(level: AnimalLevel): BufferGeometry {
     rings: near ? 30 : 10,
     seg: near ? 14 : 6,
     round: 0.3,
-    paint: (p, n) => {
-      const streak = near
-        ? step(0.0056, 0.0028, Math.abs(Math.abs(p[0]) - 0.0038)) *
-          step(0.35, 0.75, Math.sin(p[1] * 420 + p[0] * 300)) *
-          step(0.4, 0.85, n[2]) *
-          step(top - 0.01, top - 0.022, p[1])
-        : 0;
-      return tone(
-        tone(0xd2d4d5, PALE, Math.max(step(-0.3, 0.5, n[2]), step(top - 0.015, top, p[1]))),
-        BLACK,
-        0.85 * streak,
-      );
-    },
+    paint: (p, n) => tone(0xd2d4d5, PALE, Math.max(step(-0.3, 0.5, n[2]), step(top - 0.015, top, p[1]))),
     marks: [
       // Black from over the eye back into the crest, the crown between left white.
       {
@@ -266,6 +242,7 @@ function headPart(level: AnimalLevel): BufferGeometry {
     crowd: near ? [[0.8, 0.4]] : undefined,
     fold: 0.01,
   });
+  if (near) streaks(h, HEAD, (u) => [0, lerp(0.004, top - 0.02, u), -0.003], [0, 0, 1], 6);
   h.wear('warm');
   // The dagger, orange at its root.
   h.bar(
@@ -294,10 +271,10 @@ function headPart(level: AnimalLevel): BufferGeometry {
   for (const s of near ? [-1, 1] : [0])
     h.lock({
       from: [s * 0.0062, top + 0.013, -0.002],
-      to: [s * 0.0085, top - 0.034, -0.052],
+      to: [s * 0.0085, top - 0.046, -0.036],
       out: [s * 0.6, 0.6, -0.8],
       w: near ? 0.0028 : 0.006,
-      belly: 0.009,
+      belly: 0.0045,
       root: 0.9,
       paint: BLACK,
       both: true,
@@ -735,11 +712,12 @@ export function poseHeron(art: WildArt, p: HeronPose, base: Matrix4, frame: Wild
       vC.subVectors(footV, heelV).setLength(H.tarsus);
       footV.copy(heelV).add(vC);
     }
-    // The feathered thigh, the bare shin, the tarsus with its knot of a heel.
+    // The feathered thigh, the bare shin, the tarsus with its knot of a heel (reeds near; far, as thick as can be seen).
+    const reed = art.near ? 0.84 : 1;
     vC.lerpVectors(kneeV, heelV, 0.5);
     emit(frame, parts.stick, DRAWERS).multiplyMatrices(base, stickM(mM, kneeV, vC, 0.0118, sideV, 0.0135));
-    emit(frame, parts.stick, KNEE).multiplyMatrices(base, stickM(mM, kneeV, heelV, 0.0085, sideV));
-    emit(frame, parts.stick, LEG).multiplyMatrices(base, stickM(mM, heelV, footV, 0.0066, sideV));
+    emit(frame, parts.stick, KNEE).multiplyMatrices(base, stickM(mM, kneeV, heelV, 0.0085 * reed, sideV));
+    emit(frame, parts.stick, LEG).multiplyMatrices(base, stickM(mM, heelV, footV, 0.0066 * reed, sideV));
     // Three toes forward and splayed, one back; shut as the foot lifts. Up close only.
     if (!art.near) continue;
     const shut = p.curl[s]!;

@@ -359,7 +359,7 @@ function headPart(level: AnimalLevel, coat: DeerCoat): BufferGeometry {
     round: 0.3,
     paint,
     // The nose is black, and wet.
-    marks: [{ at: (p) => ahead(p) - 0.1182 + under(p) * 0.5, paint: 0x231a1a }],
+    marks: [{ at: (p) => Math.min(ahead(p) - 0.1182 + under(p) * 0.5, p[2] - 0.28), paint: 0x231a1a }],
     crowd: near ? [[0.95, 0.55]] : undefined,
     fold: 0.02,
   });
@@ -746,13 +746,13 @@ export function poseDeer(art: WildArt, q: QuadPose, base: Matrix4, look: DeerLoo
   if (look.antlers > 0)
     antlers(art, look, onHead(mM.identity().setPosition(0, D.antler[1], D.antler[2])), frame);
   if (look.spots && art.near) {
-    // White spots in rows along its back: flat stubs of the stick on the coat, carried by the back's bend.
+    // White spots in rows along its back: the round ends of sticks stood in the coat, carried by the back's bend.
     sideV.set(1, 0, 0).transformDirection(qm.body);
     for (const [pt, n] of DEER_SPOTS) {
       mM.copy(qm.body).multiply(flexMatrix(q.flex, pt, mT));
-      vA.set(pt[0] + n[0] * 0.0012, pt[1] + n[1] * 0.0012, pt[2] + n[2] * 0.0012).applyMatrix4(mM);
-      vB.set(pt[0] - n[0] * 0.002, pt[1] - n[1] * 0.002, pt[2] - n[2] * 0.002).applyMatrix4(mM);
-      emit(frame, parts.stick, 0xf6efe2).copy(stickM(mR, vA, vB, 0.0062, sideV, 0.0085));
+      vA.set(pt[0] - n[0] * 0.01, pt[1] - n[1] * 0.01, pt[2] - n[2] * 0.01).applyMatrix4(mM);
+      vB.set(pt[0] + n[0] * 0.0012, pt[1] + n[1] * 0.0012, pt[2] + n[2] * 0.0012).applyMatrix4(mM);
+      emit(frame, parts.stick, 0xf6efe2).copy(stickM(mR, vA, vB, 0.0135, sideV, 0.0185));
     }
   }
   trueSize(frame, start);

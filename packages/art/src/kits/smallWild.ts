@@ -843,19 +843,20 @@ export function otterPiece(level: AnimalLevel, float: boolean): BufferGeometry {
     // Low in the water: a long wet back, the hips behind it, the head up and a rudder drawn out to a point.
     const body = new Form(
       [
-        { at: [0, -0.011, 0.03], r: [0.029, 0.0262, 0.066] },
-        { at: [0, -0.0115, -0.062], r: [0.0312, 0.0262, 0.058], soft: 0.03 },
-        { at: [0, -0.007, -0.1], to: [0, -0.011, -0.192], r: [0.0175, 0.0042], flat: 1.15, soft: 0.022 },
-        { at: [0, -0.003, 0.07], to: [0, 0.012, 0.098], r: [0.0232, 0.0196], soft: 0.016 },
+        // The shoulders, the round of the hips with a hollow between, the rudder low behind.
+        { at: [0, -0.0125, 0.038], r: [0.0268, 0.027, 0.05] },
+        { at: [0, -0.0105, -0.052], r: [0.0295, 0.0295, 0.05], soft: 0.026 },
+        { at: [0, -0.011, -0.092], to: [0, -0.0125, -0.198], r: [0.0175, 0.0038], flat: 1.15, soft: 0.02 },
+        { at: [0, -0.004, 0.07], to: [0, 0.012, 0.098], r: [0.0225, 0.0192], soft: 0.014 },
       ],
       0.02,
     );
     body.skin(h, {
       spine: [
-        [0, -0.0105, -0.185],
-        [0, -0.0085, -0.12],
-        [0, -0.011, -0.05],
-        [0, -0.01, 0.03],
+        [0, -0.0123, -0.19],
+        [0, -0.0115, -0.115],
+        [0, -0.0105, -0.05],
+        [0, -0.0115, 0.03],
         [0, 0.007, 0.09],
       ],
       rings,
@@ -958,7 +959,7 @@ export function poseOtterSwim(art: WildArt, t: number, dive: number, base: Matri
     -0.008,
     -0.01,
     0.085,
-    0.05 * Math.sin(w * 0.8 + 1.2) + 0.62 * dive * (1 - 0.35 * dive),
+    0.09 * Math.sin(w * 0.8 + 1.2) + 0.62 * dive * (1 - 0.35 * dive),
     0.2 * Math.sin(w - 0.9),
     0.06 * Math.sin(w),
     1,

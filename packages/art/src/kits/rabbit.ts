@@ -360,7 +360,7 @@ function once(key: string, make: () => BufferGeometry): BufferGeometry {
 function haunchPart(level: AnimalLevel): BufferGeometry {
   const near = level === 'near';
   return once(`haunch:${level}`, () => {
-    const h = new Hide(0.13, 0.055).wear('fur');
+    const h = new Hide(0.13, 0.055).wear('hair');
     HAUNCH.skin(h, {
       spine: [
         [0, -0.001, 0],
