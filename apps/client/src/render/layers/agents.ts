@@ -1689,7 +1689,7 @@ export function agentsLayer(): AgentsLayer {
         wz += (seat.z - wz) * sb;
         h += angleDelta(h, seat.heading) * sb;
         // (They sit down as they get there: the rig bends them by how far into it they are.)
-        if (sb > 0.02) motion = MOTION.sit;
+        motion = MOTION.sit;
       } else if (idle && hold === 0 && !sleepy && t.near <= 0) {
         // A chat with the nearest idle neighbor: they face each other and take turns.
         let other = 0;

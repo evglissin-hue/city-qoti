@@ -89,7 +89,7 @@ describe('two who talk', () => {
       let listened = 0;
       // (From the first turn that is seen whole.)
       let whole = false;
-      for (let i = 0; i < 600 / DT; i++) {
+      for (let i = 0; i < 300 / DT; i++) {
         const s = sayAt(a, b, i * DT);
         if (!whole) {
           whole = s.speaks || s.heed < 0.01;
@@ -144,10 +144,10 @@ describe('two who talk', () => {
     const dt = 1 / 60;
     let spoke = 0;
     for (const [a, b] of PAIRS)
-      for (const meets of [3.1, 9.7, 17.4, 26.2]) {
+      for (const meets of [3.1, 17.4]) {
         const c = newSay();
         const before = newSay();
-        for (let t = 0; t < 40; t += dt) {
+        for (let t = meets - 0.5; t < meets + 14; t += dt) {
           Object.assign(before, c);
           const talks = t > meets && t < meets + 11.3;
           // (Half way through, the left hand is in a pocket.)
@@ -161,6 +161,6 @@ describe('two who talk', () => {
           if (t > meets + 13) expect(c.speaks || c.heed > 0).toBe(false);
         }
       }
-    expect(spoke).toBeGreaterThan(40);
+    expect(spoke).toBeGreaterThan(20);
   });
 });

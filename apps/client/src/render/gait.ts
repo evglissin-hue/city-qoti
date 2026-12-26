@@ -486,6 +486,9 @@ export interface GaitState {
   actFrom: number;
   /** The act slot that was given up to a neighbor (never the current one twice). */
   actSkip: number;
+  /** The act it was last drawn in, and how far through it (0 to 1): the arms come down from it before a walk. */
+  act: StandAct;
+  actU: number;
   /** A glance at the sky is due at this clock time (the weather turned); 0 for none. */
   skyAt: number;
   /** How the arms are carried (`MANNER`) and how far into it they are, 0 to 1. */
@@ -523,6 +526,8 @@ export function newGaitState(x: number, z: number, heading: number): GaitState {
     weight: 0,
     actFrom: -1e9,
     actSkip: -1,
+    act: STAND.still,
+    actU: 0,
     skyAt: 0,
     manner: MANNER.free,
     settled: 0,
@@ -719,6 +724,9 @@ export interface ActOptions {
   /** In a chat: nothing of its own (it may still wave to a friend or look up at the weather). */
   busy?: boolean;
 }
+
+/** Seconds for the arms to come down from an act as its owner sets off. */
+const ACT_DROPS = 0.16;
 
 /** Seconds each act takes. */
 const ACT_SECONDS: Record<StandAct, number> = {
@@ -973,6 +981,9 @@ export function gaitStep(
   let want = i.free || i.led ? clamp(g.speed / (cycle0 * SLOW_CADENCE), 0, 1) : 0;
   // A creep too slow to see is standing (the last of the follow, a neighbor's nudge).
   if (want < 0.03 && !i.simMoving) want = 0;
+  // Setting off in the middle of an act, the arms come down first (it takes them no time to speak of); a wave goes on.
+  const drops = g.amp === 0 && want > 0 && g.act > STAND.look && g.act !== STAND.wave && !i.fresh;
+  if (drops) want = 0;
   // Setting off, the leg that has the weight is the one the first step is taken from.
   if (g.amp === 0 && want > 0 && g.still > 0) g.phase = Math.acos(clamp(g.weight, -1, 1));
   if (want > g.amp) g.amp = Math.min(want, g.amp + step / WALK_IN);
@@ -1085,6 +1096,7 @@ export function gaitStep(
   if (g.raised === 0 && greets !== undefined) g.greet = greets;
   const up =
     greets === g.greet && !i.carrying && g.loaded === 0 && (greets !== GREET.wave || i.waveU < WAVE_UNTIL);
+  if (walking && g.act === STAND.wave) g.raised = Math.min(1, g.actU / 0.2, (1 - g.actU) / 0.2);
   g.raised = !walking ? 0 : i.fresh ? (up ? 1 : 0) : clamp(g.raised + (up ? step : -step) / RAISE, 0, 1);
   // A load is taken hold of, and let go of, as quickly.
   const holds = i.carrying && g.raised === 0;
@@ -1103,6 +1115,7 @@ export function gaitStep(
   out.weight = 0;
   out.act = STAND.still;
   if (walking) {
+    g.act = STAND.still;
     g.still = 0;
     g.weight = 0;
     g.stood = Math.cos(g.phase) < 0 ? -1 : 1;
@@ -1131,6 +1144,7 @@ export function gaitStep(
       g.stood = g.weight < 0 ? -1 : 1;
       g.phase = g.weight < 0 ? Math.PI : 0;
     }
+    g.act = STAND.still;
     g.still = 0;
     g.weight = 0;
     return out;
@@ -1145,6 +1159,15 @@ export function gaitStep(
   // The small acts: a wave to a friend (the layer's), a glance at the sky when the weather turns,
   // else the figure's own by its id and the time stood. One begun within a second of a neighbor's
   // is let go (or, the sky, put off), so two neighbors never move together.
+  if (drops) {
+    // (An act comes and goes alike: from where it is on its way in to the same place on its way out, and on.)
+    g.actU = Math.min(1, Math.max(0.8, g.actU < 0.5 ? 1 - g.actU : g.actU) + (step * 0.2) / ACT_DROPS);
+    out.act = g.act;
+    gait.damp = g.actU;
+    if (g.actU >= 1) g.act = STAND.still;
+    return out;
+  }
+  g.act = STAND.still;
   if (i.act) {
     let kind: StandAct = STAND.still;
     let u = 0;
@@ -1183,6 +1206,8 @@ export function gaitStep(
     if (kind !== STAND.still) {
       out.act = kind;
       gait.damp = clamp(u, 0, 1);
+      g.act = kind;
+      g.actU = gait.damp;
       const ae = smoothstep(0, 0.2, u) * (1 - smoothstep(0.8, 1, u));
       // The arch of a stretch or a look up is the spine's; a stretch still rises a little.
       if (kind === STAND.stretch) out.sy += 0.012 * ae;

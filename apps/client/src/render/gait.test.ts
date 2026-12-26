@@ -859,6 +859,47 @@ describe('ways of walking and of carrying the arms', () => {
     expect(kind).toBe(4 * GREET.hat);
   });
 
+  it('puts the arms down before it walks off, and takes a wave along', () => {
+    // How far into an act the rig has it (`ae` in materials.ts).
+    const into = (u: number): number => {
+      const e = (x: number): number =>
+        Math.min(1, Math.max(0, x)) ** 2 * (3 - 2 * Math.min(1, Math.max(0, x)));
+      return e(u / 0.2) * (1 - e((u - 0.8) / 0.2));
+    };
+    for (const from of [0.05, 0.11, 0.4, 0.7, 0.93]) {
+      const g = newGaitState(0, 0, 0);
+      walk(g, 0, 1, 1 / 60, {});
+      g.act = STAND.stretch;
+      g.actU = from;
+      let last = into(from);
+      let walks = -1;
+      walk(g, 1, 0.6, 1 / 60, {}, (f, clock) => {
+        const now = f.walking ? 0 : into(f.gait.damp);
+        expect(Math.abs(now - last), `from ${from}`).toBeLessThan(0.2);
+        last = now;
+        if (walks < 0 && f.walking) walks = clock;
+      });
+      expect(walks).toBeGreaterThan(0);
+      expect(walks).toBeLessThan(0.3);
+    }
+    const g = newGaitState(0, 0, 0);
+    walk(g, 0, 1, 1 / 60, {});
+    let u = 0.4;
+    const wave = {
+      act: FREE_HANDS,
+      get waveU() {
+        return (u += 1 / 60 / 1.3) < 1 ? u : -1;
+      },
+    } as Partial<GaitInput>;
+    walk(g, 0, 0.05, 1 / 60, wave);
+    expect(g.act).toBe(STAND.wave);
+    let least = 1;
+    walk(g, 1, 0.3, 1 / 60, wave, (f) => {
+      if (f.walking) least = Math.min(least, f.gait.raised ?? 0);
+    });
+    expect(least).toBeGreaterThan(0.6);
+  });
+
   it('comes to a stop on the leg that stands and walks off from it', () => {
     for (const seconds of [1, 1.13, 1.27, 1.4, 1.55]) {
       const g = newGaitState(0, 0, 0);
