@@ -16,6 +16,7 @@ import {
   type Rig,
   RigBuilder,
 } from '../rig';
+import { HAND } from '../hands';
 import { SURFACE } from '../surface';
 import { type ArmPose } from '../walk';
 import { type Beard } from './people';
@@ -146,8 +147,8 @@ export const TORSO_SEG = 10;
 
 /**
  * The torso from under the jaw to the fork: a neck, shoulders that slope to the joints, a chest
- * flatter in front and behind than at the sides, a waist, hips and a seat. The arms' caps sit on the
- * joints at its upper corners; the thighs come out from under the seat, flush with the hips.
+ * flatter in front and behind than at the sides, a waist, hips and a seat. What is worn on the trunk is
+ * cut on it, and the body's own skin lies on it to a hair (figureBody.ts, `trunkPoint`).
  */
 export const TORSO: Form = form([
   [0.2305, 0.0074, 0.0062, 0.009, 2, 0, 0],
@@ -162,21 +163,8 @@ export const TORSO: Form = form([
   [0.1605, 0.023, 0.0149, 0.0118, 2.2, 0, 0],
   [0.15, 0.0253, 0.0149, 0.0152, 2.3, 0, 0],
   [0.14, 0.0269, 0.015, 0.0176, 2.45, 0, 0],
-  // The seat ends at the fork, open (`body` closes it with a flat underside): the thighs come out
-  // from under it, so the join is one level line and not a rim round each leg.
   [FIGURE.fork, 0.0267, 0.0147, 0.017, 2.6, 0, 0],
 ]);
-
-/**
- * The seat's relief: toward the fork its front and back draw in at the middle, where the two thighs
- * part under it, so the seat's edge follows them instead of standing proud between them.
- */
-export function seatSculpt(p: V3): V3 {
-  const low = 1 - ease(FIGURE.fork, 0.147, p[1]);
-  if (low <= 0) return p;
-  const mid = bump(p[0] / 0.0075) * low;
-  return [p[0], p[1], p[2] > 0 ? p[2] - 0.0052 * mid : p[2] + 0.0036 * mid];
-}
 
 /** The torso's rings by what they are (indices into `TORSO.rows`): the belt lies between the last two. */
 export const TORSO_BELT = 8;
@@ -244,99 +232,79 @@ export function armLine(y: number): [number, number] {
   return [e[1], e[2]];
 }
 
-/** The top of the shoulder's cap and the fingertips. */
-export const ARM_TOP = 0.2152;
-
+/** The fingertips as the arm hangs. */
 export const ARM_TIP = FIGURE.fingertips;
 
 /**
- * The arm's rings: [y, half width, half depth, power]. A cap rounded over the joint, the upper arm,
- * three rings through the elbow (`ELBOW_BAND`), a forearm that tapers to the wrist, and the hand: a
- * palm broad front to back and thin, turned to the thigh, the fingers one mitt.
+ * How far the hand is turned in as it hangs, radians: a hanging hand shows the back of itself to the front, its
+ * thumb toward the thigh. The forearm takes the turn from the elbow to the wrist.
  */
-export const ARM_RINGS: [number, number, number, number][] = [
-  [0.2139, 0.0058, 0.0062, 2],
-  [0.2104, 0.0072, 0.0079, 2],
-  [0.19, 0.0068, 0.0076, 2],
-  [ELBOW_Y + ELBOW_BAND / 2, 0.0064, 0.0068, 2],
-  [ELBOW_Y, 0.0062, 0.0065, 2],
-  [ELBOW_Y - ELBOW_BAND / 2, 0.0062, 0.0066, 2],
-  [0.156, 0.006, 0.0066, 2],
-  [0.141, 0.0051, 0.0054, 2],
-  [FIGURE.wrist, 0.0048, 0.0051, 2],
-  [0.1215, 0.0035, 0.0066, 2.4],
-  [0.1135, 0.0032, 0.0059, 2.4],
-  [0.108, 0.0026, 0.0044, 2.2],
-];
-
-/** The arm's rings by what they are: the sleeve ends at the elbow's lowest ring, the hand begins at the wrist. */
-export const ARM_SLEEVE = 5;
-
-export const ARM_WRIST = 8;
-
-const armForm = (s: number): Form =>
-  form(
-    ARM_RINGS.map(([y, rx, rz, n]) => {
-      const [x, z] = armLine(y);
-      return [y, rx, rz, rz, n, s * x, z];
-    }),
-  );
-
-export const ARMS: Record<1 | -1, Form> = { 1: armForm(1), [-1]: armForm(-1) };
+export const HAND_TURN = HAND.turn;
 
 /**
- * The leg's rings: [y, half width, front, back, power]. The top is a ball inside the seat (the thigh
- * turns in it like a ball in a socket, and no swing opens it), a step out at the fork (`LEG_STEP`),
- * then a thigh fuller in front, three
- * rings through the knee (`KNEE_BAND`), a calf behind the shin's line, an ankle, and the trouser hem.
+ * The left arm's rings below the shoulder: [height, half width, front, back, power, its middle's x and z]. An upper
+ * arm, three rings through the elbow (`ELBOW_BAND`), the end of a rolled sleeve and the forearm that comes out of it
+ * a little thinner, fullest under the elbow and tapering to the wrist. (A long sleeve is the same arm, its forearm
+ * thickened as cloth is: figureShape.ts.) The first is where the shoulder has done (`SHOULDER` in figureBody.ts).
  */
-export const LEG_TOP = 0.1495;
+export const ARM_FORM: Form = form([
+  [0.2015, 0.0068, 0.0077, 0.0079, 2, 0.0316, 0.0002],
+  [0.194, 0.0066, 0.0075, 0.0076, 2, 0.032, 0.0002],
+  [0.187, 0.0064, 0.0073, 0.0074, 2, 0.0325, 0.0002],
+  [ELBOW_Y + ELBOW_BAND / 2, 0.0058, 0.0063, 0.0067, 2, 0.0332, 0.0001],
+  [ELBOW_Y, 0.0056, 0.0059, 0.0066, 2, 0.0335, 0],
+  [ELBOW_Y - ELBOW_BAND / 2, 0.0058, 0.0061, 0.0064, 2, 0.0338, 0.0003],
+  [0.1655, 0.0051, 0.0056, 0.0056, 2, 0.0339, 0.0005],
+  [0.157, 0.0051, 0.0058, 0.0054, 2, 0.0344, 0.0008],
+  [0.146, 0.0044, 0.0049, 0.0046, 2.1, 0.0351, 0.0009],
+  [0.137, 0.0036, 0.0043, 0.0041, 2.2, 0.0356, 0.0009],
+  [FIGURE.wrist, 0.0033, 0.0041, 0.004, 2.2, FIGURE.wristX, 0.0009],
+]);
+
+/** Where the sleeve ends when it is rolled, and where a long one's cuff ends. */
+export const SLEEVE_END = ELBOW_Y - ELBOW_BAND / 2;
+export const CUFF_END = 0.1356;
 
 /**
- * The thigh is cut at the fork: it comes to the seat's edge there at its full size, and what is of it
- * above (the ball it turns on) is drawn in by a step this high, well clear of the seat's walls. A
- * thigh that ran on up at its full size lay against those walls from inside and broke through them in
- * teeth, the more as a leg eased forward.
+ * The left leg's rings: a thigh that starts at the fork's middle and leans out to the knee, three rings through the
+ * knee (`KNEE_BAND`), a calf behind the shin's line, an ankle, and the trouser hem over the shoe.
  */
-const LEG_STEP = 0.0008;
-
 export const LEG_HEM = 0.019;
 
-export const LEG_RINGS: [number, number, number, number, number][] = [
-  [0.1465, 0.0066, 0.0066, 0.0072, 2],
-  [FIGURE.hipY, 0.0098, 0.0092, 0.0104, 2],
-  [FIGURE.fork + LEG_STEP, 0.0102, 0.0096, 0.011, 2.2],
-  [FIGURE.fork, 0.0128, 0.0125, 0.0138, 2.2],
-  [0.106, 0.0118, 0.0128, 0.013, 2.1],
-  [KNEE_Y + KNEE_BAND / 2, 0.0102, 0.0112, 0.0106, 2],
-  [KNEE_Y, 0.0098, 0.011, 0.0102, 2],
-  [KNEE_Y - KNEE_BAND / 2, 0.0096, 0.0106, 0.0104, 2],
-  [0.05, 0.0093, 0.0094, 0.0118, 2],
-  [0.03, 0.0084, 0.0088, 0.0094, 2],
-  [LEG_HEM, 0.0086, 0.0092, 0.0096, 2],
-];
-
-const legForm = (s: number): Form =>
-  form(LEG_RINGS.map(([y, rx, zf, zb, n]) => [y, rx, zf, zb, n, s * HIP_X, 0]));
-
-export const LEGS: Record<1 | -1, Form> = { 1: legForm(1), [-1]: legForm(-1) };
+export const LEG_FORM: Form = form([
+  [0.1425, 0.0132, 0.0138, 0.0164, 2.2, 0.0136, 0],
+  [0.128, 0.0131, 0.0141, 0.0156, 2.25, 0.0135, 0],
+  [0.118, 0.0127, 0.0141, 0.0143, 2.2, 0.0138, 0],
+  [0.108, 0.0118, 0.0135, 0.0129, 2.15, 0.0142, 0],
+  [0.098, 0.0108, 0.0125, 0.0117, 2.1, 0.0147, 0],
+  [KNEE_Y + KNEE_BAND, 0.0097, 0.0113, 0.0102, 2, 0.0154, 0],
+  [KNEE_Y + KNEE_BAND / 2, 0.0092, 0.0108, 0.0093, 2, 0.0158, 0],
+  [KNEE_Y, 0.0089, 0.0105, 0.0089, 2, 0.0161, 0],
+  [KNEE_Y - KNEE_BAND / 2, 0.0087, 0.0096, 0.0095, 2, 0.0163, -0.0002],
+  [KNEE_Y - KNEE_BAND, 0.0088, 0.009, 0.0108, 2, 0.0164, -0.0004],
+  [0.051, 0.0088, 0.0085, 0.0116, 2, 0.0165, -0.0006],
+  [0.042, 0.0082, 0.008, 0.0104, 2, 0.0166, -0.0004],
+  [0.033, 0.0074, 0.0076, 0.0087, 2, 0.0167, -0.0002],
+  [0.0255, 0.0071, 0.0078, 0.0081, 2, 0.0168, 0],
+  [LEG_HEM, 0.0074, 0.0085, 0.0083, 2, 0.0168, 0.0002],
+]);
 
 /**
- * The shoe: a collar up inside the trouser hem, an instep that slopes to a toe box, a heel, and a
- * welt standing a little proud of a dark sole. `FIGURE` has its heel, ball and toe.
+ * The left shoe: a collar up inside the trouser hem, an instep that slopes to a fine toe, a heel, and a welt a hair
+ * proud of a dark sole. `FIGURE` has its heel, ball and toe; it stands turned out a little (`TOE_OUT`).
  */
-const SHOE_RINGS: [number, number, number, number, number][] = [
-  [0.0205, 0.006, 0.0055, 0.0085, 2],
-  [0.014, 0.0066, 0.0095, 0.0088, 2],
-  [0.0085, 0.0074, 0.0195, 0.0108, 2.2],
-  [0.0028, 0.0082, FIGURE.toeZ, -FIGURE.heelZ, 2.3],
-  [0, 0.0078, FIGURE.toeZ - 0.0006, -FIGURE.heelZ - 0.0005, 2.3],
-];
-
-const shoeForm = (s: number): Form =>
-  form(SHOE_RINGS.map(([y, rx, zf, zb, n]) => [y, rx, zf, zb, n, s * HIP_X, 0]));
-
-export const SHOES: Record<1 | -1, Form> = { 1: shoeForm(1), [-1]: shoeForm(-1) };
+export const SHOE_FORM: Form = form([
+  [0.0225, 0.0052, 0.0057, 0.0066, 2, HIP_X, -0.0002],
+  [0.0168, 0.0056, 0.0068, 0.0079, 2, HIP_X, -0.0002],
+  [0.0128, 0.0059, 0.0096, 0.009, 2.05, HIP_X, -0.0002],
+  [0.0101, 0.0062, 0.0136, 0.0099, 2.1, HIP_X, 0],
+  [0.0082, 0.0065, 0.018, 0.0106, 2.2, HIP_X, 0],
+  [0.0061, 0.0068, 0.0222, 0.0112, 2.25, HIP_X, 0],
+  [0.0034, 0.007, 0.0245, 0.0116, 2.3, HIP_X, 0],
+  [0.0028, 0.0074, 0.0252, 0.0122, 2.3, HIP_X, 0],
+  [0, 0.0072, 0.0249, 0.0121, 2.3, HIP_X, 0],
+]);
+export const TOE_OUT = 0.14;
 
 export const SOLE = 0x2f241b;
 

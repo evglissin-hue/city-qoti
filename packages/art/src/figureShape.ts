@@ -88,6 +88,16 @@ export const FIGURE_SHAPE = {
   armThick: 0.17,
   legThick: 0.13,
   handThick: 0.1,
+  /**
+   * A long sleeve over the forearm (whoever's skin tint is flagged for one: packFur): from the rolled sleeve's end down
+   * to the cuff, how much thicker than the bare arm it is at its top, what it gains to the wrist, and what the cuff
+   * takes in.
+   */
+  sleeveFrom: 0.1662,
+  sleeveTo: 0.1353,
+  sleeve: [0.14, 0.13, 0.08],
+  sleeveGains: [0.16, 0.142],
+  sleeveCuff: [0.1393, 0.1372],
   /** A bust: its height, its reach up and down, its two middles and their breadth, how far it stands out. */
   bustY: 0.1968,
   bustUp: 0.0074,
@@ -148,11 +158,29 @@ function trunk(s: Readonly<FigureShape>, [x, y, z]: Readonly<V3>): V3 {
   return [x * wide, y, z * deep + (bust + belly) * front];
 }
 
+/** How much thicker a long sleeve makes the forearm at a height (1 off it). */
+export function sleeveOver(y: number): number {
+  if (y > FIGURE_SHAPE.sleeveFrom || y < FIGURE_SHAPE.sleeveTo) return 1;
+  const [top, gain, cuff] = FIGURE_SHAPE.sleeve;
+  return (
+    1 +
+    top +
+    gain * (1 - smooth(FIGURE_SHAPE.sleeveGains[1], FIGURE_SHAPE.sleeveGains[0], y)) -
+    cuff * (1 - smooth(FIGURE_SHAPE.sleeveCuff[1], FIGURE_SHAPE.sleeveCuff[0], y))
+  );
+}
+
 /**
  * Where a shape puts a rest point of a rig group; `share` is how much of its limb's turn a vertex of the trunk takes
  * where an arm or a thigh grows out of it (`limbShare`), which is also how much of a limb it is here.
  */
-export function shapePoint(s: Readonly<FigureShape>, p: Readonly<V3>, rig: Rig, share = 1): V3 {
+export function shapePoint(
+  s: Readonly<FigureShape>,
+  p: Readonly<V3>,
+  rig: Rig,
+  share = 1,
+  sleeves = false,
+): V3 {
   const g = rigGroup(rig);
   if (g === RIG.none || g === RIG.tail) return trunk(s, p);
   if (g === RIG.head || g === RIG.lid || g === RIG.ears) return [p[0], p[1], p[2]];
@@ -167,7 +195,9 @@ export function shapePoint(s: Readonly<FigureShape>, p: Readonly<V3>, rig: Rig, 
   let q: V3;
   if (arm) {
     const mid = side * armMiddle(p[1]);
-    const thick = 1 + (p[1] < FIGURE.wrist ? FIGURE_SHAPE.handThick : FIGURE_SHAPE.armThick) * s.limbs;
+    const thick =
+      (1 + (p[1] < FIGURE.wrist ? FIGURE_SHAPE.handThick : FIGURE_SHAPE.armThick) * s.limbs) *
+      (sleeves ? sleeveOver(p[1]) : 1);
     q = [mid + (p[0] - mid) * thick + side * FIGURE_SHAPE.arm * s.shoulders, p[1], p[2] * thick];
   } else {
     const mid = side * FIGURE.hipX;
@@ -185,8 +215,8 @@ export function shapePoint(s: Readonly<FigureShape>, p: Readonly<V3>, rig: Rig, 
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(Number(n.toFixed(6))));
 
 /**
- * The same as GLSL: `qShapeSet()` reads `iFur.z`; `qShapeAt(p, arm, leg, share)` is `shapePoint`, `arm` and `leg` 1 for
- * a vertex of one; `qShapeN` turns a normal with it; `qShapeArm`, `qShapeLeg` say how far out a shoulder and a hip go.
+ * The same as GLSL: `qShapeSet()` reads `iFur.z`; `qShapeAt(p, arm, leg, share)` is `shapePoint` (its sleeves those of
+ * `iFur.x`'s flag), `arm` and `leg` 1 for a vertex of one; `qShapeN` turns a normal with it; `qShapeArm`, `qShapeLeg` say how far out a shoulder and a hip go.
  */
 export function shapeGlsl(): string {
   return /* glsl */ `
@@ -225,13 +255,18 @@ vec3 qShapeTrunk(vec3 p) {
   float belly = qShB.y * ${f(FIGURE_SHAPE.bellyOut)} * qBell(dv / (dv > 0.0 ? ${f(FIGURE_SHAPE.bellyUp)} : ${f(FIGURE_SHAPE.bellyDown)})) * qBell(ax / ${f(FIGURE_SHAPE.bellyX)});
   return vec3(p.x * wide, p.y, p.z * deep + (bust + belly) * front);
 }
+// A long sleeve's thickness over the forearm (the body's skin tint is flagged for one).
+float qSleeveOver(float y) {
+  if (iFur.x >= 0.0 || y > ${f(FIGURE_SHAPE.sleeveFrom)} || y < ${f(FIGURE_SHAPE.sleeveTo)}) return 1.0;
+  return ${f(1 + FIGURE_SHAPE.sleeve[0])} + ${f(FIGURE_SHAPE.sleeve[1])} * (1.0 - smoothstep(${f(FIGURE_SHAPE.sleeveGains[1])}, ${f(FIGURE_SHAPE.sleeveGains[0])}, y)) - ${f(FIGURE_SHAPE.sleeve[2])} * (1.0 - smoothstep(${f(FIGURE_SHAPE.sleeveCuff[1])}, ${f(FIGURE_SHAPE.sleeveCuff[0])}, y));
+}
 vec3 qShapeAt(vec3 p, float arm, float leg, float share) {
-  if (!qShOn) return p;
+  if (!qShOn && (arm < 0.5 || iFur.x >= 0.0)) return p;
   if (arm + leg < 0.5) return qShapeTrunk(p);
   float side = p.x < 0.0 ? -1.0 : 1.0;
   float mid = side * (arm > 0.5 ? ${f(FIGURE.shoulderX)} + (${f(FIGURE.shoulderY)} - p.y) * ${f(ARM_SLOPE)} : ${f(FIGURE.hipX)});
   float thick = arm > 0.5
-    ? 1.0 + (p.y < ${f(FIGURE.wrist)} ? ${f(FIGURE_SHAPE.handThick)} : ${f(FIGURE_SHAPE.armThick)}) * qSh.w
+    ? (1.0 + (p.y < ${f(FIGURE.wrist)} ? ${f(FIGURE_SHAPE.handThick)} : ${f(FIGURE_SHAPE.armThick)}) * qSh.w) * qSleeveOver(p.y)
     : 1.0 + (p.y < 0.02 ? ${f(FIGURE_SHAPE.handThick)} : ${f(FIGURE_SHAPE.legThick)}) * qSh.w + 0.06 * qSh.z * smoothstep(${f(FIGURE.knee)}, ${f(FIGURE.fork)}, p.y);
   vec3 q = vec3(mid + (p.x - mid) * thick + side * (arm > 0.5 ? qShapeArm() : qShapeLeg()), p.y, p.z * thick);
   return share < 1.0 ? mix(qShapeTrunk(p), q, share) : q;

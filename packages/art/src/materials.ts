@@ -474,6 +474,7 @@ export function createResidentMaterial(
     shader.uniforms.uTime = time;
     shader.uniforms.uNear = nearRange;
     if (m.userData.rigTest) shader.uniforms.uRigTest = m.userData.rigTest as { value: Vector4 };
+    if (m.userData.rigHand) shader.uniforms.uRigHand = m.userData.rigHand as { value: Vector4 };
     if (sf) patchKitShader(shader, sf, lp);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${RESIDENT_VERTEX_HEAD}\n${TAILOR_VERTEX_HEAD}`)
@@ -518,6 +519,8 @@ export function createResidentMaterial(
 export function useRigTest(m: MeshLambertMaterial): Vector4 {
   const pose = new Vector4();
   m.userData.rigTest = { value: pose };
+  // And the hands: x how far they close, y and z the wrists, w the forearms' turn (`qGrip`, `qWrist`, `qTurnIn`).
+  m.userData.rigHand = { value: new Vector4() };
   m.defines = { ...m.defines, Q_RIG_TEST: '' };
   m.needsUpdate = true;
   return pose;
@@ -643,6 +646,7 @@ attribute float rig;
 attribute vec4 iFur;
 #ifdef Q_RIG_TEST
 uniform vec4 uRigTest;
+uniform vec4 uRigHand;
 #endif
 attribute vec4 iMotion;
 // P9E0: the gait (x walk damp, y stride offset, z posture, w reserved); all zeros is the plain walk.
@@ -657,6 +661,14 @@ vec3 qFur(float h) {
 // One of the two twelve-bit colors of a far figure's second tint (0xrgb, see packFurPair).
 vec3 qFurHalf(float h) {
   return qLinear(vec3(floor(h / 256.0), mod(floor(h / 16.0), 16.0), mod(h, 16.0)) / 15.0);
+}
+// A shoe's leather is its wearer's own, by the seed: a brown, a darker one, black, a chestnut, a tan, an oxblood, over the
+// brown it is modeled in (kits/figureBody.ts). Its sole stays dark, and so does whatever else is painted as it is.
+vec3 qLeather() {
+  float q = floor(rig + 0.5);
+  if (color.r < 0.038 || position.y > 0.024 || !((q > 2.5 && q < 4.5) || (q > 10.5 && q < 12.5) || q > 16.5)) return vec3(1.0);
+  float k = fract(iMotion.z * 0.377 + 0.13) * 6.0;
+  return k < 1.4 ? vec3(1.0) : k < 2.4 ? vec3(0.62, 0.64, 0.7) : k < 3.4 ? vec3(0.3, 0.44, 0.7) : k < 4.4 ? vec3(2.1, 1.5, 1.0) : k < 5.2 ? vec3(3.5, 2.9, 2.0) : vec3(1.55, 0.52, 0.72);
 }
 vec3 qPivot;
 vec3 qShift;
@@ -1494,6 +1506,9 @@ vec3 qRigPoint(vec3 p) {
 #endif
   }
   if (qHb < 0.5) p = qShapeAt(p, qArmy, qLeggy, qLs);
+#ifdef Q_RIG_TEST
+  qGrip += uRigHand.x; qWrist += uRigHand.yz; qTurnIn += uRigHand.w;
+#endif
   if (qArmy > 0.5 && qJw > 0.99) p = qHand(p, position.y);
   if (qFoot > 0.5) p = qBendX(p - qAnkleP, qFootBend) + qAnkleP;
   if (qJw > 0.0) p = qBendX(p - qJoint, qBend) + qJoint;
@@ -1557,7 +1572,8 @@ const RESIDENT_COLOR_VERTEX = /* glsl */ `
   // sleeve when the skin tint is flagged, bare otherwise); 8 its waistcoat (the second tint when that
   // one is flagged, the shirt otherwise); 9 and 10 the far figure's hair and legs, the two halves of
   // its second tint (packFurPair).
-  if (paint > 0.5 && paint < 1.5) vColor.rgb *= qCloth;
+  if (paint < 0.5) vColor.rgb *= qLeather();
+  else if (paint < 1.5) vColor.rgb *= qCloth;
   else if (paint > 1.5 && paint < 3.5) vColor.rgb *= mix(qFur(qTintA), qFur(qTintB), clamp(paint - 2.0, 0.0, 1.0));
   else if (paint > 3.5 && paint < 6.5) vColor.rgb *= qFur(qTintB);
   else if (paint > 6.5 && paint < 7.5) vColor.rgb *= iFur.x < 0.0 ? qCloth : qFur(qTintA);

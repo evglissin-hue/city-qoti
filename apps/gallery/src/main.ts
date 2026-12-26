@@ -35,7 +35,7 @@ import {
   type Season,
 } from '@qoti/art';
 import { content } from '@qoti/content';
-import type { BufferGeometry, Material, Vector2 } from 'three';
+import type { BufferGeometry, Material, Vector2, Vector4 } from 'three';
 import {
   BufferAttribute,
   InstancedBufferAttribute,
@@ -1084,10 +1084,11 @@ if (sceneName === 'lineup') {
 } else if (sceneName === 'people') {
   // The people sheet, drawn as the game draws them (see people.ts for the parameters).
   // `&sheet=rig` gives each figure a material of its own, its joints and spine set by hand.
-  const sheet = buildPeople(q, residentMaterial, residentNearMaterial, (near, pose) => {
+  const sheet = buildPeople(q, residentMaterial, residentNearMaterial, (near, pose, hand) => {
     const m = createResidentMaterial(kitUniforms, lampOut, near);
     if (near) (m.userData.near as { value: Vector2 }).value.set(1000, 2000);
     useRigTest(m).set(pose[0], pose[1], pose[2], pose[3]);
+    (m.userData.rigHand as { value: Vector4 }).value.set(hand[0], hand[1], hand[2], hand[3]);
     return m;
   });
   holder.add(sheet.group);

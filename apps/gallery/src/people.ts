@@ -12,7 +12,9 @@
 //   &sheet=faces              heads close up and what they do with their faces (faces.ts, its own parameters)
 //   &sheet=rig&who=0          P11A: one of the twelve seven times over, the joints and the spine set by
 //                             hand: elbows and knees at 0, 45, 90 and 130 degrees, a bow of 30 and of
-//                             60, a twist of 30 (the material's `useRigTest`)
+//                             60, a twist of 30 (the material's `useRigTest`); with `&grips=-0.4,0,0.5,1`
+//                             instead one of them for each, a hand opened, at rest, half shut and a fist, and
+//                             `&hand=0,0.3,0,0` bends every wrist (in, up toward the thumb) and turns the forearms
 import {
   bodyGeometry,
   bundleGeometry,
@@ -427,7 +429,11 @@ export function buildPeople(
   material: Material,
   nearMaterial: Material,
   /** A material of its own with the joints and the spine set by hand (radians), for `&sheet=rig`. */
-  posed?: (near: boolean, pose: readonly [number, number, number, number]) => Material,
+  posed?: (
+    near: boolean,
+    pose: readonly [number, number, number, number],
+    hand: readonly [number, number, number, number],
+  ) => Material,
 ): PeopleSheet {
   const level = (q.get('level') ?? 'full') as ResidentDetail;
   const turn = Number(q.get('turn') ?? 0);
@@ -436,9 +442,12 @@ export function buildPeople(
   let inputs = familiesCast ? families() : TWELVE.map((w, i) => cast(w, i + 1));
   if (only !== null) inputs = [inputs[Number(only) % inputs.length]!];
   const rig = q.get('sheet') === 'rig' && posed !== undefined;
+  const numbers = (key: string): number[] => (q.get(key) ?? '').split(',').filter(Boolean).map(Number);
+  const grips = numbers('grips');
+  const hand = numbers('hand');
   if (rig) {
     const who = inputs[Number(q.get('who') ?? 0) % inputs.length]!;
-    inputs = RIG_SHEET.map(() => who);
+    inputs = (grips.length > 0 ? grips : RIG_SHEET).map(() => who);
   }
   const group = new Group();
   const figures: Figure[] = [];
@@ -472,11 +481,15 @@ export function buildPeople(
     // `&prop=broom`: something held, drawn with the figure's motion.
     const propKind = q.get('prop') as PropKind | null;
     const rad = Math.PI / 180;
-    const pose = RIG_SHEET[i % RIG_SHEET.length]!;
+    const pose = RIG_SHEET[grips.length > 0 ? 0 : i % RIG_SHEET.length]!;
     const fig = makePerson(
       look,
       rig
-        ? posed!(level === 'near', [pose[0] * rad, pose[1] * rad, pose[2] * rad, pose[3] * rad])
+        ? posed!(
+            level === 'near',
+            [pose[0] * rad, pose[1] * rad, pose[2] * rad, pose[3] * rad],
+            [grips[i] ?? hand[0] ?? 0, hand[1] ?? 0, hand[2] ?? 0, hand[3] ?? 0],
+          )
         : level === 'near'
           ? nearMaterial
           : material,
@@ -494,7 +507,9 @@ export function buildPeople(
     figures.push(fig);
     names.push(
       rig
-        ? `elbow ${pose[0]} knee ${pose[1]} bow ${pose[2]} twist ${pose[3]}`
+        ? grips.length > 0
+          ? `grip ${grips[i]}`
+          : `elbow ${pose[0]} knee ${pose[1]} bow ${pose[2]} twist ${pose[3]}`
         : `${input.stage} ${look.build} ${look.hairStyle}${look.beard !== 'none' ? ` ${look.beard}` : ''}`,
     );
   });

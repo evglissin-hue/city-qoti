@@ -8,9 +8,17 @@
 // Shade is laid as a color (cool and a little violet, as the valley's shade is), and light as the cloth's own
 // color with cream in it. A line is never finer than a pixel: as the eye draws off, the finest go first.
 import { FACE_FRAGMENT } from './facePaint';
+import { FINGERS, fingerJoints, HAND } from './hands';
 import { FIGURE, HEAD_CZ } from './rig';
 
 const f = (v: number): string => v.toFixed(5);
+
+/** A long sleeve's cuff, the end of a rolled one, and the belt, as the body has them (kits/figureBody.ts). */
+const CUFF = [0.1356, 0.1392] as const;
+const ROLL = [FIGURE.elbow - 0.005, FIGURE.elbow - 0.0008] as const;
+const BELT = [0.1604, 0.1667] as const;
+/** The armhole's front edge across the trunk, and its heights. */
+const HOLE = { x: 0.0231, low: 0.2005, top: 0.2162 } as const;
 
 /** The vertex side, inside the near level's program only. */
 export const TAILOR_VERTEX_HEAD = /* glsl */ `
@@ -21,8 +29,18 @@ varying vec4 vQRest;
 export const TAILOR_VERTEX = /* glsl */ `
 #ifdef Q_RESIDENT_NEAR
   vQRest = vec4(position, paint);
-  // (What a face's pixels need, facePaint.ts, is written where the head is moved.)
-  vQWho = vec4(0.0); vQMood = vec4(0.0); vQLook = vec4(0.0); vQHair = vec4(0.0); vQEdge = -100.0;
+  // (What a face's pixels need, facePaint.ts, is written where the head is moved.) On a body the same slots say what
+  // its own cloth is: whether it is of an arm and its seed; its trousers' cloth; its shirt, and a waistcoat over it;
+  // its skin, and long sleeves.
+  {
+    float qLimb = floor(rig + 0.5);
+    float qArmOf = (qLimb > 0.5 && qLimb < 2.5) || (qLimb > 8.5 && qLimb < 10.5) || (qLimb > 12.5 && qLimb < 14.5) ? 1.0 : 0.0;
+    vQWho = vec4(fract(iMotion.z * 0.31 + 0.07), qArmOf, 0.0, 0.0);
+    vQMood = vec4(qFur(qTintB), 0.0);
+    vQLook = vec4(qCloth, iFur.y < 0.0 ? 1.0 : 0.0);
+    vQHair = vec4(qFur(qTintA), iFur.x < 0.0 ? 1.0 : 0.0);
+    vQEdge = -100.0;
+  }
 #endif
 `;
 
@@ -76,47 +94,111 @@ vec3 qTailor(vec3 c) {
     // The head's skin: a face before, and behind only the shade under its hair.
     if (p.z > 0.003) return qFacePaint(c, p);
     s = 0.3 * exp(-max(0.0, vQEdge) * 0.75);
-  } else if (p.y > ${f(FIGURE.waist)} && (paint == 1.0 || paint == 7.0 || paint == 8.0) && p.y < 0.2222) {
-    bool sleeve = ax > 0.0275 && p.y < 0.2125;
-    if (!sleeve) {
-      if (back) {
-        // The yoke across the shoulder blades, and the pleat that hangs from the middle of it.
-        float yoke = 0.2046 - 3.2 * ax * ax;
-        line = max(line, qSeam(p.y - yoke, w, px) * step(ax, 0.0275));
-        float under = clamp((yoke - p.y) / 0.03, 0.0, 1.0);
-        float pleat = 0.0034 + under * 0.0016;
-        s += step(p.y, yoke) * qFold(ax - pleat, 0.0011) * 0.75 * (1.0 - under * 0.85);
-        s += step(p.y, yoke) * step(ax, pleat) * 0.12 * (1.0 - under);
-      } else {
-        // Down the front: the placket's edge, stitched.
-        float bare = step(p.y, 0.2072);
-        line = max(line, qSeam(p.x - 0.0031, w * 0.8, px) * 0.8 * bare);
-        line = max(line, qSeam(p.x + 0.0031, w * 0.8, px) * 0.45 * bare);
-      }
-      // From under the arm to the small of the back (or the buttons) the cloth pulls, twice, not alike.
-      float t = clamp((0.198 - p.y) / 0.031, 0.0, 1.0);
-      float side = p.x < 0.0 ? 1.0 : 0.72;
-      float d1 = ax - mix(0.0265, 0.0075 * side, t);
-      float d2 = ax - mix(0.0275, 0.0165 * side, t * t);
-      float run = smoothstep(0.0, 0.18, t) * (1.0 - smoothstep(0.85, 1.0, t));
-      s += (qFold(d1, 0.0016) * 0.5 + qFold(d2, 0.0013) * 0.42) * run;
-      h += (qFold(d1 + 0.0026, 0.0015) + qFold(d2 + 0.0022, 0.0013)) * 0.3 * run;
-      // It blouses over the belt.
-      float over = 1.0 - smoothstep(0.0, 0.0065, p.y - ${f(FIGURE.waist)});
-      float a = atan(p.x, p.z);
-      s += over * (0.3 + 0.4 * qTNoise(a * 9.0 + 4.0));
-      h += qFold(p.y - 0.1732, 0.0018) * 0.25 * qTNoise(a * 6.0 + 9.0);
+  } else if (paint == 8.0) {
+    // --- The shirt on the trunk (or the waistcoat over it): ax across, a round it from the front.
+    float a = atan(p.x, p.z);
+    vec3 own = c;
+    // The set of the sleeve: a seam that curves from under the arm over the shoulder, a waistcoat's edge.
+    float set = (p.y - ${f((HOLE.top + HOLE.low) / 2)}) / 0.0085;
+    float hole = ax - ${f(HOLE.x - 0.0004)} - 0.0003 * set * set;
+    float seam = smoothstep(${f(HOLE.low - 0.0005)}, ${f(HOLE.low + 0.0035)}, p.y);
+    if (vQLook.w > 0.5) c = mix(c, vQLook.rgb * 0.96, smoothstep(-px, px, hole) * seam);
+    line = max(line, qSeam(hole, w, px) * seam * (vQLook.w > 0.5 ? 0.95 : 0.55));
+    s += (1.0 - smoothstep(0.0, 0.0016, hole)) * step(0.0, hole) * seam * 0.25;
+    if (back) {
+      // The yoke across the shoulder blades, and the pleat that hangs from the middle of it.
+      float yoke = 0.2052 - 3.0 * ax * ax;
+      float shirt = 1.0 - vQLook.w;
+      line = max(line, qSeam(p.y - yoke, w, px) * step(ax, ${f(HOLE.x)}) * shirt * 0.8);
+      float under = clamp((yoke - p.y) / 0.03, 0.0, 1.0);
+      s += step(p.y, yoke) * qFold(ax - 0.0032 - under * 0.0016, 0.001) * 0.6 * (1.0 - under * 0.9) * shirt;
+      // A waistcoat's strap and buckle in the small of the back.
+      line = max(line, (qSeam(p.y - 0.1772, w, px) + qSeam(p.y - 0.1748, w, px)) * step(ax, 0.0098) * vQLook.w * 0.8);
     } else {
-      // A sleeve: set in at the shoulder, creased inside the elbow, twisting a little as it hangs.
-      float a = atan(p.z, ax - 0.0335);
-      line = max(line, qSeam(ax - 0.0281 - (0.2125 - p.y) * 0.05, w, px) * step(0.196, p.y) * 0.8);
-      float tw = p.y * 210.0 + a * 1.1 * (p.x < 0.0 ? -1.0 : 1.0);
-      s += (0.5 + 0.5 * sin(tw)) * 0.22 * smoothstep(0.214, 0.2, p.y);
-      float bend = 1.0 - smoothstep(0.0, 0.007, abs(p.y - ${f(FIGURE.elbow)}));
-      float wave = p.y + 0.0012 * sin(a * 2.0) - ${f(FIGURE.elbow)};
-      s += bend * (qFold(wave, 0.0007) + qFold(wave - 0.0031, 0.0006) * 0.7 + qFold(wave + 0.0029, 0.0006) * 0.6) * 0.8;
-      h += bend * qFold(wave - 0.0016, 0.0008) * 0.35;
+      // The open neck, a V down to the first button, and the leaves of the collar beside it.
+      float down = clamp((0.2226 - p.y) / 0.0136, 0.0, 1.0);
+      float open = ax - 0.0064 * pow(1.0 - down, 0.8);
+      float vest = 1.0;
+      if (vQLook.w > 0.5) {
+        // Over the shirt a waistcoat, cut lower.
+        float cut = ax - 0.0125 * pow(clamp((p.y - 0.1852) / 0.034, 0.0, 1.0), 0.75);
+        float lift = smoothstep(-px, px, cut);
+        c = mix(vQLook.rgb * 0.96, c, lift);
+        line = max(line, qSeam(cut - 0.0002, w * 1.2, px));
+        s += (1.0 - lift) * (1.0 - smoothstep(0.0, 0.0022, -cut)) * 0.42;
+        // Its two points, over the belt.
+        float hem = p.y - 0.1694 + 0.16 * max(0.0, 0.0072 - abs(ax - 0.0052)) - 0.1 * max(0.0, 0.002 - ax);
+        line = max(line, qSeam(hem, w, px) * step(ax, 0.017) * 0.9);
+        vest = 1.0 - lift;
+      }
+      float leaf = max(open - 0.0046, 0.2126 + 0.6 * abs(open - 0.003) - p.y);
+      if (vest > 0.5 && open > 0.0 && leaf < 0.0) c = min(c * 1.07 + 0.012, 1.0);
+      line = max(line, qSeam(leaf, w, px) * step(0.0, open) * vest * step(p.y, 0.2225));
+      s += (1.0 - smoothstep(0.0, 0.0016, leaf)) * step(0.0, leaf) * step(0.0, open) * vest * 0.35;
+      if (open < 0.0) {
+        c = vQHair.rgb * 0.95;
+        s = 0.3 * (1.0 - smoothstep(0.0, 0.0022, -open)) + 0.12 * down;
+        line = qSeam(open, w, px) * 0.75;
+      } else {
+        // The placket, stitched down one side.
+        float bare = step(p.y, 0.2088);
+        line = max(line, qSeam(p.x - 0.0031, w * 0.8, px) * 0.6 * bare);
+        line = max(line, qSeam(p.x + 0.0031, w * 0.7, px) * 0.3 * bare);
+      }
     }
+    // From under the arm the cloth pulls toward the waist, twice and not alike, and hangs a little loose between.
+    float t = clamp((0.199 - p.y) / 0.03, 0.0, 1.0);
+    float side = p.x * (back ? -1.0 : 1.0) < 0.0 ? 1.0 : 0.7;
+    float d1 = ax - mix(0.0262, 0.009 * side, t) - 0.0008 * sin(t * 7.0 + side * 9.0);
+    float d2 = ax - mix(0.027, 0.0172 * side, t * t);
+    float run = smoothstep(0.0, 0.2, t) * (1.0 - smoothstep(0.7, 1.0, t));
+    s += (qFold(d1, 0.0017) * 0.34 + qFold(d2, 0.0014) * 0.3) * run;
+    h += (qFold(d1 + 0.0027, 0.0016) + qFold(d2 + 0.0023, 0.0014)) * 0.2 * run;
+    // It blouses over the belt, in small gathers.
+    float over = 1.0 - smoothstep(0.0, 0.0075, p.y - ${f(BELT[1])});
+    s += over * (0.12 + 0.42 * qTNoise(a * 13.0 + vQWho.x * 40.0));
+    h += qFold(p.y - 0.1742, 0.0022) * 0.3 * qTNoise(a * 9.0 + 9.0 + vQWho.x * 30.0);
+    line = max(line, qSeam(p.y - ${f(BELT[1])}, w * 1.4, px) * 0.8);
+  } else if (paint == 7.0 || (paint == 1.0 && vQWho.y > 0.5)) {
+    // --- An arm: a round it from the front by the outside, inner the elbow's hollow.
+    float a = atan(ax - ${f(FIGURE.shoulderX)} - (${f(FIGURE.shoulderY)} - p.y) * 0.06, p.z);
+    float inner = 0.5 + 0.5 * cos(a + 0.35);
+    bool sleeve = paint == 1.0 || vQHair.w > 0.5;
+    if (sleeve) {
+      // Creases that wrap the elbow from its hollow, and a slow twist in the cloth above and below.
+      float bend = 1.0 - smoothstep(0.004, 0.0125, abs(p.y - ${f(FIGURE.elbow)} - 0.0012));
+      float wrap = p.y - ${f(FIGURE.elbow)} + 0.0024 * (1.0 - inner);
+      float folds = qFold(wrap - 0.0006, 0.0006) + qFold(wrap - 0.0042, 0.0007) * 0.75 + qFold(wrap + 0.0034, 0.0007) * 0.8 + qFold(wrap - 0.0083, 0.0008) * 0.4;
+      s += bend * inner * folds * 0.62;
+      h += bend * inner * (qFold(wrap - 0.0023, 0.0009) + qFold(wrap + 0.0015, 0.0008)) * 0.3;
+      float tw = p.y * 190.0 + a * 1.3 * (p.x < 0.0 ? -1.0 : 1.0) + vQWho.x * 20.0;
+      s += smoothstep(0.35, 1.0, sin(tw)) * 0.2 * smoothstep(0.209, 0.196, p.y);
+      if (vQHair.w > 0.5) {
+        // A cuff, buttoned at the back of the wrist, the sleeve gathered into it.
+        float cuff = p.y - ${f(CUFF[1])};
+        line = max(line, qSeam(cuff, w, px) * 0.85);
+        s += (1.0 - smoothstep(0.0, 0.005, cuff)) * step(0.0, cuff) * (0.1 + 0.45 * qTNoise(a * 6.0 + vQWho.x * 17.0));
+        h += step(cuff, 0.0) * 0.1;
+        s += qFold(p.y - ${f(CUFF[0])}, 0.0005) * 0.5;
+        h += (1.0 - smoothstep(0.0006, 0.0006 + px, length(vec2((abs(a) - 2.5) * 0.0036, cuff + 0.0018)))) * 0.9;
+      } else {
+        // Rolled: two turns of it above the elbow's hollow.
+        float roll = p.y - ${f(ROLL[1])};
+        line = max(line, max(qSeam(roll, w, px), qSeam(roll + 0.0021, w * 0.8, px) * 0.7) * 0.85);
+        h += step(roll, 0.0) * 0.16;
+      }
+    } else {
+      // The bare forearm: in the sleeve's shade at the top, a little blood at the elbow, a tendon at the wrist.
+      s += (1.0 - smoothstep(0.0, 0.0042, ${f(ROLL[0])} - p.y)) * 0.55;
+      s += qFold(a - 0.2, 0.3) * 0.08 * smoothstep(0.15, 0.138, p.y);
+    }
+  } else if (paint == 1.0 && p.y > ${f(FIGURE.waist)} && p.y < 0.2222) {
+    // --- What is worn over the chest hangs a little loose, and that is all that is known of it here.
+    float t = clamp((0.199 - p.y) / 0.03, 0.0, 1.0);
+    float d1 = ax - mix(0.0265, 0.009, t);
+    float run = smoothstep(0.0, 0.2, t) * (1.0 - smoothstep(0.7, 1.0, t));
+    s += qFold(d1, 0.0017) * 0.24 * run;
+    h += qFold(d1 + 0.0027, 0.0016) * 0.16 * run;
   } else if (paint == 1.0 && p.y <= ${f(FIGURE.waist + 0.004)} && p.y > 0.0355) {
     // A skirt, an apron, a coat's tails: gathered at the band, falling in folds that open to the hem.
     float a = atan(p.x, p.z);
@@ -128,47 +210,95 @@ vec3 qTailor(vec3 c) {
     s += (1.0 - smoothstep(0.0, 0.02, 0.1585 - p.y)) * step(p.y, 0.1585) * 0.4 * qTNoise(a * 13.0 + 3.0);
     line = max(line, qSeam(p.y - 0.0425, w, px) * 0.75);
     line = max(line, qSeam(p.y - 0.159, w, px) * 0.6);
-  } else if (paint == 3.0 && p.y < 0.1608 && p.y > 0.0185) {
-    // Trousers: the seat's seam and its two pockets, a fly, the pockets one's hands go in, a crease behind the
+  } else if (paint == 3.0 && p.y < 0.1608 && p.y > 0.0165) {
+    // --- Trousers: the seat's seam and its two pockets, a fly, the pockets one's hands go in, a crease behind the
     // knee, a paler knee, and a hem turned up over the shoe.
-    line = max(line, qSeam(p.x, w, px) * step(0.129, p.y));
+    line = max(line, qSeam(p.x, w, px) * step(0.129, p.y) * 0.8);
     if (back) {
-      vec2 q = abs(vec2(ax - 0.0142, p.y - 0.1462)) - vec2(0.0062 - (0.1512 - p.y) * 0.12, 0.0056);
+      vec2 q = abs(vec2(ax - 0.0142, p.y - 0.1462)) - vec2(0.0058 - (0.1512 - p.y) * 0.12, 0.0052);
       float box = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
-      line = max(line, qSeam(box, w, px));
-      s += (1.0 - smoothstep(0.0, 0.0016, abs(box))) * 0.25 * step(0.0, box);
-      float knee = p.y + 0.0009 * cos((ax - 0.017) * 260.0) - ${f(FIGURE.knee)};
-      s += (qFold(knee, 0.0011) + qFold(knee - 0.0044, 0.001) * 0.6 + qFold(knee + 0.004, 0.001) * 0.5) * 0.5 * qFold(ax - 0.0165, 0.0075);
-      s += qFold(ax - 0.0012 - (0.13 - p.y) * 0.24, 0.0018) * step(p.y, 0.131) * smoothstep(0.108, 0.126, p.y) * 0.6;
+      line = max(line, qSeam(box, w * 0.8, px) * 0.8);
+      line = max(line, qSeam(p.y - 0.1493, w * 0.7, px) * step(box, 0.0) * 0.7);
+      s += (1.0 - smoothstep(0.0, 0.0016, abs(box))) * 0.2 * step(0.0, box);
+      float knee = p.y + 0.0009 * cos((ax - 0.0165) * 260.0) - ${f(FIGURE.knee)};
+      s += (qFold(knee, 0.0011) + qFold(knee - 0.0044, 0.001) * 0.6 + qFold(knee + 0.004, 0.001) * 0.5) * 0.5 * qFold(ax - 0.0161, 0.0075);
+      // Under the seat the cloth falls from its fullest, in two soft folds each side.
+      s += qFold(p.y - 0.1262 - 9.0 * (ax - 0.013) * (ax - 0.013), 0.0021) * smoothstep(0.0265, 0.018, ax) * 0.38;
+      s += qFold(ax - 0.0022 - (0.128 - p.y) * 0.3, 0.0016) * step(p.y, 0.128) * smoothstep(0.106, 0.122, p.y) * 0.45;
     } else {
-      line = max(line, qSeam(p.x - 0.0033 + max(0.0, 0.1445 - p.y) * 0.7, w * 0.8, px) * step(0.1415, p.y) * 0.8);
-      line = max(line, qSeam((p.y - 0.1595) + (ax - 0.0125) * 0.72, w, px) * step(0.0125, ax) * step(ax, 0.0265));
-      h += qFold(length(vec2(ax - 0.017, (p.y - 0.077) * 0.7)), 0.0062) * 0.3;
-      float lap = (0.13 - p.y) * 0.5;
-      s += qFold(ax - 0.0055 - lap, 0.0016) * step(p.y, 0.133) * smoothstep(0.112, 0.128, p.y) * 0.5;
+      line = max(line, qSeam(p.x - 0.0033 + max(0.0, 0.1445 - p.y) * 0.7, w * 0.8, px) * step(0.1415, p.y) * 0.7);
+      line = max(line, qSeam((p.y - 0.1595) + (ax - 0.0125) * 0.72, w, px) * step(0.0125, ax) * step(ax, 0.0265) * 0.9);
+      // It bags a little at the knee: paler on it, a fold under it.
+      vec2 q = vec2(ax - 0.0161, p.y - 0.0765);
+      h += qFold(length(q * vec2(1.0, 0.7)), 0.0062) * 0.26;
+      s += qFold(p.y - 0.0672 - 30.0 * q.x * q.x, 0.0014) * qFold(q.x, 0.0062) * 0.34;
+      // From the fork two folds draw across each thigh.
+      float lap = 0.1325 - p.y;
+      s += qFold(ax - 0.0052 - lap * 0.62, 0.0015) * step(0.0, lap) * smoothstep(0.023, 0.008, lap) * 0.42;
+      s += qFold(ax - 0.0035 - lap * 1.3, 0.0013) * step(0.0, lap) * smoothstep(0.014, 0.004, lap) * 0.3;
+      // Pressed, on whoever dresses with care.
+      if (vQLook.w > 0.5) h += qSeam(ax - mix(0.0166, 0.0142, smoothstep(0.03, 0.11, p.y)), w * 1.4, px) * step(p.y, 0.125) * 0.5;
     }
     // Between the legs it is dim, and over the shoe the cloth has nowhere to go.
-    s += (1.0 - smoothstep(0.002, 0.0105, ax)) * smoothstep(0.128, 0.12, p.y) * 0.34;
-    float rest = 1.0 - smoothstep(0.024, 0.042, p.y);
-    s += rest * (0.5 + 0.5 * sin(p.y * 1150.0 + sin(p.x * 330.0 + p.z * 260.0) * 1.6)) * 0.34;
-    line = max(line, qSeam(p.y - 0.0236, w, px) * 0.8);
-    line = max(line, qSeam(p.z - 0.0002, w * 0.8, px) * step(0.0232, ax) * 0.6);
-  } else if (paint == 2.0 && p.y < 0.1185 && ax > 0.029) {
-    // A hand: four fingers, parted from the knuckles down and a little apart at their tips.
-    float z = p.z - 0.0016 + (0.1185 - p.y) * 0.06;
-    float part = smoothstep(0.1172, 0.1135, p.y);
-    line = max(line, max(qSeam(z, w * 0.8, px), max(qSeam(z - 0.003, w * 0.8, px), qSeam(z + 0.0029, w * 0.8, px))) * part);
-    s += part * 0.12;
-  } else if (paint < 0.5 && p.y < 0.0205) {
-    // A shoe: laced, with a cap over the toes and light along the instep.
-    float x = ax - ${f(FIGURE.hipX)};
-    if (p.y > 0.0045) {
-      line = max(line, qSeam(p.z - 0.0162 - x * x * 60.0, w, px) * 0.9);
-      float lace = step(abs(x), 0.0034) * step(0.0055, p.z) * step(p.z, 0.0148);
-      h += lace * step(0.52, fract(p.z * 460.0)) * 0.9;
-      line = max(line, lace * (1.0 - step(0.52, fract(p.z * 460.0))) * 0.5);
-      h += qFold(x - 0.0022, 0.0018) * qFold(p.z - 0.02, 0.0034) * 0.5;
+    s += (1.0 - smoothstep(0.0015, 0.0095, ax)) * smoothstep(0.129, 0.12, p.y) * 0.34;
+    float hem = p.y - ${f(0.019)} - 0.0016 * clamp(p.z * 120.0, -1.0, 1.0);
+    float rest = 1.0 - smoothstep(0.004, 0.021, hem);
+    s += rest * smoothstep(0.1, 1.0, sin(p.y * 940.0 + sin(p.x * 330.0 + p.z * 260.0) * 1.9 + vQWho.x * 9.0)) * 0.36;
+    line = max(line, qSeam(hem - 0.0034, w * 0.9, px) * 0.75);
+    line = max(line, qSeam(p.z - 0.0002, w * 0.8, px) * step(0.021, ax) * 0.5);
+  } else if (paint == 2.0 && vQWho.y > 0.5 && p.y < ${f(FIGURE.wrist)}) {
+    // --- A hand, by where it lies across it from the little finger to the thumb (u) and out of its back (v).
+    // (From some steps off the pen leaves out the fingers' own edges, which would be all there was of them.)
+    qFaceInk = 1.0 - 0.75 * smoothstep(0.0005, 0.0013, px);
+    float t = (${f(FIGURE.wrist)} - p.y) / ${f(FIGURE.wrist - FIGURE.palm)};
+    vec2 q = vec2(ax - ${f(FIGURE.wristX)} - ${f(FIGURE.palmX - FIGURE.wristX)} * t, p.z - 0.0009 - 0.0006 * min(t, 1.5));
+    float u = q.y * ${f(Math.cos(HAND.turn))} - q.x * ${f(Math.sin(HAND.turn))};
+    float v = q.x * ${f(Math.cos(HAND.turn))} + q.y * ${f(Math.sin(HAND.turn))};
+    // The shade of a cuff, the blood in the knuckles, the dark between the fingers.
+    s += (1.0 - smoothstep(0.0, 0.0034, ${f(FIGURE.wrist)} + 0.0012 - p.y)) * 0.4 * vQHair.w;
+    c *= mix(vec3(1.0), vec3(1.03, 0.86, 0.82), qFold(p.y - 0.119, 0.0022) * step(0.0, v) * 0.6 + smoothstep(0.112, 0.107, p.y) * 0.5);
+    if (u < 0.0061 && p.y < 0.1195) {
+${FINGERS.map((k, i) => {
+  const { joints } = fingerJoints(k);
+  const [near, far] = [joints[0]!, joints[1]!];
+  const tip = [far[0] - k.bones[2] * Math.cos(k.curl[2]), far[1] - k.bones[2] * Math.sin(k.curl[2])];
+  const slope = (tip[1]! - far[1]) / (tip[0]! - far[0]);
+  return `      if (abs(u - ${f(k.at)}) < ${f(k.wide)}) {
+        // (${['The first', 'The middle', 'The ring', 'The little'][i]} finger: a crease at its joint, a nail at its end.)
+        s += (qFold(p.y - ${f(near[0])}, 0.0003) * 0.35 + qFold(p.y - ${f(far[0])}, 0.00025) * 0.25) * step(${f((near[1] + far[1]) / 2)}, v);
+        float nail = max(abs(u - ${f(k.at)}) - ${f(k.wide * 0.6)}, abs(p.y - ${f(far[0] * 0.42 + tip[0]! * 0.58)}) - 0.0008);
+        h += (1.0 - smoothstep(-px, px, nail)) * step(${f(far[1] + 0.0004)} + (p.y - ${f(far[0])}) * ${f(slope)}, v) * 0.42;
+      }`;
+}).join('\n')}
     }
+  } else if (paint == 2.0 && p.y > 0.21) {
+    // --- The neck: in the shade of the jaw.
+    s += smoothstep(0.2245, 0.2285, p.y) * 0.3 + (1.0 - smoothstep(0.2238, 0.2252, p.y)) * 0.25;
+  } else if (paint < 0.5 && p.y < 0.0235 && ax < 0.0275 && vQWho.y < 0.5) {
+    // --- A shoe: laced, with a cap over the toes, a counter behind and light along the instep. It is turned out.
+    vec2 q = vec2(ax - ${f(FIGURE.hipX)}, p.z - ${f(FIGURE.ankleZ)});
+    q = vec2(q.x * 0.99 - q.y * 0.1395, q.x * 0.1395 + q.y * 0.99 + ${f(FIGURE.ankleZ)});
+    if (p.y > 0.0036) {
+      float cap = q.y - 0.0176 - q.x * q.x * 70.0;
+      line = max(line, qSeam(cap, w, px) * 0.85 * step(0.25, vQWho.x));
+      line = max(line, qSeam(q.y + 0.0045 + (p.y - 0.004) * 0.25, w * 0.8, px) * 0.6 * step(p.y, 0.014));
+      float lace = step(abs(q.x), 0.0031) * step(0.0062, q.y) * step(q.y, 0.0142);
+      float thread = fract(q.y * 430.0 + abs(q.x) * 60.0);
+      h += lace * step(0.55, thread) * 0.7;
+      line = max(line, lace * (1.0 - step(0.55, thread)) * 0.5);
+      line = max(line, qSeam(abs(q.x) - 0.0033, w * 0.8, px) * step(0.005, q.y) * step(q.y, 0.0146) * 0.8);
+      h += qFold(q.x - 0.002, 0.002) * qFold(q.y - 0.0205, 0.003) * 0.6;
+      s += qFold(p.y - 0.0036, 0.0008) * 0.4;
+    }
+  } else if (paint < 0.5 && p.y > ${f(BELT[0] - 0.0004)} && p.y < ${f(BELT[1] + 0.0004)} && ax < 0.03 && max(c.r, c.g) < 0.2) {
+    // --- The belt, its edges stitched, held by loops of the trousers' cloth.
+    float a = atan(p.x, p.z);
+    float mid = abs(p.y - ${f((BELT[0] + BELT[1]) / 2)});
+    float loop = min(abs(abs(a) - 0.62), min(abs(abs(a) - 1.75), abs(abs(a) - 2.75))) * 0.018;
+    if (loop < 0.0009) c = vQMood.rgb * 0.8;
+    line = max(line, qSeam(loop - 0.0009, w * 0.7, px) * 0.7);
+    h += qFold(mid - 0.0021, 0.0003) * 0.4 * step(0.0011, loop);
+    line = max(line, qSeam(mid - ${f((BELT[1] - BELT[0]) / 2)}, w * 1.2, px));
   }
   vec3 dim = c * vec3(0.56, 0.52, 0.64);
   vec3 lit = min(c * vec3(1.42, 1.36, 1.26) + 0.012, 1.0);

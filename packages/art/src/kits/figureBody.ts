@@ -1,4 +1,9 @@
-// A villager's body below the head: the trunk in its shirt, arms, hands, legs and shoes, at every level of detail.
+// A villager's body below the head, at every level of detail: one skin from the neck to the fingertips and the trouser
+// hems, and two shoes. The trunk is a grid laid on `TORSO`, left open at two armholes and at the fork; an arm's rings
+// start as the armhole's own corners and a leg's as the trunk's last ring, so the shirt runs into its sleeves and the
+// seat into the thighs. About a shoulder and a hip every corner turns with its limb by a share of its own
+// (`limbValue`, rig.ts), a little more from ring to ring, so a raised arm carries its shoulder and a seated thigh
+// rounds the seat.
 import { type V3 } from '../geometry';
 import {
   type Channel,
@@ -6,344 +11,626 @@ import {
   HEAD_CZ,
   jointRing,
   JOINTS,
+  limbShare,
+  limbValue,
   PAINT,
+  type Rig,
   RIG,
   RIG_PIVOTS,
+  rigGroup,
   type RigBuilder,
 } from '../rig';
 import { SURFACE } from '../surface';
+import { farHand, nearHand } from './figureHand';
 import {
-  apex,
-  ARM_RINGS,
-  ARM_SLEEVE,
-  ARM_TIP,
-  ARM_TOP,
-  ARM_WRIST,
+  ARM_FORM,
   armLine,
-  ARMS,
   BELT,
-  bodyNormal,
   BONE,
   BRASS,
+  bump,
   CHILD_HEAD,
   CHILD_HEAD_ROUND,
   cloth,
   coarse,
+  CUFF_END,
   ease,
   fixed,
   formAt,
-  formRows,
   hair,
+  HAND_TURN,
   hairTint,
   HIP_X,
+  LEG_FORM,
   LEG_HEM,
-  LEG_RINGS,
-  LEG_TOP,
-  LEGS,
-  lerpAt,
   type Make,
   onBody,
   onRig,
   ringPoint,
-  sculpt,
-  seatSculpt,
   shaded,
   SHOE,
-  SHOES,
+  SHOE_FORM,
   skin,
+  SLEEVE_END,
   SOLE,
+  TOE_OUT,
   TORSO,
-  TORSO_BELT,
-  TORSO_SEG,
 } from './figureForm';
+import { knot, type Knot, OneSkin } from './oneSkin';
 import { type HairStyle } from './people';
 
-/**
- * The trousers light as one cloth from the belt to the hem. The seat and the thighs are two
- * lathes whose smooth normals tip apart at the fork (the seat draws in under, the thigh's top ring
- * takes the ledge it steps out on), which read as a darker band over the hips ending in a hard
- * line, shorts over trousers. Below `TROUSER_TOP` both keep only a little of their tilt.
- */
-const TROUSER_TOP = 0.1606;
+const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+const DEG = Math.PI / 180;
 
-function trouserNormal(n: V3): V3 {
-  const y = n[1] * 0.15;
-  const l = Math.sqrt(n[0] * n[0] + y * y + n[2] * n[2]) || 1;
-  return [n[0] / l, y / l, n[2] / l];
-}
+// --------------------------------------------------------------------------------- The trunk
 
-/**
- * Toward the fork the seat is the two thighs' tops joined, so it lights as they do: its normal
- * turns from the trunk's to the nearer thigh's own (out from that leg's line), all of it at the fork.
- */
-function seatNormal(p: V3, n: V3): V3 {
-  const t = 1 - ease(FIGURE.fork, 0.153, p[1]);
-  if (t <= 0) return n;
-  const cx = p[0] >= 0 ? HIP_X : -HIP_X;
-  const lx = (p[0] - cx) / 0.0128 ** 2;
-  const lz = p[2] / (p[2] >= 0 ? 0.0125 : 0.0138) ** 2;
-  const ll = Math.sqrt(lx * lx + lz * lz) || 1;
-  const m: V3 = [n[0] * (1 - t) + (lx / ll) * t, n[1] * (1 - t), n[2] * (1 - t) + (lz / ll) * t];
-  const l = Math.sqrt(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]) || 1;
-  return [m[0] / l, m[1] / l, m[2] / l];
-}
+/** Columns round the trunk at the near level, 18 degrees apart: column 1 is the middle of the front. The full level has the even ones. */
+const COLUMNS = 20;
+const columnAngle = (k: number): number => (k - 1) * 18 * DEG;
+/** The column as far round the other way. */
+const otherSide = (k: number): number => (COLUMNS + 2 - k) % COLUMNS;
 
-/**
- * A pressed crease down the front of each trouser leg, in the shading alone: either side of
- * the leg's front line the normal turns a little away from it, so the light parts there softly.
- */
-function crease(s: number, p: V3, n: V3): V3 {
-  const a = Math.atan2(p[0] - s * HIP_X, p[2]);
-  const along = ease(0.024, 0.04, p[1]) * (1 - ease(0.1, FIGURE.fork, p[1]));
-  const d = 0.3 * along * Math.max(-1, Math.min(1, a / 0.25)) * Math.max(0, 1 - Math.abs(a) / 1.2);
-  if (d === 0) return n;
-  const c = Math.cos(d);
-  const si = Math.sin(d);
-  return [n[0] * c + n[2] * si, n[1], n[2] * c - n[0] * si];
-}
+/** The belt, top and bottom. */
+const BELT_TOP = 0.1667;
+const BELT_LOW = 0.1604;
+
+/** The heights of the trunk's rings to the belt; the full level has those marked. */
+const RINGS: readonly (readonly [y: number, full: boolean])[] = [
+  [0.2305, true],
+  [0.2262, false],
+  [0.2224, true],
+  [0.2213, false],
+  [0.2203, true],
+  [0.2195, false],
+  [0.2186, true],
+  [0.2175, false],
+  [0.2162, true],
+  [0.2085, false],
+  [0.2005, true],
+  [0.1945, false],
+  [0.188, true],
+  [0.182, false],
+  [0.176, true],
+  [0.1708, false],
+  [BELT_TOP, true],
+  [BELT_LOW, true],
+];
+/** The rings an armhole lies between, and the columns: three of the full level's. */
+const HOLE = { top: 0.2162, mid: 0.2085, low: 0.2005, from: 4, to: 8 } as const;
 
 /**
- * The cap of the arm runs on down the shoulder's slope: its outer side drops, so the shoulder
- * seam lies on the slope and no round puff stands above the line from the neck (a cap cut level
- * read as a puffed sleeve, the more under a coat).
+ * Where the trunk ends and the thighs begin, by column from the middle of the front (1) round to the middle of the back
+ * (11): the line of a pair of briefs, high at the hip and in the groin, low under the seat. With it how much of the
+ * thigh's turn the corners on it take.
  */
-function shoulderSlope(s: number, p: V3): V3 {
-  if (p[1] <= 0.2) return p;
-  const out = (p[0] - s * FIGURE.shoulderX) * s;
-  const k = Math.max(-0.2, Math.min(1, out / 0.0074));
-  return [p[0], p[1] - 0.0042 * ease(0.2, ARM_TOP, p[1]) * k, p[2]];
+const LEG_LINE: readonly (readonly [y: number, share: number])[] = [
+  [0, 0],
+  [0.1325, 0],
+  [0.1345, 0.18],
+  [0.1385, 0.32],
+  [0.1405, 0.33],
+  [0.142, 0.31],
+  [0.1425, 0.3],
+  [0.1415, 0.27],
+  [0.139, 0.23],
+  [0.135, 0.18],
+  [0.13, 0.1],
+  [0.1275, 0],
+];
+
+/** The trunk's own relief on `TORSO`, all of it drawn in and none out, for what is worn lies on that. */
+export function trunkPoint(a: number, y: number): V3 {
+  // (The shoulder's edge, where the slope of it turns down into the chest and the back, is eased, and its slope runs
+  // straight on into the arm's.)
+  const [high, low] = [TORSO.rows[3]!, TORSO.rows[4]!];
+  const r =
+    y < high[0] && y > low[0]
+      ? high.map((v, i) => mix(low[i]!, v, (y - low[0]) / (high[0] - low[0])))
+      : formAt(TORSO, y);
+  const p = ringPoint(r, a, 1, -0.0008 * bump((y - 0.2163) / 0.0024) * Math.cos(a) ** 2);
+  p[1] = y;
+  const x = p[0];
+  if (Math.cos(a) < 0) {
+    // The hollow of the spine, and the two halves of the seat.
+    const spine = 0.001 * bump(x / 0.0045) * ease(0.16, 0.174, y) * (1 - ease(0.202, 0.213, y));
+    const seat = 0.0036 * bump(x / 0.0048) * (1 - ease(0.1455, 0.1575, y));
+    p[2] += spine + seat;
+  } else {
+    // The breastbone, and the front of the fork drawn in between the thighs.
+    const chest = 0.0007 * bump(x / 0.0042) * ease(0.18, 0.192, y) * (1 - ease(0.206, 0.214, y));
+    const fork = 0.0034 * bump(x / 0.0068) * (1 - ease(0.1315, 0.1445, y));
+    p[2] -= chest + fork;
+  }
+  return p;
 }
 
-/** The fingers' curl in toward the thigh, below the palm's widest ring. */
-const HAND_CURL_Y = 0.1215;
+/** What a shirt does over a belt: it blouses a hair over it and is drawn in under it. */
+const blouse = (y: number): number =>
+  0.0004 * bump((y - 0.1712) / 0.0026) - 0.0004 * bump((y - BELT_TOP) / 0.0016);
 
-function handCurl(s: number, q: V3): V3 {
-  if (q[1] >= HAND_CURL_Y) return q;
-  const t = (HAND_CURL_Y - q[1]) / (HAND_CURL_Y - ARM_TIP);
-  return [q[0] - s * 0.002 * t * t, q[1], q[2] + 0.0006 * t];
+interface Trunk {
+  /** The rings' corners by near column (at the full level every other one is missing). */
+  rows: (Knot | undefined)[][];
+  heights: number[];
 }
+
+function trunkGrid(near: boolean): Trunk {
+  const rows: (Knot | undefined)[][] = [];
+  const heights: number[] = [];
+  const columns = Array.from({ length: COLUMNS }, (_, k) => k);
+  const ring = (make: (k: number) => Knot): void => {
+    rows.push(columns.map((k) => (near || k % 2 === 0 ? make(k) : undefined)));
+  };
+  for (const [y, full] of RINGS) {
+    if (!near && !full) continue;
+    heights.push(y);
+    ring((k) => {
+      const a = columnAngle(k);
+      const p = trunkPoint(a, y);
+      if (near && y < 0.18) {
+        const out = blouse(y);
+        p[0] += Math.sin(a) * out;
+        p[2] += Math.cos(a) * out;
+      }
+      // An armhole goes some of the way with its arm, as a shoulder blade does, and what is round it a little of that.
+      const side = k <= 10 ? 1 : -1;
+      const from = side > 0 ? k : otherSide(k);
+      const share =
+        from >= HOLE.from && from <= HOLE.to && y <= HOLE.top && y >= HOLE.low
+          ? shoulderShare(holeSlot(from, y), 0)
+          : from > 2
+            ? (ROUND_THE_ARM.find((r) => r[0] === y)?.[from - 2] ?? 0)
+            : 0;
+      return knot(p, share > 0.004 ? limbValue(side > 0 ? RIG.armL : RIG.armR, share) : RIG.none);
+    });
+  }
+  // From the belt to the legs, each ring a step nearer the legs' own line.
+  for (const f of near ? [0.25, 0.5, 0.75, 1] : [0.5, 1]) {
+    heights.push(mix(BELT_LOW, 0.142, f));
+    ring((k) => {
+      const side = k >= 1 && k <= 11 ? 1 : -1;
+      const [line, most] = LEG_LINE[side > 0 ? k : otherSide(k)]!;
+      const share = most * f * f;
+      const p = trunkPoint(columnAngle(k), mix(BELT_LOW, line, f));
+      return knot(p, share > 0.004 ? limbValue(side > 0 ? RIG.legL : RIG.legR, share) : RIG.none);
+    });
+  }
+  return { rows, heights };
+}
+
+// ----------------------------------------------------------------------------- The shoulders
 
 /**
- * The body below the head: a neck, a shirt with sleeves to the elbow, trousers on a belt, shoes with
- * a sole, hands with a thumb. Every part is a lathe laid on its form (see `Form`).
+ * An arm's corners round it, by twelfths from the front: 3 is outermost, 6 behind, 9 against the ribs. The near level
+ * has them all, the full level the odd ones. On an armhole they are its corners from the front over the top.
  */
+const ARM_SLOTS = 12;
+const holeSlot = (k: number, y: number): number =>
+  y === HOLE.top ? k - 3 : y === HOLE.low ? 15 - k : k === 4 ? 0 : 6;
+
+/** How the skin leaves the armhole, by twelfths (figure units, as a curve's tangent), and how it comes down into the arm. */
+const SHOULDER: readonly (readonly [way: V3, into: number])[] = [
+  [[0.012, -0.001, -0.004], 0.008],
+  [[0.018, -0.0045, 0.001], 0.013],
+  [[0.021, -0.0055, 0.0008], 0.015],
+  [[0.022, -0.006, 0], 0.0155],
+  [[0.021, -0.0055, -0.0008], 0.015],
+  [[0.018, -0.0045, -0.001], 0.013],
+  [[0.012, -0.001, 0.004], 0.008],
+  [[0.007, 0.003, 0.0055], 0.005],
+  [[0.002, 0.007, 0.002], 0.006],
+  [[0, 0.009, 0], 0.008],
+  [[0.002, 0.007, -0.002], 0.006],
+  [[0.007, 0.003, -0.0055], 0.005],
+];
+/**
+ * How much of the arm's turn each corner of the shoulder takes, a row a ring from the armhole down to the arm. Solved for
+ * the least creasing over the poses folk strike (hanging, a stride, hands on the hips, a wave, a hand to the hat, both
+ * arms over the head), the corners the full level has never more than a third from the next.
+ */
+const SHOULDER_SHARE: readonly (readonly number[])[] = [
+  [0.27, 0.19, 0.28, 0.31, 0.27, 0.21, 0.29, 0.3, 0.27, 0.22, 0.3, 0.32],
+  [0.38, 0.34, 0.44, 0.5, 0.45, 0.39, 0.43, 0.36, 0.38, 0.36, 0.41, 0.4],
+  [0.52, 0.49, 0.57, 0.63, 0.59, 0.52, 0.59, 0.48, 0.52, 0.52, 0.51, 0.52],
+  [0.67, 0.63, 0.73, 0.79, 0.74, 0.67, 0.74, 0.62, 0.66, 0.69, 0.66, 0.66],
+  [0.83, 0.82, 0.88, 0.91, 0.88, 0.82, 0.85, 0.75, 0.78, 0.85, 0.86, 0.8],
+  [0.94, 0.95, 0.97, 0.98, 0.96, 0.92, 0.93, 0.86, 0.89, 0.95, 0.95, 0.91],
+  [1, 1, 1, 1, 1, 0.99, 0.98, 0.94, 0.96, 0.99, 1, 0.97],
+];
+/** And the trunk's own about the armhole: a ring's height, then its columns from the third to the ninth. */
+const ROUND_THE_ARM: readonly (readonly number[])[] = [
+  [0.2186, 0.01, 0.03, 0.05, 0.05, 0.03, 0.02, 0.01],
+  [0.2175, 0.03, 0.09, 0.13, 0.14, 0.1, 0.05, 0.02],
+  [0.2162, 0.06, 0, 0, 0, 0, 0, 0.05],
+  [0.2085, 0.11, 0, 0, 0, 0, 0, 0.13],
+  [0.2005, 0.08, 0, 0, 0, 0, 0, 0.1],
+  [0.1945, 0.01, 0.05, 0.08, 0.09, 0.09, 0.07, 0.02],
+  [0.188, 0, 0, 0.01, 0.02, 0.02, 0.01, 0],
+];
+/** A ring's share at a slot, `t` of the way from the armhole (0) to the arm (1). */
+const shoulderShare = (slot: number, t: number): number => SHOULDER_SHARE[Math.round(t * 6)]![slot]!;
+
+/** A point of the shoulder between the armhole (`t` 0) and the arm's first ring (1): the deltoid over the top, a pit under it. */
+function shoulderPoint(slot: number, from: Readonly<V3>, t: number): V3 {
+  const [way, into] = SHOULDER[slot]!;
+  const to = armPoint(slot, ARM_FORM.rows[0]![0], 1);
+  const [t2, t3] = [t * t, t * t * t];
+  const [a, b, c, d] = [2 * t3 - 3 * t2 + 1, t3 - 2 * t2 + t, 3 * t2 - 2 * t3, t3 - t2];
+  return [0, 1, 2].map((i) => a * from[i]! + b * way[i]! + c * to[i]! + (i === 1 ? -d * into : 0)) as V3;
+}
+
+/** A point of the left arm below the shoulder. The forearm turns toward the hand's own way (`HAND_TURN`). */
+function armPoint(slot: number, y: number, thick: number): V3 {
+  const r = formAt(ARM_FORM, y);
+  const p = ringPoint(r, slot * 30 * DEG, thick);
+  const turn = HAND_TURN * (1 - ease(FIGURE.wrist + 0.001, SLEEVE_END - 0.004, y));
+  const [c, s] = [Math.cos(turn), Math.sin(turn)];
+  const [x, z] = [p[0] - r[5]!, p[2] - r[6]!];
+  return [r[5]! + x * c - z * s, y, r[6]! + x * s + z * c];
+}
+
+const mirror = (p: V3, side: number): V3 => (side > 0 ? p : [-p[0], p[1], p[2]]);
+
+/** The heights of the arm's rings under the shoulder, near and full. */
+const ARM_RINGS = {
+  near: [
+    0.197,
+    0.1905,
+    0.184,
+    0.1785,
+    0.175,
+    0.172,
+    0.1695,
+    SLEEVE_END,
+    0.1655,
+    0.159,
+    0.152,
+    0.145,
+    0.139,
+    0.1362,
+    CUFF_END,
+    FIGURE.wrist,
+  ],
+  full: [0.192, 0.177, 0.172, SLEEVE_END, 0.157, 0.146, FIGURE.wrist],
+} as const;
+
+// ---------------------------------------------------------------------------------- The legs
+
+/** A leg's corners round it, by twelfths: 1 is the front, 4 outermost, 7 behind, 10 inside. The full level has the even ones. */
+const legAngle = (slot: number): number => (slot - 1) * 30 * DEG;
+/** The fork's middle, where the skin runs from the front to the back between the thighs. */
+const FORK: Readonly<Record<'front' | 'mid' | 'back', V3>> = {
+  front: [0, 0.1288, 0.009],
+  mid: [0, 0.1262, 0],
+  back: [0, 0.1256, -0.0096],
+};
+/** Where a thigh has all of its turn. */
+const THIGH_WHOLE = 0.1025;
+
+const LEG_RINGS = {
+  near: [0.095, 0.088, 0.0825, 0.078, 0.074, 0.07, 0.0655, 0.06, 0.0535, 0.047, 0.04, 0.0335, 0.0275, 0.0232],
+  full: [0.081, 0.074, 0.067, 0.051, 0.033],
+} as const;
+
+function legPoint(slot: number, y: number, thick: number): V3 {
+  const p = ringPoint(formAt(LEG_FORM, y), legAngle(slot), thick);
+  p[1] = y;
+  return p;
+}
+
+/** The hem's height round the leg: it rests on the instep before and hangs lower over the heel. */
+const hemHeight = (slot: number): number => LEG_HEM + 0.0016 * Math.cos(legAngle(slot));
+
+/** The body below the head: a neck, a shirt with its sleeves, a belt, trousers, hands and shoes. */
 export function body(b: RigBuilder, mk: Make): void {
+  const { near } = mk;
   const legs: Channel = mk.parts ? { ...hair, surface: SURFACE.cloth } : { ...cloth, shade: 0.5 };
   const sleeve: Channel = mk.parts ? { hex: 0xffffff, paint: PAINT.sleeve } : skin;
   const vest: Channel = mk.parts ? { hex: 0xffffff, paint: PAINT.vest, surface: SURFACE.cloth } : cloth;
-  // The limbs' six sides at the full level are set out to their rounds' thickness (`coarse`).
-  const limb = mk.near ? 1 : coarse(6);
-  const round =
-    (r: readonly number[], k = 1) =>
-    (p: V3): V3 => {
-      const q = ringPoint(r, Math.atan2(p[0], p[2]), Math.hypot(p[0], p[2]) * k);
-      q[1] = p[1];
-      return q;
-    };
-  // The seat's flat underside, a piece of its own so the seat's edge stays crisp.
-  const fork = TORSO.rows[TORSO.rows.length - 1]!;
-  b.lathe({
-    rows: [{ y: fork[0] + 0.0004, rx: 1, rz: 1 }, apex(fork[0] + 0.0004)],
-    seg: TORSO_SEG,
-    phase: -Math.PI / TORSO_SEG,
-    plainCaps: true,
-    warp: (p) => seatSculpt(round(fork, 0.985)(p)),
-    face: () => shaded(legs, 0.8),
-  });
-  b.lathe({
-    rows: formRows(TORSO),
-    seg: TORSO_SEG,
-    phase: -Math.PI / TORSO_SEG,
-    warp: sculpt(TORSO, seatSculpt),
-    normal: (p, n) => (p[1] <= TROUSER_TOP ? seatNormal(p, trouserNormal(n)) : n),
-    face: (i, j) => {
-      const front = j === 0;
-      // The neck, and the shirt's open collar below it.
-      if (i === 0) return skin;
-      if (i <= 2) return front ? shaded(skin, 0.97) : shaded(cloth, i === 1 ? 0.9 : 1);
-      // The shirt to the waist; a waistcoat (when worn) covers it but for the shirt front.
-      if (i < TORSO_BELT) return front && i <= 5 ? cloth : i === TORSO_BELT - 1 ? shaded(vest, 0.94) : vest;
-      if (i === TORSO_BELT) return fixed(BELT);
-      return legs;
-    },
-  });
-  for (const s of [1, -1] as const) {
-    const arm = s > 0 ? RIG.armL : RIG.armR;
-    const leg = s > 0 ? RIG.legL : RIG.legR;
-    const forearm = s > 0 ? RIG.forearmL : RIG.forearmR;
-    const shin = s > 0 ? RIG.shinL : RIG.shinR;
-    const shoe = s > 0 ? RIG.shoeL : RIG.shoeR;
-    // Every vertex of a limb takes its share of the joint it is near by its height (`jointRing`).
-    b.rigAt = jointRing(s > 0 ? JOINTS.elbowL : JOINTS.elbowR, s > 0 ? JOINTS.kneeL : JOINTS.kneeR);
-    // The arm: a cap rounded over the shoulder joint, the sleeve to the elbow, the forearm (cloth when
-    // the sleeves are long), and the hand, its palm to the thigh and its fingers curled a little in.
-    const A = ARMS[s];
-    b.lathe({
-      rows: [apex(ARM_TOP), ...formRows(A), apex(ARM_TIP)],
-      seg: 6,
-      rig: arm,
-      warp: sculpt(A, (p) => shoulderSlope(s, handCurl(s, p)), limb),
-      face: (i) =>
-        i <= ARM_SLEEVE
-          ? { ...cloth, shade: i === ARM_SLEEVE ? 0.93 : 1 }
-          : i <= ARM_WRIST
-            ? sleeve
-            : { ...skin, shade: i >= ARM_WRIST + 3 ? 0.95 : 1 },
-    });
-    // The thumb, from the heel of the hand forward and down.
-    const [hx, hz] = armLine(0.126);
-    b.tube(
-      [
-        [s * (hx - 0.0006), 0.131, hz + 0.004],
-        [s * (hx - 0.0012), 0.1262, hz + 0.0066],
-        [s * (hx - 0.0018), 0.1214, hz + 0.0074],
-        [s * (hx - 0.002), 0.1196, hz + 0.0072],
-      ],
-      [0.002, 0.002, 0.0015, 0.0001],
-      3,
-      { ...skin, shade: 0.97, rig: forearm },
-    );
-    // The leg: a trouser leg from a ball inside the seat, thigh, knee, calf, to the hem over the shoe.
-    const L = LEGS[s];
-    b.lathe({
-      rows: [apex(LEG_TOP), ...formRows(L)],
-      seg: 6,
-      rig: leg,
-      warp: sculpt(
-        L,
-        (p) => {
-          // Fuller on the inside toward the fork, so the thighs meet under the seat (and a little past
-          // the middle there, so no light shows between them).
-          const dx = p[0] - s * HIP_X;
-          if (dx * s >= 0) return p;
-          const k = 1 + 0.45 * ease(0.09, FIGURE.fork, p[1]) * (1 - ease(FIGURE.fork + 0.002, 0.14, p[1]));
-          return [s * HIP_X + dx * k, p[1], p[2]];
-        },
-        limb,
-      ),
-      normal: (p, n) => (p[1] <= FIGURE.fork + 0.0001 ? crease(s, p, trouserNormal(n)) : n),
-      face: (i) => ({ ...legs, shade: (legs.shade ?? 1) * (i === LEG_RINGS.length - 1 ? 0.92 : 1) }),
-    });
-    // The hem's underside, in to the shoe.
-    b.lathe({
-      rows: [
-        { y: LEG_HEM, rx: 1, rz: 1 },
-        { y: LEG_HEM + 0.0006, rx: 0.72, rz: 0.72 },
-      ],
-      seg: 6,
-      rig: shin,
-      plainCaps: true,
-      warp: round(L.rows[L.rows.length - 1]!, limb),
-      face: () => ({ ...legs, shade: (legs.shade ?? 1) * 0.55 }),
-    });
-    // The shoe: its collar rides the shin inside the hem, the rest turns at the ankle.
-    const S = SHOES[s];
-    b.rigAt = (p) => (p[1] > 0.0185 ? shin : shoe);
-    b.lathe({
-      rows: [...formRows(S), apex(0)],
-      seg: 6,
-      phase: Math.PI / 6,
-      rig: shoe,
-      plainCaps: true,
-      warp: sculpt(
-        S,
-        (p) => {
-          // Narrow at the heel and broad at the ball of the foot.
-          const t = Math.min(1, Math.max(0, (p[2] - FIGURE.heelZ) / (FIGURE.ballZ - FIGURE.heelZ)));
-          const k = 1 + (0.86 + 0.26 * t - 1) * (1 - ease(0.012, 0.02, p[1]));
-          return [s * HIP_X + (p[0] - s * HIP_X) * k, p[1], p[2]];
-        },
-        limb,
-      ),
-      face: (i) => fixed(i >= 3 ? SOLE : SHOE),
-    });
-    b.rigAt = null;
+  const s = new OneSkin();
+  const step = near ? 1 : 2;
+  // The full level's limbs have six sides, set out to their rounds' thickness (`coarse`).
+  const thick = near ? 1 : coarse(6);
+  const { rows, heights } = trunkGrid(near);
+  const inHole = (i: number, k: number): boolean => {
+    const from = k < 10 ? k : otherSide(k + step);
+    return heights[i]! <= HOLE.top && heights[i]! > HOLE.low && from >= HOLE.from && from < HOLE.to;
+  };
+  for (let i = 0; i < rows.length - 1; i++) {
+    const [top, low] = [rows[i]!, rows[i + 1]!];
+    const y = (heights[i]! + heights[i + 1]!) / 2;
+    for (let k = 0; k < COLUMNS; k += step) {
+      if (inHole(i, k)) continue;
+      const front = k < 2;
+      const next = (k + step) % COLUMNS;
+      s.quad(top[k]!, low[k]!, low[next]!, top[next]!, trunkPaint(y, front, near, { legs, vest }));
+    }
+  }
+  const last = rows[rows.length - 1]!;
+  const fork = {
+    front: knot(FORK.front, RIG.none),
+    mid: knot(FORK.mid, RIG.none),
+    back: knot(FORK.back, RIG.none),
+  };
+  const lit = { front: knot(FORK.mid, RIG.none), back: knot(FORK.mid, RIG.none) };
+  // Between the legs, before and behind: from the last ring's middle down to the fork.
+  if (near) {
+    s.tri(last[0]!, fork.front, last[1]!, legs);
+    s.tri(last[1]!, fork.front, last[2]!, legs);
+    s.tri(last[10]!, fork.back, last[11]!, legs);
+    s.tri(last[11]!, fork.back, last[12]!, legs);
+  } else {
+    // (Each lit from its own side: a fork lit from under is a dark patch at this size.)
+    s.tri(last[0]!, lit.front, last[2]!, legs);
+    s.tri(last[10]!, lit.back, last[12]!, legs);
+  }
+  for (const side of [1, -1] as const) {
+    s.mirrored = side < 0;
+    const at = (row: readonly (Knot | undefined)[], k: number): Knot => row[side > 0 ? k : otherSide(k)]!;
+    arm(s, side, near, thick, rows, heights, at, { cloth, sleeve });
+    leg(s, side, near, thick, last, fork, at, legs);
+    s.mirrored = false;
+  }
+  lightMoved(s);
+  lit.front.n = [0, -0.2, 0.98];
+  lit.back.n = [0, -0.2, -0.98];
+  s.lay(b);
+  for (const side of [1, -1] as const) {
+    hemLining(b, side, near, thick, legs);
+    shoe(b, side, near, thick);
   }
 }
 
+/** A point turned about x, then z, then y: a limb's turn, as the rig has it (`qRot`, materials.ts). */
+function turned([x, y, z]: Readonly<V3>, [ax, ay, az]: Readonly<V3>): V3 {
+  let [c, s] = [Math.cos(ax), Math.sin(ax)];
+  [y, z] = [y * c - z * s, y * s + z * c];
+  [c, s] = [Math.cos(az), Math.sin(az)];
+  [x, y] = [x * c - y * s, x * s + y * c];
+  [c, s] = [Math.cos(ay), Math.sin(ay)];
+  return [x * c + z * s, y, -x * s + z * c];
+}
+
 /**
- * What a tailor would put on: a collar, a placket with buttons, a buckle, a cuff where the sleeve is
- * rolled, and the lines of the fingers on the back of the hand.
+ * Lights the skin. Where a limb grows out of the trunk a corner is lit as it is seen with the limb half way through
+ * its reach as well as at rest: at rest an armpit and a groin are shut and nobody sees them, and when they open
+ * they should be smooth.
  */
-export function tailoring(b: RigBuilder): void {
-  const trim: Channel = { ...cloth, shade: 0.82 };
-  const cuff: Channel = { ...cloth, shade: 0.92 };
-  const neck = TORSO.rows[1]![0];
-  for (const s of [1, -1] as const) {
-    // A leaf of collar lying on each side of the open neck.
-    b.grow(onBody(s * 0.5, neck - 0.001));
-    b.shadeAs(bodyNormal);
-    const N = 6;
-    for (let i = 0; i < N; i++) {
-      const row = (u: number): [V3, V3] => {
-        const a = s * (0.3 + 0.95 * u);
-        const wide = Math.sin(Math.PI * Math.min(1, u * 1.1 + 0.08));
-        return [
-          onBody(a, neck + 0.0004 - 0.0004 * u, 0.0016),
-          onBody(a - s * 0.05 * u, neck - 0.0004 - 0.0029 * wide, 0.002),
-        ];
-      };
-      const [i0, o0] = row(i / N);
-      const [i1, o1] = row((i + 1) / N);
-      b.quad(i0, i1, o1, o0, trim, [0, 0.3, 1]);
-    }
-    b.shadeAs(null);
-    b.grow(null);
-    // The sleeve's turned cuff at the elbow: it takes the elbow's bend by its height, as the arm does.
-    const arm = s > 0 ? RIG.armL : RIG.armR;
-    const forearm = s > 0 ? RIG.forearmL : RIG.forearmR;
-    const A = ARMS[s];
-    const sleeveEnd = ARM_RINGS[ARM_SLEEVE]![0];
-    b.rigAt = jointRing(s > 0 ? JOINTS.elbowL : JOINTS.elbowR);
-    b.grow([s * FIGURE.elbowX, sleeveEnd + 0.002, 0]);
-    // A soft roll (a hard ring read as a band clamped on the arm), its top easing out of the sleeve.
-    const proud = [0, 0.0003, 0.0004, 0];
-    b.lathe({
-      rows: [0.005, 0.003, 0.0008, -0.0011].map((dy) => ({ y: sleeveEnd + dy, rx: 1, rz: 1 })),
-      seg: 6,
-      rig: arm,
-      warp: (p, i) => {
-        const q = ringPoint(
-          formAt(A, p[1]),
-          Math.atan2(p[0], p[2]),
-          Math.hypot(p[0], p[2]),
-          lerpAt(proud, i),
-        );
-        q[1] = p[1];
-        return q;
-      },
-      face: () => cuff,
-    });
-    b.grow(null);
-    // The fingers: three lines down the back of the hand, where the mitt would part.
-    const back = (y: number, z: number): V3 => {
-      const r = formAt(A, y);
-      const t = Math.min(0.97, Math.abs(z - r[6]!) / r[2]!);
-      const p: V3 = [r[5]! + s * (r[1]! * (1 - t ** r[4]!) ** (1 / r[4]!) + 0.0003), y, z];
-      return handCurl(s, p);
-    };
-    b.grow(back(0.116, 0.001));
-    for (const z of [-0.0024, 0.0006, 0.0034])
-      b.quad(
-        back(0.1182, z - 0.00045),
-        back(0.1182, z + 0.00045),
-        back(0.1088, z * 0.72 + 0.0004),
-        back(0.1088, z * 0.72 - 0.0004),
-        { ...skin, shade: 0.62, rig: forearm },
-        [s, 0, 0],
-      );
-    b.grow(null);
-    b.rigAt = null;
+function lightMoved(s: OneSkin): void {
+  const still = s.facing();
+  const pose: Partial<Record<Rig, V3>> = {
+    [RIG.armL]: [-0.35, 0, 1.15],
+    [RIG.armR]: [-0.35, 0, -1.15],
+    [RIG.legL]: [-0.9, 0, 0],
+    [RIG.legR]: [-0.9, 0, 0],
+  };
+  const swing = (k: Knot): V3 | null => {
+    const g = rigGroup(k.rig);
+    const [a, share] = [pose[g], limbShare(k.rig)];
+    return a ? [a[0] * share, a[1] * share, a[2] * share] : null;
+  };
+  const moved = s.facing((k) => {
+    const [a, o] = [swing(k), RIG_PIVOTS[rigGroup(k.rig)]];
+    if (!a) return k.p;
+    const q = turned([k.p[0] - o[0], k.p[1] - o[1], k.p[2] - o[2]], a);
+    return [q[0] + o[0], q[1] + o[1], q[2] + o[2]];
+  });
+  for (const [k, n] of still) {
+    const a = swing(k);
+    k.n = n;
+    const share = limbShare(k.rig);
+    if (!a || share >= 1) continue;
+    const m = moved.get(k)!;
+    // Back from where the limb had it: the same turns the other way round, about each axis in turn.
+    const back = turned(turned(turned(m, [0, -a[1], 0]), [0, 0, -a[2]]), [-a[0], 0, 0]);
+    // The more a corner is shut in at rest (it faces the other way then), the more it is lit as it opens.
+    const agree = n[0] * back[0] + n[1] * back[1] + n[2] * back[2];
+    const w = 0.5 + 0.5 * (1 - ease(-0.2, 0.7, agree));
+    const sum: V3 = [mix(n[0], back[0], w), mix(n[1], back[1], w), mix(n[2], back[2], w)];
+    const l = Math.hypot(...sum) || 1;
+    k.n = [sum[0] / l, sum[1] / l, sum[2] / l];
   }
+}
+
+/** What a face of the trunk is painted by its height: the neck, the shirt (a waistcoat over it), the belt, the trousers. */
+function trunkPaint(y: number, front: boolean, near: boolean, of: { legs: Channel; vest: Channel }): Channel {
+  if (y > 0.2224) return skin;
+  if (y < BELT_LOW) return of.legs;
+  if (y < BELT_TOP) return fixed(BELT);
+  // Near, the open collar and the waistcoat's edges are painted on (tailor.ts).
+  if (near) return of.vest;
+  if (y > 0.2186) return front && y > 0.2203 ? shaded(skin, 0.97) : shaded(cloth, y > 0.2203 ? 0.92 : 1);
+  if (y > 0.2162 || (front && y > 0.182)) return cloth;
+  return y < 0.172 ? shaded(of.vest, 0.94) : of.vest;
+}
+
+type At = (row: readonly (Knot | undefined)[], k: number) => Knot;
+
+function arm(
+  s: OneSkin,
+  side: 1 | -1,
+  near: boolean,
+  thick: number,
+  rows: readonly (Knot | undefined)[][],
+  heights: readonly number[],
+  at: At,
+  paint: { cloth: Channel; sleeve: Channel },
+): void {
+  const limb = side > 0 ? RIG.armL : RIG.armR;
+  const joint = jointRing(side > 0 ? JOINTS.elbowL : JOINTS.elbowR);
+  const slots = Array.from({ length: near ? ARM_SLOTS : ARM_SLOTS / 2 }, (_, i) => (near ? i : 2 * i + 1));
+  const row = (y: number): readonly (Knot | undefined)[] => rows[heights.indexOf(y)]!;
+  let ring = slots.map((slot) =>
+    slot === 0
+      ? at(row(HOLE.mid), HOLE.from)
+      : slot === 6
+        ? at(row(HOLE.mid), HOLE.to)
+        : slot < 6
+          ? at(row(HOLE.top), slot + 3)
+          : at(row(HOLE.low), 15 - slot),
+  );
+  const hole = ring.map((k) => mirror(k.p, side));
+  const down = (next: Knot[], ch: Channel): void => {
+    s.band(ring, next, ch);
+    ring = next;
+  };
+  const shoulder = near ? 6 : 3;
+  for (let i = 1; i <= shoulder; i++) {
+    const t = i / shoulder;
+    down(
+      slots.map((slot, j) => {
+        const p = shoulderPoint(slot, hole[j]!, t);
+        // (A round of six sides is set out to its thickness as it becomes one.)
+        const r = formAt(ARM_FORM, Math.min(p[1], ARM_FORM.rows[0]![0]));
+        const k = 1 + (thick - 1) * t;
+        return knot(
+          mirror([r[5]! + (p[0] - r[5]!) * k, p[1], r[6]! + (p[2] - r[6]!) * k], side),
+          limbValue(limb, shoulderShare(slot, t)),
+        );
+      }),
+      paint.cloth,
+    );
+  }
+  for (const y of near ? ARM_RINGS.near : ARM_RINGS.full)
+    down(
+      slots.map((slot) => {
+        const p = mirror(armPoint(slot, y, thick), side);
+        return knot(p, joint(p, limb));
+      }),
+      y >= SLEEVE_END
+        ? { ...paint.cloth, shade: y === SLEEVE_END ? 0.95 : 1 }
+        : y >= FIGURE.wrist
+          ? paint.sleeve
+          : skin,
+    );
+  const forearm = side > 0 ? RIG.forearmL : RIG.forearmR;
+  if (near) nearHand(s, ring, side, forearm);
+  else farHand(s, ring, side, forearm, thick);
+}
+
+function leg(
+  s: OneSkin,
+  side: 1 | -1,
+  near: boolean,
+  thick: number,
+  last: readonly (Knot | undefined)[],
+  fork: { front: Knot; mid: Knot; back: Knot },
+  at: At,
+  paint: Channel,
+): void {
+  const limb = side > 0 ? RIG.legL : RIG.legR;
+  const joint = jointRing(side > 0 ? JOINTS.kneeL : JOINTS.kneeR);
+  const slots = Array.from({ length: near ? 12 : 6 }, (_, i) => (near ? i : 2 * i));
+  let ring = slots.map((slot) =>
+    slot < 9 ? at(last, slot + 2) : slot === 9 ? fork.back : slot === 10 ? fork.mid : fork.front,
+  );
+  const start = ring.map((k) => mirror(k.p, side));
+  const down = (next: Knot[]): void => {
+    s.band(ring, next, paint);
+    ring = next;
+  };
+  const thigh = near ? 6 : 3;
+  for (let i = 1; i <= thigh; i++) {
+    const t = i / thigh;
+    down(
+      slots.map((slot, j) => {
+        const from = start[j]!;
+        const own = legPoint(slot, from[1], 1);
+        const p = legPoint(slot, mix(from[1], THIGH_WHOLE, t), 1 + (thick - 1) * t);
+        // It leaves the trunk where the trunk's last ring is, and is the leg's own round soon after.
+        const k = (1 - t) * (1 - t);
+        const q: V3 = [p[0] + (from[0] - own[0]) * k, p[1], p[2] + (from[2] - own[2]) * k];
+        const most = slot < 9 ? LEG_LINE[slot + 2]![1] : 0;
+        return knot(mirror(q, side), limbValue(limb, Math.min(1, most + t)));
+      }),
+    );
+  }
+  for (const y of near ? LEG_RINGS.near : LEG_RINGS.full)
+    down(
+      slots.map((slot) => {
+        const p = mirror(legPoint(slot, y, thick), side);
+        return knot(p, joint(p, limb));
+      }),
+    );
+  down(
+    slots.map((slot) => {
+      const p = legPoint(slot, LEG_HEM, thick);
+      p[1] = hemHeight(slot);
+      return knot(mirror(p, side), side > 0 ? RIG.shinL : RIG.shinR);
+    }),
+  );
+}
+
+/** The hem's underside, in to the shoe: dark, and a skin of its own, so the hem's edge is crisp. */
+function hemLining(b: RigBuilder, side: 1 | -1, near: boolean, thick: number, legs: Channel): void {
+  const s = new OneSkin();
+  s.mirrored = side < 0;
+  const slots = Array.from({ length: near ? 12 : 6 }, (_, i) => (near ? i : 2 * i));
+  const ring = (k: number, up: number): Knot[] =>
+    slots.map((slot) => {
+      const p = legPoint(slot, LEG_HEM, thick * k);
+      p[1] = hemHeight(slot) + up;
+      return knot(mirror(p, side), side > 0 ? RIG.shinL : RIG.shinR);
+    });
+  s.band(ring(1, 0), ring(0.74, 0.0012), { ...legs, shade: (legs.shade ?? 1) * 0.5 });
+  s.light();
+  s.lay(b);
+}
+
+/** A point of the left shoe at a ring of its form: narrow at the heel, broad at the ball, turned out a little. */
+function shoePoint(r: readonly number[], slot: number, thick: number): V3 {
+  const p = ringPoint(r, legAngle(slot), thick);
+  const [x, z] = [p[0] - HIP_X, p[2]];
+  const t = Math.min(1, Math.max(0, (z - FIGURE.heelZ) / (FIGURE.ballZ - FIGURE.heelZ)));
+  // (The inner side runs straighter than the outer.)
+  const wide = 1 + (mix(0.8, 1.03, t) - 1) * (1 - ease(0.012, 0.019, r[0]!));
+  const [c, s] = [Math.cos(TOE_OUT), Math.sin(TOE_OUT)];
+  const zz = z - FIGURE.ankleZ;
+  return [HIP_X + x * wide * c + zz * s, r[0]!, FIGURE.ankleZ + zz * c - x * wide * s];
+}
+
+function shoe(b: RigBuilder, side: 1 | -1, near: boolean, thick: number): void {
+  const [shin, foot] = side > 0 ? [RIG.shinL, RIG.shoeL] : [RIG.shinR, RIG.shoeR];
+  const slots = Array.from({ length: near ? 12 : 6 }, (_, i) => (near ? i : 2 * i));
+  const rows = near ? SHOE_FORM.rows : SHOE_FORM.rows.filter((_, i) => i % 2 === 0);
+  const s = new OneSkin();
+  s.mirrored = side < 0;
+  let ring: Knot[] | null = null;
+  const lay = (skinOf: OneSkin): void => {
+    skinOf.light();
+    skinOf.lay(b);
+  };
+  rows.forEach((r, i) => {
+    const next = slots.map((slot) => {
+      const p = shoePoint(r, slot, thick);
+      // The sole is arched between the heel and the ball.
+      if (i === rows.length - 1 && p[2] > -0.006 && p[2] < 0.006) p[1] += 0.0014;
+      return knot(mirror(p, side), p[1] > 0.0185 ? shin : foot);
+    });
+    if (ring) s.band(ring, next, fixed(r[0] < 0.003 ? SOLE : SHOE));
+    ring = next;
+  });
+  lay(s);
+  // Its underside, flat.
+  const under = new OneSkin();
+  under.mirrored = side < 0;
+  const rim = ring!.map((k) => knot(k.p, k.rig));
+  under.cap(rim, knot(mirror([HIP_X + 0.0008, 0, 0.006], side), foot), fixed(SOLE));
+  lay(under);
+}
+
+/** A small thing a tailor puts on, up close: a collar, buttons, a buckle. */
+export function tailoring(b: RigBuilder): void {
   // The placket's buttons.
   for (const y of [0.2075, 0.196, 0.1845, 0.173]) {
-    const c = onBody(0, y, 0.0005);
+    const c = trunkPoint(0, y);
+    c[2] += 0.0003;
     b.grow(c);
-    b.dome(c, [0, 0.05, 1], [1, 0, 0], 0.0013, 0.0013, 0.0008, 6, 2, (r) => fixed(r === 0 ? BONE : 0xd6c9ad));
+    b.dome(c, [0, 0.05, 1], [1, 0, 0], 0.0012, 0.0012, 0.0007, 6, 2, (r) => fixed(r === 0 ? BONE : 0xd6c9ad));
   }
   b.grow(null);
   // The belt's buckle.
-  const bk = onBody(0, (TORSO.rows[TORSO_BELT]![0] + TORSO.rows[TORSO_BELT + 1]![0]) / 2, 0.0006);
+  const bk = onBody(0, (BELT_TOP + BELT_LOW) / 2, 0.0006);
   b.grow(bk);
   b.box(
     bk[0] - 0.003,
@@ -377,48 +664,79 @@ const legsFar: Channel = { hex: 0xffffff, paint: PAINT.legsFar, surface: SURFACE
 export function buildSimple(b: RigBuilder, long: boolean, pair = false, child = false): void {
   const legs: Channel = pair ? legsFar : { ...cloth, shade: 0.5 };
   const hair: Channel = pair ? hairFar : hairTint;
-  b.lathe({
-    rows: [
-      { y: 0.227, rx: 0.0082, rz: 0.0082 },
-      { y: 0.2165, rx: 0.027, rz: 0.0145 },
-      { y: FIGURE.chest, rx: 0.0315, rz: 0.017 },
-      { y: FIGURE.waist, rx: 0.0255, rz: 0.014 },
-      { y: 0.14, rx: 0.03, rz: 0.0168 },
-      { y: 0.124, rx: 0, rz: 0 },
-    ],
-    seg: 6,
-    face: (i) => (i <= 2 ? cloth : legs),
-  });
-  for (const s of [1, -1]) {
-    const arm = s > 0 ? RIG.armL : RIG.armR;
-    const leg = s > 0 ? RIG.legL : RIG.legR;
-    b.lathe({
-      rows: [
-        apex(ARM_TOP),
-        { y: FIGURE.shoulderY, rx: 0.0098, rz: 0.01 },
-        { y: FIGURE.elbow, rx: 0.0078, rz: 0.008 },
-        { y: FIGURE.wrist, rx: 0.006, rz: 0.0064 },
-        { y: 0.108, rx: 0.0044, rz: 0.0064 },
-      ],
-      seg: 4,
-      rig: arm,
-      // The arm hangs a little out from the shoulder, as the close one does.
-      warp: (p) => [p[0] + s * armLine(p[1])[0], p[1], p[2]],
-      face: (i) => (i <= 1 ? { ...cloth, rig: arm } : { ...skin, rig: arm }),
+  // One skin here too, in as few strokes as it can be: a trunk of six sides whose last ring is the two legs' first.
+  const s = new OneSkin();
+  const round = [30, 90, 150, 210, 270, 330];
+  const ring = (y: number, rx: number, front: number, behind: number, drop: readonly number[] = []): Knot[] =>
+    round.map((a, j) => {
+      const [x, z] = [Math.sin(a * DEG), Math.cos(a * DEG)];
+      return knot([x * rx, y - (drop[j] ?? 0), z * (z > 0 ? front : behind)], RIG.none);
     });
-    b.lathe({
-      rows: [
-        { y: 0.142, rx: 0.0126, rz: 0.0136 },
-        { y: FIGURE.knee, rx: 0.0106, rz: 0.0112 },
-        { y: LEG_HEM, rx: 0.0094, rz: 0.01 },
+  const drop = [0.007, 0, 0.012, 0.012, 0, 0.007];
+  const trunk = [
+    ring(0.2275, 0.008, 0.0075, 0.01),
+    ring(0.2172, 0.0268, 0.0155, 0.0165),
+    ring(0.2005, 0.0276, 0.0205, 0.0172),
+    ring(FIGURE.waist, 0.0232, 0.017, 0.013),
+    ring(0.1405, 0.0276, 0.0168, 0.0196, drop),
+  ];
+  trunk
+    .slice(1)
+    .forEach((low, i) =>
+      s.band(trunk[i]!, low, (j) => (i === 1 && (j < 2 || j === 3 || j === 4) ? null : i < 3 ? cloth : legs)),
+    );
+  const [top, pit, seat] = [trunk[1]!, trunk[2]!, trunk[4]!];
+  const fork = knot([0, 0.1262, 0], RIG.none);
+  s.tri(seat[5]!, fork, seat[0]!, legs);
+  s.tri(seat[2]!, fork, seat[3]!, legs);
+  for (const side of [1, -1] as const) {
+    s.mirrored = side < 0;
+    /** A corner of the trunk's ring by the left's count, and the right's in its place. */
+    const at = (r: readonly Knot[], j: number): Knot => r[side > 0 ? j : 5 - j]!;
+    const limb = (rows: readonly (readonly number[])[], rig: Rig): Knot[][] =>
+      rows.map(([y, x, z, rx, rz]) =>
+        [0, 90, 180, 270].map((a) =>
+          knot([side * (x! + Math.sin(a * DEG) * rx!), y!, z! + Math.cos(a * DEG) * rz!], rig),
+        ),
+      );
+    const arm = limb(
+      [
+        [0.204, armLine(0.204)[0], 0, 0.0076, 0.0088],
+        [FIGURE.elbow - 0.003, armLine(0.169)[0], 0, 0.0072, 0.008],
+        [FIGURE.wrist, FIGURE.wristX, 0.0009, 0.0054, 0.006],
+        [0.108, FIGURE.palmX - 0.001, 0.002, 0.0046, 0.0062],
       ],
-      seg: 4,
-      cx: HIP_X * s,
-      rig: leg,
-      face: () => ({ ...legs, rig: leg }),
+      side > 0 ? RIG.armL : RIG.armR,
+    );
+    s.zip([at(pit, 0), at(top, 0), at(top, 1), at(top, 2), at(pit, 2), at(pit, 1)], arm[0]!, cloth);
+    // (Its forearm is a sleeve's when the skin tint is flagged for one, as the close body's is.)
+    const forearm: Channel = pair ? { hex: 0xffffff, paint: PAINT.sleeve } : skin;
+    arm.slice(1).forEach((low, i) => s.band(arm[i]!, low, [cloth, forearm, skin][i]!));
+    const leg = limb(
+      [
+        [0.104, 0.0145, 0, 0.0126, 0.0142],
+        [0.062, 0.0162, -0.0002, 0.0103, 0.0115],
+        [LEG_HEM - 0.001, 0.0168, 0, 0.0088, 0.0096],
+      ],
+      side > 0 ? RIG.legL : RIG.legR,
+    );
+    [[at(seat, 0), at(seat, 1), at(seat, 2), fork], ...leg].forEach((low, i, all) => {
+      if (i > 0) s.band(all[i - 1]!, low, legs);
     });
-    b.nub([HIP_X * s, 0.0085, 0.0065], [0.0086, 0.0085, 0.019], fixed(SHOE, leg));
+    // The shoe: a wedge from the ankle to the toe.
+    const shoe = fixed(SHOE, side > 0 ? RIG.legL : RIG.legR);
+    const x = HIP_X * 1.06;
+    const sole = [
+      [x + 0.0024, 0.0235],
+      [x + 0.0082, 0.006],
+      [x - 0.0006, -0.0128],
+      [x - 0.0066, 0.006],
+    ].map(([sx, z]) => knot([side * sx!, 0.001, z!], shoe.rig!));
+    s.cap(sole, knot([side * HIP_X, 0.0225, -0.0015], shoe.rig!), shoe, true);
+    s.mirrored = false;
   }
+  s.light();
+  s.lay(b);
   // The head: skin at the face, hair over the top and the back. A child's is bigger for its body,
   // about the neck, as `residentLook`'s headScale makes the close one.
   const kxz = child ? CHILD_HEAD * CHILD_HEAD_ROUND : 1;
