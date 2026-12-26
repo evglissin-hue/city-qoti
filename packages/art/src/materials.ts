@@ -1185,7 +1185,7 @@ void qRigSetup() {
     else if (sitMouth) { qHx = 0.06 + draw * 0.06; qHy = (sin(t * 0.37 + seed) * 0.25) * (1.0 - draw); }
     // Seated with nothing in hand, the head comes up out of whatever the back does and looks about.
     else if (sit) {
-      qHx = -qSpine.x * (sitLow ? 0.75 : 0.95) + 0.03 + qLookTo(t, seed, 5.0) * 0.14;
+      qHx = -qSpine.x * 0.95 + 0.03 + qLookTo(t, seed, 5.0) * 0.14;
       qHy = qLookTo(t, seed, 0.0) * (ph > 3.5 ? 0.75 : 0.5) - qSpine.z * 0.7;
       qHz = -qSpine.y * 0.7 + qLookTo(t, seed, 9.0) * 0.1;
     }
@@ -1729,7 +1729,7 @@ void qRigSetup() {
       // At the new hip and knee: on a bench the thighs lie near level on the seat (dipping
       // 0.06 to the knee) and the shins hang near upright, swinging a little; on the ground the
       // knees come up and the feet are drawn in, flat.
-      if (sitLow) { qAx = -2.42; knee = 1.89 + sin(t * 0.5 + seed + side) * 0.02; qAz = side * 0.07; }
+      if (sitLow) { qAx = -2.5; knee = 1.864 + sin(t * 0.5 + seed + side) * 0.02; qAz = side * 0.07; }
       else { qAx = -1.51; knee = 1.54 + sin(t * 2.1 + seed + side) * 0.06; qAz = side * 0.03; }
       // The soles level, on the ground or over it.
       planted = true;
@@ -1737,7 +1737,7 @@ void qRigSetup() {
         planted = false;
         if (ph < 1.5) {
           // Out in front, one ankle over the other, the toes up and falling outward.
-          qAx = -1.545 + (side * ahead > 0.0 ? -0.05 : 0.0);
+          qAx = side * ahead > 0.0 ? -1.71 : -1.64;
           knee = 0.09 + sin(t * 0.6 + seed) * 0.02;
           qAy = -side * 0.17;
           ankle = 0.22 + sin(t * 1.1 + seed + side) * 0.05;
