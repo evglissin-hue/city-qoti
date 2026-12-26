@@ -16,7 +16,7 @@ import type { V3 } from '../geometry';
 import type { QV } from '../quadGait';
 import type { AnimalLevel } from './animals';
 import { add, Hide, norm, step, tone, type Paint } from './coat';
-import { Form } from './sculpt';
+import { Form, leaf } from './sculpt';
 import {
   alongM,
   boneM,
@@ -292,103 +292,36 @@ function headPart(level: AnimalLevel, hare: boolean): BufferGeometry {
   return fineCoat(h.build(), GRAIN);
 }
 
-/** An ear from its root at the origin up +y: a leaf furled at the foot and open above, its hollow to the front. */
+/** An ear, up +y from its root. */
 function earPart(level: AnimalLevel, hare: boolean): BufferGeometry {
   const near = level === 'near';
   const c = hare ? LAGOMORPHS.hare : LAGOMORPHS.rabbit;
   const h = new Hide(0.13, 0.09);
-  const long = RABBIT.earLength * (hare ? 1.42 : 1);
-  const rows = near ? 11 : 4;
-  const cols = near ? 6 : 2;
-  const wide = hare ? 0.0086 : 0.0092;
-  const wrapAt = (u: number): number => lerp(1.2, hare ? 0.75 : 0.9, step(0, 0.5, u));
-  // Across it at a height, `v` -1 to 1 from edge to edge; `d` how far the face stands off the middle of the leaf.
-  const at = (u: number, v: number, d: number): V3 => {
-    const w =
-      wide * Math.pow(Math.min(1, Math.max(0, 1 - Math.pow(u, 3.2))), 0.5) * (0.58 + 0.42 * step(0, 0.42, u));
-    const wrap = lerp(1.9, hare ? 0.75 : 0.95, step(0, 0.5, u));
-    const r = w / Math.sin(Math.min(wrap, Math.PI / 2));
-    const a = v * wrap;
-    return [
-      Math.sin(a) * (r + d),
-      u * long - 0.002,
-      (1 - Math.cos(a)) * r - Math.cos(a) * d - 0.004 * u * u - 0.0012,
-    ];
-  };
-  const corner = (u: number, v: number, side: number): { p: V3; n: V3 } => {
-    const thick = near ? 0.0007 : 0.0002;
-    const p = at(u, v, side * thick);
-    const e = 0.02;
-    const [a, b] = [at(Math.min(1, u + e), v, 0), at(Math.max(0, u - e), v, 0)];
-    const [q, r] = [at(u, v + e, 0), at(u, v - e, 0)];
-    const n = norm([
-      (a[1] - b[1]) * (q[2] - r[2]) - (a[2] - b[2]) * (q[1] - r[1]),
-      (a[2] - b[2]) * (q[0] - r[0]) - (a[0] - b[0]) * (q[2] - r[2]),
-      (a[0] - b[0]) * (q[1] - r[1]) - (a[1] - b[1]) * (q[0] - r[0]),
-    ]);
-    // (The back of the leaf looks away from the hollow, which is toward +z.)
-    const a1 = v * wrapAt(u);
-    const k = (n[0] * Math.sin(a1) - n[2] * Math.cos(a1) < 0 ? -1 : 1) * side;
-    return { p, n: [n[0] * k, n[1] * k, n[2] * k] };
-  };
   const dark = hare ? 0.72 : 0.9;
-  if (near)
-    // The leaf's edge, between its two faces.
-    for (const v of [-1, 1])
-      for (let i = 0; i < rows; i++) {
-        const [u0, u1] = [i, i + 1].map((k) => Math.sin(((k / rows) * Math.PI) / 2) * 0.998) as [
-          number,
-          number,
-        ];
-        const [a, b, c1, d] = [at(u0, v, 0.0007), at(u1, v, 0.0007), at(u1, v, -0.0007), at(u0, v, -0.0007)];
-        const out = norm([v, 0, 0.6]);
-        h.tri3(a, out, b, out, c1, out, tone(c.ear, c.belly, 0.45));
-        h.tri3(a, out, c1, out, d, out, tone(c.ear, c.belly, 0.45));
-      }
-  for (const side of [1, -1]) {
-    for (let i = 0; i < rows; i++)
-      for (let j = 0; j < cols; j++) {
-        const cell = [
-          [i, j],
-          [i + 1, j],
-          [i + 1, j + 1],
-          [i, j + 1],
-        ].map(([a, b]) => {
-          // (Closer together toward the tip, which is round.)
-          const [u, v] = [Math.sin(((a! / rows) * Math.PI) / 2) * 0.998, (b! / cols) * 2 - 1];
-          const q = corner(u, v, side);
-          const rim = Math.max(step(0.7, 1, Math.abs(v)), step(0.86, 1, u));
-          const hex =
-            side > 0
-              ? tone(
-                  tone(c.ear, c.nape, 0.7 * step(0.3, 0, u)),
-                  c.tip,
-                  step(dark - 0.14, dark + 0.06, u) * (hare ? 1 : 0.8),
-                )
-              : tone(
-                  tone(tone(c.inner, 0xb98474, 0.45 * step(0.75, 0.1, u)), c.belly, 0.5 * rim),
-                  c.tip,
-                  step(dark, 1, u) * (hare ? 1 : 0.6),
-                );
-          return { ...q, hex };
-        });
-        for (const [a, b, d] of [
-          [0, 1, 2],
-          [0, 2, 3],
-        ] as const)
-          h.two(
-            cell[a]!.p,
-            cell[a]!.n,
-            cell[a]!.hex,
-            cell[b]!.p,
-            cell[b]!.n,
-            cell[b]!.hex,
-            cell[d]!.p,
-            cell[d]!.n,
-            cell[d]!.hex,
-          );
-      }
-  }
+  leaf(h, {
+    long: RABBIT.earLength * (hare ? 1.42 : 1),
+    wide: hare ? 0.0086 : 0.0092,
+    foot: 0.58,
+    widest: 0.42,
+    blunt: 3.2,
+    furl: [1.8, hare ? 0.75 : 0.95],
+    lean: 0.004,
+    thick: near ? 0.0014 : 0.0004,
+    rows: near ? 11 : 4,
+    cols: near ? 6 : 2,
+    rim: near ? tone(c.ear, c.belly, 0.45) : undefined,
+    paint: (u, v, hollow) => {
+      if (!hollow)
+        return tone(
+          tone(c.ear, c.nape, 0.7 * step(0.3, 0, u)),
+          c.tip,
+          step(dark - 0.14, dark + 0.06, u) * (hare ? 1 : 0.8),
+        );
+      const rim = Math.max(step(0.7, 1, Math.abs(v)), step(0.86, 1, u));
+      const skin = tone(c.inner, 0xb98474, 0.45 * step(0.75, 0.1, u));
+      return tone(tone(skin, c.belly, 0.5 * rim), c.tip, step(dark, 1, u) * (hare ? 1 : 0.6));
+    },
+  });
   return fineCoat(h.build(), GRAIN);
 }
 

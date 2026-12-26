@@ -9,8 +9,10 @@
 //
 // The spine runs in the middle plane (x 0) for a body or a head, or down a leg; the rings stand square to it, the
 // first slice toward the top (for a spine that runs along +z that is +y; down a leg, +z, its front).
+import { Vector3, type Matrix4 } from 'three';
 import type { V3 } from '../geometry';
-import { add, cross, norm, type Hide, type Mark, type Paint } from './coat';
+import type { CoatKind } from '../surface';
+import { add, cross, norm, step, type Hide, type Mark, type Paint } from './coat';
 
 export interface Mass {
   /** The middle of an egg, or the end of a limb. */
@@ -289,6 +291,104 @@ export class Form {
     }));
     return h.grid(rows, paint, marks);
   }
+}
+
+export interface LeafPlan {
+  /** Its length, and half its width at the widest. */
+  long: number;
+  wide: number;
+  /** Half its width at the foot (a share of `wide`), where it is widest (0 to 1), and how blunt its tip is (2 a point, 4 round). */
+  foot: number;
+  widest: number;
+  blunt: number;
+  /** How far round it is furled either way from its middle (rad), at the foot and above. */
+  furl: readonly [foot: number, above: number];
+  /** How far back its tip leans, and how thick it is (tiles). */
+  lean: number;
+  thick: number;
+  rows: number;
+  cols: number;
+  /** Its paint at a height (0 to 1) and across it (-1 to 1), on its back or in its hollow; and its edge's. */
+  paint: (u: number, v: number, hollow: boolean) => number;
+  rim?: number;
+  back?: CoatKind;
+  /** Where it stands on what it is laid with (its foot at the origin, up +y, its hollow to +z). */
+  put?: Matrix4;
+}
+
+/** An ear: a leaf furled at the foot and open above, from its root up +y, its hollow to the front. */
+export function leaf(h: Hide, o: LeafPlan): Hide {
+  const { rows, cols, long, wide } = o;
+  const furl = (u: number): number => o.furl[0] + (o.furl[1] - o.furl[0]) * step(0, 0.5, u);
+  // Across it at a height, `v` -1 to 1 from edge to edge; `d` how far the face stands off the middle of the leaf.
+  const at = (u: number, v: number, d: number): V3 => {
+    const w =
+      wide *
+      Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, u), o.blunt))) *
+      (o.foot + (1 - o.foot) * step(0, o.widest, u));
+    const r = w / Math.sin(Math.min(furl(u), Math.PI / 2));
+    const a = v * furl(u);
+    return [
+      Math.sin(a) * (r + d),
+      u * long,
+      (1 - Math.cos(a)) * r - Math.cos(a) * d - o.lean * u * u - r * 0.15,
+    ];
+  };
+  const t = o.thick / 2;
+  const corner = (u: number, v: number, side: number): { p: V3; n: V3 } => {
+    const e = 0.02;
+    const [a, b] = [at(Math.min(1, u + e), v, 0), at(Math.max(0, u - e), v, 0)];
+    const [q, r] = [at(u, v + e, 0), at(u, v - e, 0)];
+    const n = norm(cross([a[0] - b[0], a[1] - b[1], a[2] - b[2]], [q[0] - r[0], q[1] - r[1], q[2] - r[2]]));
+    // (Its back looks away from the hollow.)
+    const k = (n[0] * Math.sin(v * furl(u)) - n[2] * Math.cos(v * furl(u)) < 0 ? -1 : 1) * side;
+    return put({ p: at(u, v, side * t), n: [n[0] * k, n[1] * k, n[2] * k] });
+  };
+  const put = (c: { p: V3; n: V3 }): { p: V3; n: V3 } => {
+    if (!o.put) return c;
+    const p = new Vector3(...c.p).applyMatrix4(o.put);
+    const n = new Vector3(...c.n).transformDirection(o.put);
+    return { p: [p.x, p.y, p.z], n: [n.x, n.y, n.z] };
+  };
+  // (Closer together toward the tip, which is round.)
+  const row = (i: number): number => Math.sin(((i / rows) * Math.PI) / 2) * 0.998;
+  if (o.rim !== undefined && o.thick > 0)
+    for (const v of [-1, 1])
+      for (let i = 0; i < rows; i++) {
+        const [a, b, c, d] = [
+          [row(i), t],
+          [row(i + 1), t],
+          [row(i + 1), -t],
+          [row(i), -t],
+        ].map(([u, s]) => put({ p: at(u!, v, s!), n: norm([v, 0, 0.6]) })) as [
+          { p: V3; n: V3 },
+          { p: V3; n: V3 },
+          { p: V3; n: V3 },
+          { p: V3; n: V3 },
+        ];
+        h.tri3(a.p, a.n, b.p, b.n, c.p, c.n, o.rim);
+        h.tri3(a.p, a.n, c.p, c.n, d.p, d.n, o.rim);
+      }
+  for (const side of [1, -1]) {
+    if (side > 0 && o.back) h.wear(o.back);
+    for (let i = 0; i < rows; i++)
+      for (let j = 0; j < cols; j++) {
+        const cell = [
+          [i, j],
+          [i + 1, j],
+          [i + 1, j + 1],
+          [i, j + 1],
+        ].map(([a, b]) => {
+          const [u, v] = [row(a!), (b! / cols) * 2 - 1];
+          return { ...corner(u, v, side), hex: o.paint(u, v, side < 0) };
+        });
+        const [a, b, c, d] = cell as [(typeof cell)[0], (typeof cell)[0], (typeof cell)[0], (typeof cell)[0]];
+        h.two(a.p, a.n, a.hex, b.p, b.n, b.hex, c.p, c.n, c.hex);
+        h.two(a.p, a.n, a.hex, c.p, c.n, c.hex, d.p, d.n, d.hex);
+      }
+    if (o.back) h.wear('warm');
+  }
+  return h;
 }
 
 /** A color in the shade of a fold (`k` 0 to 1): darker, and a little cooler, as shade is on the page. */

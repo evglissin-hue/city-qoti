@@ -58,6 +58,7 @@ import { registerSoundSpots, type SoundSpot, type SpotQuery } from '../soundSpot
 import { groundY, SurfaceTiles, WATER_Y, type SurfaceReader } from '../surface';
 import { swimRoom, wadeY, wadingSpot } from '../waterside';
 import { planShy, SHY_CAP, shyAbout, type ShyReader } from '../wildPlan';
+import { WILD_SIZE, wildSize } from '../wildSize';
 import { standing, trunkAt } from '../woods';
 import { animalNear } from './animals';
 import { blobChannel, type BlobChannel } from './blobs';
@@ -338,7 +339,7 @@ export function planWildlife(m: WildReader, inp: WildPlanInput): Wild[] {
             z: z + 0.5 + oz,
             cx: x + 0.5 + ox + run[0] * 2.2,
             cz: z + 0.5 + oz + run[1] * 2.2,
-            scale: 1.25 + h(28, i) * 0.25,
+            scale: 0.92 + h(28, i) * 0.16,
           });
           n.rabbit++;
         }
@@ -746,19 +747,16 @@ const RABBIT_DOINGS: [RabbitDo, number][] = [
 /** Seconds a rabbit keeps at one doing, and the blend into the next. */
 const DOING = 2.6;
 const BLEND = 0.35;
-/** A rabbit's unhurried hop (tiles at scale 1, seconds), and its bolt's. */
-const HOP = 0.26;
-const HOP_TIME = 0.42;
-const BOLT = 0.5;
-/**
- * Rabbits are drawn half again larger than life: true to size one sank into the meadow grass and
- * was a brown dot at the play camera; at this size its ears and hop read there.
- */
-const RABBIT_SIZE = 1.5;
+/** A rabbit's unhurried hop at scale 1 (tiles), and the ground it covers so (tiles a second). */
+const HOP = 0.27;
+const HOP_PACE = 0.72;
+/** A bound of its bolt at scale 1 (tiles). */
+const BOUND = 0.77;
+/** A larger one's hop is longer, but not by as much (the share of its size that goes into its hop, as a power). */
+const HOP_GROWS = 0.55;
 /** How fast each flees (tiles a second). */
 const FLEE: Partial<Record<WildKind, number>> = { deer: 2.6, rabbit: 3.2, hare: 4.2 };
-/** A hare to a rabbit, and the round two of them take when the boxing turns to a chase. */
-const HARE_SIZE = 1.75;
+/** The round two hares take when the boxing turns to a chase (tiles). */
 const CHASE = 0.42;
 /** A folk's step this near rolls a hedgehog up (tiles), and it stays so for a while after (seconds). */
 const HEDGEHOG_FEAR = 1.1;
@@ -796,6 +794,8 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
   let nextLook = 0;
   let lastDrawn = false;
   let season = 0;
+  /** How large the one being drawn is, by its kind and its distance (wildSize.ts). */
+  let grown = 1;
   const m = new Matrix4();
   const base = new Matrix4();
   const q = new Quaternion();
@@ -885,17 +885,59 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
   function where(w: Wild): [number, number] {
     const pose = here(w);
     if (w.kind !== 'rabbit' || !pose.moving) return [pose.x, pose.z];
-    const hop = rabbitHops(w, pose);
-    return [pose.ax + (pose.bx - pose.ax) * hop.done, pose.az + (pose.bz - pose.az) * hop.done];
+    const { done } = hopsAlong(pose, 1);
+    return [pose.ax + (pose.bx - pose.ax) * done, pose.az + (pose.bz - pose.az) * done];
   }
 
-  /** A rabbit's hops along a move: how many, the phase through them, and the share of the way done. */
-  function rabbitHops(w: Wild, pose: Pose): { n: number; ph: number; done: number; len: number } {
+  /**
+   * A rabbit's hops along a move: how many, the phase through them, the share of the way done, a hop's length (tiles)
+   * and the seconds since the last. The way goes by the clock alone; its size `s` says in how many hops.
+   */
+  function hopsAlong(
+    pose: Pose,
+    s: number,
+  ): { n: number; ph: number; done: number; len: number; rested: number } {
     const dist = Math.hypot(pose.bx - pose.ax, pose.bz - pose.az);
-    const n = Math.max(1, Math.round(dist / (HOP * w.scale * RABBIT_SIZE)));
-    const each = Math.min(HOP_TIME, pose.span / n);
-    const ph = Math.min(n, pose.since / each);
-    return { n, ph, done: ph / n, len: dist / n };
+    const n = Math.max(1, Math.round(dist / (HOP * Math.pow(s, HOP_GROWS))));
+    const time = Math.min(pose.span, Math.max(0.3, dist / HOP_PACE));
+    const done = Math.min(1, pose.since / time);
+    return { n, ph: done * n, done, len: dist / n, rested: pose.since - time };
+  }
+
+  /** A hopper on its way (a rabbit, a hare): out of its sitting into the first hop, and down to sit after the last. */
+  function hopping(w: Wild, at: Pose, s: number, art: WildArt, coatHex: number): boolean {
+    const hop = hopsAlong(at, s);
+    const [dx, dz] = [at.bx - at.ax, at.bz - at.az];
+    const l = Math.hypot(dx, dz) || 1;
+    const pose = rabbitHop(hop.ph, hop.len / s, false, rabbitA);
+    const go = hop.done * l + (hop.done < 1 ? pose.ahead * s : 0);
+    pose.ahead = 0;
+    const into = Math.min(1, hop.ph / 0.15);
+    const settled = Math.min(1, Math.max(0, hop.rested) / BLEND);
+    const sit = rabbitRest('sit', clock, w.seed, rabbitB);
+    if (into < 1) blendRabbit(sit, pose, into, pose);
+    if (settled > 0) blendRabbit(pose, sit, settled, pose);
+    return put(art, pose, at.ax + (dx / l) * go, at.az + (dz / l) * go, Math.atan2(dx, dz), s, coatHex);
+  }
+
+  /** A hopper bolting along `fl`, `run` tiles into it. */
+  function bolting(
+    w: Wild,
+    fl: Flight,
+    run: number,
+    bound: number,
+    s: number,
+    art: WildArt,
+    coatHex: number,
+  ): boolean {
+    const len = bound * Math.pow(s, HOP_GROWS);
+    const pose = rabbitHop(run / len, len / s, true, rabbitA);
+    // Out of its crouch into the first bound.
+    if (run < len * 0.3)
+      blendRabbit(rabbitRest('sit', clock, w.seed, rabbitB), pose, run / (len * 0.3), pose);
+    const go = run + pose.ahead * s;
+    pose.ahead = 0;
+    return put(art, pose, fl.x + fl.dx * go, fl.z + fl.dz * go, Math.atan2(fl.dx, fl.dz), s, coatHex);
   }
 
   function draw(dt: number): boolean {
@@ -948,6 +990,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
     camPos.setFromMatrixPosition(ctx.camera.matrixWorld);
     for (const w of wilds) {
       const close = w.kind !== 'starling' && animalNear(w.x - camPos.x, w.z - camPos.z, camPos.y, figureNear);
+      grown = wildSize(w.kind, Math.hypot(w.x - camPos.x, w.z - camPos.z, camPos.y));
       const art = wildArt(w.kind, close ? 'near' : 'far', deerCoat(season, env.shown.day));
       let fl = flights.get(w.seed);
       if (!fl && w.kind === 'heron' && env.shown.hour >= heronLeaves(w.seed)) {
@@ -1006,63 +1049,23 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
    * in long low bounds with its scut up.
    */
   function drawRabbit(w: Wild, art: WildArt, fl: Flight | undefined): boolean {
-    if (!ctx) return false;
-    const s = w.scale * RABBIT_SIZE;
-    let x: number;
-    let z: number;
-    let heading: number;
-    let pose: RabbitPose;
+    const s = w.scale * grown;
+    const coatHex = RABBIT_COATS[w.seed % RABBIT_COATS.length]!;
     if (fl) {
       const run = (clock - fl.at) * FLEE.rabbit!;
-      if (run >= fl.dist) return false;
-      heading = Math.atan2(fl.dx, fl.dz);
-      pose = rabbitHop(run / (BOLT * s), BOLT, true, rabbitA);
-      // Out of its crouch into the first bound.
-      if (run < BOLT * s * 0.3)
-        blendRabbit(rabbitRest('sit', clock, w.seed, rabbitB), pose, run / (BOLT * s * 0.3), pose);
-      const go = run + pose.ahead * s;
-      x = fl.x + fl.dx * go;
-      z = fl.z + fl.dz * go;
-      pose.ahead = 0;
-    } else {
-      const at = here(w);
-      heading = at.heading;
-      if (at.moving) {
-        const hop = rabbitHops(w, at);
-        const dx = at.bx - at.ax;
-        const dz = at.bz - at.az;
-        const l = Math.hypot(dx, dz) || 1;
-        pose = rabbitHop(hop.ph, hop.len / s, false, rabbitA);
-        const go = hop.done * l + (hop.ph < hop.n ? pose.ahead * s : 0);
-        x = at.ax + (dx / l) * go;
-        z = at.az + (dz / l) * go;
-        pose.ahead = 0;
-        heading = Math.atan2(dx, dz);
-        // Into the first hop from sitting, and down to sit after the last.
-        const into = Math.min(1, hop.ph / 0.15);
-        const done =
-          hop.ph >= hop.n ? Math.min(1, (at.since - hop.n * Math.min(HOP_TIME, at.span / hop.n)) / BLEND) : 0;
-        const sit = rabbitRest('sit', clock, w.seed, rabbitB);
-        if (into < 1) blendRabbit(sit, pose, into, pose);
-        if (done > 0) blendRabbit(pose, sit, done, pose);
-      } else {
-        x = at.x;
-        z = at.z;
-        // Doings of a few seconds each, chosen by seed; the first after a run of hops is a sit.
-        const i = Math.floor(at.since / DOING);
-        const doing = (j: number): RabbitDo =>
-          wary.has(w.seed) ? 'freeze' : j === 0 ? 'sit' : pickDoing(rnd(w.seed, at.k * 31 + j, 51));
-        pose = rabbitRest(doing(i), clock, w.seed, rabbitA);
-        const into = (at.since - i * DOING - (DOING - BLEND)) / BLEND;
-        if (into > 0 && at.since < at.span - BLEND)
-          blendRabbit(pose, rabbitRest(doing(i + 1), clock, w.seed, rabbitB), Math.min(1, into), pose);
-      }
+      return run < fl.dist && bolting(w, fl, run, BOUND, s, art, coatHex);
     }
-    const y = groundY(ctx.mirror, x, z);
-    place(x, y, z, heading, 0, s);
-    poseRabbit(art, pose, base, RABBIT_COATS[w.seed % RABBIT_COATS.length]!, frame);
-    blobs?.push(x, y, z, art.shadow * s, art.shadow * s * 1.6, heading);
-    return true;
+    const at = here(w);
+    if (at.moving) return hopping(w, at, s, art, coatHex);
+    // Doings of a few seconds each, chosen by seed; the first after a run of hops is a sit.
+    const i = Math.floor(at.since / DOING);
+    const doing = (j: number): RabbitDo =>
+      wary.has(w.seed) ? 'freeze' : j === 0 ? 'sit' : pickDoing(rnd(w.seed, at.k * 31 + j, 51));
+    const pose = rabbitRest(doing(i), clock, w.seed, rabbitA);
+    const into = (at.since - i * DOING - (DOING - BLEND)) / BLEND;
+    if (into > 0 && at.since < at.span - BLEND)
+      blendRabbit(pose, rabbitRest(doing(i + 1), clock, w.seed, rabbitB), Math.min(1, into), pose);
+    return put(art, pose, at.x, at.z, at.heading, s, coatHex);
   }
 
   /**
@@ -1258,34 +1261,14 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
    * round and round, and they sit and get their breath. One alone lies low, sits up tall, or lopes off.
    */
   function drawHare(w: Wild, art: WildArt, fl: Flight | undefined): boolean {
-    if (!ctx) return false;
-    const s = w.scale * HARE_SIZE;
+    const s = w.scale * grown;
     if (fl) {
       const run = (clock - fl.at) * FLEE.hare!;
-      if (run >= fl.dist * 2.2) return false;
-      const len = BOLT * 1.5;
-      const p = rabbitHop(run / (len * s), len, true, rabbitA);
-      const go = run + p.ahead * s;
-      p.ahead = 0;
-      return put(art, p, fl.x + fl.dx * go, fl.z + fl.dz * go, Math.atan2(fl.dx, fl.dz), s);
+      return run < fl.dist * 2.2 && bolting(w, fl, run, BOUND * 1.2, s, art, 0xffffff);
     }
     if (w.pair === undefined) {
       const at = here(w);
-      if (at.moving) {
-        const hop = rabbitHops(w, at);
-        const p = rabbitHop(hop.ph, hop.len / s, false, rabbitA);
-        const l = Math.hypot(at.bx - at.ax, at.bz - at.az) || 1;
-        const go = hop.done * l + (hop.ph < hop.n ? p.ahead * s : 0);
-        p.ahead = 0;
-        return put(
-          art,
-          p,
-          at.ax + ((at.bx - at.ax) / l) * go,
-          at.az + ((at.bz - at.az) / l) * go,
-          Math.atan2(at.bx - at.ax, at.bz - at.az),
-          s,
-        );
-      }
+      if (at.moving) return hopping(w, at, s, art, 0xffffff);
       const what: RabbitDo =
         at.rest < 0.25 ? 'sit' : at.rest < 0.6 ? 'freeze' : rnd(w.seed, at.k, 61) < 0.5 ? 'up' : 'nibble';
       return put(art, rabbitRest(what, clock, w.seed, rabbitA), at.x, at.z, at.heading, s);
@@ -1312,10 +1295,12 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
       p.rise += jump * 0.05;
       for (const f of [0, 1] as const) {
         const punch = Math.max(0, Math.sin(t * 17 + f * Math.PI + w.pair * 1.3));
+        // (Upright, the body's own -y is before it and its +z up.)
         const paw = p.foreBody[f];
-        paw[1] += 0.012 + 0.012 * punch;
-        paw[2] += 0.004 + 0.019 * punch;
-        if (jump > 0) for (const h of p.hind) h[1] += jump * 0.018;
+        paw[1] -= 0.006 + 0.022 * punch;
+        paw[2] += 0.012 + 0.012 * punch;
+        p.paw[f] = 0.9 - 0.7 * punch;
+        if (jump > 0) p.hind[f][1] += jump * 0.018;
       }
       p.head[0] -= 0.25;
       const into = Math.min(1, t / 0.4, (box - t) / 0.3);
@@ -1330,8 +1315,8 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
       const grow = Math.min(1, u / 0.5) * Math.min(1, (chase - u) / 0.5);
       const a = turn + 1.6 + (speed * u) / CHASE - apart(grow);
       const r = 0.12 * s + (CHASE - 0.12 * s) * grow;
-      const len = BOLT * 0.9;
-      const p = rabbitHop((speed * u) / (len * s), len, true, rabbitA);
+      const len = BOUND * 0.8 * Math.pow(s, HOP_GROWS);
+      const p = rabbitHop((speed * u) / len, len / s, true, rabbitA);
       p.ahead = 0;
       return put(art, p, w.x + Math.sin(a) * r, w.z + Math.cos(a) * r, a + Math.PI / 2, s);
     }
@@ -1343,7 +1328,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
       const round = Math.atan2(Math.sin(next - a), Math.cos(next - a));
       const at = a + round * back;
       const r = (0.2 - 0.112 * back) * s;
-      const p = rabbitHop(back * 2, BOLT * 0.5, false, rabbitA);
+      const p = rabbitHop(back * 2, 0.24, false, rabbitA);
       p.ahead = 0;
       return put(
         art,
@@ -1359,11 +1344,19 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
   }
 
   /** A rabbit's or a hare's pose in its place. */
-  function put(art: WildArt, p: RabbitPose, x: number, z: number, heading: number, s: number): boolean {
+  function put(
+    art: WildArt,
+    p: RabbitPose,
+    x: number,
+    z: number,
+    heading: number,
+    s: number,
+    coatHex = 0xffffff,
+  ): boolean {
     if (!ctx) return false;
     const y = groundY(ctx.mirror, x, z);
     place(x, y, z, heading, 0, s);
-    poseRabbit(art, p, base, 0xffffff, frame);
+    poseRabbit(art, p, base, coatHex, frame);
     blobs?.push(x, y, z, art.shadow * s, art.shadow * s * 1.6, heading);
     return true;
   }
