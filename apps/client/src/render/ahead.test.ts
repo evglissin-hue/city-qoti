@@ -1,13 +1,17 @@
 // The beasts' makes made ahead: nothing before its turn, one thing at a time and little of it, nothing twice, and in the end
 // everything the valley has.
-import { Making, type Steps } from '@qoti/art';
-import { TICKS_PER_HOUR, type BuildingView } from '@qoti/sim';
+import { dogMaking, Making, type Steps } from '@qoti/art';
+import { base64ToBytes, buildView, deserialize, TICKS_PER_HOUR, type BuildingView } from '@qoti/sim';
+import { readFileSync } from 'node:fs';
 import { PerspectiveCamera, Scene } from 'three';
 import { describe, expect, it } from 'vitest';
+import { readValleyFile } from '../app/valleyFile';
 import { Mirror } from '../state/mirror';
 import { Ahead, LONG_ENOUGH_MS, SETTLED_MS, SHARE, type Coming, type Moment } from './ahead';
 import { isBird } from './herd';
 import { animalsLayer } from './layers/animals';
+import { cartsLayer } from './layers/carts';
+import { dogOf, petsLayer } from './layers/pets';
 import type { LayerContext } from './layers/types';
 
 /** A clock of its own, on which each step of a thing takes `ms`; and the moments the machine has to spare, given by hand. */
@@ -178,6 +182,38 @@ describe('the farms', () => {
     expect(new Set(list.map((c) => c.making)).size).toBe(kinds.size);
     for (const c of list) expect(c.making.ready, c.making.name).toBe(true);
     camera.position.set(0, 0, 0);
+  });
+
+  it('and the grown village its dogs and ponies too, and nobody it has not got', () => {
+    const file = readFileSync(new URL('../app/fixtures/grown.qoti', import.meta.url));
+    const mirror = new Mirror();
+    mirror.load(buildView(deserialize(base64ToBytes(readValleyFile(new Uint8Array(file)).snapshot.data))));
+    const { ahead, at, frame } = bench();
+    const pets = petsLayer();
+    const layers = [animalsLayer(), pets, cartsLayer()];
+    const camera = new PerspectiveCamera();
+    for (const l of layers) {
+      const ctx = { scene: new Scene(), mirror, material: undefined, invalidate: () => {}, camera, ahead };
+      l.init(ctx as unknown as LayerContext);
+      l.setNear(10);
+    }
+    const run = (): void => {
+      for (const l of layers) l.frame!(0.016);
+      frame(() => layers.flatMap((l) => l.coming!()));
+    };
+    run();
+    // (Nobody is near: what is made so far is what they are drawn from at a distance. The cows were made above.)
+    const list = layers.flatMap((l) => l.coming!()).map((c) => c.making);
+    expect(pets.coming!().some((c) => c.making.ready)).toBe(false);
+    const until = at.now + SETTLED_MS + 5000;
+    while (at.now < until) run();
+    for (const m of list) expect(m.ready, m.name).toBe(true);
+    expect(ahead.left).toBe(0);
+    // Every breed that somebody keeps, and no other.
+    const kept = new Set([...mirror.households.keys()].flatMap((h) => dogOf(h) ?? []));
+    expect(pets.counts.dogs).toBeGreaterThan(3);
+    expect(pets.coming!()).toHaveLength(kept.size);
+    for (let v = 0; v < 8; v++) expect(dogMaking(v, 'near').ready, `dog ${v}`).toBe(kept.has(v));
   });
 
   it('ask for nothing where nothing is ever drawn near', () => {
