@@ -14,6 +14,7 @@ import {
   CARRY_AT,
   CARRY_SCALE,
   createResidentMaterial,
+  DANCE,
   EXTRA_KINDS,
   extraGeometry,
   farHair,
@@ -48,6 +49,7 @@ import {
   SIT_GROUND,
   SPECIES_IDS,
   STAND,
+  STAND_HIP,
   WALK_HELD,
   wearCoat,
   writeGait,
@@ -101,6 +103,7 @@ import { AgentPlayback } from '../agentPlayback';
 import { Pace, type PaceInput } from '../pace';
 import { doingFreeProps } from '../doingPoses';
 import { doorwayAt } from '../doorways';
+import { chatStep, newSay, sayAlone, sayAt, sayMotion, type Say } from '../chat';
 import { founderFigure } from '../duets/founders';
 import { stage } from '../duets/onNow';
 import { lookInput, type LookResident, type LookSource } from '../lookInput';
@@ -110,17 +113,24 @@ import {
   gaitMotion,
   gaitStep,
   gaitTraits,
+  intoPose,
+  mannerHand,
   newBodyPose,
   newGaitFrame,
   newGaitState,
+  newPosed,
   poseBody,
+  poseStep,
   SEAT_DROP,
   SEAT_LOW,
+  seatedAs,
   weightAt,
   type ActOptions,
   type GaitInput,
   type GaitState,
   type GaitTraits,
+  type Person,
+  type Posed,
   type RigMotion,
   type Stage,
 } from '../gait';
@@ -178,10 +188,11 @@ const BABY_DAYS = 24;
 /** Partners closer than this walk side by side, hand in hand. */
 const COUPLE_NEAR = 0.9;
 /**
- * Half the space between a couple's middles (tiles). A person's hand in the rig's hold pose is
- * 0.086 figure units out from their middle, so at the folk's scale the two hands meet.
+ * Half the space between a couple's middles (tiles). A person's hand held out to whoever walks alongside is
+ * `HELD.partner.at[0]` (0.0655) figure units out from their middle, so at the folk's scale the two hands have hold of
+ * each other.
  */
-const COUPLE_GAP = 0.146;
+const COUPLE_GAP = 0.115;
 const SLING_COLORS = [0xf3ead8, 0x8fa37a, 0xd48a86, 0x7fa7c4].map((h) => new Color(h));
 /** Idle folk this close (tiles) turn to each other and chat. */
 const CHAT_NEAR = 0.75;
@@ -345,6 +356,8 @@ interface Look {
   dress: number;
   /** An elder (or about a third of grown-ups) reads or smokes a pipe on a bench: 0, 1 paper, 2 pipe. */
   benchHabit: number;
+  /** What their walk, their arms and their way of sitting go by (render/gait.ts). */
+  person: Person;
   /** In the rain, an umbrella (its color) rather than a hood; null for a hood. */
   umbrella: Color | null;
 }
@@ -471,6 +484,11 @@ interface Track {
   /** How far from its own place a scene had it (tiles), walked back once the scene is over. */
   ox: number;
   oz: number;
+  /** The pose it is in that is not the gait's, and how far into it; and the frame it was last drawn in. */
+  posed: Posed;
+  drawn: number;
+  /** What it says and how it listens in a talk with a neighbor (render/chat.ts). */
+  chat: Say;
   /** How the figure moves (render/gait.ts): its eased place, its walk, its facing, its standing about. */
   g: GaitState;
 }
@@ -482,6 +500,7 @@ interface Track {
  */
 interface Manner {
   look: Look;
+  stage: Stage;
   traits: GaitTraits;
   held: number;
   hat: boolean;
@@ -501,6 +520,11 @@ function heldHand(kind: string): number {
     kind === 'hammer'
     ? WALK_HELD.right
     : WALK_HELD.none;
+}
+
+/** The one hand that is full (`WALK_HELD`): 1 the left, -1 the right, 0 for none (or both, who gesture with neither). */
+function handBusy(held: number): 1 | -1 | 0 {
+  return held === WALK_HELD.left ? 1 : held === WALK_HELD.right ? -1 : 0;
 }
 
 /** Folk within this many tiles are near enough to be seen together: their small acts keep apart. */
@@ -793,7 +817,10 @@ export function agentsLayer(): AgentsLayer {
     clock: 0,
     neighborAct: -1e9,
     waveU: -1,
+    hands: false,
   };
+  /** What a talk has somebody say, or how it has them listen (render/chat.ts). */
+  const say = newSay();
   const gf = newGaitFrame();
   const rigMotion: RigMotion = { motion: 0, phase: 0, kind: 0 };
   const body = newBodyPose();
@@ -1002,6 +1029,12 @@ export function agentsLayer(): AgentsLayer {
             ? 1
             : 2
           : 0,
+      person: {
+        woman: look.woman,
+        build: look.build,
+        skirt: look.extras.some((x) => x.kind === 'skirt'),
+        apron: look.extras.some((x) => x.kind === 'apron'),
+      },
       umbrella:
         raining && !(flags & (AgentFlags.watch | AgentFlags.raider)) && hash2(id, 29, 11) < UMBRELLA_SHARE
           ? UMBRELLAS[Math.floor(hash2(id, 43, 13) * UMBRELLAS.length)]!
@@ -1035,7 +1068,7 @@ export function agentsLayer(): AgentsLayer {
       held |= heldHand(x.kind);
       if (x.kind.startsWith('hat:')) hat = true;
     }
-    mn = { look, traits: gaitTraits(id, stage), held, hat };
+    mn = { look, stage, traits: gaitTraits(id, stage, look.person), held, hat };
     manners.set(id, mn);
     return mn;
   }
@@ -1496,6 +1529,9 @@ export function agentsLayer(): AgentsLayer {
           fp: 0,
           ox: 0,
           oz: 0,
+          posed: newPosed(),
+          drawn: -9,
+          chat: newSay(),
           g: newGaitState(x, z, heading),
         };
         tracks.set(id, t);
@@ -1581,7 +1617,7 @@ export function agentsLayer(): AgentsLayer {
       const idle = shown === AgentAnim.idle;
       let motion: number = shown;
       let face: number | null = null;
-      let nod = false;
+      let talks = false;
       if (t.seat >= 0 && seatOwner.get(t.seat) !== id) {
         t.seat = -1;
         t.sit = 0;
@@ -1609,7 +1645,8 @@ export function agentsLayer(): AgentsLayer {
         wx += (seat.x - wx) * sb;
         wz += (seat.z - wz) * sb;
         h += angleDelta(h, seat.heading) * sb;
-        if (sb > 0.5) motion = MOTION.sit;
+        // (They sit down as they get there: the rig bends them by how far into it they are.)
+        if (sb > 0.02) motion = MOTION.sit;
       } else if (idle && hold === 0 && !sleepy) {
         // A chat with the nearest idle neighbor: they face each other and take turns.
         let other = 0;
@@ -1626,14 +1663,14 @@ export function agentsLayer(): AgentsLayer {
         if (ot) {
           const o = ot as Track;
           face = Math.atan2(o.x - x, o.z - z);
-          const pair = hash2(Math.min(id, other), Math.max(id, other), 23);
-          const slot = Math.floor((clock + pair * 9) / 2.4);
-          if (slot % 5 !== 4) {
-            if ((slot % 2 === 0) === id < other) motion = MOTION.talk;
-            else nod = true;
-          }
+          // They look at each other, one has the word and the other listens (render/chat.ts), and a hand that is
+          // full or in a pocket says nothing.
+          sayAt(id, other, clock, handBusy(manner.held) || mannerHand(g.manner), say);
+          talks = true;
         }
       }
+      chatStep(t.chat, talks ? say : null, dt);
+      if (idle && t.chat.speaks && motion !== MOTION.sit) motion = MOTION.talk;
       // A wave to someone they know, once in a while, walking or standing.
       const canWave = (shown === AgentAnim.walk || idle) && hold === 0 && motion !== MOTION.sit;
       if (canWave && t.wave <= clock && (serial + id) % 8 === 0) {
@@ -1714,7 +1751,7 @@ export function agentsLayer(): AgentsLayer {
         liftY = (staged.lift ?? 0) * k;
         // Hands busy with a scene's work let go of a partner's (two of a yard's hands are
         // often a couple, side by side and facing the same way).
-        if (staged.motion !== AgentAnim.walk) hold = 0;
+        if (staged.motion !== AgentAnim.walk && staged.motion !== MOTION.wave) hold = 0;
         if (staged.motion === MOTION.sit) stagedSitsNext.push(staged.x, staged.z);
         // A staged figure is not on a bench (a doorstep doing near one must not take its seat).
         if (t.seat >= 0 && staged.motion !== MOTION.sit) {
@@ -1782,7 +1819,9 @@ export function agentsLayer(): AgentsLayer {
       const kx = look.scale[0] * FIGURE_SCALE * tiny;
       const ky = look.scale[1] * FIGURE_SCALE * tiny;
       const kz = look.scale[2] * FIGURE_SCALE * tiny;
-      const stagedWalk = staged !== null && staged.motion === AgentAnim.walk;
+      // (Whoever greets somebody in passing walks on as they do it.)
+      const greets = staged !== null && staged.motion === MOTION.wave;
+      const stagedWalk = greets || (staged !== null && staged.motion === AgentAnim.walk);
       const free =
         staged === null &&
         sb === 0 &&
@@ -1808,7 +1847,21 @@ export function agentsLayer(): AgentsLayer {
       gin.carrying = carrying && free;
       gin.running = running;
       gin.clock = clock;
-      gin.waveU = waving ? 1 - (t.wave - clock) / WAVE_SECONDS : -1;
+      gin.waveU = waving && !brolly && !stagedWalk ? 1 - (t.wave - clock) / WAVE_SECONDS : -1;
+      if (greets) gin.greets = Math.max(GREET.hat, Math.floor(motionKind / 4));
+      else delete gin.greets;
+      // Both hands their own: only then are they behind the back, in the pockets, folded.
+      gin.hands =
+        free &&
+        hold === 0 &&
+        !brolly &&
+        !carrying &&
+        !stagedWalk &&
+        manner.held === WALK_HELD.none &&
+        !slingers.has(id) &&
+        !(flags & AgentFlags.lamplighter);
+      if (talks) gin.talk = t.chat.speaks ? 'speaks' : 'listens';
+      else delete gin.talk;
       gin.act = null;
       gin.neighborAct = -1e9;
       if (free && idle && d2 < simpleD2) {
@@ -1859,7 +1912,64 @@ export function agentsLayer(): AgentsLayer {
       let lean: number;
       let roll: number;
       let yaw = h;
-      if (free || stagedWalk) {
+      // A motion that is not the gait's (a dance, a clap, an instrument, the sim's hop and the festival's dance that turns
+      // about, work, a seat, a staged pose) is gone into and come out of by way of an ordinary stand; a scene's stander
+      // stands like anyone.
+      const standing = staged !== null && (motion === AgentAnim.idle || motion === MOTION.talk);
+      const own = free || stagedWalk || skating || standing;
+      const pose = t.posed;
+      const there = poseStep(
+        pose,
+        own ? -1 : motion * 64 + motionKind,
+        dt,
+        fresh || serial < STARTING || t.drawn < serial - 1,
+      );
+      t.drawn = serial;
+      if (there && !own) {
+        pose.motion = motion;
+        pose.kind = motionKind;
+        pose.phase = motionPhase;
+        pose.hop = shown === AgentAnim.hop ? (dancing ? 2 : 1) : 0;
+        pose.lift = liftY;
+        pose.lean = staged?.lean;
+        if (motion === MOTION.sit) {
+          // Down onto a bench of their own by how near they are to it. On a seat too low to hang the shins from (a
+          // blanket on the grass) the legs lie on the ground. How they sit is theirs, by who they are and what they
+          // wear, and now and then some other way.
+          if (!staged) pose.level = sb;
+          const top = staged ? (staged.lift ?? 0) + SIT_DROP * FIGURE_SCALE : seat ? seat.y - wy : 1;
+          if (top < SEAT_LOW) pose.kind += SIT_GROUND;
+          pose.phase = seatedAs(id, manner.stage, look.person, top < SEAT_LOW, Math.round(wx * 7 + wz * 13));
+        } else if (motion === MOTION.waveStill) pose.phase = g.stood === 0 ? 1 : g.stood;
+        // A paper held standing (a crier, a judge) is held as the seated reader holds it.
+        else if (motion === MOTION.hold && staged?.prop === 'paper') pose.kind = HOLD_PAPER;
+      }
+      if (pose.key >= 0) {
+        motion = pose.motion;
+        motionKind = pose.kind;
+        motionPhase = pose.phase;
+        poseBody(motion, motionKind, motionPhase, clock, seed, pose.hop, sleepy, unhappy, body);
+        const into = motion === MOTION.sit && sb > 0 ? sb : intoPose(pose);
+        // The stand beside it is on one leg, as they stood (`Gait.from`).
+        const leg = g.stood === 0 ? 1 : g.stood;
+        gf.gait.damp = 1 - into;
+        gf.gait.from = into < 1 ? leg : 0;
+        // (Seated or asleep it is the pose that has the body down there; anyone else stands on whatever they stand on.)
+        if (motion === MOTION.sit || motion === MOTION.sleep) liftY = pose.lift * into;
+        bob = body.y * into;
+        sy = 1 + (body.sy - 1) * into;
+        sxz = 1 + (body.sxz - 1) * into;
+        // A staged pose's own lean wins (at the fireworks the dancers and clappers look up).
+        lean = gf.lean + ((pose.lean ?? body.lean) - gf.lean) * into;
+        roll = leg * STAND_HIP.tilt * (motion === MOTION.waveStill ? 1 : 1 - into) + body.roll * into;
+        yaw = (free || stagedWalk ? gf.yaw : h) + body.turn * into;
+        // A ring's raised hands say so in the damp's place.
+        if (motion === MOTION.dance && motionKind === DANCE.ring) {
+          gf.gait.damp = staged?.raise ?? 0;
+          gf.gait.from = 0;
+        }
+        if (sb > 0) lean += (-0.06 - lean) * sb;
+      } else if (free || stagedWalk) {
         bob = gf.y;
         sy = gf.sy;
         sxz = gf.sxz;
@@ -1870,24 +1980,20 @@ export function agentsLayer(): AgentsLayer {
         // full (the rig keeps those arms still); a carrier standing keeps both feet down, the bundle
         // at the chest; else standing at ease, the phase the weight on the legs and the kind the
         // small act in hand (a talker keeps its own motion and stands on the same legs).
-        const talking = motion === MOTION.talk;
         gaitMotion(
           gf,
           carrying && !stagedWalk,
-          waving && !brolly && !stagedWalk,
-          talking,
+          motion === MOTION.talk,
           stagedWalk
             ? heldHand(staged?.prop ?? '')
             : manner.held | (flags & AgentFlags.lamplighter ? WALK_HELD.left : 0),
           rigMotion,
         );
+        // Talking or listening is in the hands and the head: the body stands.
+        if (!gf.walking && !carrying) sayMotion(t.chat, rigMotion, gf.gait);
         motion = rigMotion.motion;
         motionPhase = rigMotion.phase;
         motionKind = rigMotion.kind;
-        if (!gf.walking && !carrying) {
-          if (talking) lean += Math.sin(clock * 2.2 + seed) * 0.03;
-          else if (nod) lean += Math.max(0, Math.sin(clock * 3.3 + seed)) * 0.07;
-        }
       } else if (skating) {
         // Skaters glide: no steps, a lean into each long stroke, swaying side to side.
         const stroke = Math.sin(clock * 1.7 + seed);
@@ -1897,38 +2003,24 @@ export function agentsLayer(): AgentsLayer {
         yaw += stroke * 0.22;
         motion = AgentAnim.idle;
       } else {
-        // Every other motion's body (gait.ts `poseBody`): a dance, a clap, an instrument, the sim's
-        // hop (and the festival's dance, which turns about), the four kinds of work, a seat or a
-        // staged pose standing.
-        const hop = shown === AgentAnim.hop ? (dancing ? 2 : 1) : 0;
-        poseBody(motion, motionKind, motionPhase, clock, seed, hop, sleepy, unhappy, body);
-        bob = body.y;
-        sy = body.sy;
-        sxz = body.sxz;
-        lean = body.lean;
-        roll = body.roll;
-        yaw += body.turn;
-        if (staged?.raise !== undefined) gf.gait.damp = staged.raise;
-        if (sb > 0) lean += (-0.06 - lean) * sb;
-        // The rig reads the weight on the legs from the phase of the standing motions. A staged
-        // figure just standing stands at ease like anyone (on one leg, then the other); one staged
-        // talking or waving keeps both feet square, whatever its provider counts in the phase.
-        if (staged && motion === AgentAnim.idle) {
+        // A staged figure just standing stands at ease like anyone (on one leg, then the other), and so does one staged
+        // talking: with nobody the scene names they talk on by themselves; a scene's pair says who has the word.
+        sy = 1;
+        lean = sleepy ? 0.05 : unhappy ? 0.035 : 0;
+        if (motion === MOTION.talk && staged?.kind === undefined) {
+          sayAlone(id, clock, 0, say);
+          motionKind = say.gesture;
+          gf.gait.damp = say.u;
+        } else gf.gait.damp = staged?.through ?? 0;
+        if (motion === AgentAnim.idle) {
           motion = MOTION.stand;
           motionKind = STAND.still;
-          motionPhase = weightAt(id, clock);
-        } else if (motion === MOTION.talk || motion === MOTION.waveStill) motionPhase = 0;
+        }
+        // The rig reads the weight on the legs from the phase of the standing motions.
+        motionPhase = weightAt(id, clock);
+        roll = motionPhase * STAND_HIP.tilt;
       }
-      // On a seat too low to hang the shins from (a blanket on the grass) the knees come up.
-      if (
-        motion === MOTION.sit &&
-        (staged ? (staged.lift ?? 0) + SIT_DROP * FIGURE_SCALE : seat ? seat.y - wy : 1) < SEAT_LOW
-      )
-        motionKind += SIT_GROUND;
-      // A paper held standing (a crier, a judge) is held as the seated reader holds it.
-      if (motion === MOTION.hold && staged?.prop === 'paper') motionKind = HOLD_PAPER;
-      // A staged pose's own lean wins (at the fireworks the dancers and clappers look up).
-      if (staged?.lean !== undefined) lean = staged.lean;
+      if (pose.key < 0 && staged?.lean !== undefined) lean = staged.lean;
       e.set(lean, yaw, roll);
       q.setFromEuler(e);
       // Seated, the body rests on the bench instead of standing on the ground.
