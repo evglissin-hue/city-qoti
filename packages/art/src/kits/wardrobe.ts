@@ -1728,11 +1728,12 @@ function coat(b: RigBuilder): void {
   // From the front's edge round to the vent. The left front lies over the right at the waist, and below it they part.
   const edge = (side: number, y: number): number =>
     side > 0 ? -0.12 + 0.3 * ease(0.166, COAT_HEM, y) : -0.02 - 0.16 * ease(0.166, COAT_HEM, y);
-  const vent = (y: number): number => Math.PI - 0.004 * (1 - ease(0.13, 0.134, y));
+  // (The two edges of the vent meet when it is shut, each a breath on its own side of the middle: the rig asks which.)
+  const VENT = Math.PI - 1e-6;
   for (const side of [1, -1] as const) {
     const angle = (t: number, y: number): number => {
       const e = side > 0 ? edge(1, y) : -edge(-1, y);
-      return side * (e + (vent(y) - e) * t);
+      return side * (e + (VENT - e) * t);
     };
     const at =
       (lift: number) =>
