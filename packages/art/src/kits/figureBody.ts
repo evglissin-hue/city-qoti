@@ -784,8 +784,8 @@ export function buildDot(b: RigBuilder, pair = false): void {
   b.lathe({
     rows: [
       { y: 0.295, rx: 0, rz: 0 },
-      { y: 0.218, rx: 0.04, rz: 0.04 },
-      { y: 0.125, rx: 0.062, rz: 0.062 },
+      { y: 0.218, rx: 0.038, rz: 0.038 },
+      { y: 0.125, rx: 0.054, rz: 0.054 },
       { y: 0.0, rx: 0, rz: 0 },
     ],
     seg: 4,

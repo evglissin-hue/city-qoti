@@ -1506,9 +1506,6 @@ vec3 qRigPoint(vec3 p) {
 #endif
   }
   if (qHb < 0.5) p = qShapeAt(p, qArmy, qLeggy, qLs);
-#ifdef Q_RIG_TEST
-  qGrip += uRigHand.x; qWrist += uRigHand.yz; qTurnIn += uRigHand.w;
-#endif
   if (qArmy > 0.5 && qJw > 0.99) p = qHand(p, position.y);
   if (qFoot > 0.5) p = qBendX(p - qAnkleP, qFootBend) + qAnkleP;
   if (qJw > 0.0) p = qBendX(p - qJoint, qBend) + qJoint;
@@ -1541,6 +1538,10 @@ vec3 qRigPoint(vec3 p) {
   return p + qBody;
 }
 vec3 qRigNormal(vec3 n) {
+#ifdef Q_RIG_TEST
+  // (Added here, not where the point is: the normal is asked for first.)
+  qGrip += uRigHand.x; qWrist += uRigHand.yz; qTurnIn += uRigHand.w;
+#endif
   if (qHb < 0.5) n = qShapeN(position, n, qArmy, qLeggy, qLs);
   if (qArmy > 0.5 && qJw > 0.99) n = qHandN(n, position.y);
   if (qFoot > 0.5) n = qBendX(n, qFootBend);

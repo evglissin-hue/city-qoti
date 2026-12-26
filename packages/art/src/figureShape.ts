@@ -105,7 +105,7 @@ export const FIGURE_SHAPE = {
   bustX: 0.0098,
   bustBand: 0.0082,
   bustOut: 0.0062,
-  /** A belly: its height (over the belt, which it hangs a little over), its reach up and down and to the sides, how far it stands out. */
+  /** A belly: its height (it hangs a little over the belt), its reach up and down and to the sides, how far it stands out. */
   bellyY: 0.1718,
   bellyUp: 0.0205,
   bellyDown: 0.0115,
@@ -219,8 +219,9 @@ export function shapePoint(
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(Number(n.toFixed(6))));
 
 /**
- * The same as GLSL (for a program with the attributes `rig`, `paint` and `iFur`): `qShapeSet()` reads `iFur.z`; `qShapeAt(p, arm, leg, share)` is `shapePoint` (its sleeves those of
- * `iFur.x`'s flag), `arm` and `leg` 1 for a vertex of one; `qShapeN` turns a normal with it; `qShapeArm`, `qShapeLeg` say how far out a shoulder and a hip go.
+ * The same as GLSL, for a program with the attributes `rig`, `paint` and `iFur`. `qShapeSet()` reads `iFur.z`;
+ * `qShapeAt(p, arm, leg, share)` is `shapePoint` (its sleeves by the flag of `iFur.x`), `arm` and `leg` 1 for a vertex of
+ * one; `qShapeN` turns a normal with it; `qShapeArm`, `qShapeLeg` say how far out a shoulder and a hip go.
  */
 export function shapeGlsl(): string {
   return /* glsl */ `
