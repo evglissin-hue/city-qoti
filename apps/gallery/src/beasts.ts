@@ -73,6 +73,7 @@ import {
   type Scene,
   type WebGLRenderer,
 } from 'three';
+import { BIRD_BEASTS } from './birdBeasts';
 import { clip } from './clip';
 import { buildWildPage, WILD_BEASTS, type WildBeast } from './wildBeasts';
 
@@ -196,6 +197,8 @@ const dogBeast = (make: (l: AnimalLevel) => DogArt): Beast => ({
 
 /** The registered animals, one line each (alphabetical). `-c4e` entries are the old animals, for befores. */
 export const BEASTS: Record<string, Beast | WildBeast> = {
+  // The birds and the cats (birdBeasts.ts).
+  ...BIRD_BEASTS,
   collie: dogBeast((l) => dogArt(2, l)),
   'collie-red': dogBeast((l) => dogArt(3, l)),
   cow: {
