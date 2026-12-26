@@ -1,6 +1,6 @@
 // The master's chair: a festival held in a built-up site (a lantern walk down a street, a green
 // with a workshop on it) dresses only its open ground. The stage, the centrepiece, the posts, the
-// lantern strings and the dancers' rings stand where nothing else stands: no building and no water,
+// lantern strings and the dancers' rings stand where nothing else stands: no building, no water and no corn,
 // and for the stage and the centrepiece no road either; and the dance goes round where there is most
 // room for it, clear of the benches, the stalls and the trees. Pure reads of the Mirror.
 import { content } from '@qoti/content';
@@ -12,6 +12,8 @@ export interface GroundReads {
   occupant(x: number, z: number): number;
   road(x: number, z: number): number;
   water(x: number, z: number): number;
+  /** Whose field each tile is, if anybody's. */
+  readonly layers?: { readonly fieldOwner?: ArrayLike<number> };
 }
 
 /** And what stands about on it. */
@@ -20,12 +22,16 @@ export interface StandingReads extends GroundReads {
   readonly decor: { values(): Iterable<Pick<DecorView, 'def' | 'fx' | 'fz' | 'rot'>> };
 }
 
-/** Whether a piece may stand on the tile under (x, z): inside the map, no building, no water, and no road unless `roads`. */
+/**
+ * Whether a piece, or somebody, may stand on the tile under (x, z): inside the map, no building, no water, nobody's corn,
+ * and no road unless `roads`.
+ */
 export function openTile(m: GroundReads, x: number, z: number, roads = true): boolean {
   const tx = Math.floor(x);
   const tz = Math.floor(z);
   if (tx < 0 || tz < 0 || tx >= MAP_SIZE || tz >= MAP_SIZE) return false;
   if (m.occupant(tx, tz) !== 0 || m.water(tx, tz) !== 0) return false;
+  if (m.layers?.fieldOwner?.[tz * MAP_SIZE + tx]) return false;
   return roads || m.road(tx, tz) === 0;
 }
 
@@ -41,7 +47,7 @@ export function lineClear(m: GroundReads, ax: number, az: number, bx: number, bz
   return true;
 }
 
-/** Whether one can walk straight from a to b: over no building and through no water. */
+/** Whether one can walk straight from a to b: over no building and through no water or corn. */
 export function wayClear(m: GroundReads, ax: number, az: number, bx: number, bz: number): boolean {
   const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.25));
   for (let i = 0; i <= n; i++)

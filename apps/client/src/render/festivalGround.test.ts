@@ -52,6 +52,11 @@ describe('open ground', () => {
     expect(openTile(m, 102.5, 103.5)).toBe(true);
     expect(openTile(m, 102.5, 103.5, false)).toBe(false);
     expect(openTile(m, 102.5, 102.5, false)).toBe(true);
+    // Nobody stands in the corn.
+    const fieldOwner = new Int32Array(192 * 192);
+    fieldOwner[102 * 192 + 102] = 9;
+    expect(openTile({ ...m, layers: { fieldOwner } }, 102.5, 102.5)).toBe(false);
+    expect(openTile({ ...m, layers: { fieldOwner } }, 101.5, 102.5)).toBe(true);
   });
 
   it('a string over a roof is not clear', () => {
