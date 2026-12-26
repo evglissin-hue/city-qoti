@@ -3,7 +3,7 @@
 import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { animalArt } from './kits/animals';
-import { DOG_VARIANTS, dogArt, WOLF_VARIANTS, wolfArt, type DogArt } from './kits/dogs';
+import { DOG_VARIANTS, dogArt, dogTrunk, WOLF_VARIANTS, wolfArt, type DogArt } from './kits/dogs';
 import { Matrix4 } from 'three';
 import { newQuadPose, quadGait, quadRest, quadStride } from './quadGait';
 import {
@@ -27,7 +27,7 @@ import { EXTRA_KINDS, extraGeometry, residentGeometry, SPECIES_IDS } from './kit
 import { GROW, RIG, RIG_PIVOTS, refine, rigGroup, rigidLimb, type Rig } from './rig';
 
 const tris = (g?: BufferGeometry): number => (g ? g.getAttribute('position').count / 3 : 0);
-/** A dog as drawn on jointed legs: the body, head, ears and tail, two of each upper and four lowers. */
+/** A dog as drawn on jointed legs: the body, head, ears and tail, two of each upper and four lowers (near, the hind ones their own). */
 const jointedTris = (a: DogArt): number => {
   const l = a.quad.limbs;
   return (
@@ -37,7 +37,8 @@ const jointedTris = (a: DogArt): number => {
     tris(a.tail) +
     2 * tris(l.upperFore) +
     2 * tris(l.upperHind) +
-    4 * tris(l.lower)
+    2 * tris(l.lower) +
+    2 * tris(l.lowerHind ?? l.lower)
   );
 };
 
@@ -294,11 +295,12 @@ describe('the animals near make', () => {
       same(far.body, near.body, 'dog body');
       same(far.head, near.head, 'dog head');
       same(far.tail, near.tail, 'dog tail');
-      const farTris = tris(far.body) + tris(far.head) + tris(far.tail) + 4 * tris(far.leg);
-      expect(farTris).toBeLessThanOrEqual(400);
-      // Painted coats, measured 289 to 390 far and 1,560 to 1,830 near.
-      expect(jointedTris(far)).toBeLessThanOrEqual(400);
-      expect(jointedTris(near)).toBeLessThanOrEqual(1900);
+      // Far off, its trunk in one piece on four whole legs: measured 540 to 640.
+      expect(tris(dogTrunk(v)) + 4 * tris(far.leg)).toBeLessThanOrEqual(660);
+      // Sculpted, with a coat of their own each (the caps are 800 far and 5,000 near): measured 638 to 799 far
+      // and 4,190 to 4,730 near.
+      expect(jointedTris(far)).toBeLessThanOrEqual(800);
+      expect(jointedTris(near)).toBeLessThanOrEqual(5000);
       expect(far.ears).toBeNull();
       expect(near.ears).not.toBeNull();
       expect(near.quad.legs).toEqual(far.quad.legs);
@@ -310,8 +312,9 @@ describe('the animals near make', () => {
       const far = wolfArt(v, 'far');
       const near = wolfArt(v, 'near');
       expect(far.breed).toBe(4);
-      expect(jointedTris(far)).toBeLessThanOrEqual(400);
-      expect(jointedTris(near)).toBeLessThanOrEqual(1900);
+      // Measured 751 far and 4,990 near.
+      expect(jointedTris(far)).toBeLessThanOrEqual(800);
+      expect(jointedTris(near)).toBeLessThanOrEqual(5050);
       expect(far.hips[0]![1]).toBeGreaterThan(dogArt(6, 'far').hips[0]![1]);
     }
   });

@@ -144,6 +144,7 @@ export {
   DOG_VARIANTS,
   dogArt,
   dogScale,
+  dogTrunk,
   newDogMatrices,
   poseDog,
   standingDog,
@@ -166,9 +167,15 @@ export {
   dogShake,
   dogStretch,
   dogStride,
+  dogTurn,
+  dogWag,
+  mixDogLook,
   newDogLook,
+  newDogPose,
   type DogGait,
+  type DogLegs,
   type DogLook,
+  type DogPose,
   type DogRest,
 } from './dogMotion';
 export {
