@@ -650,9 +650,10 @@ function longScarf(b: RigBuilder): void {
  * (the caps stand out to 0.039 from the middle), so a shawl or a cloak falls from them.
  */
 const MANTLE: FormRow[] = [
-  [NECK_FOOT + 0.0012, 0.0128, 0.0104, 0.0128, 2, 0, 0],
-  [NECK_FOOT - 0.0006, 0.0172, 0.0118, 0.014, 2.1, 0, 0],
-  [0.2184, 0.0252, 0.0146, 0.0158, 2.2, 0, 0],
+  // (Outside a neckerchief's turn, which comes up out of it.)
+  [NECK_FOOT + 0.0014, 0.0142, 0.0122, 0.0153, 2, 0, 0],
+  [NECK_FOOT - 0.0004, 0.019, 0.0138, 0.0164, 2.1, 0, 0],
+  [0.2186, 0.0262, 0.0158, 0.0174, 2.2, 0, 0],
   [0.2168, 0.0338, 0.0176, 0.0172, 2.3, 0, 0],
   [0.2132, 0.0405, 0.0204, 0.019, 2.3, 0, 0],
   [0.207, 0.0428, 0.0226, 0.02, 2.2, 0, 0],
@@ -814,51 +815,107 @@ function cloak(b: RigBuilder): void {
 }
 
 /**
- * A deep hood (it rides the head): over the hair and down to the shoulders, open at the face
- * under a brow that overhangs it, a soft point at the back.
+ * A hood, as a hood is cut: two sides sewn together over the crown and down the back, where the seam makes a soft point,
+ * an edge turned in round the face, and the fullness of it lying in folds round the neck. It has room for a knot of hair.
  */
 function hood(b: RigBuilder): void {
-  // Deep enough behind for a knot of hair.
-  const c: V3 = [0, 0.2488, -0.0016];
-  const r: V3 = [0.0198, 0.0236, 0.0236];
-  // Its slices as they are made (far folk get half), a face square to the front.
-  const n = b.segScale < 1 ? 6 : 12;
-  b.ellipsoid(
-    c,
-    r,
-    12,
-    4,
-    (_x, ny, nz) => (ny < 0.45 && nz > 0.5 ? null : ny < 0.8 && nz > 0.5 ? shaded(cloth, 0.86) : cloth),
-    Math.PI / n,
-    0,
-    2.1,
-  );
-  // The cowl, from the cheeks down onto the shoulders.
-  const y = c[1] + r[1] * Math.cos(2.1);
-  const k = Math.sin(2.1);
-  b.lathe({
-    rows: [
-      { y, rx: r[0] * k, rz: r[2] * k },
-      { y: 0.2205, rx: 0.0208, rz: 0.0196 },
-      { y: 0.2168, rx: 0.0306, rz: 0.0198 },
-    ],
-    seg: 12,
-    cz: c[2],
-    phase: -Math.PI / n,
-    face: (i, j) => {
-      const a = (j / n) * Math.PI * 2;
-      return i === 0 && Math.abs(a > Math.PI ? a - Math.PI * 2 : a) < 0.8 ? null : cloth;
+  const near = b.fine > 1;
+  const far = b.segScale < 1;
+  // From the brow down to the throat: the edge by the face, the middle of a side, and the seam (over, behind, and down).
+  const EDGE: V3[] = [
+    [0, 0.2705, 0.0166],
+    [0.0104, 0.2682, 0.0166],
+    [0.0163, 0.2608, 0.0148],
+    [0.0189, 0.2512, 0.0116],
+    [0.0186, 0.242, 0.0094],
+    [0.0162, 0.234, 0.0086],
+    [0.013, 0.227, 0.009],
+    [0.0092, 0.2205, 0.0085],
+  ];
+  const SIDE: V3[] = [
+    [0, 0.2705, 0.0166],
+    [0.0092, 0.2752, 0.006],
+    [0.0182, 0.2686, -0.003],
+    [0.0214, 0.2592, -0.0076],
+    [0.0219, 0.249, -0.0096],
+    [0.0202, 0.2395, -0.0082],
+    [0.0164, 0.23, -0.0042],
+    [0.0122, 0.2205, -0.0016],
+  ];
+  const SEAM: V3[] = [
+    [0, 0.2705, 0.0166],
+    [0, 0.2772, 0.0064],
+    [0, 0.2794, -0.0062],
+    [0, 0.276, -0.0196],
+    [0, 0.2682, -0.0312],
+    [0, 0.2528, -0.0298],
+    [0, 0.2378, -0.0232],
+    [0, 0.2205, -0.0128],
+  ];
+  const rows = near ? [0, 1, 2, 3, 4, 5, 6, 7] : far ? [0, 2, 4, 7] : [0, 1, 2, 4, 5, 7];
+  const cols = near ? [0, 0.22, 0.45, 0.72, 1] : [0, 0.5, 1];
+  for (const side of [1, -1] as const) {
+    const at = (u: number, k: number): V3 => {
+      const row = Math.min(rows.length - 1, Math.max(0, k));
+      const [i0, i1] = [rows[Math.floor(row)]!, rows[Math.ceil(row)]!];
+      const t = row - Math.floor(row);
+      const [e, m, c] = [(1 - u) * (1 - 2 * u), 4 * u * (1 - u), u * (2 * u - 1)];
+      const p = [0, 1, 2].map((d) => {
+        const on = (i: number): number => e * EDGE[i]![d]! + m * SIDE[i]![d]! + c * SEAM[i]![d]!;
+        return on(i0) + (on(i1) - on(i0)) * t;
+      });
+      return [side * p[0]!, p[1]!, p[2]!];
+    };
+    const grid = rows.map((_, k) => cols.map((u) => at(u, k)));
+    const normals = new Map<V3, V3>();
+    grid.forEach((line, k) =>
+      line.forEach((p, j) => {
+        const u = cols[j]!;
+        const [a0, a1] = [
+          at(Math.max(0, u - 0.05), Math.max(0.3, k)),
+          at(Math.min(1, u + 0.05), Math.max(0.3, k)),
+        ];
+        const [c0, c1] = [at(u, k - 0.5), at(u, k + 0.5)];
+        const n = cross(
+          [a1[0] - a0[0], a1[1] - a0[1], a1[2] - a0[2]],
+          [c1[0] - c0[0], c1[1] - c0[1], c1[2] - c0[2]],
+        );
+        const l = -side * (Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) || 1);
+        // (On the seam both sides have the light of the back between them.)
+        normals.set(p, [u === 1 ? 0 : n[0] / l, n[1] / l, n[2] / l]);
+      }),
+    );
+    b.shadeAs((p) => normals.get(p) ?? null);
+    for (let k = 0; k < rows.length - 1; k++)
+      for (let j = 0; j < cols.length - 1; j++) {
+        const [p, q, r, t] = [grid[k]![j]!, grid[k]![j + 1]!, grid[k + 1]![j + 1]!, grid[k + 1]![j]!];
+        const out: V3 = [p[0] + r[0], (p[1] + r[1]) / 2 - 0.25, p[2] + r[2]];
+        b.quad(p, q, r, t, near && j === 0 ? shaded(cloth, 0.92) : cloth, out);
+      }
+    b.shadeAs(null);
+    // Its inside, from the edge about the face to as deep as one sees past a cheek, in its own shade.
+    if (!far)
+      for (let k = 0; k < rows.length - 1; k++) {
+        const inner = (i: number): V3 => {
+          const p = at(0.42, i);
+          return [p[0] * 0.95, p[1] - 0.0012, p[2]];
+        };
+        const [p, q] = [grid[k]![0]!, grid[k + 1]![0]!];
+        b.quad(p, q, inner(k + 1), inner(k), shaded(cloth, 0.4), [-p[0] - q[0], 0.496 - p[1] - q[1], 0]);
+      }
+  }
+  // What is left of it lies round the neck.
+  wound(
+    b,
+    {
+      top: 0.227,
+      foot: (a) => 0.2206 - 0.0034 * bump(about(a) / 1.1) - 0.0016 * bump((Math.PI - about(a)) / 1.2),
+      fat: 0.0058,
+      belly: 0.36,
+      turns: 0.9,
+      deep: 0.0009,
     },
-  });
-  b.tube(
-    [
-      [0, 0.2675, -0.0145],
-      [0, 0.2625, -0.0262],
-      [0, 0.2535, -0.0305],
-    ],
-    [0.0056, 0.0036, 0],
-    4,
-    cloth,
+    () => cloth,
   );
 }
 
