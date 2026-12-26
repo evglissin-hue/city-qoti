@@ -1751,10 +1751,14 @@ function coat(b: RigBuilder): void {
       },
     });
     if (far) continue;
-    // The lining, where the fronts and the vent open.
-    const inner = near ? rows.slice(4, -1) : rows.slice(2);
-    for (const some of [cols.slice(0, near ? 3 : 2), cols.slice(near ? -4 : -2)])
-      sheet(b, { rows: inner, cols: some, at: at(-0.0005), face: () => lining, inside: true });
+    // The lining, all round inside, coarser than the cloth it is in: it shows where the coat opens and under a sitter's.
+    sheet(b, {
+      rows: near ? [0.1485, 0.126, 0.102, COAT_HEM] : [0.1485, 0.11, COAT_HEM],
+      cols: cols.filter((_, k) => k % 2 === 0),
+      at: at(-0.0005),
+      face: () => lining,
+      inside: true,
+    });
     // The pocket's flap, a little aslant.
     laid(
       b,
