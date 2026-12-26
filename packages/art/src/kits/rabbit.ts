@@ -41,7 +41,7 @@ import type { WildArt } from './wildlife';
 /** The rabbit's skeleton (body frame, scale 1, as it lies): the left side's, mirrored for the right. */
 export const RABBIT = {
   /** The back bends about a line at this height, this far along, and this far either way of it (flex.ts). */
-  back: { y: 0.039, z: 0, half: 0.05 },
+  back: { y: 0.045, z: 0, half: 0.05 },
   /** The neck's root in the breast, and the poll the head turns on. */
   neck: [0, 0.06, 0.03] as V3,
   poll: { at: [0.081, 0.0475] as [number, number], way: -0.35, band: 0.012 },
@@ -166,10 +166,11 @@ const HAUNCH = new Form(
 );
 /**
  * How the haunch is laid on the thigh (its bend is flex.ts's back, about `z`): how long it is with the leg folded under and
- * with the thigh out behind, how far it is moved toward the knee folded, to cover it, and how far its root is turned
- * into the rump out behind (rad), so that it comes out of the flank as a muscle does and not off it as a plate.
+ * with the thigh out behind, and how far it is moved toward the knee folded, to cover it. Out behind, its root is
+ * `turned` and its upper side `rolled` (rad) into the rump: it comes out of the flank as a muscle does, with a crease
+ * at the groin and none above.
  */
-const HAUNCH_LIE = { z: 0.02, half: 0.022, folded: 0.82, out: 1.24, over: 0.0045, turned: 0.3 };
+const HAUNCH_LIE = { z: 0.02, half: 0.022, folded: 0.82, out: 1.3, over: 0.0045, turned: 0.14, rolled: 0.42 };
 
 /** How far the foot is folded up from square to the shank as it is made (rad): about where it lies in a sitting rabbit. */
 const FOLD = 0.62;
@@ -688,11 +689,12 @@ const HOP: HopKeys = {
     [0, 0.026],
     [0.1, 0.023],
     [0.22, 0.017],
-    [0.34, 0.019],
-    [0.47, 0.009],
-    [0.57, 0.003],
-    [0.68, 0.011],
-    [0.86, 0.023],
+    [0.34, 0.018],
+    [0.46, 0.005],
+    [0.57, 0.002],
+    [0.7, 0.005],
+    [0.75, 0.0075],
+    [0.88, 0.021],
   ],
   pitch: [
     [0, -0.2],
@@ -702,21 +704,22 @@ const HOP: HopKeys = {
     [0.68, 0.2],
     [0.86, -0.06],
   ],
+  // (It is drawing the back together that bunches it: an arch alone fans the coat out over the back and makes it longer.)
   arch: [
-    [0, 0.95],
-    [0.15, 0.25],
-    [0.32, -0.26],
-    [0.46, -0.14],
-    [0.62, 0.5],
-    [0.82, 1.15],
+    [0, 0.45],
+    [0.15, 0.1],
+    [0.32, -0.22],
+    [0.46, -0.12],
+    [0.63, 0.32],
+    [0.83, 0.6],
   ],
   stretch: [
-    [0, 0.8],
-    [0.18, 1.08],
-    [0.34, 1.28],
-    [0.48, 1.16],
-    [0.66, 0.87],
-    [0.84, 0.74],
+    [0, 0.69],
+    [0.17, 1.06],
+    [0.34, 1.36],
+    [0.48, 1.2],
+    [0.65, 0.8],
+    [0.84, 0.61],
   ],
   head: [
     [0, 0.02],
@@ -741,17 +744,18 @@ const HOP: HopKeys = {
   ],
   hindGo: [
     [0, 0],
-    [0.25, -0.04],
-    [0.5, 0.1],
-    [0.75, 0.6],
-    [0.88, 0.87],
+    [0.25, -0.03],
+    [0.45, 0.09],
+    [0.62, 0.38],
+    [0.75, 0.67],
+    [0.88, 0.89],
     [1, 1],
   ],
   hindUp: [
     [0, 0],
     [0.25, 0.018],
-    [0.55, 0.027],
-    [0.85, 0.01],
+    [0.55, 0.029],
+    [0.85, 0.013],
     [1, 0],
   ],
   heel: [
@@ -759,10 +763,11 @@ const HOP: HopKeys = {
     [0.1, 0.55],
     [0.2, 1.3],
     [0.32, 2.05],
-    [0.46, 2.3],
-    [0.59, 2.1],
-    [0.68, 1.1],
-    [0.76, 0.1],
+    [0.44, 2.35],
+    [0.53, 2.1],
+    [0.6, 1.35],
+    [0.67, 0.65],
+    [0.76, 0.12],
     [0.88, 0],
   ],
   foreGo: [
@@ -803,8 +808,9 @@ const BOLT: HopKeys = {
     [0.14, 0.012],
     [0.32, 0.018],
     [0.5, 0.004],
-    [0.68, 0.014],
-    [0.86, 0.025],
+    [0.6, 0.003],
+    [0.69, 0.007],
+    [0.87, 0.023],
   ],
   pitch: [
     [0, -0.18],
@@ -815,20 +821,20 @@ const BOLT: HopKeys = {
     [0.88, -0.1],
   ],
   arch: [
-    [0, 0.8],
-    [0.14, 0.1],
-    [0.32, -0.34],
-    [0.48, -0.16],
-    [0.66, 0.8],
-    [0.82, 1.2],
+    [0, 0.42],
+    [0.14, 0.02],
+    [0.32, -0.3],
+    [0.48, -0.15],
+    [0.67, 0.42],
+    [0.83, 0.62],
   ],
   stretch: [
-    [0, 0.84],
+    [0, 0.74],
     [0.16, 1.14],
-    [0.34, 1.32],
-    [0.5, 1.18],
-    [0.68, 0.84],
-    [0.84, 0.74],
+    [0.34, 1.42],
+    [0.5, 1.24],
+    [0.68, 0.79],
+    [0.84, 0.6],
   ],
   ears: [
     [0, 1.25],
@@ -943,7 +949,7 @@ export function rabbitHop(
     // Hind: down through the turn of the cycle, then trailed, folded and thrown forward.
     {
       const down = hd + side * ha;
-      const [next, off] = stand(R.hip, down, hu + side * ha + 1, 0.62, 0.142);
+      const [next, off] = stand(R.hip, down, hu + side * ha + 1, 0.62, 0.136);
       const [spot, up] = [next - len, off - 1];
       const h = out.hind[side]!;
       const on = u < up || u >= down;
@@ -1171,6 +1177,7 @@ export function poseRabbit(
       .multiplyMatrices(base, alongM(mM, hipV, kneeV, sideV))
       .multiply(mT.makeTranslation(0, 0, R.thigh))
       .multiply(mR.makeRotationY(sx * L.turned * trailed))
+      .multiply(mR.makeRotationZ(-sx * L.rolled * trailed))
       .multiply(mT.makeTranslation(0, 0, L.over * (1 - trailed) - R.thigh));
     bendLast(frame, setBack(partF, 0, L.z, L.half, 0, 0, 0, lerp(L.folded, L.out, trailed)));
     emit(frame, parts.hind, footC).multiplyMatrices(base, boneM(mM, kneeV, hockV, sideV));

@@ -485,7 +485,7 @@ export function newHeronPose(): HeronPose {
 const POLL = {
   hunched: [0.402, 0.006],
   alert: [0.532, 0.062],
-  stalk: [0.492, 0.158],
+  stalk: [0.484, 0.146],
   coil: [0.43, 0.085],
   strike: [0.105, 0.19],
   fly: [0.383, 0.004],
@@ -594,6 +594,8 @@ export function heronStrike(u: number, out: HeronPose = newHeronPose()): HeronPo
   out.poll[1] += 0.026 * (1 - coil);
   setPoll(out, [out.poll[0], out.poll[1]], POLL.strike, shot);
   setPoll(out, [out.poll[0], out.poll[1]], POLL.stalk, back);
+  // (Out ahead and down, and up again the same way: the straight line between lies through its own breast.)
+  out.poll[1] += 0.1 * Math.sin(Math.PI * shot) + 0.05 * Math.sin(Math.PI * back);
   out.pitch = lerp(lerp(0.16, 0.1, coil), 0.62, shot);
   out.pitch = lerp(out.pitch, 0.1, back);
   out.head = lerp(lerp(0.36, 0.42, coil), 1.12, shot);
@@ -679,22 +681,28 @@ export function poseHeron(art: WildArt, p: HeronPose, base: Matrix4, frame: Wild
   // and curls evenly, so its chord is short of its length and half as far round.
   const { y: ny, z: nz, way, low, high } = H.neck;
   const root = vA.set(0, ny, nz).applyMatrix4(mBody);
-  const [dy, dz] = [p.poll[0] - root.y, p.poll[1] + p.ahead - root.z];
-  const dist = clamp(Math.hypot(dy, dz), 0.012, (low + high) * 0.995);
-  const line = Math.atan2(dy, dz);
-  let curl = 0;
-  let chord = low;
-  for (let k = 0; k < 4; k++) {
-    const c = (chord * chord + dist * dist - high * high) / (2 * chord * dist);
-    const inner = Math.acos(clamp(c, -1, 1));
-    // The crook on the near side of the line: ahead of it, and below.
-    curl = clamp(2 * (way - p.pitch - (line - inner)), -2.4, 2.4);
-    chord = Math.abs(curl) < 1e-3 ? low : (low * Math.sin(curl / 2)) / (curl / 2);
+  const [toY, toZ] = [p.poll[0] - root.y, p.poll[1] + p.ahead - root.z];
+  const chordOf = (c: number): number => (Math.abs(c) < 1e-3 ? low : (low * Math.sin(c / 2)) / (c / 2));
+  /** How far past the upper half's length the poll is from the crook, with the lower curled so. */
+  const past = (c: number): number => {
+    const [r, a] = [chordOf(c), way - p.pitch - c / 2];
+    return Math.hypot(toY - Math.sin(a) * r, toZ - Math.cos(a) * r) - high;
+  };
+  // Curled straight at the poll the crook is as near it as it comes; from there on, with the crook ahead and below, it
+  // is farther and farther off, and in between just far enough.
+  let curl = clamp(2 * (way - p.pitch - Math.atan2(toY, toZ)), -2.4, 2.4);
+  if (past(curl) < 0) {
+    let far = 2.6;
+    for (let k = 0; k < 18; k++) {
+      const m = (curl + far) / 2;
+      if (past(m) < 0) curl = m;
+      else far = m;
+    }
   }
   if (p.tuck > 0) {
     curl = lerp(curl, TUCKED, p.tuck);
-    chord = (low * Math.sin(curl / 2)) / (curl / 2 || 1e-6);
   }
+  const chord = chordOf(curl);
   // (In the air the folded wings are not on it: it is the slimmer.)
   const slim = 1 - 0.2 * p.open;
   emit(frame, parts.body)
