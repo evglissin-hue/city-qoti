@@ -36,7 +36,7 @@ import {
   type QuadPose,
 } from '../quadGait';
 import { hexOf, part, ss, type AnimalLevel, type Tints } from './animals';
-import { Hide, tone, type Mark, type Paint } from './coat';
+import { add, Hide, tone, type Mark, type Paint } from './coat';
 import { both, cast, egg, form, lay, limb, spine, type Field, type Mass } from './form';
 
 /** How a leg looks (tiles). The bones' lengths come from its `QuadLeg`. */
@@ -474,13 +474,14 @@ function foreMasses(U: number, m: LegMeasures): Mass[] {
   const f = m.flat ?? 0.78;
   const [a, k] = [m.arm, m.knee];
   return [
-    limb([0, 0, 0], [0, -U, 0], a * 0.74, k * 0.86, 0.01, f),
+    limb([0, 0, 0], [0, -U, 0], a * 0.72, k * 0.82, 0.01, f),
     // The forearm's muscle: a full front, a leaner back, both spent well over the knee.
-    limb([0, a * 0.3, a * 0.3], [0, -U * 0.55, a * 0.16], a * 0.78, k * 0.66, a * 0.5, f),
-    limb([0, 0, -a * 0.42], [0, -U * 0.6, -a * 0.1], a * 0.62, k * 0.5, a * 0.5, f),
+    limb([0, a * 0.4, a * 0.34], [0, -U * 0.5, a * 0.14], a * 0.8, k * 0.62, a * 0.6, f),
+    limb([0, a * 0.2, -a * 0.46], [0, -U * 0.52, -a * 0.12], a * 0.66, k * 0.5, a * 0.6, f),
     // The knee: broad and flat in front, a small bone behind it.
-    egg([0, -U, k * 0.1], [k * 0.98, k * 1.36, k * 0.96], k * 0.55),
-    egg([0, -U + k * 0.35, -k * 0.82], [k * 0.4, k * 0.62, k * 0.42], k * 0.6),
+    egg([0, -U, 0], [k * 0.96, k * 0.98, k * 0.96], k * 0.6),
+    egg([0, -U + k * 0.55, k * 0.16], [k * 0.86, k * 0.9, k * 0.8], k * 0.8),
+    egg([0, -U + k * 0.55, -k * 0.72], [k * 0.34, k * 0.56, k * 0.34], k * 0.7),
   ];
 }
 
@@ -488,29 +489,31 @@ function hindMasses(U: number, m: LegMeasures): Mass[] {
   const f = m.flat ?? 0.78;
   const [g, h] = [m.gaskin, m.hock];
   return [
-    limb([0, 0, 0], [0, -U, 0], g * 0.72, h * 0.66, 0.01, f),
-    limb([0, g * 0.35, g * 0.34], [0, -U * 0.62, h * 0.12], g * 0.74, h * 0.6, g * 0.5, f),
-    limb([0, 0, -g * 0.5], [0, -U * 0.55, -h * 0.62], g * 0.66, h * 0.42, g * 0.6, f),
+    limb([0, 0, 0], [0, -U, 0], g * 0.72, h * 0.62, 0.01, f),
+    limb([0, g * 0.4, g * 0.36], [0, -U * 0.6, h * 0.1], g * 0.76, h * 0.56, g * 0.6, f),
+    limb([0, g * 0.2, -g * 0.52], [0, -U * 0.52, -h * 0.6], g * 0.7, h * 0.4, g * 0.6, f),
     // The hock: deep from front to back, the cord behind the leg running down to its point.
-    limb([0, -U * 0.42, -h * 0.72], [0, -U + h * 0.7, -h * 1.12], h * 0.42, h * 0.36, h * 0.5, f),
-    egg([0, -U, 0], [h * 0.84, h * 1.3, h * 0.98], h * 0.5),
-    egg([0, -U + h * 0.62, -h * 1.06], [h * 0.46, h * 0.72, h * 0.46], h * 0.5),
+    limb([0, -U * 0.4, -h * 0.74], [0, -U + h * 0.7, -h * 1.08], h * 0.36, h * 0.32, h * 0.5, f),
+    egg([0, -U, 0], [h * 0.84, h * 0.88, h * 0.84], h * 0.6),
+    egg([0, -U + h * 0.6, h * 0.05], [h * 0.76, h * 0.85, h * 0.8], h * 0.8),
+    egg([0, -U + h * 0.72, -h * 0.98], [h * 0.4, h * 0.66, h * 0.42], h * 0.55),
   ];
 }
 
 function shinMasses(L: number, m: LegMeasures): Mass[] {
   const s = m.shank;
   const f = m.flat ?? 0.78;
-  const top = Math.min(m.knee, m.hock * 0.8);
+  const top = Math.min(m.knee, m.hock * 0.84);
   const y = -L + m.fetlock;
-  const toe = -L + m.hoof * 1.05;
+  const toe = -L + m.hoof * 1.1;
   return [
-    egg([0, 0, 0], [top * 0.86, top * 0.95, top * 0.86], 0.01),
-    limb([0, 0, s * 0.12], [0, y, s * 0.1], s * 0.92, s * 0.84, top * 0.5, f),
+    egg([0, 0, 0], [top * 0.96, top * 0.98, top * 0.96], 0.01),
+    limb([0, 0, 0], [0, y, s * 0.06], s * 0.98, s * 0.86, top * 0.4, f),
+    limb([0, 0, 0], [0, -L * 0.36, 0], top * 0.92, s * 0.62, top * 0.6, 0.94),
     // The cord down the back of the cannon, and the knob it runs over.
-    limb([0, -L * 0.16, -s * 0.72], [0, y, -s * 0.66], s * 0.5, s * 0.52, s * 0.5, f),
-    egg([0, y, -s * 0.12], [s * 1.12, s * 1.3, s * 1.34], s * 0.9),
-    limb([0, y, 0], [0, toe, m.hoof * 0.32], s * 0.86, m.hoof * 0.72, s * 0.6, 0.94),
+    limb([0, -L * 0.12, -s * 0.66], [0, y, -s * 0.72], s * 0.5, s * 0.5, s * 0.6, f),
+    egg([0, y, -s * 0.16], [s * 1.06, s * 1.25, s * 1.3], s),
+    limb([0, y, 0], [0, toe, m.hoof * 0.4], s * 0.8, m.hoof * 0.66, s * 0.5, 0.94),
   ];
 }
 
@@ -584,8 +587,8 @@ export function formedLimbs(level: AnimalLevel, legs: QuadLegs, s: FormedLimb): 
     const down = (y: number): V3 => [0, y, 0];
     const run = near
       ? [
-          ...[0.5, -0.1, -0.8, -1.7].map((k) => down(-U - joint * k)),
-          ...[0.68, 0.5, 0.34, 0.2, 0.07].map((k) => down(-U * k)),
+          ...[0.35, -0.1, -0.7, -1.4].map((k) => down(-U - joint * k)),
+          ...[0.68, 0.52, 0.36, 0.21, 0.07].map((k) => down(-U * k)),
           ...(more ? [0.14, 0.32, 0.52, 0.74] : [0.35, 0.8]).map(over),
         ]
       : [down(-U), down(-U + joint * 1.8), down(-U * 0.45), down(0), over(0.8)];
@@ -615,19 +618,19 @@ export function formedLimbs(level: AnimalLevel, legs: QuadLegs, s: FormedLimb): 
   const L = fl.lower;
   const shin = form(shinMasses(L, m));
   const y = -L + m.fetlock;
-  const toe = -L + m.hoof * 1.05;
+  const toe = -L + m.hoof * 1.1;
   const lower = new Hide(tall * 1.6, L).wear(s.coat === 'fleece' ? 'hide' : (s.coat ?? 'hide'));
   const run: V3[] = near
     ? [
         [0, 0, 0],
         [0, -m.knee * 0.7, 0],
-        [0, -m.knee * 1.35, 0],
-        [0, -L * 0.45, 0],
+        [0, -m.knee * 1.5, 0],
+        [0, -L * 0.4, 0],
         [0, y + m.shank * 2.1, 0],
         [0, y + m.shank * 0.9, 0],
         [0, y, 0],
         [0, y - m.shank * 0.9, m.hoof * 0.1],
-        [0, toe, m.hoof * 0.32],
+        [0, toe, m.hoof * 0.36],
       ]
     : [
         [0, m.knee * 0.4, 0],
@@ -636,9 +639,21 @@ export function formedLimbs(level: AnimalLevel, legs: QuadLegs, s: FormedLimb): 
         [0, y, 0],
         [0, toe, m.hoof * 0.3],
       ];
+  // (Lit as the leg stands, so the knee's round and the cannon's top are one form.)
+  const stood = legField(fl, m);
+  const [cl, nl] = [Math.cos(fl.rest[1]), Math.sin(fl.rest[1])];
+  const [jx, jy, jz] = [
+    fl.pivot[0],
+    fl.pivot[1] - fl.upper * Math.cos(fl.rest[0]),
+    fl.pivot[2] + fl.upper * Math.sin(fl.rest[0]),
+  ];
   lay(
     lower,
-    cast(shin, spine(run, near ? [0.7, Math.PI / 2] : [], []), { seg: near ? 10 : 5, turn: near ? 0 : 0.5 }),
+    cast(shin, spine(run, near ? [0.7, Math.PI / 2] : [], []), {
+      seg: near ? 10 : 5,
+      turn: near ? 0 : 0.5,
+      light: (x, y, z) => stood(jx + x, jy + y * cl + z * nl, jz - y * nl + z * cl),
+    }),
     s.lower,
     near ? s.lowerMarks : undefined,
   );
@@ -649,6 +664,8 @@ export function formedLimbs(level: AnimalLevel, legs: QuadLegs, s: FormedLimb): 
   const [a, c] = fl.rest;
   const knee: V3 = [0, -fl.upper * Math.cos(a), fl.upper * Math.sin(a)];
   const heel: V3 = [0, knee[1] - L * Math.cos(c), knee[2] + L * Math.sin(c)];
+  // (Its paint is the upper's, asked where each point stands on the beast.)
+  const [, py, pz] = fl.pivot;
   whole.skin({
     rings: [
       { p: [0, m.arm, 0], rx: m.arm * 0.7, ry: m.arm },
@@ -658,7 +675,7 @@ export function formedLimbs(level: AnimalLevel, legs: QuadLegs, s: FormedLimb): 
     seg: 3,
     up: [0, 0, 1],
     turn: 0.5,
-    paint: s.upper,
+    paint: typeof s.upper === 'number' ? s.upper : (p, n) => (s.upper as (p: V3, n: V3) => number)(add(p, [0, py, pz]), n),
   });
   return {
     upperFore,
@@ -673,15 +690,26 @@ export function formedLimbs(level: AnimalLevel, legs: QuadLegs, s: FormedLimb): 
   };
 }
 
-/** The masses of all four legs in the body's place at rest, for the light on the rest of the beast. */
-export function legMasses(legs: QuadLegs, m: LegMeasures): Mass[] {
-  return [legs[0], legs[2]].map((leg): Mass => {
-    const own = form(leg.bend > 0 ? foreMasses(leg.upper, m) : hindMasses(leg.upper, m));
-    const [c, n] = [Math.cos(leg.rest[0]), Math.sin(leg.rest[0])];
-    const [px, py, pz] = leg.pivot;
-    return both({ k: 0.02, d: (x, y, z) => own(x - px, (y - py) * c - (z - pz) * n, (y - py) * n + (z - pz) * c) });
-  });
+/** One leg as it stands, whole, in the body's place at rest. */
+function legField(leg: QuadLeg, m: LegMeasures): Field {
+  const upper = form(leg.bend > 0 ? foreMasses(leg.upper, m) : hindMasses(leg.upper, m));
+  const shin = form(shinMasses(leg.lower, m));
+  const [px, py, pz] = leg.pivot;
+  const [c, n] = [Math.cos(leg.rest[0]), Math.sin(leg.rest[0])];
+  const [cl, nl] = [Math.cos(leg.rest[1]), Math.sin(leg.rest[1])];
+  const [jy, jz] = [py - leg.upper * c, pz + leg.upper * n];
+  return form([
+    { k: 0, d: (x, y, z) => upper(x - px, (y - py) * c - (z - pz) * n, (y - py) * n + (z - pz) * c) },
+    {
+      k: m.knee,
+      d: (x, y, z) => shin(x - px, (y - jy) * cl - (z - jz) * nl, (y - jy) * nl + (z - jz) * cl),
+    },
+  ]);
 }
+
+/** The masses of all four legs in the body's place at rest, for the light on the rest of the beast. */
+export const legMasses = (legs: QuadLegs, m: LegMeasures): Mass[] =>
+  [legs[0], legs[2]].map((leg) => both({ k: 0.02, d: legField(leg, m) }));
 
 /** The matrices of a posed animal: the body, the head (about its neck), and each leg's parts; and how each part bends (flex.ts). */
 export interface QuadMatrices {

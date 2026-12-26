@@ -187,14 +187,14 @@ export function hollowEar(h: Hide, o: EarOptions): void {
       const grid = Array.from({ length: rows + 1 }, (_, i) =>
         Array.from({ length: cols + 1 }, (_, j) => {
           const [u, v] = [i / rows, (j / cols) * 2 - 1];
-          const t = back ? thick * (1 - v * v) : 0;
+          const t = back ? thick * (1 - v * v) * (width(u) / o.w) : 0;
           const e = 0.02;
           const du = sub(place(Math.min(1, u + e), v, t), place(Math.max(0, u - e), v, t));
           const dv = sub(place(u, Math.min(1, v + e), t), place(u, Math.max(-1, v - e), t));
           let n = norm(cross(du, dv));
           if (dot(n, face) < 0 !== back) n = [-n[0], -n[1], -n[2]];
           // (Seen edge on it is one leaf: its rims share a light.)
-          return { p: place(u, v, t), n: norm(add(n, side, v * (back ? 0.5 : -0.25))), u, v };
+          return { p: place(u, v, t), n: norm(add(n, side, v * (back ? 1.8 : -0.25))), u, v };
         }),
       );
       const color = (g: { u: number; v: number }): number =>

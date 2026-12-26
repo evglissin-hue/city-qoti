@@ -4,7 +4,13 @@
 //
 // Everything comes out as the kit's own attributes (position, normal, color, glow, surface), plain
 // surface, so a part joins the pools the beasts were always drawn in.
-import { BufferGeometry, Color, Float32BufferAttribute, Uint8BufferAttribute } from 'three';
+import {
+  BufferGeometry,
+  Color,
+  Float32BufferAttribute,
+  SRGBColorSpace,
+  Uint8BufferAttribute,
+} from 'three';
 import { MOVER } from '../flex';
 import type { V3 } from '../geometry';
 import { COAT, type CoatKind } from '../surface';
@@ -76,7 +82,12 @@ export const PIED = 64;
 
 const TAU = Math.PI * 2;
 const c0 = new Color();
-const c1 = new Color();
+/** Each of the 256 steps of a hex color as light (a beast is some fifty thousand mixed colors: this is most of them). */
+const LIGHT = Float64Array.from({ length: 256 }, (_, i) => c0.setRGB(i / 255, 0, 0, SRGBColorSpace).r);
+const hexOf = (c: number): number => {
+  const s = c < 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 0.41666) - 0.055;
+  return Math.round(Math.min(1, Math.max(0, s)) * 255);
+};
 
 export const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 export const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -108,10 +119,13 @@ export const bump = (x: number, at: number, w: number): number => {
 
 /** A color some of the way to another, as light mixes (for paints that turn over a form). */
 export function tone(a: number, b: number, t: number): number {
-  return c0
-    .setHex(a)
-    .lerp(c1.setHex(b), Math.min(1, Math.max(0, t)))
-    .getHex();
+  if (t <= 0 || a === b) return a;
+  if (t >= 1) return b;
+  const mix = (s: number): number => {
+    const [x, y] = [LIGHT[(a >> s) & 255]!, LIGHT[(b >> s) & 255]!];
+    return hexOf(x + (y - x) * t) << s;
+  };
+  return mix(16) | mix(8) | mix(0);
 }
 
 /** A smooth value in space, about -1 to 1: where a patch lies on a hide. Its own by `seed`. */
@@ -234,12 +248,10 @@ export class Hide {
 
   private corner(p: V3, way: V3, paint: Paint, s = 0): void {
     const n = norm(way);
-    c0.setHex(typeof paint === 'number' ? paint : paint(p, n));
-    if (s > 0) {
-      c0.r *= 1 + (HOLLOW[0] - 1) * s;
-      c0.g *= 1 + (HOLLOW[1] - 1) * s;
-      c0.b *= 1 + (HOLLOW[2] - 1) * s;
-    }
+    const hex = typeof paint === 'number' ? paint : paint(p, n);
+    const r = LIGHT[(hex >> 16) & 255]! * (1 + (HOLLOW[0] - 1) * s);
+    const g = LIGHT[(hex >> 8) & 255]! * (1 + (HOLLOW[1] - 1) * s);
+    const b = LIGHT[hex & 255]! * (1 + (HOLLOW[2] - 1) * s);
     this.worn.push(this.kind + this.step(p));
     if (this.put) p = add(this.put.to, sub(p, this.put.from), this.put.k);
     const y = p[1] + this.ground;
@@ -247,7 +259,7 @@ export class Hide {
     k *= 1 + 0.035 * step(0.3, 0.9, n[1]) - 0.13 * step(-0.25, -0.9, n[1]);
     this.pos.push(p[0], p[1], p[2]);
     this.nor.push(n[0], n[1], n[2]);
-    this.col.push(Math.min(1, c0.r * k), Math.min(1, c0.g * k), Math.min(1, c0.b * k));
+    this.col.push(Math.min(1, r * k), Math.min(1, g * k), Math.min(1, b * k));
   }
 
   /** One triangle of a skin made elsewhere (form.ts), a normal and a shade at each corner, `marks` cut into it. */

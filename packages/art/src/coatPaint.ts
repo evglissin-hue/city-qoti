@@ -52,21 +52,24 @@ const CUTS: readonly [number, number, number][] = [
 
 const PIED_FRAGMENT = /* glsl */ `
 // Over nought on an island of a map: long slow waves through the beast, and a little wandering on the coast.
-float qPiedGrain(vec3 p, int map) {
+float qPiedGrain(vec3 p, float up, int map) {
   vec3 cuts[${HIDE_MAPS}] = vec3[${HIDE_MAPS}](${CUTS.map((c) => `vec3(${c.map((v) => v.toFixed(3)).join(', ')})`).join(', ')});
   vec3 q = p + cuts[map];
   float f = sin(dot(q, vec3(6.0, 7.0, 13.0)) + 0.4) + sin(dot(q, vec3(-12.0, 9.0, 7.0)) + 2.1) + sin(dot(q, vec3(5.0, -13.0, 10.0)) + 4.4)
     + sin(dot(q, vec3(14.0, 6.0, -8.0)) + 1.2) + sin(dot(q, vec3(4.0, 4.0, 19.0)) + 5.3);
   f += 0.34 * (sin(dot(q, vec3(41.0, 23.0, 37.0))) + sin(dot(q, vec3(-29.0, 47.0, 31.0)) + 1.7)) + 0.16 * sin(dot(q, vec3(71.0, -83.0, 97.0)));
   // The head and the neck are always of the dark coat, the legs and the belly always pale.
-  f += 3.4 * smoothstep(0.1, 0.19, p.z) * smoothstep(0.22, 0.33, p.y);
-  return f * 0.6 + 0.12 - 2.7 * (1.0 - smoothstep(0.2, 0.31, p.y));
+  f += 3.4 * smoothstep(0.1, 0.19, p.z) * smoothstep(0.22, 0.33, up);
+  return f * 0.6 + 0.12 - 2.7 * (1.0 - smoothstep(0.2, 0.31, up));
 }
 vec3 qPied(vec3 c, int number, float hairs) {
   bool young = number >= ${HIDE_MAPS * PIED_HIDES.length};
   if (young) number -= ${HIDE_MAPS * PIED_HIDES.length};
   bool second = number >= ${HIDE_MAPS};
-  float f = qPiedGrain(vQCoatP / (young ? ${CALF_MAP.toFixed(3)} : 1.0), second ? number - ${HIDE_MAPS} : number) + hairs;
+  // (A calf stands high on its legs: its belly is not where its mother's is.)
+  vec3 at = young ? vQCoatP / ${CALF_MAP.toFixed(3)} : vQCoatP;
+  float up = young ? at.y * 1.4 - 0.205 : at.y;
+  float f = qPiedGrain(at, up, second ? number - ${HIDE_MAPS} : number) + hairs;
   float soft = max(0.09, fwidth(f) * 0.8);
   vec3 dark = second ? ${lin(PIED_HIDES[1].patch)} / ${lin(PIED_HIDES[1].base)} : ${lin(PIED_HIDES[0].patch)} / ${lin(PIED_HIDES[0].base)};
   return mix(c, c * dark, smoothstep(-soft, soft, f));
@@ -185,7 +188,7 @@ vec3 qCoat(vec3 c, int kind) {
   if (w.z > 0.06) r += w.z * qCoatFlat(vec2(-p.y, p.x + 0.19 + step(n.z, 0.0) * 0.41), kind, px);
   float ragged = kind == ${COAT.fur} ? 3.4 : kind == ${COAT.fleece} ? 2.4 : kind == ${COAT.feather} ? 1.2 : 1.1;
   qCoatTick = (r.x - r.y) * ragged * (1.0 - smoothstep(0.003, 0.012, px));
-  if (pied) c = qPied(c, map, (r.x - r.y) * 0.5);
+  if (pied) c = qPied(c, map, (r.x - r.y) * 0.34);
   // Shade is a color here (cool, a little violet) and light the coat's own with cream in it, as on folk.
   c = mix(c, c * vec3(0.6, 0.55, 0.64), clamp(r.x, 0.0, 1.0));
   return mix(c, min(c * vec3(1.34, 1.29, 1.2) + 0.014, vec3(1.0)), clamp(r.y, 0.0, 1.0));
