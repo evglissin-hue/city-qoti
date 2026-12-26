@@ -17,6 +17,8 @@ const f = (v: number): string => v.toFixed(5);
 const CUFF = [0.1356, 0.1392] as const;
 const ROLL = [FIGURE.elbow - 0.005, FIGURE.elbow - 0.0008] as const;
 const BELT = [0.1604, 0.1667] as const;
+/** The trouser hem, and how much higher it rides on the instep than over the heel (half of it either way). */
+const HEM = [0.0168, 0.0016] as const;
 /** The armhole's front edge across the trunk, and its heights. */
 const HOLE = { x: 0.0231, low: 0.2005, top: 0.2162 } as const;
 
@@ -30,12 +32,13 @@ export const TAILOR_VERTEX = /* glsl */ `
 #ifdef Q_RESIDENT_NEAR
   vQRest = vec4(position, paint);
   // (What a face's pixels need, facePaint.ts, is written where the head is moved.) On a body the same slots say what
-  // its own cloth is: whether it is of an arm and its seed; its trousers' cloth; its shirt, and a waistcoat over it;
-  // its skin, and long sleeves.
+  // its own cloth is: its seed, whether it is of an arm, and its bust (figureShape.ts: a blouse is not a shirt); its
+  // trousers' cloth; its shirt, and a waistcoat over it; its skin, and long sleeves.
   {
     float qLimb = floor(rig + 0.5);
     float qArmOf = (qLimb > 0.5 && qLimb < 2.5) || (qLimb > 8.5 && qLimb < 10.5) || (qLimb > 12.5 && qLimb < 14.5) ? 1.0 : 0.0;
-    vQWho = vec4(fract(iMotion.z * 0.31 + 0.07), qArmOf, 0.0, 0.0);
+    float qBust = iFur.z < -0.5 ? mod(floor((-iFur.z - 1.0) / 65536.0), 8.0) / 7.0 : 0.0;
+    vQWho = vec4(fract(iMotion.z * 0.31 + 0.07), qArmOf, qBust, 0.0);
     vQMood = vec4(qFur(qTintB), 0.0);
     vQLook = vec4(qCloth, iFur.y < 0.0 ? 1.0 : 0.0);
     vQHair = vec4(qFur(qTintA), iFur.x < 0.0 ? 1.0 : 0.0);
@@ -149,6 +152,17 @@ vec3 qTailor(vec3 c) {
         float bare = step(p.y, 0.2088);
         line = max(line, qSeam(p.x - 0.0031, w * 0.8, px) * 0.6 * bare);
         line = max(line, qSeam(p.x + 0.0031, w * 0.7, px) * 0.3 * bare);
+        if (vQWho.z > 0.1) {
+          // A blouse, gathered under the shoulders.
+          float at = smoothstep(0.196, 0.2075, p.y) * smoothstep(0.2135, 0.209, p.y) * smoothstep(0.005, 0.0085, ax) * smoothstep(0.0215, 0.018, ax);
+          s += at * (0.5 + 0.5 * sin(ax * 2600.0 + 3.0 * qTNoise(ax * 700.0 + 5.0))) * 0.42;
+        } else if (vest > 0.5 && vQLook.w < 0.5 && vQWho.x > 0.4) {
+          // A pocket on the heart's side.
+          vec2 q = abs(vec2(p.x - 0.0124, p.y - 0.1938)) - vec2(0.0038 - max(0.0, 0.1905 - p.y) * 0.5, 0.0042);
+          float box = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+          line = max(line, qSeam(box, w * 0.7, px) * 0.5);
+          line = max(line, qSeam(p.y - 0.197, w * 0.6, px) * step(box, 0.0) * 0.45);
+        }
       }
     }
     // From under the arm the cloth pulls toward the waist, twice and not alike, and hangs a little loose between.
@@ -215,7 +229,7 @@ vec3 qTailor(vec3 c) {
     s += (1.0 - smoothstep(0.0, 0.02, 0.1585 - p.y)) * step(p.y, 0.1585) * 0.4 * qTNoise(a * 13.0 + 3.0);
     line = max(line, qSeam(p.y - 0.0425, w, px) * 0.75);
     line = max(line, qSeam(p.y - 0.159, w, px) * 0.6);
-  } else if (paint == 3.0 && p.y < 0.1608 && p.y > 0.0165) {
+  } else if (paint == 3.0 && p.y < 0.1608 && p.y > 0.0145) {
     // --- Trousers: the seat's seam and its two pockets, a fly, the pockets one's hands go in, a crease behind the
     // knee, a paler knee, and a hem turned up over the shoe.
     line = max(line, qSeam(p.x, w, px) * step(0.129, p.y) * 0.8);
@@ -246,7 +260,7 @@ vec3 qTailor(vec3 c) {
     }
     // Between the legs it is dim, and over the shoe the cloth has nowhere to go.
     s += (1.0 - smoothstep(0.0015, 0.0095, ax)) * smoothstep(0.129, 0.12, p.y) * 0.34;
-    float hem = p.y - ${f(0.019)} - 0.0016 * clamp(p.z * 120.0, -1.0, 1.0);
+    float hem = p.y - ${f(HEM[0])} - ${f(HEM[1])} * clamp(p.z * 120.0, -1.0, 1.0);
     float rest = 1.0 - smoothstep(0.004, 0.021, hem);
     s += rest * smoothstep(0.1, 1.0, sin(p.y * 940.0 + sin(p.x * 330.0 + p.z * 260.0) * 1.9 + vQWho.x * 9.0)) * 0.36;
     line = max(line, qSeam(hem - 0.0034, w * 0.9, px) * 0.75);
@@ -283,7 +297,7 @@ ${FINGERS.map((k, i) => {
     // --- A shoe: laced, with a cap over the toes, a counter behind and light along the instep. It is turned out.
     vec2 q = vec2(ax - ${f(FIGURE.hipX)}, p.z - ${f(FIGURE.ankleZ)});
     q = vec2(q.x * 0.99 - q.y * 0.1395, q.x * 0.1395 + q.y * 0.99 + ${f(FIGURE.ankleZ)});
-    if (p.y > 0.0036) {
+    if (p.y > 0.003) {
       float cap = q.y - 0.0176 - q.x * q.x * 70.0;
       line = max(line, qSeam(cap, w, px) * 0.85 * step(0.25, vQWho.x));
       line = max(line, qSeam(q.y + 0.0045 + (p.y - 0.004) * 0.25, w * 0.8, px) * 0.6 * step(p.y, 0.014));
@@ -293,7 +307,7 @@ ${FINGERS.map((k, i) => {
       line = max(line, lace * (1.0 - step(0.55, thread)) * 0.5);
       line = max(line, qSeam(abs(q.x) - 0.0033, w * 0.8, px) * step(0.005, q.y) * step(q.y, 0.0146) * 0.8);
       h += qFold(q.x - 0.002, 0.002) * qFold(q.y - 0.0205, 0.003) * 0.6;
-      s += qFold(p.y - 0.0036, 0.0008) * 0.4;
+      s += qFold(p.y - 0.003, 0.0008) * 0.4;
     }
   } else if (paint < 0.5 && p.y > ${f(BELT[0] - 0.0004)} && p.y < ${f(BELT[1] + 0.0004)} && max(c.r, c.g) < 0.2 && pow(ax / 0.02275, 2.2) + pow(abs(p.z) / (back ? 0.01145 : 0.0149), 2.2) < 1.1) {
     // (Close on the waist: a strap or a satchel at that height stands further out.)

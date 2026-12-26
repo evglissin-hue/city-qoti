@@ -77,7 +77,7 @@ describe('the one skin of a body', () => {
         for (const i of [a, b]) {
           const [x, y] = m.places[i]!.p;
           const neck = y > 0.2304;
-          const shoe = y > 0.022 && y < 0.0235 && Math.abs(Math.abs(x) - FIGURE.hipX) < 0.0076;
+          const shoe = y > 0.0205 && y < 0.0235 && Math.abs(Math.abs(x) - FIGURE.hipX) < 0.0076;
           expect(neck || shoe, `open at ${m.places[i]!.p.map((v) => v.toFixed(4)).join()}`).toBe(true);
         }
       }

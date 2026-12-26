@@ -317,7 +317,7 @@ const FORK: Readonly<Record<'front' | 'mid' | 'back', V3>> = {
 const THIGH_WHOLE = 0.1025;
 
 const LEG_RINGS = {
-  near: [0.095, 0.088, 0.0825, 0.078, 0.074, 0.07, 0.0655, 0.06, 0.0535, 0.047, 0.04, 0.0335, 0.0275, 0.0232],
+  near: [0.095, 0.088, 0.0825, 0.078, 0.074, 0.07, 0.0655, 0.06, 0.0535, 0.047, 0.04, 0.033, 0.0265, 0.0215],
   full: [0.081, 0.074, 0.067, 0.051, 0.033],
 } as const;
 
@@ -624,10 +624,10 @@ function shoe(b: RigBuilder, side: 1 | -1, near: boolean, thick: number): void {
     const next = slots.map((slot) => {
       const p = shoePoint(r, slot, thick);
       // The sole is arched between the heel and the ball.
-      if (i === rows.length - 1 && p[2] > -0.006 && p[2] < 0.006) p[1] += 0.0014;
+      if (i === rows.length - 1 && p[2] > -0.006 && p[2] < 0.006) p[1] += 0.0013;
       return knot(mirror(p, side), p[1] > 0.0185 ? shin : foot);
     });
-    if (ring) s.band(ring, next, fixed(r[0] < 0.003 ? SOLE : SHOE));
+    if (ring) s.band(ring, next, fixed(r[0] < 0.0026 ? SOLE : SHOE));
     ring = next;
   });
   lay(s);
