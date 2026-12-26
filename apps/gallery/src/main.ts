@@ -173,10 +173,11 @@ beastMaterial.customProgramCacheKey = () => 'gallery-beasts';
 const holder = new Group();
 scene.add(holder);
 const parts: { mesh: Mesh; speed: number }[] = [];
-const residentMaterial = createResidentMaterial();
+// Folk as the game draws them: their cloth's weave, and the pen's edge.
+const residentMaterial = createResidentMaterial(kitUniforms, lampOut);
 const residentTime = residentMaterial.userData.time as { value: number };
 // The near level's material (small details grow in, lids blink); `&grow=0` shows them not yet grown.
-const residentNearMaterial = createResidentMaterial(undefined, undefined, true);
+const residentNearMaterial = createResidentMaterial(kitUniforms, lampOut, true);
 const residentNearTime = residentNearMaterial.userData.time as { value: number };
 if (q.get('grow') === '0') (residentNearMaterial.userData.near as { value: Vector2 }).value.set(0, 0.001);
 else (residentNearMaterial.userData.near as { value: Vector2 }).value.set(1000, 2000);
@@ -1075,7 +1076,7 @@ if (sceneName === 'lineup') {
   // The people sheet, drawn as the game draws them (see people.ts for the parameters).
   // `&sheet=rig` gives each figure a material of its own, its joints and spine set by hand.
   const sheet = buildPeople(q, residentMaterial, residentNearMaterial, (near, pose) => {
-    const m = createResidentMaterial(undefined, undefined, near);
+    const m = createResidentMaterial(kitUniforms, lampOut, near);
     if (near) (m.userData.near as { value: Vector2 }).value.set(1000, 2000);
     useRigTest(m).set(pose[0], pose[1], pose[2], pose[3]);
     return m;
@@ -1138,7 +1139,19 @@ if (!['crafts', 'gardens', 'portraits', 'woods'].includes(sceneName)) {
 }
 
 const drawBeasts = (): void => beastPage?.draw(renderer, scene, window.innerWidth, window.innerHeight);
+const drawMotion = (): void =>
+  motionPage?.draw(
+    renderer,
+    scene,
+    (t) => {
+      residentTime.value = t;
+      residentNearTime.value = t;
+    },
+    window.innerWidth,
+    window.innerHeight,
+  );
 if (beastPage) filmable(renderer.domElement, drawBeasts);
+if (motionPage) filmable(renderer.domElement, drawMotion);
 let last = performance.now();
 renderer.setAnimationLoop(() => {
   const now = performance.now();
@@ -1168,11 +1181,10 @@ renderer.setAnimationLoop(() => {
     return;
   }
   if (motionPage) {
-    const setTime = (t: number): void => {
-      residentTime.value = t;
-      residentNearTime.value = t;
-    };
-    motionPage.draw(renderer, scene, setTime, window.innerWidth, window.innerHeight);
+    if (!clip.held) {
+      clip.t += dt;
+      drawMotion();
+    }
     document.body.dataset.ready = '1';
     return;
   }

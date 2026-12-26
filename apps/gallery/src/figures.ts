@@ -71,7 +71,8 @@ import {
   type RigMotion,
   type Stage,
 } from '../../client/src/render/gait';
-import { makePerson } from './people';
+import { clip } from './clip';
+import { makePerson, oneOfTwelve } from './people';
 
 const geoCache = new Map<string, BufferGeometry>();
 
@@ -173,6 +174,8 @@ export function makeFigure(
 //   &sheet=spine   P11C: the spine's part in each motion: the bare figure in each, from the side and
 //                  from in front (&list= the motions, as for &sheet=motions; two frames each)
 //   &views=side,quarter,front,above,back  the rows of a walk or stand sheet; &zoom=0.6 nearer
+//   &sheet=play    moving pictures (`&clip=1`, clip.ts): everyone in `&cast=0,1,4` (of the people sheet's
+//                  twelve, dressed) doing each of `&list=walk,stand,talk,sweep`, a cell each and view
 //   &bare=0        dressed as the look says (bare bodies by default); &level=near the near level;
 //                  &wear=skirt,apron more to wear, &coat=1 a coat, &id=7 another resident
 
@@ -241,6 +244,8 @@ const FAR: View = { yaw: -Math.PI / 2, pitch: 0.06, dist: 3.4 };
 
 interface Cell {
   shot: Shot;
+  /** On a sheet of moving pictures: the shot at a time (seconds). */
+  live?: (t: number) => Shot;
   view: View;
   label: string;
   /** Where the camera looks, when it is not at the figure. */
@@ -502,40 +507,42 @@ function taskStaged(name: string, kind: number, prop?: PropKind): Record<string,
 const BODY = newBodyPose();
 
 function stagedShots(who: number, a: Actor, def: Staged, count: number): Shot[] {
-  const out: Shot[] = [];
-  for (let k = 0; k < count; k++) {
-    const v = (def.from ?? 0) + (k / count) * def.span;
-    const phase = def.by === 'phase' ? v : 0;
-    const time = def.by === 'time' ? v : 0;
-    const b = poseBody(def.motion, def.kind ?? 0, phase, time, 0, def.hop ?? 0, false, false, BODY);
-    // Seated, the body rests on the seat (the layer's SEAT_DROP below its top) and leans back a little;
-    // On the ground as the game seats it (`GROUND_LIFT` in leisure.ts).
-    const seat =
-      (def.seatTop !== undefined
-        ? def.seatTop - (SEAT_DROP - (def.seatTop < SEAT_LOW ? 0.008 : 0)) * a.scale[1]
-        : 0) +
-      (def.lift ?? 0) * a.scale[1];
-    out.push({
-      who,
-      x: def.bench ? 0.085 : 0,
-      y: b.y + seat,
-      z: def.bench ? -0.012 : 0,
-      yaw: (def.bench ? Math.PI : 0) + b.turn,
-      lean: def.bench ? -0.06 : b.lean,
-      roll: b.roll,
-      sy: b.sy,
-      sxz: b.sxz,
-      motion: def.motion,
-      phase,
-      kind: def.kind ?? 0,
-      hold: 0,
-      gait: { damp: 0, stride: 0, posture: a.traits.posture },
-      time,
-      ...(def.prop ? { prop: def.prop } : {}),
-      ...(def.bench ? { bench: true } : {}),
-    });
-  }
-  return out;
+  return Array.from({ length: count }, (_, k) =>
+    stagedShot(who, a, def, (def.from ?? 0) + (k / count) * def.span),
+  );
+}
+
+/** A staged motion at `v` through it: radians of its phase, or seconds of the clock. */
+function stagedShot(who: number, a: Actor, def: Staged, v: number): Shot {
+  const phase = def.by === 'phase' ? v : 0;
+  const time = def.by === 'time' ? v : 0;
+  const b = poseBody(def.motion, def.kind ?? 0, phase, time, 0, def.hop ?? 0, false, false, BODY);
+  // Seated, the body rests on the seat (the layer's SEAT_DROP below its top) and leans back a little;
+  // On the ground as the game seats it (`GROUND_LIFT` in leisure.ts).
+  const seat =
+    (def.seatTop !== undefined
+      ? def.seatTop - (SEAT_DROP - (def.seatTop < SEAT_LOW ? 0.008 : 0)) * a.scale[1]
+      : 0) +
+    (def.lift ?? 0) * a.scale[1];
+  return {
+    who,
+    x: def.bench ? 0.085 : 0,
+    y: b.y + seat,
+    z: def.bench ? -0.012 : 0,
+    yaw: (def.bench ? Math.PI : 0) + b.turn,
+    lean: def.bench ? -0.06 : b.lean,
+    roll: b.roll,
+    sy: b.sy,
+    sxz: b.sxz,
+    motion: def.motion,
+    phase,
+    kind: def.kind ?? 0,
+    hold: 0,
+    gait: { damp: 0, stride: 0, posture: a.traits.posture },
+    time,
+    ...(def.prop ? { prop: def.prop } : {}),
+    ...(def.bench ? { bench: true } : {}),
+  };
 }
 
 /** The first moment (seconds stood) at which an actor would begin an act of a kind by its own count. */
@@ -655,6 +662,31 @@ export function buildMotionPage(
   };
   const viewName = (v: View): string => Object.entries(NAMED_VIEWS).find(([, w]) => w === v)?.[0] ?? 'view';
   const zoom = Number(q.get('zoom') ?? 1);
+  /** One of the people sheet's twelve, dressed. */
+  const castActor = (n: number): number => {
+    const input = oneOfTwelve(n);
+    const look = residentLook(input);
+    if (q.get('bare') === '1') look.extras.length = 0;
+    for (const kind of (q.get('wear') ?? '').split(',').filter(Boolean))
+      look.extras.push({
+        kind: kind as ExtraKind,
+        color: WEAR_COLORS[look.extras.length % WEAR_COLORS.length]!,
+      });
+    if (q.get('coat') === '1') wearCoat(look, 0x5a4a3c);
+    const fig = makePerson(look, figureMaterial, level, n * 1.7);
+    fig.group.visible = false;
+    group.add(fig.group);
+    const stage = (input.stage ?? 'adult') as Stage;
+    actors.push({
+      fig,
+      id: input.id ?? n,
+      stage,
+      traits: gaitTraits(input.id ?? n, stage),
+      scale: [look.scale[0] * GAME_SCALE, look.scale[1] * GAME_SCALE, look.scale[2] * GAME_SCALE],
+      props: new Map(),
+    });
+    return actors.length - 1;
+  };
   const cells: Cell[] = [];
   let cols = 8;
   let text: string;
@@ -737,6 +769,36 @@ export function buildMotionPage(
     cols = shots.length;
     for (const view of views([FRONT, QUARTER])) row(shots, view, (k) => labels[k]!);
     text = `standing at ease (${a.stage}): the weight on each leg, and the small acts`;
+  } else if (sheet === 'play') {
+    const cast = (q.get('cast') ?? '0,1,3,4').split(',').map(Number);
+    const list = (q.get('list') ?? 'walk').split(',');
+    const seen = views([QUARTER]);
+    const seconds = Number(q.get('seconds') ?? 14);
+    for (const name of list)
+      for (const view of seen)
+        for (const n of cast) {
+          const who = castActor(n);
+          const a = actors[who]!;
+          const still: Path = () => ({ x: 0, z: 0, heading: 0, moving: false });
+          const def = STAGED[name];
+          let live: (t: number) => Shot;
+          if (def) {
+            // A staged motion at its own pace: by the clock, or a cycle of its phase in `TAU / 3` seconds or so.
+            live = (t) => stagedShot(who, a, def, def.by === 'time' ? (def.from ?? 0) + t : t * 4.2);
+          } else {
+            const take = play(
+              who,
+              a,
+              name === 'stand' ? still : straight(speed),
+              name === 'stand' ? { ...options, stood: 1.2 } : options,
+              seconds,
+            );
+            live = (t) => at(take, t);
+          }
+          cells.push({ shot: live(0), live, view, label: `${name} ${viewName(view)}` });
+        }
+    cols = Number(q.get('cols') ?? cast.length * seen.length);
+    text = `moving: ${list.join(', ')}`;
   } else if (sheet === 'spine') {
     // A cell a motion at the middle of its stroke, the side above and the front below, so the
     // bend at the waist, the hips' share and the shoulders' turn can be read across every motion.
@@ -855,7 +917,7 @@ export function buildMotionPage(
       camera.updateProjectionMatrix();
       renderer.setScissorTest(true);
       cells.forEach((c, i) => {
-        const s = c.shot;
+        const s = c.live ? c.live(clip.t) : c.shot;
         actors.forEach((a, k) => (a.fig.group.visible = k === s.who));
         const a = actors[s.who]!;
         for (const [kind, mesh] of a.props) mesh.visible = kind === s.prop;

@@ -368,6 +368,12 @@ const TWELVE: Want[] = [
   },
 ];
 
+/** Someone of the twelve, for a page that wants people dressed as the valley dresses them (`n` wraps round). */
+export function oneOfTwelve(n: number): ResidentLookInput {
+  const k = ((n % TWELVE.length) + TWELVE.length) % TWELVE.length;
+  return cast(TWELVE[k]!, k + 1);
+}
+
 /** Four families: a grandparent, two grown and two children each, under one name. */
 function families(): ResidentLookInput[] {
   const out: ResidentLookInput[] = [];
