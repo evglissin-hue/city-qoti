@@ -304,6 +304,11 @@ export interface Beast extends Head {
   /** The habit it is in, and how far into it (seconds). */
   habit: Habit | null;
   since: number;
+  /** How long somebody has been in its way (seconds), and how far off the row's own way it stands (rad). */
+  held: number;
+  lean: number;
+  /** Somebody has asked it out of the way. */
+  asked: boolean;
   /** Which part of the habit is being shown (see the layer): a lowered head, a blow, on its feet's ends. */
   show: 'blow' | 'brace' | 'dust' | 'feed' | 'none' | 'rear' | 'rub' | 'side';
   rng: number;
@@ -314,23 +319,82 @@ interface Trait {
   room: number;
   walk: number;
   run: number;
+  /** The ground it stands on, from its middle: back to its rump, on to where its head comes down, and to either side (tiles). */
+  body?: readonly [back: number, fore: number, wide: number];
 }
 
 export const TRAITS: Record<Stock, Trait> = {
-  calf: { room: 0.17, walk: 0.2, run: 0.7 },
+  calf: { room: 0.17, walk: 0.2, run: 0.7, body: [0.205, 0.235, 0.066] },
   chick: { room: 0.018, walk: 0.13, run: 0.4 },
   cock: { room: 0.07, walk: 0.13, run: 0.5 },
-  cow: { room: 0.34, walk: 0.15, run: 0.5 },
-  goat: { room: 0.19, walk: 0.19, run: 0.8 },
+  cow: { room: 0.34, walk: 0.15, run: 0.5, body: [0.345, 0.43, 0.128] },
+  goat: { room: 0.19, walk: 0.19, run: 0.8, body: [0.17, 0.22, 0.07] },
   goose: { room: 0.1, walk: 0.13, run: 0.4 },
   gosling: { room: 0.028, walk: 0.14, run: 0.4 },
   hen: { room: 0.055, walk: 0.11, run: 0.45 },
-  kid: { room: 0.1, walk: 0.22, run: 0.8 },
-  lamb: { room: 0.1, walk: 0.24, run: 0.75 },
-  pig: { room: 0.18, walk: 0.12, run: 0.4 },
-  piglet: { room: 0.065, walk: 0.16, run: 0.5 },
-  sheep: { room: 0.225, walk: 0.18, run: 0.6 },
+  kid: { room: 0.1, walk: 0.22, run: 0.8, body: [0.093, 0.13, 0.04] },
+  lamb: { room: 0.1, walk: 0.24, run: 0.75, body: [0.105, 0.145, 0.046] },
+  pig: { room: 0.18, walk: 0.12, run: 0.4, body: [0.19, 0.22, 0.09] },
+  piglet: { room: 0.065, walk: 0.16, run: 0.5, body: [0.08, 0.1, 0.037] },
+  sheep: { room: 0.225, walk: 0.18, run: 0.6, body: [0.215, 0.28, 0.108] },
 };
+
+/** How far the rails stand outside a pen's ground, to its sides and behind, and before it (tiles, kits/farms.ts and grown.ts). */
+const RAIL = [0.15, 0.2] as const;
+/** What two may lean on each other before they are standing in each other (tiles). */
+const TOUCH = 0.012;
+
+/** Where one stands and the way it faces. */
+export interface Stand extends Pick<Head, 'size' | 'stock'> {
+  x: number;
+  z: number;
+  heading: number;
+}
+
+/** How far a point is from a line between two others, in the plane. */
+function offLine(px: number, pz: number, ax: number, az: number, bx: number, bz: number): number {
+  const [ux, uz] = [bx - ax, bz - az];
+  const l = ux * ux + uz * uz;
+  const t = l > 0 ? Math.min(1, Math.max(0, ((px - ax) * ux + (pz - az) * uz) / l)) : 0;
+  return Math.hypot(px - ax - ux * t, pz - az - uz * t);
+}
+
+/**
+ * How far two of the four-legged stand from each other, body to body (tiles): under nought, one is standing in the other.
+ * Each is as long as it is, rounded at both ends. (The birds are too small to be in anybody's way for long: far apart.)
+ */
+export function between(a: Readonly<Stand>, b: Readonly<Stand>): number {
+  const [p, q] = [TRAITS[a.stock].body, TRAITS[b.stock].body];
+  if (!p || !q) return Infinity;
+  const far = Math.hypot(a.x - b.x, a.z - b.z);
+  const reach = Math.max(p[0], p[1]) * a.size + Math.max(q[0], q[1]) * b.size;
+  if (far > reach) return far - reach;
+  const [sa, ca, sb, cb] = [
+    Math.sin(a.heading),
+    Math.cos(a.heading),
+    Math.sin(b.heading),
+    Math.cos(b.heading),
+  ];
+  const [a0, a1] = [(p[2] - p[0]) * a.size, (p[1] - p[2]) * a.size];
+  const [b0, b1] = [(q[2] - q[0]) * b.size, (q[1] - q[2]) * b.size];
+  const [ax, az, bx, bz] = [a.x + sa * a0, a.z + ca * a0, a.x + sa * a1, a.z + ca * a1];
+  const [cx, cz, dx, dz] = [b.x + sb * b0, b.z + cb * b0, b.x + sb * b1, b.z + cb * b1];
+  // (Two lines that cross are nought apart; else the nearest of the four ends to the other line.)
+  const side = (ux: number, uz: number, vx: number, vz: number, wx: number, wz: number): number =>
+    (vx - ux) * (wz - uz) - (vz - uz) * (wx - ux);
+  const crossed =
+    side(ax, az, bx, bz, cx, cz) * side(ax, az, bx, bz, dx, dz) < 0 &&
+    side(cx, cz, dx, dz, ax, az) * side(cx, cz, dx, dz, bx, bz) < 0;
+  const off = crossed
+    ? 0
+    : Math.min(
+        offLine(ax, az, cx, cz, dx, dz),
+        offLine(bx, bz, cx, cz, dx, dz),
+        offLine(cx, cz, ax, az, bx, bz),
+        offLine(dx, dz, ax, az, bx, bz),
+      );
+  return off - p[2] * a.size - q[2] * b.size;
+}
 
 export function angleDelta(a: number, b: number): number {
   let d = (b - a) % (Math.PI * 2);
@@ -354,6 +418,17 @@ interface Ground {
   off: boolean;
 }
 
+/**
+ * How a pen's ground is parted for the night: into how many pieces along each of its sides, which side they lie along where
+ * it is too close for them to lie as they like, and what is left to each then, over its breadth and its length (tiles).
+ */
+interface Beds {
+  nx: number;
+  nz: number;
+  along: 'u' | 'v' | null;
+  free: readonly [number, number];
+}
+
 /** One pen's beasts, lived a step at a time. */
 export class HerdLife {
   readonly beasts: Beast[];
@@ -362,6 +437,13 @@ export class HerdLife {
   steps = 0;
   private readonly lu: number;
   private readonly lv: number;
+  /**
+   * A pen with no room for all of them to turn about in, by place in the list: how far along its broad side each stands (a
+   * share of it). They stand in a row there, each in a place of its own, and shift a step on and a step back.
+   */
+  private readonly row: number[] | null;
+  /** How its ground is parted for the night. */
+  private readonly beds: Beds;
   /** A shove's ground: its middle and the way from the one to the other. */
   private readonly ring = new Map<Habit, Ground>();
 
@@ -373,10 +455,13 @@ export class HerdLife {
   ) {
     this.lu = Math.hypot(pen.ux, pen.uz) || 1;
     this.lv = Math.hypot(pen.vx, pen.vz) || 1;
-    this.habits = habitsOf(heads, seed, day);
+    this.row = this.placesInRow();
+    this.beds = this.parted();
+    // (In a row there is no room for goings-on.)
+    this.habits = this.row ? [] : habitsOf(heads, seed, day);
     this.beasts = heads.map((h, i) => {
       const [x, z] = this.bed(i, heads.length, day.day, h);
-      const heading = hash2(seed + i, day.day, 71) * Math.PI * 2;
+      const heading = this.lies(i, day.day);
       const gone = roosts(h.stock);
       return {
         ...h,
@@ -401,6 +486,9 @@ export class HerdLife {
         prest: gone ? 0 : 1,
         habit: null,
         since: 0,
+        held: 0,
+        asked: false,
+        lean: 0,
         show: 'none',
         rng: (Math.imul(seed + 1, 0x9e3779b1) ^ Math.imul(i * 7919 + day.day + 1, 0x85ebca6b)) >>> 0,
       };
@@ -440,6 +528,108 @@ export class HerdLife {
     return [(rx * p.ux + rz * p.uz) / (this.lu * this.lu), (rx * p.vx + rz * p.vz) / (this.lv * this.lv)];
   }
 
+  /** Where each stands in a row along the pen's broad side, or null where there is room enough for them to go about. */
+  private placesInRow(): number[] | null {
+    const big = this.heads.map((h, i) => ({ h, i, body: TRAITS[h.stock].body })).filter((k) => k.body);
+    if (big.length < 2) return null;
+    const long = Math.max(...big.map(({ h, body }) => (body![0] + body![1]) * h.size));
+    // A turning circle for each of them, or a row.
+    const ground = (this.lu + 2 * RAIL[0]) * (this.lv + RAIL[0] + RAIL[1]);
+    const wants = big.reduce((sum, { h, body }) => sum + ((body![0] + body![1]) * h.size) ** 2, 0);
+    if (long < 0.6 || wants < ground) return null;
+    // Side by side, a calf beside its mother, whatever breadth is left between them.
+    const file = big
+      .filter(({ h }) => h.follows < 0)
+      .flatMap((k) => [k, ...big.filter(({ h }) => h.follows === k.i)]);
+    const wide = file.map(({ h, body }) => 2 * body![2] * h.size);
+    const free = this.lu + 2 * RAIL[0] - wide.reduce((a, b) => a + b, 0);
+    const gap = Math.max(0, free / file.length);
+    const out = this.heads.map(() => 0.5);
+    let at = gap / 2 - RAIL[0];
+    file.forEach(({ i }, k) => {
+      out[i] = (at + wide[k]! / 2) / this.lu;
+      at += wide[k]! + gap;
+    });
+    return out;
+  }
+
+  /** The way one lies on the night a day begins. */
+  private lies(i: number, day: number): number {
+    const r = hash2(this.seed + i, day, 71);
+    // In a row they face the lane, more or less.
+    if (this.row) return this.toLane() + (r - 0.5) * 0.16;
+    const h = this.heads[i]!;
+    const body = TRAITS[h.stock].body;
+    if (h.follows >= 0 && body) return this.lies(h.follows, day) + (r - 0.5) * 0.5;
+    // Any way it likes where it has the room, and else the long way of its own piece of the ground, all of them the one way.
+    const { along } = this.beds;
+    if (!body || !along) return r * Math.PI * 2;
+    const { ux, uz, vx, vz } = this.pen;
+    const back = hash2(this.seed, day, 73) < 0.5 ? 0 : Math.PI;
+    const askew = Math.min(0.3, this.beds.free[0] / ((body[0] + body[1]) * h.size));
+    return Math.atan2(along === 'v' ? vx : ux, along === 'v' ? vz : uz) + back + (r - 0.5) * askew;
+  }
+
+  private parted(): Beds {
+    const own = this.heads.filter((o) => o.follows < 0 && !roosts(o.stock));
+    const m = Math.max(1, own.length);
+    const nx = Math.max(1, Math.min(m, Math.round(Math.sqrt((m * this.lu) / this.lv))));
+    const plain: Beds = { nx, nz: Math.ceil(m / nx), along: null, free: [0, 0] };
+    const bodies = own.flatMap((h) => {
+      const b = TRAITS[h.stock].body;
+      return b ? [[(b[0] + b[1]) * h.size, 2 * b[2] * h.size] as const] : [];
+    });
+    const [long, wide] = [Math.max(0, ...bodies.map((b) => b[0])), Math.max(0, ...bodies.map((b) => b[1]))];
+    if (Math.min(this.lu / plain.nx, this.lv / plain.nz) > long + 0.12) return plain;
+    // Close quarters: whichever way of parting it leaves most room between them.
+    let best = plain;
+    let most = -Infinity;
+    for (let n = 1; n <= m; n++)
+      for (const along of ['v', 'u'] as const) {
+        const [w, l] = [this.lu / n, this.lv / Math.ceil(m / n)];
+        const [side, end] = along === 'v' ? [w - wide, l - long] : [l - wide, w - long];
+        const room = Math.min(side, end);
+        if (room <= most + 1e-6) continue;
+        most = room;
+        best = { nx: n, nz: Math.ceil(m / n), along, free: [Math.max(0, side), Math.max(0, end)] };
+      }
+    return best;
+  }
+
+  /** The way to the lane, and to the gate. */
+  private toLane(): number {
+    return Math.atan2(this.pen.vx, this.pen.vz);
+  }
+
+  /** Whoever one would be standing in here, and deeper than it is in them now; null where it has the room. */
+  private inWay(b: Beast, x: number, z: number, heading: number): Beast | null {
+    if (!TRAITS[b.stock].body) return null;
+    const there = { stock: b.stock, size: b.size, x, z, heading };
+    // (Two with something on between them come as close as it takes, once they have squared up to it.)
+    const pair = b.habit && this.ring.get(b.habit)?.ready !== -1 ? b.habit : null;
+    for (const o of this.beasts) {
+      if (o === b || o.mode === 'gone' || (pair && pair === o.habit)) continue;
+      const d = between(there, o);
+      // (The young lean on their mothers.)
+      const kin = b.follows === o.i || o.follows === b.i ? 0.03 : TOUCH;
+      if (d >= -kin) continue;
+      const now = between(b, o);
+      if (d >= now - 1e-6) continue;
+      // One that is well in another already gets out of it whichever way it can.
+      const off = Math.hypot(x - o.x, z - o.z) - Math.hypot(b.x - o.x, b.z - o.z);
+      if (now > -0.06 || off < -1e-6) return o;
+    }
+    return null;
+  }
+
+  /** One that is in the way of somebody with something on: it gets up and goes off to where there is most room. */
+  private aside(b: Beast): void {
+    if (b.habit || b.mode === 'gone' || b.mode === 'walk' || b.asked) return;
+    if (b.mode === 'rest') b.mode = 'graze';
+    b.timer = 0;
+    b.asked = true;
+  }
+
   /** The nearest point where a beast has room for itself. */
   private inside(b: Head, x: number, z: number): [number, number] {
     const room = TRAITS[b.stock].room * b.size * 0.72 + 0.02;
@@ -453,23 +643,51 @@ export class HerdLife {
     // The hens go in at the barn door, at the back.
     if (roosts(h.stock)) return this.at(0.5, 0.02);
     const j = (k: number): number => hash2(this.seed + i, day, k) - 0.5;
+    if (this.row) return this.inRow(h, this.row[i]!, 0.5 + 0.7 * j(83));
     const to = h.follows >= 0 ? this.heads[h.follows] : undefined;
     if (to) {
-      // The young lie against their mothers.
+      // The young lie against their mothers, along her side.
       const [x, z] = this.bed(h.follows, n, day, to);
+      const [mine, hers] = [TRAITS[h.stock].body, TRAITS[to.stock].body];
+      if (mine && hers) {
+        const a = this.lies(h.follows, day);
+        // The first on one side of her and the second on the other, and so on down her flanks.
+        const young = this.heads.flatMap((o, k) => (o.follows === h.follows ? [k] : []));
+        const k = young.indexOf(i);
+        const side = (hash2(this.seed + h.follows, day, 83) < 0.5 ? 1 : -1) * (k % 2 ? -1 : 1);
+        const off = (hers[2] * to.size + mine[2] * h.size + 0.02) * side;
+        const long = (mine[0] + mine[1]) * h.size + 0.02;
+        const on =
+          ((young.length > 2 ? 0.5 : 0) - Math.floor(k / 2)) * long +
+          (young.length > 2 ? 0 : j(89) * 0.16 - 0.03);
+        return this.inside(
+          h,
+          x + Math.cos(a) * off + Math.sin(a) * on,
+          z - Math.sin(a) * off + Math.cos(a) * on,
+        );
+      }
       const a = j(83) * Math.PI * 2;
       const d = (TRAITS[to.stock].room * to.size + TRAITS[h.stock].room * h.size) * 0.8;
       return this.inside(h, x + Math.sin(a) * d, z + Math.cos(a) * d);
     }
     const beds = this.heads.filter((o) => o.follows < 0 && !roosts(o.stock));
     const m = Math.max(1, beds.length);
-    const nx = Math.max(1, Math.min(m, Math.round(Math.sqrt((m * this.lu) / this.lv))));
-    const nz = Math.ceil(m / nx);
+    const { nx, nz, along, free } = this.beds;
     const k = (Math.max(0, beds.indexOf(this.heads[i]!)) + Math.floor(hash2(this.seed, day, 79) * m)) % m;
-    return this.inside(
-      h,
-      ...this.at(((k % nx) + 0.5 + j(83) * 0.36) / nx, (Math.floor(k / nx) + 0.5 + j(89) * 0.36) / nz),
-    );
+    const [a, c] = [((k % nx) + 0.5) / nx, (Math.floor(k / nx) + 0.5) / nz];
+    if (!along) return this.inside(h, ...this.at(a + (j(83) * 0.3) / nx, c + (j(89) * 0.3) / nz));
+    // (Out of line by no more than leaves the next one its own ground.)
+    const [side, end] = [j(83) * 0.5 * free[0], j(89) * 0.5 * free[1]];
+    const [du, dv] = along === 'v' ? [side, end] : [end, side];
+    return this.at(a + du / this.lu, c + dv / this.lv);
+  }
+
+  /** A place in the row, `on` of the way up it (0 with its rump to the back rail, 1 with its head at the lane's). */
+  private inRow(h: Head, along: number, on: number): [number, number] {
+    const [back, fore] = TRAITS[h.stock].body!;
+    const [low, high] = [back * h.size - RAIL[0], this.lv + RAIL[1] - fore * h.size];
+    const c = low < high ? low + (high - low) * Math.min(1, Math.max(0, on)) : (low + high) / 2;
+    return this.at(along, c / this.lv);
   }
 
   private crowd(b: Beast, x: number, z: number): number {
@@ -483,8 +701,11 @@ export class HerdLife {
     return best;
   }
 
-  /** A step toward a place at a pace, turning as it goes and giving the others room. True once there. */
-  private go(b: Beast, x: number, z: number, pace: number, near = 0.02): boolean {
+  /**
+   * A step toward a place at a pace, turning as it goes and giving the others room. True once there. `patience`: how long it
+   * lets somebody stand in its way before it pushes by (seconds; never, unless it is said).
+   */
+  private go(b: Beast, x: number, z: number, pace: number, near = 0.02, patience = Infinity): boolean {
     const dx = x - b.x;
     const dz = z - b.z;
     const d = Math.hypot(dx, dz);
@@ -495,7 +716,8 @@ export class HerdLife {
       if (o === b || o.mode === 'gone' || (b.follows === o.i && isBird(b.stock))) continue;
       const [ox, oz] = [b.x - o.x, b.z - o.z];
       const gap = Math.hypot(ox, oz) || 1e-3;
-      const want = (mine + TRAITS[o.stock].room) * 0.95;
+      // (Going to bed, it goes to its own among the others'.)
+      const want = (mine + TRAITS[o.stock].room) * (patience < Infinity ? 0.6 : 0.95);
       if (gap >= want || d < want * 0.5) continue;
       // Round it, on the side it is already leaning to.
       const k = ((want - gap) / want) * 1.7;
@@ -507,23 +729,48 @@ export class HerdLife {
     const turn = angleDelta(b.heading, want);
     const rate = (isBird(b.stock) ? 5 : pace > TRAITS[b.stock].walk * 1.5 ? 3.4 : 1.3) * STEP;
     const t = Math.max(-rate, Math.min(rate, turn));
-    b.heading += t;
+    // Nobody walks into anybody: it waits, or turns the way there is room to, until there is.
     if (Math.abs(turn) < 1) {
       const s = Math.min(d, pace * STEP * (Math.abs(turn) < 0.4 ? 1 : 0.5));
-      const [nx, nz] = this.inside(b, b.x + Math.sin(b.heading) * s, b.z + Math.cos(b.heading) * s);
-      b.way += Math.hypot(nx - b.x, nz - b.z);
-      b.x = nx;
-      b.z = nz;
-      b.speed = s / STEP;
-    } else b.turned += Math.abs(t);
+      const to = b.heading + t;
+      const [nx, nz] = this.inside(b, b.x + Math.sin(to) * s, b.z + Math.cos(to) * s);
+      const who = this.inWay(b, nx, nz, to);
+      if (!who || b.held > patience) {
+        b.heading = to;
+        b.way += Math.hypot(nx - b.x, nz - b.z);
+        b.x = nx;
+        b.z = nz;
+        b.speed = s / STEP;
+        // (Once it has begun to push by, it goes through with it.)
+        if (!who && b.held <= patience) b.held = 0;
+        return false;
+      }
+      if (b.habit) this.aside(who);
+    }
+    const who = this.inWay(b, b.x, b.z, b.heading + t);
+    if (!who || b.held > patience) {
+      b.heading += t;
+      b.turned += Math.abs(t);
+    } else if (b.habit) this.aside(who);
+    if (who || Math.abs(turn) < 1) b.held += STEP;
     return false;
   }
 
   private face(b: Beast, x: number, z: number, rate = 2.4): void {
-    const t = angleDelta(b.heading, Math.atan2(x - b.x, z - b.z));
+    this.turnTo(b, Math.atan2(x - b.x, z - b.z), rate);
+  }
+
+  /** Round to a heading, on the spot, as soon as there is room for it (or once its patience is out); true once it faces that way. */
+  private turnTo(b: Beast, heading: number, rate: number, patience = Infinity): boolean {
+    const t = angleDelta(b.heading, heading);
     const s = Math.max(-rate * STEP, Math.min(rate * STEP, t));
+    if (b.held <= patience && this.inWay(b, b.x, b.z, b.heading + s)) {
+      b.held += STEP;
+      return false;
+    }
     b.heading += s;
     if (Math.abs(s) > 0.02) b.turned += Math.abs(s);
+    return Math.abs(t - s) < 0.02;
   }
 
   /** Puts a beast somewhere outright (a scripted push), its feet counting the ground. */
@@ -567,6 +814,8 @@ export class HerdLife {
       if (b.mode === 'act') {
         b.mode = 'look';
         b.timer = 1 + this.random(b) * 2;
+        // (Left standing close up against somebody, it does not stay there.)
+        if (beasts.some((o) => o !== b && o.mode !== 'gone' && between(b, o) < -TOUCH)) this.aside(b);
       }
       this.live(b, hour, abed);
       // Down and up through the knees at a steady pace, a few seconds each way.
@@ -599,10 +848,14 @@ export class HerdLife {
         return;
       }
       const pace = TRAITS[b.stock].walk * (roosts(b.stock) ? 1.6 : 1.1);
-      if (this.go(b, x, z, pace, 0.05) || hour > late + 1.4) {
+      const there = this.row ? this.shift(b, x, z) : this.go(b, x, z, pace, 0.05, 1.2);
+      // (Round to the way it will be lying in the morning, before it goes down.)
+      const way = this.lies(b.i, this.day.day + 1);
+      if ((there && (roosts(b.stock) || this.turnTo(b, way, 1.1, 2))) || hour > late + 1.4) {
         [b.x, b.z] = [x, z];
         b.mode = roosts(b.stock) ? 'gone' : 'rest';
         b.timer = 1e9;
+        b.held = 0;
       } else {
         b.mode = 'walk';
         b.nibble = false;
@@ -615,6 +868,10 @@ export class HerdLife {
     }
     if (b.mode === 'rest' && b.timer > 1e8) b.timer = 0;
     const wet = hour < this.day.dryFrom;
+    if (this.row) {
+      this.keepRow(b, hour, wet);
+      return;
+    }
     // The cows at the gate before milking, night and morning.
     if (b.stock === 'cow' && ((hour >= 16.3 && hour < 17.3) || (hour >= 6 && hour < 6.7)) && b.rest < 0.01) {
       const herd = this.beasts.filter((o) => o.stock === 'cow');
@@ -644,7 +901,8 @@ export class HerdLife {
     if (b.rest > 0.01) return;
     if (b.mode === 'walk') {
       const pace = TRAITS[b.stock].walk * (b.nibble ? 0.5 : 1);
-      if (this.go(b, b.tx, b.tz, pace) || b.timer < -8) {
+      if (this.go(b, b.tx, b.tz, pace) || b.timer < -8 || b.held > 1.6) {
+        b.held = 0;
         b.mode = 'graze';
         b.nibble = false;
         b.timer = (isBird(b.stock) ? 1.4 : 4) + this.random(b) * (isBird(b.stock) ? 3 : 7);
@@ -655,11 +913,70 @@ export class HerdLife {
     this.next(b, wet);
   }
 
+  /** A step on or back in a row, the feet counting the ground either way. True once it is there. */
+  private shift(b: Beast, x: number, z: number): boolean {
+    const d = Math.hypot(x - b.x, z - b.z);
+    if (d < 0.004) return true;
+    const s = Math.min(d, TRAITS[b.stock].walk * 0.5 * STEP);
+    const on = (x - b.x) * Math.sin(b.heading) + (z - b.z) * Math.cos(b.heading) >= 0;
+    b.x += ((x - b.x) / d) * s;
+    b.z += ((z - b.z) / d) * s;
+    b.way += on ? s : -s;
+    b.speed = s / STEP;
+    return false;
+  }
+
+  /** The day of one that stands in a row: it grazes and looks about, shifts a step on or back, and lies down to chew. */
+  private keepRow(b: Beast, hour: number, wet: boolean): void {
+    b.timer -= STEP;
+    // Up to the gate before milking, night and morning.
+    const milking = (hour >= 16.3 && hour < 17.3) || (hour >= 6 && hour < 6.7);
+    if (milking && b.rest < 0.01) {
+      const [x, z] = this.inRow(b, this.row![b.i]!, 1);
+      this.turnTo(b, this.toLane(), 0.5);
+      b.nibble = false;
+      b.mode = this.shift(b, x, z) ? 'look' : 'walk';
+      b.timer = 1;
+      return;
+    }
+    if (b.mode === 'rest') {
+      if (b.timer <= 0) {
+        b.mode = 'graze';
+        b.timer = 4 + this.random(b) * 8;
+      }
+      return;
+    }
+    if (b.rest > 0.01) return;
+    if (b.mode === 'walk') {
+      this.turnTo(b, this.toLane() + b.lean, 0.35);
+      if (!this.shift(b, b.tx, b.tz)) return;
+      b.mode = 'graze';
+      b.timer = 5 + this.random(b) * 9;
+      return;
+    }
+    if (b.timer > 0) return;
+    const r = this.random(b);
+    if (b.mode === 'graze' && r < 0.4) {
+      b.mode = 'look';
+      b.timer = 2 + this.random(b) * 4;
+    } else if (!wet && r > 0.9) {
+      b.mode = 'rest';
+      b.timer = 25 + this.random(b) * 45;
+    } else {
+      b.mode = 'walk';
+      b.nibble = true;
+      // (No two of them quite in line, nor quite square.)
+      b.lean = (this.random(b) - 0.5) * 0.18;
+      [b.tx, b.tz] = this.inRow(b, this.row![b.i]!, 0.1 + 0.8 * this.random(b));
+    }
+  }
+
   /** What it does next, by its own stream. */
   private next(b: Beast, wet: boolean): void {
     const bird = isBird(b.stock);
     const room = TRAITS[b.stock].room;
-    const tight = this.crowd(b, b.x, b.z) < room * 0.9;
+    const tight = b.asked || this.crowd(b, b.x, b.z) < room * 0.9;
+    b.asked = false;
     const r = tight ? 0.99 : this.random(b);
     if (b.mode === 'graze' && r < 0.28) {
       b.mode = 'look';
@@ -862,14 +1179,21 @@ export class HerdLife {
     const STAND = 0.42;
     const MEET = 0.235;
     if (g.ready < 0) {
-      // To their places first, and round to face each other.
+      // To their places first, and round to face each other; whoever is standing between them thinks better of it.
+      for (const b of this.beasts)
+        if (
+          b !== a &&
+          b !== o &&
+          offLine(b.x, b.z, x - dx * 0.5, z - dz * 0.5, x + dx * 0.5, z + dz * 0.5) < 0.3
+        )
+          this.aside(b);
       let set = 0;
       for (const [b, s] of [
         [a, -1],
         [o, 1],
       ] as const) {
         const [px, pz] = [x + dx * s * STAND, z + dz * s * STAND];
-        if (!this.near(b, px, pz, 0.07)) this.go(b, px, pz, TRAITS[b.stock].walk * 1.8, 0.05);
+        if (!this.near(b, px, pz, 0.07)) this.go(b, px, pz, TRAITS[b.stock].walk * 1.8, 0.05, 2);
         else {
           this.face(b, x, z, 5);
           if (Math.abs(angleDelta(b.heading, Math.atan2(-dx * s, -dz * s))) < 0.35) set++;
@@ -927,7 +1251,7 @@ export class HerdLife {
       const u = turn * ((t * TRAITS.lamb.run) / around - (i / n) * 0.22) + hash2(this.seed, 3, 107);
       const a = (u + turn * 0.07) * Math.PI * 2;
       const [x, z] = this.at(0.5 + Math.cos(a) * 0.4, 0.5 + Math.sin(a) * 0.38);
-      this.go(b, x, z, TRAITS[b.stock].run * (this.near(b, x, z, 0.12) ? 0.6 : 1.1), 0.02);
+      this.go(b, x, z, TRAITS[b.stock].run * (this.near(b, x, z, 0.12) ? 0.6 : 1.1), 0.02, 0.4);
     });
   }
 }
