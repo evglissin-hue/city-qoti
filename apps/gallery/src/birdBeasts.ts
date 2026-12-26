@@ -1,17 +1,23 @@
 // The birds and the cats on the beasts page (?scene=beasts&beast=hen, cock, goose, chick, crow, robin, duck, ...),
 // posed as their layers pose them, a cell at a time on the wild ones' sheets (wildBeasts.ts has the options).
 import {
-  catNear,
+  beatWings,
+  catArt,
+  clearFlex,
   flierArt,
   fowlArt,
   newFlex,
   newFowlMatrices,
   newFowlPose,
   poseFowl,
+  setJoint,
+  setNeck,
   storkArt,
   waterfowlArt,
   type AnimalLevel,
+  type Flex,
   type FlierKind,
+  type FowlArt,
   type FowlKind,
   type FowlPose,
   type Waterfowl,
@@ -22,8 +28,8 @@ import type { WildBeast } from './wildBeasts';
 
 type Clip = WildBeast['moves'][number];
 
-/** One part of a bird for this frame. */
-function put(f: WildFrame, geo: BufferGeometry, m: Matrix4): void {
+/** One part of a bird for this frame, bent if it is. */
+function put(f: WildFrame, geo: BufferGeometry, m: Matrix4, bend?: Readonly<Flex>): void {
   const i = f.n++;
   if (i >= f.m.length) {
     f.m.push(new Matrix4());
@@ -34,6 +40,13 @@ function put(f: WildFrame, geo: BufferGeometry, m: Matrix4): void {
   f.geo[i] = geo;
   f.tint[i]!.set(1, 1, 1);
   f.m[i]!.copy(m);
+  const x = f.bend[i]!;
+  if (!bend) clearFlex(x);
+  else
+    for (let k = 0; k < 4; k++) {
+      x.f[k] = bend.f[k]!;
+      x.at[k] = bend.at[k]!;
+    }
 }
 
 const m0 = new Matrix4();
@@ -41,31 +54,37 @@ const m1 = new Matrix4();
 const m2 = new Matrix4();
 const fowlPose = newFowlPose();
 const fowlM = newFowlMatrices();
+const flex = newFlex();
 const TAU = Math.PI * 2;
 
-function fowlClip(
-  kind: FowlKind,
-  coat: number,
+/** A bird on its feet: its body with the neck curving out of it, and its two legs. */
+function onFeet(a: FowlArt, pose: FowlPose, base: Matrix4, out: WildFrame): void {
+  poseFowl(a, pose, base, fowlM);
+  put(out, a.body, fowlM.body, fowlM.bend.body);
+  put(out, a.leg, fowlM.legs[0], fowlM.bend.legs[0]);
+  put(out, a.leg, fowlM.legs[1], fowlM.bend.legs[1]);
+}
+
+function feetClip(
+  art: (level: AnimalLevel) => FowlArt,
   name: string,
   o: { travel?: boolean; seconds: number; set: (p: FowlPose, at: number) => void },
 ): Clip {
-  const stride = fowlArt(kind, coat).stride;
   return {
     name,
-    travel: o.travel ? stride : 0,
+    travel: o.travel ? art('far').stride : 0,
     seconds: o.seconds,
-    pose(level: AnimalLevel, at, base, out) {
-      const a = fowlArt(kind, coat, level);
+    pose(level, at, base, out) {
       Object.assign(fowlPose, newFowlPose());
       o.set(fowlPose, at);
-      poseFowl(a, fowlPose, base, fowlM);
-      put(out, a.body, fowlM.body);
-      put(out, a.head, fowlM.head);
-      put(out, a.leg, fowlM.legs[0]);
-      put(out, a.leg, fowlM.legs[1]);
+      onFeet(art(level), fowlPose, base, out);
     },
   };
 }
+const fowlClip = (kind: FowlKind, coat: number, name: string, o: Parameters<typeof feetClip>[2]): Clip =>
+  feetClip((level) => fowlArt(kind, coat, level), name, o);
+const perchClip = (kind: FlierKind, name: string, o: Parameters<typeof feetClip>[2]): Clip =>
+  feetClip((level) => flierArt(kind, level).perch!, name, o);
 
 const fowl = (kind: FowlKind, coat: number, size: [number, number]): WildBeast => {
   const a = fowlArt(kind, coat);
@@ -102,67 +121,19 @@ const fowl = (kind: FowlKind, coat: number, size: [number, number]): WildBeast =
   };
 };
 
-/** A flying bird: its body and both wings, the big ones' hands on the arms. */
-function flyClip(kind: FlierKind, seconds: number, beat: (at: number) => [arm: number, hand: number]): Clip {
+/** A bird on the wing: a beat of `seconds`, or held to glide (`power` 0). */
+function flyClip(kind: FlierKind, seconds: number, power = 1): Clip {
   return {
-    name: 'fly',
+    name: power ? 'fly' : 'glide',
     travel: 0,
     seconds,
-    pose(_level, at, base, out) {
-      const a = flierArt(kind);
-      m0.copy(base).multiply(m1.makeTranslation(0, 0.1, 0));
-      put(out, a.body, m0);
-      const [arm, hand] = beat(at);
-      const [sx, sy, sz] = a.shoulder;
-      for (const side of [1, -1]) {
-        m1.copy(m0)
-          .multiply(m2.makeTranslation(side * sx, sy, sz))
-          .multiply(m2.makeRotationZ(side * arm))
-          .multiply(m2.makeScale(side, 1, 1));
-        put(out, a.wing, m1);
-        if (a.tip && a.wrist)
-          put(
-            out,
-            a.tip,
-            m1.multiply(m2.makeTranslation(...a.wrist)).multiply(new Matrix4().makeRotationZ(hand)),
-          );
-      }
+    pose(level, at, base, out) {
+      const a = flierArt(kind, level);
+      const up = beatWings(kind, a.wing, at, power, flex);
+      put(out, a.body, m0.copy(base).multiply(m1.makeTranslation(0, 0.1 + up, 0)), flex);
     },
   };
 }
-
-function perchClip(
-  kind: FlierKind,
-  name: string,
-  seconds: number,
-  o: { travel?: number; at: (at: number) => { bow?: number; roll?: number; up?: number; yaw?: number } },
-): Clip {
-  return {
-    name,
-    travel: o.travel ?? 0,
-    seconds,
-    pose(_level, at, base, out) {
-      const a = flierArt(kind);
-      const p = o.at(at);
-      m0.copy(base)
-        .multiply(m1.makeTranslation(0, p.up ?? 0, 0))
-        .multiply(m1.makeRotationX(p.bow ?? 0))
-        .multiply(m2.makeRotationZ(p.roll ?? 0));
-      put(out, a.perch ?? a.body, m0);
-      if (a.head && a.neck)
-        put(
-          out,
-          a.head,
-          m0
-            .multiply(m1.makeTranslation(...a.neck))
-            .multiply(m2.makeRotationY(p.yaw ?? 0))
-            .multiply(m1.makeTranslation(-a.neck[0], -a.neck[1], -a.neck[2])),
-        );
-    },
-  };
-}
-
-const still = (kind: FlierKind): Clip => perchClip(kind, 'perch', 4, { at: () => ({}) });
 
 function swimClip(kind: Waterfowl, name: string, seconds: number, down: (at: number) => number): Clip {
   return {
@@ -199,22 +170,42 @@ const swimmer = (kind: Waterfowl, size: [number, number]): WildBeast => ({
 const COATS = ['ginger', 'gray', 'bib', 'cream'] as const;
 const POSES = ['sit', 'loaf', 'curl'] as const;
 const cat = (coat: number): WildBeast => {
-  const clip = (k: number): Clip => ({
+  const clip = (k: number, look = 0): Clip => ({
     name: `${POSES[k]!} ${COATS[coat]!}`,
     travel: 0,
     seconds: 6,
-    pose(_level, _at, base, out) {
-      put(out, catNear(k * 4 + coat), base);
+    pose(_level, at, base, out) {
+      const a = catArt(k * 4 + coat);
+      const { y, z, length, way } = a.neck;
+      put(out, a.body, base, setNeck(flex, y, z, length, way, 0, look * Math.sin(at * TAU), 0));
+      const f = a.flick;
+      put(
+        out,
+        a.tail,
+        base,
+        setJoint(flex, f.y, f.z, 0.008, f.way, -0.5 * look * Math.max(0, Math.sin(at * TAU * 3))),
+      );
     },
   });
   return {
     wild: 'cat' as unknown as WildBeast['wild'],
     size: [0.14, 0.16],
-    moves: [clip(0)],
+    moves: [clip(0, 0.9)],
     stills: [clip(0), clip(1), clip(2)],
   };
 };
 
+const storkStill = (name: string, set: (at: number) => [neck: number, yaw: number, head: number]): Clip => ({
+  name,
+  travel: 0,
+  seconds: 4,
+  pose(level, at, base, out) {
+    const a = storkArt(level);
+    const [neck, yaw, head] = set(at);
+    put(out, a.body, base, setNeck(flex, a.neck.y, a.neck.z, a.neck.length, a.neck.way, neck, yaw, head));
+    put(out, a.legs, base);
+  },
+});
 const stork: WildBeast = {
   wild: 'stork' as unknown as WildBeast['wild'],
   size: [0.5, 0.54],
@@ -224,48 +215,26 @@ const stork: WildBeast = {
       travel: 0,
       seconds: 1.2,
       pose(level, at, base, out) {
-        const a = storkArt(level);
-        put(out, a.body, base);
-        const part = (g: BufferGeometry, p: readonly [number, number, number], pitch: number): void =>
-          put(
-            out,
-            g,
-            m0
-              .copy(base)
-              .multiply(m1.makeTranslation(p[0], p[1], p[2]))
-              .multiply(m2.makeRotationX(pitch))
-              .multiply(m1.makeTranslation(-p[0], -p[1], -p[2])),
-          );
-        part(a.legs, a.hip, 1.42);
-        part(a.ahead, a.neck, 0);
-        const [sx, sy, sz] = a.shoulder;
-        for (const side of [1, -1])
-          put(
-            out,
-            a.wing,
-            m0
-              .copy(base)
-              .multiply(m1.makeTranslation(side * sx, sy, sz))
-              .multiply(m2.makeRotationZ(side * (0.1 + 0.5 * Math.sin(at * TAU))))
-              .multiply(m1.makeScale(side, 1, 1)),
-          );
+        const a = storkArt(level).air;
+        const up = beatWings('stork', a.wing, at, 1, flex);
+        put(out, a.body, m0.copy(base).multiply(m1.makeTranslation(0, 0.2 + up, 0)), flex);
       },
     },
+    storkStill('clatter', (at) => [
+      -2.5 * Math.sin(Math.PI * at) ** 0.5,
+      0,
+      -0.5 * Math.sin(Math.PI * at) ** 0.5,
+    ]),
   ],
-  stills: [
-    {
-      name: 'stand',
-      travel: 0,
-      seconds: 4,
-      pose(level, _at, base, out) {
-        const a = storkArt(level);
-        put(out, a.body, base);
-        put(out, a.legs, base);
-        put(out, a.head, base);
-      },
-    },
-  ],
+  stills: [storkStill('stand', () => [0, 0, 0]), storkStill('look', () => [0, 0.8, 0])],
 };
+
+/** A caw: the crow bows into it twice, its bill thrown forward. */
+function caw(p: FowlPose, at: number): void {
+  const k = Math.max(0, Math.sin(at * TAU * 2)) ** 0.7;
+  p.tip = 0.3 * k;
+  p.stretch = -0.55 * k;
+}
 
 /** The birds and the cats, by name (BEASTS lists them). */
 export const BIRD_BEASTS: Record<string, WildBeast> = {
@@ -279,10 +248,19 @@ export const BIRD_BEASTS: Record<string, WildBeast> = {
     wild: 'crow' as unknown as WildBeast['wild'],
     size: [0.17, 0.14],
     moves: [
-      perchClip('rook', 'walk', 0.8, { travel: 0.09, at: (at) => ({ roll: 0.13 * Math.sin(at * TAU) }) }),
-      flyClip('rook', 0.57, (at) => [0.12 + 0.62 * Math.sin(at * TAU), 0]),
+      perchClip('rook', 'walk', {
+        travel: true,
+        seconds: 0.7,
+        set: (p, at) => ((p.phase = at), (p.move = 1)),
+      }),
+      perchClip('rook', 'peck', {
+        seconds: 1.4,
+        set: (p, at) => (p.down = Math.max(0, Math.sin(at * TAU)) ** 0.6),
+      }),
+      perchClip('rook', 'caw', { seconds: 1.2, set: (p, at) => caw(p, at) }),
+      flyClip('rook', 0.57),
     ],
-    stills: [still('rook')],
+    stills: [perchClip('rook', 'stand', { seconds: 4, set: () => {} }), flyClip('rook', 4, 0)],
   },
   drake: swimmer('drake', [0.18, 0.1]),
   duck: swimmer('duck', [0.18, 0.1]),
@@ -291,10 +269,8 @@ export const BIRD_BEASTS: Record<string, WildBeast> = {
   'goose-flying': {
     wild: 'goose-flying' as unknown as WildBeast['wild'],
     size: [0.62, 0.3],
-    moves: [
-      flyClip('goose', 0.84, (at) => [Math.sin(at * TAU) * 0.42 + 0.12, Math.sin(at * TAU - 1) * 0.5 - 0.08]),
-    ],
-    stills: [flyClip('goose', 4, () => [0.12, 0])],
+    moves: [flyClip('goose', 0.84)],
+    stills: [flyClip('goose', 4, 0)],
   },
   'goose-gray': fowl('goose', 1, [0.32, 0.28]),
   hen: fowl('hen', 0, [0.15, 0.135]),
@@ -304,34 +280,37 @@ export const BIRD_BEASTS: Record<string, WildBeast> = {
   kestrel: {
     wild: 'kestrel' as unknown as WildBeast['wild'],
     size: [0.4, 0.2],
-    moves: [flyClip('kestrel', 0.2, (at) => [0.32 + 0.4 * Math.sin(at * TAU), 0])],
-    stills: [flyClip('kestrel', 4, () => [0.2, 0])],
+    moves: [flyClip('kestrel', 0.2)],
+    stills: [flyClip('kestrel', 4, 0)],
   },
   owl: {
     wild: 'owl' as unknown as WildBeast['wild'],
     size: [0.2, 0.18],
     moves: [
-      flyClip('owl', 0.98, (at) => [0.16 + 0.5 * Math.sin(at * TAU), 0]),
-      perchClip('owl', 'look', 4, { at: (at) => ({ yaw: 1.4 * Math.sin(at * TAU) }) }),
+      flyClip('owl', 0.98),
+      perchClip('owl', 'look', { seconds: 4, set: (p, at) => (p.yaw = 1.4 * Math.sin(at * TAU)) }),
     ],
-    stills: [still('owl')],
+    stills: [perchClip('owl', 'perch', { seconds: 4, set: () => {} })],
   },
   robin: {
     wild: 'robin' as unknown as WildBeast['wild'],
     size: [0.1, 0.075],
     moves: [
-      perchClip('robin', 'hop', 0.22, { travel: 0.05, at: (at) => ({ up: 0.022 * Math.sin(at * Math.PI) }) }),
-      perchClip('robin', 'peck', 0.9, { at: (at) => ({ bow: 0.95 * Math.max(0, Math.sin(at * TAU)) }) }),
-      flyClip('robin', 0.12, (at) => [0.1 + 0.95 * Math.sin(at * TAU), 0]),
+      perchClip('robin', 'hop', { seconds: 0.3, set: (p, at) => (p.hop = 0.9 * Math.sin(at * Math.PI)) }),
+      perchClip('robin', 'peck', {
+        seconds: 0.9,
+        set: (p, at) => (p.down = Math.max(0, Math.sin(at * TAU)) ** 0.6),
+      }),
+      flyClip('robin', 0.12),
     ],
-    stills: [still('robin')],
+    stills: [perchClip('robin', 'perch', { seconds: 4, set: () => {} })],
   },
   stork,
   swallow: {
     wild: 'swallow' as unknown as WildBeast['wild'],
     size: [0.3, 0.12],
-    moves: [flyClip('swallow', 0.18, (at) => [Math.sin(at * TAU) * 0.75, 0])],
-    stills: [flyClip('swallow', 4, () => [0.12, 0])],
+    moves: [flyClip('swallow', 0.18)],
+    stills: [flyClip('swallow', 4, 0)],
   },
   swan: swimmer('swan', [0.28, 0.22]),
 };

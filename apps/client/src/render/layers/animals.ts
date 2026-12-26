@@ -316,7 +316,6 @@ const CATCH_UP = 2400;
 interface FowlPools {
   art: FowlArt;
   body: FramePool;
-  head: FramePool;
   leg: FramePool;
 }
 
@@ -381,7 +380,7 @@ export function animalsLayer(): AnimalsLayer {
       const art = fowlArt(b.stock as FowlKind, b.breed, level);
       const make = (g: BufferGeometry): FramePool =>
         new FramePool(ctx!.scene, g.clone(), ctx!.figures ?? ctx!.material);
-      pl = { art, body: make(art.body), head: make(art.head), leg: make(art.leg) };
+      pl = { art, body: make(art.body), leg: make(art.leg) };
       fowl.set(key, pl);
     }
     return pl;
@@ -508,7 +507,7 @@ export function animalsLayer(): AnimalsLayer {
     if (valley < 0 || Math.abs(target - valley) > 1.5) valley = target;
     else valley += dt * (ctx.mirror.clock.value.speed || 0) + (target - valley) * Math.min(1, dt * 2);
     for (const pl of pools.values()) eachPool(pl, (x) => x.begin());
-    for (const pl of fowl.values()) for (const x of [pl.body, pl.head, pl.leg]) x.begin();
+    for (const pl of fowl.values()) for (const x of [pl.body, pl.leg]) x.begin();
     blobs?.begin();
     camPos.setFromMatrixPosition(ctx.camera.matrixWorld);
     nearCount = 0;
@@ -541,7 +540,7 @@ export function animalsLayer(): AnimalsLayer {
         x.mesh.visible = x.n > 0;
       });
     for (const pl of fowl.values())
-      for (const x of [pl.body, pl.head, pl.leg]) {
+      for (const x of [pl.body, pl.leg]) {
         x.finish();
         x.mesh.visible = x.n > 0;
       }
@@ -619,10 +618,9 @@ export function animalsLayer(): AnimalsLayer {
     birdPose.sit = ease(k.side);
     birdPose.roll = dust ? Math.sin(clock * 11 + seed) * 0.32 * k.side : 0;
     poseFowl(art, birdPose, base, bird);
-    pl.body.push(bird.body);
-    pl.head.push(bird.head);
-    pl.leg.push(bird.legs[0]);
-    pl.leg.push(bird.legs[1]);
+    pl.body.push(bird.body, bird.bend.body);
+    pl.leg.push(bird.legs[0], bird.bend.legs[0]);
+    pl.leg.push(bird.legs[1], bird.bend.legs[1]);
     blobs?.push(x, y, z, art.shadow * 0.8 * b.size, art.shadow * 1.1 * b.size, heading);
   }
 
@@ -806,7 +804,7 @@ export function animalsLayer(): AnimalsLayer {
       offSpots?.();
       offSpots = null;
       for (const x of shared.values()) x.dispose();
-      for (const pl of fowl.values()) for (const x of [pl.body, pl.head, pl.leg]) x.dispose();
+      for (const pl of fowl.values()) for (const x of [pl.body, pl.leg]) x.dispose();
       fowl.clear();
       shared.clear();
       pools.clear();

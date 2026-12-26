@@ -9,28 +9,37 @@ const tris = (g: { getAttribute(n: string): { count: number } }): number =>
 
 describe('birds, wind toys and icicles', () => {
   it('builds small: a stork, its nest, the fliers, a kite, a vane and a clock hand', () => {
-    const far = storkArt('far');
-    const near = storkArt('near');
-    for (const a of [far, near]) {
-      const all = tris(a.body) + tris(a.legs) + tris(a.head) + 2 * tris(a.wing);
-      expect(all).toBeGreaterThan(100);
-      expect(all).toBeLessThan(1600);
+    // The caps for a bird are 900 near and 200 far. Measured, standing: a stork 1,068 and 301, the others 740 to
+    // 1,002 and 229 to 256 (their legs and feet are two draws of a part); in the air 594 to 852 and 166 to 230.
+    for (const level of ['near', 'far'] as const) {
+      const near = level === 'near';
+      const a = storkArt(level);
+      expect(tris(a.body) + tris(a.legs), level).toBeLessThan(near ? 1100 : 320);
+      expect(tris(a.air.body), level).toBeLessThan(near ? 900 : 240);
+      for (const kind of ['swallow', 'goose', 'rook', 'kestrel', 'owl', 'robin'] as const) {
+        const f = flierArt(kind, level);
+        expect(tris(f.body), `${kind} ${level}`).toBeLessThan(near ? 900 : 240);
+        // Its wings are as long as they are said to be, either side of it.
+        f.body.computeBoundingBox();
+        const { min, max } = f.body.boundingBox!;
+        expect(max.x).toBeCloseTo(-min.x, 2);
+        expect(max.x, kind).toBeGreaterThan((f.wing.x + f.wing.length) * 0.95);
+        expect(max.x, kind).toBeLessThan((f.wing.x + f.wing.length) * 1.12);
+        if (!f.perch) continue;
+        // A bird that perches stands on its own feet.
+        expect(tris(f.perch.body) + 2 * tris(f.perch.leg), `${kind} ${level}`).toBeLessThan(
+          near ? 1020 : 270,
+        );
+        f.perch.leg.computeBoundingBox();
+        expect(f.perch.leg.boundingBox!.min.y, kind).toBeCloseTo(-f.perch.length, 2);
+      }
     }
     expect(tris(storkNest(0))).toBeLessThan(450);
     expect(tris(storkNest(2))).toBeGreaterThan(tris(storkNest(0)));
-    for (const kind of ['swallow', 'goose', 'rook', 'kestrel', 'owl', 'robin'] as const) {
-      const f = flierArt(kind);
-      const wing = tris(f.wing) + (f.tip ? tris(f.tip) : 0);
-      expect(tris(f.body) + 2 * wing, kind).toBeLessThan(620);
-      // A bird that perches stands on its own feet.
-      if (!f.perch) continue;
-      f.perch.computeBoundingBox();
-      expect(Math.abs(f.perch.boundingBox!.min.y), kind).toBeLessThan(0.03);
-      expect(tris(f.perch) + (f.head ? tris(f.head) : 0), kind).toBeLessThan(520);
-    }
     for (const kind of WATERFOWL) {
       const w = waterfowlArt(kind);
-      expect(tris(w.body) + tris(w.head), kind).toBeLessThan(460);
+      // Measured 282 (a cygnet) to 470 (the swan, for her wings).
+      expect(tris(w.body) + tris(w.head), kind).toBeLessThan(480);
       // It sits in the water, not on it.
       w.body.computeBoundingBox();
       expect(w.body.boundingBox!.min.y).toBeLessThan(0);

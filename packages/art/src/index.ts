@@ -255,7 +255,8 @@ export {
   type StorkArt,
 } from './kits/birds';
 export { SPADE_TOP, spadeArt, WATERFOWL, waterfowlArt, type Waterfowl } from './kits/birdPaint';
-export { catCoat, catNear, catPose, type CatPose } from './kits/cats';
+export { beatWings, WING_STYLES, type Winged, type WingStyle } from './birdMotion';
+export { catArt, catCoat, catNear, catPose, type CatArt, type CatPose } from './kits/cats';
 export { FLYERS, flyerParts, swimmerParts, SWIMMERS } from './kits/smallOnes';
 export {
   DEER,

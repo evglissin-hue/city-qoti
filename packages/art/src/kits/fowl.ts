@@ -1,30 +1,54 @@
-// The yard's birds: hens in four plumages, their cock, chicks in spring, and geese. Small, so a few big
-// shapes each: the hen a boat with her tail up and her neck up, the cock all sickles and gold hackle, the goose
-// a long neck over a white barge. Two legs, so a rig of their own: a body, a head on its neck (which
-// keeps still while the body walks up to it, as a hen's does), and one leg used twice. `poseFowl` writes
-// the matrices. Facing +z, standing on y 0, tile units: a hen stands 0.13 at the comb, a goose 0.27.
+// The yard's birds: hens in four plumages, their cock, chicks in spring, and geese, white or gray. A hen is a boat,
+// deep in the breast, her tail a tent held up behind and her wings tucked along her sides; the cock stands up under sickles and
+// a cape of gold; a goose is a barge with a long neck. Each is one piece but for its legs: the neck curves out of the
+// breast (flex.ts `setNeck`), so no seam opens at a peck, and a leg bends at its hock.
+//
+// `poseFowl` moves any bird that goes on its feet (the crow and the robin of kits/birdPaint.ts too): the feet are planted and
+// swung, and the head holds still over the ground while the body flows on under it, then darts ahead. Facing +z,
+// standing on y 0, tile units: a hen stands 0.13 at the comb, a goose 0.27.
 import { Matrix4, type BufferGeometry } from 'three';
+import { flexPoint, newFlex, setJoint, setNeck, type Flex } from '../flex';
 import type { V3 } from '../geometry';
 import type { AnimalLevel } from './animals';
-import { add, blots, Hide, step, tone, type Paint, type Ring } from './coat';
+import {
+  bead,
+  bill,
+  birdLeg,
+  birdRows,
+  foldedWings,
+  legForm,
+  neckRows,
+  plume,
+  solveBirdLeg,
+  tailFan,
+  UP,
+  type BirdLeg,
+  type BirdRow,
+} from './birdForm';
+import { blots, norm, step, tone, type Paint } from './coat';
+import { onForm, Pelt } from './pelt';
 
 export type FowlKind = 'chick' | 'cock' | 'goose' | 'gosling' | 'hen';
 
+/** A bird on its feet: what it is drawn from, and how it goes. */
 export interface FowlArt {
+  /** All of it but the legs, its neck curving from `neck`. */
   body: BufferGeometry;
-  /** The neck and head, turning about `neck`. */
-  head: BufferGeometry;
-  /** One leg with its foot, hanging from the hip at its origin, `length` long. */
+  /** One leg with its foot, hanging from the hip at its origin and bending at the hock; the other is the same. */
   leg: BufferGeometry;
-  neck: V3;
-  /** The left hip (the right mirrors it). */
+  /** The neck's root (height, place along), how long it is to the head and which way it points (rad from +z up). */
+  neck: { y: number; z: number; length: number; way: number };
+  /** The left hip (the right mirrors it), its height over the sole, and the leg's bones. */
   hip: V3;
   length: number;
+  bones: BirdLeg;
   /** Ground covered by two steps, and a stroll's pace (tiles a second). */
   stride: number;
   pace: number;
-  /** The head's pitch about `neck` (+ down) that puts the bill on the ground. */
-  peck: number;
+  /** The body's tip, the neck's bend and the head's (rad, + down) that put the bill on the ground, and how far it crouches to get there (a share of its leg). */
+  peck: readonly [body: number, neck: number, head: number, crouch: number];
+  /** How far the head goes ahead of the body and falls behind it in a walk (tiles either way). */
+  thrust: number;
   shadow: number;
 }
 
@@ -41,77 +65,132 @@ export interface FowlPose {
   sit: number;
   /** The body rolled to a side (a dust bath). */
   roll: number;
+  /** Both feet off the ground together, a share of its leg's length (a crow's hop), and the body tipped (+ down, a caw). */
+  hop: number;
+  tip: number;
 }
 
 export function newFowlPose(): FowlPose {
-  return { phase: 0, move: 0, down: 0, yaw: 0, stretch: 0, sit: 0, roll: 0 };
+  return { phase: 0, move: 0, down: 0, yaw: 0, stretch: 0, sit: 0, roll: 0, hop: 0, tip: 0 };
 }
 
 export interface FowlMatrices {
   body: Matrix4;
-  head: Matrix4;
   legs: [Matrix4, Matrix4];
+  bend: { body: Flex; legs: [Flex, Flex] };
 }
 
 export function newFowlMatrices(): FowlMatrices {
-  return { body: new Matrix4(), head: new Matrix4(), legs: [new Matrix4(), new Matrix4()] };
+  return {
+    body: new Matrix4(),
+    legs: [new Matrix4(), new Matrix4()],
+    bend: { body: newFlex(), legs: [newFlex(), newFlex()] },
+  };
 }
 
 const mA = new Matrix4();
 const mB = new Matrix4();
+const legTurn = { hip: 0, hock: 0 };
+const TAU = Math.PI * 2;
+const smooth = (x: number): number => {
+  const t = Math.min(1, Math.max(0, x));
+  return t * t * (3 - 2 * t);
+};
 
-/** Writes a pose's matrices on top of `base` (the bird's place on the ground, facing its heading). */
+/** Writes a pose's matrices and bends on top of `base` (the bird's place on the ground, facing its heading). */
 export function poseFowl(a: FowlArt, pose: FowlPose, base: Matrix4, out: FowlMatrices): FowlMatrices {
   const ph = pose.phase - Math.floor(pose.phase);
   const L = a.length;
-  // Each foot is planted for three fifths of the cycle, its leg swept back at the ground's speed, then swung over.
+  const { move, sit, bend } = { move: pose.move, sit: pose.sit, bend: out.bend };
+  // Each foot is planted for three fifths of the cycle, going back at the ground's speed, then picked up high and set down ahead.
   const duty = 0.6;
-  const reach = Math.min(0.62, ((a.stride * duty) / 2 / L) * pose.move);
-  const leg = (k: number): number => {
+  const reach = ((a.stride * duty) / 2) * move;
+  const stand = 1 - sit;
+  const foot = (k: number): [z: number, y: number] => {
     const u = (ph + k * 0.5) % 1;
-    if (u < duty) return reach * (1 - (2 * u) / duty);
+    if (u < duty) return [reach * (1 - (2 * u) / duty), 0];
     const v = (u - duty) / (1 - duty);
-    return reach * (-1 + 2 * v * v * (3 - 2 * v));
+    return [
+      reach * (2 * smooth(v) - 1) - 0.1 * L * Math.sin(Math.PI * v) * move,
+      0.36 * L * Math.sin(Math.PI * v ** 0.8) * move,
+    ];
   };
-  const swing = [leg(0), leg(1)];
-  // The body rides the planted leg, and rolls over it a little.
-  const plant = Math.min(Math.abs(swing[0]!), Math.abs(swing[1]!));
-  const low = L * (1 - Math.cos(plant));
-  const sway = Math.sin(ph * Math.PI * 2) * 0.07 * pose.move;
-  const pitch = 0.5 * pose.down + 0.05 * pose.move - 0.35 * Math.max(0, pose.stretch);
-  const [, hy, hz] = a.hip;
+  const [hx, , hz] = a.hip;
+  // The body goes over the foot it stands on, a little lower than it stands, and rolls with it.
+  const swing = Math.sin(ph * TAU - 0.3) * move;
+  const sway = -swing * hx * 0.34 * stand;
+  const rise =
+    (-0.09 * move +
+      0.03 * Math.cos(2 * ph * TAU) * move +
+      pose.hop -
+      0.8 * sit -
+      a.peck[3] * pose.down * (1 - sit)) *
+    L;
+  const alarm = Math.max(0, pose.stretch);
+  const low = Math.max(0, -pose.stretch);
+  const pitch = a.peck[0] * pose.down + 0.05 * move - 0.3 * alarm + 0.1 * low + pose.tip;
   out.body
     .copy(base)
-    .multiply(mA.makeTranslation(0, hy - low - pose.sit * L * 0.86, hz))
-    .multiply(mA.makeRotationZ(sway + pose.roll))
+    .multiply(mA.makeTranslation(sway, L + rise, hz))
+    .multiply(mA.makeRotationY(-0.06 * swing))
+    .multiply(mA.makeRotationZ(0.055 * swing + pose.roll))
     .multiply(mA.makeRotationX(pitch))
-    .multiply(mA.makeTranslation(0, -hy, -hz));
-  // The head holds still over the ground while the body comes up to it, then darts on: twice a cycle.
-  const u = (ph * 2) % 1;
-  const dart = (u < 0.68 ? 0.5 - u / 0.68 : -0.5 + (u - 0.68) / 0.32) * a.stride * 0.26 * pose.move;
-  const [nx, ny, nz] = a.neck;
-  out.head
-    .copy(out.body)
-    .multiply(mA.makeTranslation(nx, ny + 0.012 * Math.max(0, pose.stretch), nz + dart))
-    .multiply(mA.makeRotationY(pose.yaw))
-    .multiply(
-      mA.makeRotationX(
-        pose.down * a.peck -
-          pitch * (1 - pose.down) -
-          0.5 * Math.max(0, pose.stretch) -
-          0.9 * Math.min(0, pose.stretch),
-      ),
-    )
-    .multiply(mA.makeTranslation(-nx, -ny, -nz));
+    .multiply(mA.makeTranslation(0, -L, -hz));
+  // Twice a cycle the head waits while the body comes up to it, then darts on: ahead by as much as it fell behind.
+  const u = (ph * 2 + 0.1) % 1;
+  const dart = u < 0.66 ? 1 - (2 * u) / 0.66 : -1 + 2 * smooth((u - 0.66) / 0.34);
+  const { y, z, length, way } = a.neck;
+  const throwOut = (2 * dart * a.thrust * move) / (length * Math.max(0.3, Math.sin(way)));
+  const down = pose.down;
+  const neck = throwOut * (1 - down) + down * a.peck[1] - 0.25 * alarm + 0.95 * low;
+  // The head keeps level whatever is under it, but for a peck, and a crow with the bill to the sky.
+  const poll =
+    (1 - down) * (-pitch - throwOut) + down * a.peck[2] - 0.35 * alarm - 0.75 * low + pose.tip * 0.4;
+  setNeck(bend.body, y, z, length, way, neck, pose.yaw, poll);
+  const [b0, b1] = a.bones.bones;
+  const [s0, s1] = a.bones.stand;
+  const rest = b0 * Math.sin(s0) + b1 * Math.sin(s1);
   for (const i of [0, 1] as const) {
-    const s = i === 0 ? 1 : -1;
-    const lift = swing[i]! * (1 - pose.sit) + pose.sit * 1.35;
+    const side = i === 0 ? 1 : -1;
+    const [fz, fy] = foot(i);
+    const hang = pose.hop > 0 ? 0.22 * L * Math.min(1, pose.hop * 3) : 0;
+    solveBirdLeg(a.bones, L + rise - fy - pose.hop * L + hang, rest + fz - hang * 0.8, legTurn);
     out.legs[i]
       .copy(base)
-      .multiply(mA.makeTranslation(s * a.hip[0], hy - low - pose.sit * L * 0.86, hz))
-      .multiply(mB.makeRotationX(-lift));
+      .multiply(mA.makeTranslation(side * hx + sway * 0.8, L + rise, hz))
+      .multiply(mB.makeRotationX(legTurn.hip));
+    setJoint(
+      bend.legs[i],
+      -b0 * Math.cos(s0),
+      b0 * Math.sin(s0),
+      b1 * 0.16,
+      Math.atan2(-Math.cos(s1), Math.sin(s1)),
+      legTurn.hock,
+    );
   }
   return out;
+}
+
+/** The neck's bend that puts a bill's tip on the ground, the body tipped by `body` and the head by `head` on top. */
+export function peckOf(
+  neck: FowlArt['neck'],
+  hip: readonly [y: number, z: number],
+  tip: V3,
+  body: number,
+  head: number,
+  crouch: number,
+): FowlArt['peck'] {
+  const x = newFlex();
+  const p: V3 = [0, 0, 0];
+  const height = (n: number): number => {
+    setNeck(x, neck.y, neck.z, neck.length, neck.way, n, 0, head);
+    flexPoint(x, tip, p);
+    return hip[0] * (1 - crouch) + (p[1] - hip[0]) * Math.cos(body) - (p[2] - hip[1]) * Math.sin(body);
+  };
+  // (Down it goes until it is there: a bend too far would bring it under itself.)
+  let n = 0;
+  while (n < 2.4 && height(n) > 0.003) n += 0.02;
+  return [body, n, head, crouch];
 }
 
 interface Plumage {
@@ -120,280 +199,311 @@ interface Plumage {
   breast: number;
   hackle: number;
   wing: number;
+  /** The long feathers of the wing, and the tail. */
+  flight: number;
   tail: number;
-  /** A second color for barred or spangled feathers. */
+  /** A second color for barred feathers. */
   fleck?: number;
 }
 
 const HENS: readonly Plumage[] = [
-  { body: 0xb0653a, breast: 0xc98452, hackle: 0xc9793f, wing: 0x94502f, tail: 0x4a2f2a },
-  { body: 0xf6efe0, breast: 0xe9dccb, hackle: 0xfaf5ea, wing: 0xe6dac8, tail: 0xf1e8d8 },
-  { body: 0x6d6670, breast: 0x8c8488, hackle: 0xcfc6bf, wing: 0x575060, tail: 0x3f3a45, fleck: 0xd9d1c8 },
-  { body: 0xdba355, breast: 0xe9bf80, hackle: 0xe6b265, wing: 0xc98d46, tail: 0x8a5a35 },
+  { body: 0xb0653a, breast: 0xcf8d5a, hackle: 0xcb7c40, wing: 0x9c5631, flight: 0x7a4029, tail: 0x4a2f2a },
+  { body: 0xf6efe0, breast: 0xefe4d2, hackle: 0xfcf7ec, wing: 0xefe5d4, flight: 0xddcfba, tail: 0xf1e8d8 },
+  {
+    body: 0x77707a,
+    breast: 0x918a90,
+    hackle: 0xcfc6bf,
+    wing: 0x6a636e,
+    flight: 0x524b58,
+    tail: 0x45404b,
+    fleck: 0xd9d1c8,
+  },
+  { body: 0xdba355, breast: 0xecc588, hackle: 0xe8b668, wing: 0xcf944c, flight: 0xa86f3a, tail: 0x8a5a35 },
 ];
-const COCK: Plumage = { body: 0xa2482c, breast: 0x3b3a3c, hackle: 0xe39a35, wing: 0x8d3f2a, tail: 0x24463f };
+const COCK: Plumage = {
+  body: 0xa2482c,
+  breast: 0x3b3a3c,
+  hackle: 0xe39a35,
+  wing: 0x8d3f2a,
+  flight: 0x5e2c22,
+  tail: 0x24463f,
+};
 /** How many plumages a hen comes in. */
 export const HEN_COATS = HENS.length;
 
 const COMB = 0xd8432f;
 const BILL = 0xe0a63c;
 const SHANK = 0xd9a040;
+const EYE = 0x1d1513;
 
-/** A leg: a thigh's end, a thin shank and three toes. */
-function legOf(near: boolean, len: number, r: number, hex: number, web = false): BufferGeometry {
-  const h = new Hide(0.2, len);
-  h.bar(
-    [
-      [0, 0.006, 0],
-      [0, -len * 0.45, -len * 0.1],
-      [0, -len + r, 0],
-    ],
-    [r * 1.5, r, r * 1.05],
-    3,
-    hex,
-  );
-  const y = -len + r * 0.35;
-  const toes = web ? [-0.62, 0.62] : near ? [-0.6, 0, 0.6] : [0];
-  const reach = r * (web ? 8 : 6.5);
-  if (web) {
-    const [a, b] = toes.map((t) => [Math.sin(t) * reach, y, Math.cos(t) * reach] as V3);
-    h.tri([0, y + r * 0.8, -r], a!, b!, hex, [0, 1, 0]);
-    h.tri([0, y, -r], a!, b!, hex, [0, -1, 0]);
-  } else
-    for (const t of toes) {
-      const tip: V3 = [Math.sin(t) * reach, y, Math.cos(t) * reach];
-      const w = r * (near ? 1 : 2.4);
-      const [p, q]: [V3, V3] = [
-        [Math.cos(t) * w, y + r * 0.7, -Math.sin(t) * w],
-        [-Math.cos(t) * w, y + r * 0.7, Math.sin(t) * w],
-      ];
-      h.tri(p, q, tip, hex, [0, 1, 0]);
-    }
-  return h.build();
-}
+const HEN_BODY: readonly BirdRow[] = [
+  [-0.05, 0.084, 0.063, 0.074, 0.0125],
+  [-0.039, 0.0845, 0.047, 0.067, 0.0225],
+  [-0.021, 0.082, 0.0345, 0.061, 0.0305],
+  [-0.002, 0.081, 0.028, 0.058, 0.0335],
+  [0.017, 0.084, 0.0275, 0.0575, 0.033],
+  [0.033, 0.0885, 0.034, 0.06, 0.028],
+  [0.0445, 0.087, 0.046, 0.0655, 0.0185],
+];
+const COCK_BODY: readonly BirdRow[] = [
+  [-0.05, 0.089, 0.068, 0.079, 0.0125],
+  [-0.037, 0.09, 0.0505, 0.071, 0.0225],
+  [-0.019, 0.089, 0.0375, 0.065, 0.0295],
+  [0, 0.0895, 0.0315, 0.0625, 0.032],
+  [0.019, 0.094, 0.033, 0.064, 0.0315],
+  [0.035, 0.0995, 0.042, 0.068, 0.026],
+  [0.046, 0.098, 0.056, 0.0755, 0.0175],
+];
 
-/** A boat of a body along z from stern to breast, its back dished between tail and neck. */
-function hull(h: Hide, rings: Ring[], seg: number, paint: Paint): void {
-  h.skin({ rings, seg, paint });
-}
-
-/** A wing folded along a side: a flat pod from the shoulder to the tips of its flights, lying close. */
-function wing(
-  h: Hide,
-  near: boolean,
-  s: number,
-  from: V3,
-  to: V3,
-  w: number,
-  thick: number,
-  paint: number,
-  tip: number,
-): void {
-  const at = (t: number, out: number, drop: number): V3 => [
-    from[0] + (to[0] - from[0]) * t + s * out,
-    from[1] + (to[1] - from[1]) * t - drop,
-    from[2] + (to[2] - from[2]) * t,
-  ];
-  h.skin({
-    rings: [
-      { p: at(0, 0, 0), rx: 0, ry: 0 },
-      { p: at(0.22, thick * 0.35, w * 0.1), rx: thick, ry: w * 0.85 },
-      ...(near ? [{ p: at(0.58, thick * 0.2, w * 0.22), rx: thick * 0.9, ry: w }] : []),
-      { p: at(1, 0, 0), rx: 0, ry: 0 },
-    ],
-    seg: near ? 6 : 4,
-    // Its feathers darken to the tips.
-    paint: (p) => tone(paint, tip, step(0.45, 0.95, (p[2] - from[2]) / (to[2] - from[2])) * 0.85),
-  });
-}
-
+/** A hen or her cock. */
 function hen(coat: number, near: boolean, cock: boolean): FowlArt {
   const c = cock ? COCK : HENS[coat % HENS.length]!;
-  const k = cock ? 1.24 : 1;
-  const body = new Hide(0.13);
-  const head = new Hide(0.13);
-  const spot = blots(coat + 3, 160);
-  const paint: Paint = (p, n) => {
-    const base = tone(
-      c.body,
-      c.breast,
-      Math.max(step(0.2, -0.6, n[1]), step(0.018, 0.04, p[2]) * step(0.6, 0, n[1])),
+  const k = cock ? 1.22 : 1;
+  const h = new Pelt(0.13 * k);
+  const up = cock ? 0.004 : 0;
+  const body = birdRows(cock ? COCK_BODY : HEN_BODY, k);
+  const spot = blots(coat + 3, 150);
+  const barred = (own: number, p: V3): number =>
+    c.fleck !== undefined && Math.sin((p[2] * 0.8 - p[1] * 0.6) * 520) + 0.8 * spot(p) > 0.35
+      ? tone(own, c.fleck, 0.5)
+      : own;
+  const paint: Paint = (p, n) =>
+    barred(
+      tone(
+        c.body,
+        c.breast,
+        Math.max(step(0.3, -0.5, n[1]), step(0.016 * k, 0.036 * k, p[2]) * step(0.75, 0, n[1])),
+      ),
+      p,
     );
-    return c.fleck !== undefined && spot(p) > 0.25 ? tone(base, c.fleck, 0.55) : base;
-  };
-  const lean = cock ? 0.006 : 0;
-  const rings: Ring[] = [
-    { p: [0, 0.074, -0.056], rx: 0, ry: 0 },
-    { p: [0, 0.07, -0.045], rx: 0.016, ry: 0.017 },
-    { p: [0, 0.06 + lean * 0.5, -0.02], rx: 0.0275, ry: 0.0285 },
-    { p: [0, 0.057 + lean, 0.008], rx: 0.0295, ry: 0.0315 },
-    { p: [0, 0.063 + lean * 1.6, 0.032], rx: 0.0215, ry: 0.027 },
-    { p: [0, 0.074 + lean * 2, 0.046], rx: 0, ry: 0 },
-  ];
-  body.within(k, [0, 0, 0], [0, 0, 0], () => {
-    hull(body, near ? rings : rings.filter((_, i) => i !== 1), near ? 9 : 5, paint);
-    // The wings, folded along her sides.
-    for (const s of [-1, 1]) {
-      wing(
-        body,
-        near,
-        s,
-        [s * 0.021, 0.071 + lean, 0.031],
-        [s * 0.017, 0.067, -0.05],
-        0.0185,
-        0.0085,
-        c.wing,
-        c.tail,
-      );
-      // The down at the top of the thigh.
-      if (near)
-        body.ball([s * 0.014, 0.039, 0.0], [0.0125, 0.0135, 0.0155], 5, 3, tone(c.body, c.breast, 0.7));
-    }
-    // The tail: a fan held up; the cock's, sickles that arch over and hang.
-    const root: V3 = [0, 0.075, -0.042];
-    if (cock)
-      for (const [x, up, back, drop, w] of (near
-        ? [
-            [0, 0.058, -0.046, -0.022, 0.0085],
-            [-0.006, 0.05, -0.054, -0.038, 0.008],
-            [0.006, 0.052, -0.05, -0.034, 0.008],
-            [-0.011, 0.036, -0.05, -0.036, 0.0075],
-            [0.011, 0.034, -0.052, -0.032, 0.0075],
-          ]
-        : [[0, 0.054, -0.05, -0.03, 0.018]]) as [number, number, number, number, number][]) {
-        // Up from the root to the arch, then over and down.
-        const top: V3 = [x * 1.6, root[1] + up, root[2] + back * 0.55];
-        const tip: V3 = [x * 2.4, top[1] + drop, root[2] + back * 1.25];
-        const side = Math.sign(x) || 1;
-        for (const o of [side, -side]) {
-          body.lock({
-            from: [x * 0.4, root[1] - 0.006, root[2] + 0.004],
-            to: top,
-            out: [o, 0.1, 0.4],
-            w,
-            belly: 0.004,
-            root: 0.8,
-            paint: c.tail,
-            tip: tone(c.tail, 0x6fae9a, 0.35),
-          });
-          body.lock({
-            from: top,
-            to: tip,
-            out: [o, 0.5, -0.4],
-            w: w * 0.85,
-            belly: 0.008,
-            root: 1,
-            paint: tone(c.tail, 0x6fae9a, 0.35),
-            tip: c.tail,
-          });
-        }
-      }
-    else
-      for (const [x, a] of (near
-        ? [
-            [0, 0.95],
-            [-0.0085, 0.8],
-            [0.0085, 0.8],
-            [0, 0.55],
-          ]
-        : [[0, 0.8]]) as [number, number][])
-        for (const o of [1, -1])
-          body.lock({
-            from: [x * 0.4, 0.068, -0.036],
-            to: [x * 1.7, 0.072 + Math.sin(a) * 0.044, -0.04 - Math.cos(a) * 0.05],
-            out: [o, 0.1, 0],
-            w: near ? 0.0095 : 0.014,
-            belly: 0.0035,
-            root: 0.7,
-            paint: tone(c.body, c.tail, 0.75),
-            tip: c.tail,
-          });
+  h.wear('feather');
+  h.form(body, {
+    rings: near ? 7 : 4,
+    seg: near ? 10 : 6,
+    ends: [0.007 * k, 0.0085 * k],
+    bands: 1,
+    plumb: UP,
+    paint,
   });
-  const neckAt: V3 = [0, (0.072 + lean * 1.6) * k, 0.03 * k];
-  head.within(k, [0, 0, 0], [0, 0, 0], () => {
-    const y = lean * 1.6;
-    // The neck in its hackle, wide at the shoulder.
-    head.skin({
-      rings: [
-        { p: [0, 0.066 + y, 0.026], rx: 0.0215, ry: 0.022 },
-        { p: [0, 0.084 + y, 0.0355], rx: 0.0155, ry: 0.0155 },
-        { p: [0, 0.104 + y, 0.0415], rx: 0.0092, ry: 0.0098 },
-        ...(near ? [] : [{ p: [0, 0.121 + y, 0.046] as V3, rx: 0, ry: 0 }]),
-      ],
-      seg: near ? 7 : 4,
-      paint: (p, n) =>
-        tone(c.hackle, c.body, 0.4 * step(0.098 + y, 0.068 + y, p[1]) + 0.3 * step(0, -0.8, n[1])),
+  foldedWings(h, body, near, {
+    from: 5.1,
+    to: 1.0,
+    top: [0.95, 0.7, 0.62, 0.62, 0.72],
+    low: [1.25, 1.72, 1.86, 1.74, 1.15],
+    lift: 0.0056 * k,
+    plumb: UP,
+    paint: (p) => barred(tone(c.wing, c.flight, step(0, -0.03 * k, p[2])), p),
+    tips: near ? { long: 0.017 * k, w: 0.0062 * k, n: 2, paint: c.flight } : undefined,
+  });
+  // The tail: a tent of feathers held up behind, and the cock's sickles arched over it.
+  const root: V3 = [0, (0.074 + up) * k, -0.041 * k];
+  for (const s of near ? [-1, 1] : [1])
+    tailFan(h, near, {
+      root: [near ? s * 0.0042 * k : 0, root[1], root[2]],
+      way: cock ? [s * 0.1, 0.74, -0.66] : [s * 0.12, 0.66, -0.74],
+      out: [s, near ? 0.16 : 0, 0.05],
+      long: (cock ? 0.052 : 0.05) * k,
+      narrow: 0.0085 * k,
+      wide: 0.0245 * k,
+      round: 0.26,
+      feathers: 4,
+      paint: near
+        ? (p) => tone(tone(c.body, c.tail, cock ? 1 : 0.7), c.tail, step(root[1], root[1] + 0.03 * k, p[1]))
+        : c.tail,
     });
-    if (near) {
-      if (cock)
-        // The hackle's long feathers lie down over the shoulder.
-        for (let i = 0; i < 7; i++) {
-          const a = (i / 7) * Math.PI * 2;
-          const d: V3 = [Math.sin(a), 0, Math.cos(a)];
-          head.lock({
-            from: add([0, 0.1 + y, 0.039], d, 0.0085),
-            to: add([0, 0.066 + y, 0.027], d, 0.0275),
-            out: [d[0], 0.6, d[2]],
-            w: 0.0085,
-            belly: 0.004,
-            paint: c.hackle,
-            tip: tone(c.hackle, 0x8a3f22, 0.6),
-          });
-        }
-      head.ball([0, 0.1085 + y, 0.0445], [0.0102, 0.0112, 0.0125], 7, 4, c.hackle);
+  if (cock) {
+    const sheen = tone(c.tail, 0x6fae9a, 0.4);
+    for (const [x, high, back, fall] of (near
+      ? [
+          [0.001, 0.069, -0.05, -0.03],
+          [-0.005, 0.06, -0.058, -0.048],
+          [0.005, 0.063, -0.054, -0.042],
+          [-0.009, 0.044, -0.056, -0.05],
+          [0.009, 0.046, -0.052, -0.046],
+        ]
+      : [
+          [-0.003, 0.064, -0.054, -0.042],
+          [0.003, 0.05, -0.058, -0.048],
+        ]) as [number, number, number, number][]) {
+      const s = Math.sign(x) || 1;
+      plume(
+        h,
+        [
+          [x * 0.5 * k, root[1] - 0.004 * k, root[2] + 0.004 * k],
+          [x * k, root[1] + high * 0.72 * k, root[2] + back * 0.3 * k],
+          [x * 1.5 * k, root[1] + high * k, root[2] + back * 0.85 * k],
+          [x * 2 * k, root[1] + (high + fall * 0.5) * k, root[2] + back * 1.35 * k],
+          [x * 2.4 * k, root[1] + (high + fall) * k, root[2] + back * 1.5 * k],
+        ],
+        (near ? 0.0085 : 0.013) * k,
+        norm([s, 0.12, 0.1]),
+        (p) => tone(c.tail, sheen, step(root[1] + high * 0.5 * k, root[1] + high * k, p[1])),
+        c.tail,
+        { cuts: near ? 5 : 3, root: 0.7, tip: 0.4 },
+      );
     }
-    // The comb in points, wattles, a bill.
-    const big = cock ? 1.75 : 1;
-    const points = near ? 3 : 1;
-    for (let i = 0; i < points; i++) {
-      const z = 0.052 - i * 0.0068;
-      const top = (near ? [0.0065, 0.0095, 0.007][i]! : 0.0095) * big;
-      for (const o of [1, -1])
-        head.tri3(
-          [0, 0.1165 + y - (near ? 0 : 0.006), z + 0.0035],
-          [o, 0, 0],
-          [0, 0.1165 + y - (near ? 0 : 0.004), z - (near ? 0.0035 : 0.013)],
-          [o, 0, 0],
-          [0, 0.118 + y + top, z - 0.0025],
-          [o, 0.3, 0],
+  }
+  // The neck in its hackle, wide at the shoulder, and the head on it.
+  h.wear('feather');
+  const neck = neckRows(
+    [
+      [0.063 + up, 0.0175, 0.0262, 0.026, 0.026],
+      [0.079 + up, 0.0285, 0.0208, 0.0205, 0.0215],
+      [0.094 + up * 1.6, 0.0368, 0.0146, 0.0145, 0.0155],
+      [0.107 + up * 2.4, 0.0425, 0.0108, 0.011, 0.0115],
+      ...(near ? [] : [[0.1125 + up * 2.6, 0.0485, 0.0106, 0.0098, 0.0118] as const]),
+    ],
+    k,
+  );
+  const [hy, hz] = [(0.1125 + up * 2.6) * k, 0.0466 * k];
+  h.form(neck, {
+    // (Far off, the head is the end of it.)
+    rings: near ? 5 : [0, 1.6, 2.6, 4],
+    seg: near ? 9 : 5,
+    ends: [0, near ? 0.008 * k : 0.01 * k],
+    bands: 1,
+    paint: (p, n) => {
+      const own = tone(c.hackle, c.body, 0.55 * step(0.1 * k, 0.07 * k, p[1]) + 0.25 * step(0, -0.8, n[1]));
+      return cock ? own : barred(own, p);
+    },
+  });
+  if (near)
+    h.ball(
+      [0, hy, hz],
+      [0.0108 * k, 0.0112 * k, 0.0132 * k],
+      8,
+      5,
+      cock ? tone(c.hackle, 0xc9602c, 0.25) : c.hackle,
+    );
+  if (near && cock)
+    // The cape: its long feathers lie down over the shoulders.
+    h.locks(
+      Array.from({ length: 11 }, (_, i) => {
+        const q = onForm(neck, 1.75 + 0.3 * (i % 2), ((i + 0.5) / 11) * TAU, 0.001);
+        return { ...q, way: [-q.way[0], -q.way[1], -q.way[2]] as V3 };
+      }),
+      {
+        long: 0.031 * k,
+        w: 0.0072 * k,
+        lift: 0.0045 * k,
+        paint: c.hackle,
+        tip: (q) => tone(q, 0x8a3f22, 0.55),
+        salt: 9,
+      },
+    );
+  h.wear('warm');
+  // The comb in points, wattles, the bare red of a cock's cheek, a bill.
+  const big = cock ? 1.7 : 1;
+  const points = near ? 4 : 1;
+  for (let i = 0; i < points; i++) {
+    const cz = near ? hz + (0.0085 - i * 0.0054) * k : hz - 0.001 * k;
+    const w = (near ? 0.0056 : 0.0105) * k;
+    const top = hy + (0.0092 + (near ? [0.0042, 0.0066, 0.0062, 0.0038][i]! : 0.0062) * big) * k;
+    const foot = hy + (near ? 0.0068 : 0.003) * k;
+    for (const o of [1, -1])
+      h.tri3(
+        [o * 0.0008, foot, cz + w],
+        [o, 0, 0],
+        [o * 0.0008, foot, cz - w],
+        [o, 0, 0],
+        [0, top, cz - 0.0018 * k],
+        [o, 0.3, 0],
+        COMB,
+      );
+  }
+  bill(
+    h,
+    near,
+    near
+      ? [
+          [0, hy - 0.0006 * k, hz + 0.0105 * k],
+          [0, hy - 0.0014 * k, hz + 0.0168 * k],
+          [0, hy - 0.0042 * k, hz + 0.0222 * k],
+        ]
+      : [
+          [0, hy - 0.001 * k, hz + 0.006 * k],
+          [0, hy - 0.004 * k, hz + 0.0215 * k],
+        ],
+    near ? [0.0042 * k, 0.0032 * k, 0.0006 * k] : [0.0045 * k, 0.0008 * k],
+    near ? [0.0038 * k, 0.0025 * k, 0.0005 * k] : [0.004 * k, 0.0006 * k],
+    BILL,
+    near ? tone(BILL, 0x8a5a2a, 0.35) : undefined,
+  );
+  if (near)
+    for (const s of [-1, 1]) {
+      if (cock)
+        h.spot(
+          [s * 0.0092 * k, hy + 0.0004 * k, hz + 0.0042 * k],
+          [s, 0.05, 0.3],
+          0.0062 * k,
+          0.0012 * k,
+          7,
           COMB,
         );
-    }
-    head.bar(
-      [
-        [0, 0.1085 + y, near ? 0.0535 : 0.043],
-        [0, 0.1055 + y, 0.066],
-      ],
-      [0.0042, 0],
-      near ? 4 : 3,
-      BILL,
-    );
-    if (near)
-      for (const s of [-1, 1]) {
-        head.spot([s * 0.0088, 0.1115 + y, 0.0485], [s, 0.15, 0.35], 0.0024, 0.0008, 5, 0x1d1513);
-        head.lock({
-          from: [s * 0.0035, 0.104 + y, 0.0545],
-          to: [s * 0.0042, 0.104 - 0.0085 * big + y, 0.0545],
-          out: [s * 0.5, 0, 1],
-          w: 0.0026 * big,
-          belly: 0.0012,
-          root: 0.8,
+      else
+        h.spot(
+          [s * 0.0093 * k, hy - 0.0004 * k, hz + 0.0046 * k],
+          [s, 0.05, 0.4],
+          0.0048 * k,
+          0.0009 * k,
+          6,
+          tone(c.hackle, COMB, 0.6),
+        );
+      bead(h, [s * 0.0102 * k, hy + 0.002 * k, hz + 0.0046 * k], [s, 0.15, 0.3], 0.0026 * k, undefined, EYE);
+      h.locks(
+        [
+          {
+            p: [s * 0.0032 * k, hy - 0.0058 * k, hz + 0.0098 * k],
+            n: norm([s, 0, 0.5]),
+            way: [0, -1, -0.12],
+          },
+        ],
+        {
+          long: 0.0088 * big * k,
+          w: 0.0032 * big * k,
           paint: COMB,
           both: true,
-        });
-      }
+          shape: [0.7, 1, 0.8],
+          curl: 0,
+          salt: 3,
+        },
+      );
+    }
+  // The down at the top of her legs is part of her, not of the leg: so one leg does for hens of every coat.
+  h.wear('feather');
+  for (const s of near ? [-1, 1] : [])
+    h.ball(
+      [s * 0.0142 * k, 0.0355 * k, 0.0005],
+      [0.0122 * k, 0.0145 * k, 0.0158 * k],
+      6,
+      4,
+      tone(c.body, c.breast, cock ? 0.4 : 0.7),
+    );
+  const length = (cock ? 0.0445 : 0.04) * k;
+  const bones = birdLeg(length, length * 0.52, 0.0065 * k, 0.0015 * k);
+  const leg = new Pelt(0.13 * k, length);
+  legForm(leg, near, bones, {
+    r: 0.0027 * k,
+    thigh: [0, 0, 0],
+    feather: SHANK,
+    skin: SHANK,
+    toes: 0.0175 * k,
   });
-  const length = 0.04 * k;
+  const at = { y: 0.071 * k, z: 0.0235 * k };
+  const [py, pz] = [(0.107 + up * 2.4) * k, 0.0425 * k];
+  const line = { ...at, length: Math.hypot(py - at.y, pz - at.z), way: Math.atan2(py - at.y, pz - at.z) };
+  const hip: V3 = [0.0135 * k, length, 0.0005];
   return {
-    body: body.build(),
-    head: head.build(),
-    leg: legOf(near, length, 0.0034 * k, SHANK),
-    neck: neckAt,
-    hip: [0.0125 * k, length, 0.002],
+    body: h.build(),
+    leg: leg.build(),
+    neck: line,
+    hip,
     length,
-    stride: 0.085 * k,
+    bones,
+    stride: 0.068 * k,
     pace: 0.11,
-    peck: 1.62,
+    peck: peckOf(line, [length, hip[2]], [0, hy - 0.0042 * k, hz + 0.0225 * k], 0.86, 0.1, 0.2),
+    thrust: 0.0095 * k,
     shadow: 0.062 * k,
   };
 }
@@ -403,152 +513,211 @@ function fluff(near: boolean, goose: boolean): FowlArt {
   const k = goose ? 1.35 : 1;
   const down = goose ? 0xd9cf8a : 0xf3d36a;
   const back = goose ? 0x9a9660 : 0xe3b956;
-  const body = new Hide(0.06);
-  const head = new Hide(0.06);
+  const h = new Pelt(0.06);
   const paint: Paint = (_p, n) => tone(down, back, 0.8 * step(0.35, 0.95, n[1]));
-  body.ball([0, 0.021 * k, -0.002], [0.0128 * k, 0.0125 * k, 0.0165 * k], near ? 7 : 4, near ? 5 : 3, paint);
-  head.ball(
-    [0, 0.0375 * k, 0.012 * k],
-    [0.0088 * k, 0.0088 * k, 0.0095 * k],
-    near ? 6 : 4,
-    near ? 4 : 2,
-    paint,
-  );
-  if (goose)
-    head.bar(
+  h.wear('fleece');
+  h.form(
+    birdRows(
       [
-        [0, 0.022 * k, 0.006],
-        [0, 0.036 * k, 0.012 * k],
+        [-0.015, 0.03, 0.0195, 0.025, 0.0062],
+        [-0.007, 0.0335, 0.0115, 0.022, 0.0122],
+        [0.003, 0.0345, 0.0095, 0.0215, 0.0134],
+        [0.0115, 0.0335, 0.0135, 0.0225, 0.0098],
       ],
-      [0.007 * k, 0.006 * k],
-      near ? 5 : 3,
-      down,
-    );
-  head.bar(
+      k,
+    ),
+    { rings: near ? 5 : 3, seg: near ? 9 : 5, ends: [0.004 * k, 0.004 * k], bands: 1, plumb: UP, paint },
+  );
+  const [hy, hz] = [(goose ? 0.0425 : 0.0395) * k, 0.0128 * k];
+  h.form(
+    neckRows(
+      [
+        [0.0265, 0.0072, 0.0086, 0.0086, 0.0086],
+        [0.034, 0.0105, goose ? 0.0062 : 0.0078, 0.007, 0.0078],
+      ],
+      k,
+    ),
+    { rings: [0, 1], seg: near ? 7 : 4, ends: [0, 0.003 * k], bands: 1, paint },
+  );
+  h.ball([0, hy, hz], [0.0092 * k, 0.009 * k, 0.0102 * k], near ? 8 : 5, near ? 5 : 3, paint);
+  bill(
+    h,
+    near,
     [
-      [0, 0.037 * k, 0.02 * k],
-      [0, 0.0358 * k, 0.0262 * k],
+      [0, hy - 0.0006 * k, hz + 0.0085 * k],
+      [0, hy - 0.0018 * k, hz + (goose ? 0.0162 : 0.0142) * k],
     ],
-    [0.0027 * k, 0],
-    3,
+    [0.0024 * k, 0.0009 * k],
+    [0.0026 * k, (goose ? 0.0018 : 0.0005) * k],
     goose ? 0x8b6d5c : 0xe79a3c,
   );
   if (near)
     for (const s of [-1, 1])
-      head.dab([s * 0.0083 * k, 0.039 * k, 0.0155 * k], [s, 0.2, 0.5], 0.0016 * k, 4, 0x1d1513);
-  const length = 0.012 * k;
+      bead(h, [s * 0.0086 * k, hy + 0.0016 * k, hz + 0.0034 * k], [s, 0.2, 0.4], 0.0019 * k, undefined, EYE);
+  const length = 0.0135 * k;
+  const bones = birdLeg(length, length * 0.5, 0.0016 * k);
+  const leg = new Pelt(0.06, length);
+  legForm(leg, false, bones, {
+    r: 0.0013 * k,
+    thigh: [0, 0, 0],
+    feather: down,
+    skin: goose ? 0x7a7050 : 0xe0a24a,
+    toes: 0.0068 * k,
+    web: goose,
+  });
+  const at = { y: 0.027 * k, z: 0.006 * k };
+  const line = { ...at, length: 0.0105 * k, way: 1.05 };
   return {
-    body: body.build(),
-    head: head.build(),
-    leg: legOf(false, length, 0.0018 * k, goose ? 0x7a7050 : 0xe0a24a),
-    neck: [0, 0.028 * k, 0.008 * k],
+    body: h.build(),
+    leg: leg.build(),
+    neck: line,
     hip: [0.006 * k, length, 0],
     length,
-    stride: 0.034 * k,
+    bones,
+    stride: 0.024 * k,
     pace: 0.12,
-    peck: 1.1,
+    peck: peckOf(line, [length, 0], [0, hy - 0.0018 * k, hz + 0.0145 * k], 0.9, 0.15, 0.15),
+    thrust: 0.0028 * k,
     shadow: 0.024 * k,
   };
 }
 
-/** Geese: white, or gray with a pale breast; a gander's knob on the bill. */
+/** Geese: white, or gray with a pale breast; a bill the color of a carrot. */
 const GEESE = [
-  { body: 0xf8f3e8, back: 0xf1eadc, edge: 0xdcd2c4, neck: 0xfaf6ec, bill: 0xe98a35 },
-  { body: 0xb9aea6, back: 0x958a86, edge: 0x6f6668, neck: 0xa79b94, bill: 0xe08a4a },
+  { body: 0xf8f3e8, back: 0xf3ecdf, edge: 0xddd3c5, neck: 0xfaf6ec, bill: 0xe98a35, bars: 0xe6dccd },
+  { body: 0xc4b9b0, back: 0x958a86, edge: 0x6f6668, neck: 0xa79b94, bill: 0xe08a4a, bars: 0xd6cbc0 },
 ] as const;
+
+const GOOSE_BODY: readonly BirdRow[] = [
+  [-0.122, 0.137, 0.112, 0.126, 0.018],
+  [-0.1, 0.142, 0.087, 0.118, 0.036],
+  [-0.062, 0.147, 0.064, 0.109, 0.052],
+  [-0.014, 0.149, 0.054, 0.104, 0.059],
+  [0.03, 0.15, 0.057, 0.105, 0.054],
+  [0.062, 0.151, 0.074, 0.112, 0.039],
+  [0.082, 0.144, 0.096, 0.121, 0.021],
+];
 
 function goose(coat: number, near: boolean): FowlArt {
   const c = GEESE[coat % GEESE.length]!;
-  const body = new Hide(0.27);
-  const head = new Hide(0.27);
-  const rings: Ring[] = [
-    { p: [0, 0.125, -0.125], rx: 0, ry: 0 },
-    { p: [0, 0.119, -0.104], rx: 0.024, ry: 0.016 },
-    { p: [0, 0.109, -0.062], rx: 0.045, ry: 0.036 },
-    { p: [0, 0.102, -0.01], rx: 0.053, ry: 0.047 },
-    { p: [0, 0.108, 0.038], rx: 0.044, ry: 0.044 },
-    { p: [0, 0.122, 0.068], rx: 0.026, ry: 0.03 },
-    { p: [0, 0.13, 0.08], rx: 0, ry: 0 },
-  ];
-  const paint: Paint = (p, n) =>
-    tone(
-      tone(c.body, c.back, step(0.1, 0.7, n[1])),
-      0xfdfaf2,
-      0.8 * step(-0.05, -0.1, p[2]) * step(0.2, -0.5, n[1]),
-    );
-  hull(body, near ? rings : rings.filter((_, i) => i !== 1 && i !== 5), near ? 10 : 6, paint);
-  for (const s of [-1, 1]) {
-    wing(body, near, s, [s * 0.036, 0.132, 0.045], [s * 0.012, 0.134, -0.128], 0.033, 0.0125, c.back, c.edge);
-    // The flights' ends, one over another.
-    if (near)
-      for (const i of [0, 1])
-        body.lock({
-          from: [s * (0.042 - 0.004 * i), 0.119 - 0.013 * i, -0.022 + 0.014 * i],
-          to: [s * (0.027 + 0.006 * i), 0.124 - 0.016 * i, -0.103 + 0.022 * i],
-          out: [s, 0.12, -0.15],
-          w: 0.0105,
-          belly: 0.0065,
-          root: 0.5,
-          paint: tone(c.back, c.edge, 0.45),
-          tip: c.edge,
-        });
-  }
+  const gray = coat % GEESE.length === 1;
+  const h = new Pelt(0.27);
+  const body = birdRows(GOOSE_BODY);
+  h.wear('feather');
+  h.form(body, {
+    rings: near ? 8 : 4,
+    seg: near ? 11 : 6,
+    ends: [0.014, 0.013],
+    bands: 1,
+    plumb: UP,
+    // White under the tail, the breast paler than the back.
+    paint: (p, n) =>
+      tone(
+        tone(c.body, c.back, step(0.15, 0.75, n[1])),
+        0xfdfaf2,
+        0.85 * step(-0.055, -0.1, p[2]) * step(0.3, -0.4, n[1]),
+      ),
+  });
+  foldedWings(h, body, near, {
+    from: 5.0,
+    to: 0.55,
+    top: [0.95, 0.62, 0.42, 0.36, 0.42],
+    low: [1.3, 1.72, 1.8, 1.62, 0.95],
+    lift: 0.0088,
+    plumb: UP,
+    paint: (p) =>
+      gray && Math.sin(p[2] * 210 + p[1] * 90) > 0.45
+        ? c.bars
+        : tone(c.back, c.edge, 0.75 * step(0.01, -0.075, p[2])),
+    tips: near ? { long: 0.042, w: 0.0115, n: 3, paint: c.edge, drop: -0.004 } : undefined,
+  });
   // The tail, short and square, a little up.
-  for (const o of [1, -1])
-    body.lock({
-      from: [0, 0.121, -0.1],
-      to: [0, 0.135, -0.148],
-      out: [0, o, 0.3],
-      w: 0.021,
-      belly: 0.002,
-      root: 0.8,
-      paint: c.body,
-      tip: 0xfdfaf2,
-    });
-  // The neck: up out of the breast in an S to a wedge of a head and an orange bill.
-  const spine: [V3, number][] = [
-    [[0, 0.112, 0.046], 0.0305],
-    [[0, 0.148, 0.074], 0.0205],
-    [[0, 0.19, 0.082], 0.0152],
-    [[0, 0.226, 0.078], 0.0142],
-    [[0, 0.247, 0.086], 0.0162],
-    [[0, 0.254, 0.106], 0.0132],
-  ];
-  const use = near ? spine : [spine[0]!, spine[2]!, spine[4]!];
-  head.skin({
-    rings: [
-      ...use.map(([p, r]) => ({ p, rx: r, ry: r })),
-      { p: near ? [0, 0.254, 0.118] : [0, 0.256, 0.112], rx: 0, ry: 0 } as Ring,
-    ],
-    seg: near ? 8 : 4,
-    paint: (_p, n) => tone(c.neck, c.edge, 0.4 * step(0, -0.9, n[1])),
+  h.wear('feather');
+  tailFan(h, near, {
+    root: [0, 0.128, -0.112],
+    way: [0, 0.32, -0.95],
+    out: [0, 0.95, 0.32],
+    long: 0.044,
+    narrow: 0.014,
+    wide: 0.026,
+    round: 0.12,
+    droop: 0.35,
+    feathers: 5,
+    paint: gray ? c.edge : c.body,
+    under: 0xfdfaf2,
   });
-  head.skin({
-    rings: [
-      { p: [0, 0.253, 0.108], rx: 0.0098, ry: 0.0112 },
-      { p: [0, 0.248, 0.13], rx: 0.0085, ry: 0.0066 },
-      { p: [0, 0.2445, 0.144], rx: near ? 0.0066 : 0, ry: near ? 0.0036 : 0 },
-      ...(near ? [{ p: [0, 0.243, 0.15] as V3, rx: 0, ry: 0 }] : []),
-    ],
-    seg: near ? 6 : 3,
-    paint: c.bill,
+  // The neck: up out of the breast in an S to a wedge of a head.
+  const neck = neckRows([
+    [0.112, 0.044, 0.036, 0.034, 0.038],
+    [0.145, 0.071, 0.0245, 0.024, 0.0255],
+    [0.18, 0.0815, 0.0168, 0.0165, 0.0175],
+    [0.214, 0.079, 0.0145, 0.0145, 0.0148],
+    [0.239, 0.0825, 0.0158, 0.0155, 0.0162],
+    [0.2535, 0.0955, 0.0166, 0.0142, 0.0165],
+    [0.2545, 0.112, 0.0126, 0.0108, 0.0128],
+  ]);
+  h.wear('feather');
+  // (Its neck is velvet, not tiles.)
+  h.wear('hide');
+  h.form(neck, {
+    rings: near ? 9 : [0, 1.6, 3.6, 6],
+    seg: near ? 8 : 5,
+    ends: [0, 0.006],
+    bands: 1,
+    paint: (p, n) => tone(tone(c.neck, c.edge, 0.35 * step(0, -0.9, n[1])), c.body, step(0.17, 0.12, p[1])),
   });
+  bill(
+    h,
+    near,
+    near
+      ? [
+          [0, 0.2535, 0.113],
+          [0, 0.2505, 0.127],
+          [0, 0.2465, 0.141],
+          [0, 0.2445, 0.1495],
+        ]
+      : [
+          [0, 0.2535, 0.11],
+          [0, 0.245, 0.149],
+        ],
+    near ? [0.0112, 0.0078, 0.0046, 0.0022] : [0.0105, 0.0032],
+    near ? [0.0098, 0.0086, 0.0082, 0.0052] : [0.0098, 0.0062],
+    c.bill,
+    near ? tone(c.bill, 0x9a4a22, 0.3) : undefined,
+  );
   if (near)
     for (const s of [-1, 1]) {
-      head.spot([s * 0.0142, 0.2535, 0.094], [s, 0.12, 0.25], 0.0036, 0.0011, 6, 0x1d1719);
-      head.spot([s * 0.0085, 0.2525, 0.1185], [s, 0.4, 0.2], 0.0014, 0.0003, 4, 0x8a4a22);
+      bead(h, [s * 0.0155, 0.2565, 0.0985], [s, 0.16, 0.25], 0.0036, gray ? c.bill : 0xe6b48a);
+      h.dab([s * 0.0088, 0.2532, 0.122], [s, 0.5, 0.1], 0.0015, 4, 0x8a4a22);
     }
   const length = 0.066;
+  const bones = birdLeg(length, 0.035, 0.013, 0.002);
+  const leg = new Pelt(0.27, length);
+  legForm(leg, near, bones, {
+    r: 0.0052,
+    thigh: [0.021, 0.018, 0.024],
+    feather: gray ? c.body : 0xfdfaf2,
+    skin: 0xe08a35,
+    toes: 0.036,
+    web: true,
+  });
+  const at = { y: 0.124, z: 0.055 };
+  const line = {
+    ...at,
+    length: Math.hypot(0.239 - at.y, 0.0825 - at.z),
+    way: Math.atan2(0.239 - at.y, 0.0825 - at.z),
+  };
   return {
-    body: body.build(),
-    head: head.build(),
-    leg: legOf(near, length, 0.0055, 0xe08a35, true),
-    neck: [0, 0.122, 0.052],
-    hip: [0.02, length, -0.004],
+    body: h.build(),
+    leg: leg.build(),
+    neck: line,
+    hip: [0.024, length, -0.004],
     length,
+    bones,
     stride: 0.12,
     pace: 0.13,
-    peck: 1.2,
+    peck: peckOf(line, [length, -0.004], [0, 0.2445, 0.15], 0.5, -0.6, 0.12),
+    thrust: 0.011,
     shadow: 0.11,
   };
 }

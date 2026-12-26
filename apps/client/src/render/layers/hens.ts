@@ -1,10 +1,11 @@
-import { hen, ShapeBuilder } from '@qoti/art';
+import { fowlArt, newFowlMatrices, newFowlPose, poseFowl, type AnimalLevel } from '@qoti/art';
 import { AGENT_STRIDE } from '@qoti/sim';
-import { Euler, Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three';
+import { Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three';
 import { hash2 } from '../coords';
 import { hensOut, type CustomReads, type HenYard } from '../customs';
 import { FramePool } from '../pool';
 import { groundY, type SurfaceReader } from '../surface';
+import { animalNear } from './animals';
 import { blobChannel, type BlobChannel } from './blobs';
 import type { LayerContext, RenderLayer } from './types';
 
@@ -13,7 +14,7 @@ import type { LayerContext, RenderLayer } from './types';
  * their wattle. They peck, look round as if spoken to, walk a few steps for no reason, and scatter when
  * somebody comes through, which is all anybody needs to know about what they cost a cart. By night and in
  * a storm they have gone in. Looks only, on the local clock: no two screens' hens stand quite alike, and
- * nobody has ever minded.
+ * nobody has ever minded. They are the yard's own hens (kits/fowl.ts), the body with its bent neck and the legs under it.
  */
 interface Hen {
   yard: HenYard;
@@ -26,12 +27,16 @@ interface Hen {
   tz: number;
   mode: 'peck' | 'look' | 'walk' | 'flee';
   timer: number;
-  /** The walk's bob and the peck's beat, in radians. */
+  /** The peck's beat (radians), and how far down her bill is (0 to 1, eased). */
   phase: number;
-  pitch: number;
+  down: number;
+  /** Her steps (cycles), how much of a walk and how much of a run it is (0 to 1, eased), and the turn of her head. */
+  steps: number;
+  move: number;
+  run: number;
+  yaw: number;
 }
 
-const VARIANTS = 3;
 /** Tiles a second, walking and running for it. */
 const STROLL = 0.24;
 const RUN = 1.5;
@@ -40,23 +45,10 @@ const SHY = 0.42;
 /** Beyond this from the camera a hen is less than a dot (tiles). */
 const SEEN = 46;
 const SIZE = 1.2;
-
-/** A hen on her own two legs, facing +z. */
-function henGeometry(variant: number): BufferGeometry {
-  const s = new ShapeBuilder();
-  // Her colors come from the first number drawn: white, red, brown.
-  let first = true;
-  hen(s, 0, 0, Math.PI / 2, () => {
-    if (!first) return 0.5;
-    first = false;
-    return (variant + 0.5) / VARIANTS;
-  });
-  for (const x of [-0.016, 0.016]) {
-    s.box(x - 0.005, -0.012, -0.004, x + 0.005, 0.03, 0.006, 0xd9a441);
-    s.box(x - 0.008, -0.012, -0.004, x + 0.008, -0.006, 0.02, 0xd9a441);
-  }
-  return s.translate(0, 0.012, 0).build();
-}
+/** Her coat in the yard's kit by her variant: white, red, gold. */
+const COATS = [1, 0, 3];
+/** Her legs go round no faster than this (times a second), whoever is behind her. */
+const PATTER = 6.5;
 
 const turnTo = (from: number, to: number, most: number): number => {
   let d = (to - from) % (Math.PI * 2);
@@ -67,12 +59,16 @@ const turnTo = (from: number, to: number, most: number): number => {
 
 export interface HensLayer extends RenderLayer {
   readonly count: number;
+  /** Hens within this many tiles are drawn in the near make; 0 turns it off. */
+  setNear(distance: number): void;
 }
 
 export function hensLayer(): HensLayer {
   let ctx: LayerContext | null = null;
   let blobs: BlobChannel | null = null;
-  const pools: FramePool[] = [];
+  /** One a coat and a make, and one of legs a make: a hen's legs are the same whatever she wears. */
+  const pools = new Map<string, FramePool>();
+  let near = 0;
   let hens: Hen[] = [];
   let seen: unknown;
   let dirty = true;
@@ -81,11 +77,25 @@ export function hensLayer(): HensLayer {
   let shown = false;
 
   const m = new Matrix4();
-  const e = new Euler(0, 0, 0, 'YXZ');
   const q = new Quaternion();
   const p = new Vector3();
+  const up = new Vector3(0, 1, 0);
   const k = new Vector3(SIZE, SIZE, SIZE);
   const cam = new Vector3();
+  const pose = newFowlPose();
+  const mats = newFowlMatrices();
+  /** Whether each coat's hens are drawn near this frame: all of one coat are, when any is (a draw is dearer than a few feathers). */
+  const close = COATS.map(() => false);
+
+  function pool(key: string, make: () => BufferGeometry): FramePool {
+    let pl = pools.get(key);
+    if (!pl) {
+      pl = new FramePool(ctx!.scene, make().clone(), ctx!.figures ?? ctx!.material, 16);
+      pools.set(key, pl);
+      pl.begin();
+    }
+    return pl;
+  }
 
   function collect(): void {
     const was = new Map(hens.map((h) => [h.seed, h]));
@@ -103,7 +113,7 @@ export function hensLayer(): HensLayer {
             : {
                 yard,
                 seed,
-                variant: Math.floor(hash2(seed, 3, 7) * VARIANTS),
+                variant: Math.floor(hash2(seed, 3, 7) * COATS.length),
                 x,
                 z,
                 heading: hash2(seed, 4, 9) * Math.PI * 2,
@@ -112,13 +122,14 @@ export function hensLayer(): HensLayer {
                 mode: 'peck',
                 timer: hash2(seed, 5, 11) * 4,
                 phase: hash2(seed, 6, 13) * 6,
-                pitch: 0,
+                down: 0,
+                steps: hash2(seed, 6, 13),
+                move: 0,
+                run: 0,
+                yaw: 0,
               },
         );
       }
-    if (hens.length > 0 && pools.length === 0)
-      for (let v = 0; v < VARIANTS; v++)
-        pools.push(new FramePool(ctx!.scene, henGeometry(v), ctx!.figures ?? ctx!.material, 16));
   }
 
   /** Somewhere else in her yard, `from` and away or anywhere. */
@@ -167,9 +178,10 @@ export function hensLayer(): HensLayer {
     }
   }
 
-  function step(h: Hen, dt: number): number {
+  function step(h: Hen, dt: number): void {
     h.timer -= dt;
-    let hop = 0;
+    let want = 0;
+    let going = 0;
     if (h.mode === 'walk' || h.mode === 'flee') {
       const dx = h.tx - h.x;
       const dz = h.tz - h.z;
@@ -183,23 +195,48 @@ export function hensLayer(): HensLayer {
         h.heading = turnTo(h.heading, Math.atan2(dx, dz), dt * (h.mode === 'flee' ? 14 : 5));
         h.x += (dx / left) * go;
         h.z += (dz / left) * go;
-        h.phase += dt * (h.mode === 'flee' ? 26 : 11);
-        hop = Math.abs(Math.sin(h.phase)) * (h.mode === 'flee' ? 0.05 : 0.008);
+        going = 1;
+        const { stride } = fowlArt('hen');
+        h.steps = (h.steps + Math.min(PATTER * dt, go / (stride * SIZE * (1 + 1.4 * h.run)))) % 1;
       }
-      h.pitch += (Math.sin(h.phase * 2) * 0.1 - h.pitch) * Math.min(1, dt * 12);
     } else if (h.mode === 'peck') {
       h.phase += dt * 5;
       // Down, a few quick ones, and up to see who noticed.
       const beat = Math.sin(h.phase * 0.31 + h.seed);
-      const want = beat > -0.1 ? 0.62 + Math.sin(h.phase * 2.2) * 0.2 : -0.08;
-      h.pitch += (want - h.pitch) * Math.min(1, dt * 9);
+      want = beat > -0.1 ? 0.74 + Math.sin(h.phase * 2.2) * 0.26 : 0;
       if (h.timer <= 0) decide(h);
     } else {
-      h.pitch += (-0.12 - h.pitch) * Math.min(1, dt * 8);
       if (h.timer > 0.4) h.heading += Math.sin(clock * 1.7 + h.seed) * dt * 0.9;
       if (h.timer <= 0) decide(h);
     }
-    return hop;
+    h.down += (want - h.down) * Math.min(1, dt * 11);
+    h.move += (going - h.move) * Math.min(1, dt * 9);
+    h.run += ((h.mode === 'flee' ? going : 0) - h.run) * Math.min(1, dt * 7);
+    // She looks about in jerks: one eye, then the other.
+    const glance = Math.floor(clock * 1.6 + h.seed * 0.37);
+    const yaw =
+      h.mode === 'look' || (h.mode === 'peck' && want === 0) ? (hash2(h.seed, glance, 47) - 0.5) * 2 : 0;
+    h.yaw += (yaw - h.yaw) * Math.min(1, dt * 20);
+  }
+
+  function draw(h: Hen, level: AnimalLevel, y: number): void {
+    const coat = COATS[h.variant]!;
+    const art = fowlArt('hen', coat, level);
+    const stamp = Math.sin(h.steps * Math.PI * 2);
+    pose.phase = h.steps;
+    pose.move = h.move;
+    pose.down = h.down * (1 - h.move);
+    pose.yaw = h.yaw * (1 - h.run);
+    // Running for it: her neck out ahead, rolling from foot to foot, half of the time off the ground.
+    pose.stretch = -0.5 * h.run;
+    pose.hop = 0.35 * h.run * Math.abs(stamp);
+    pose.roll = 0.16 * h.run * stamp;
+    m.compose(p.set(h.x, y, h.z), q.setFromAxisAngle(up, h.heading), k);
+    poseFowl(art, pose, m, mats);
+    pool(`${coat}:${level}`, () => art.body).push(mats.body, mats.bend.body);
+    const legs = pool(`legs:${level}`, () => art.leg);
+    legs.push(mats.legs[0], mats.bend.legs[0]);
+    legs.push(mats.legs[1], mats.bend.legs[1]);
   }
 
   return {
@@ -208,6 +245,10 @@ export function hensLayer(): HensLayer {
     town: true,
     get count() {
       return hens.length;
+    },
+    setNear(distance) {
+      near = distance;
+      ctx?.invalidate();
     },
     init(c) {
       ctx = c;
@@ -227,7 +268,7 @@ export function hensLayer(): HensLayer {
       if (hens.length === 0 && !shown) return false;
       const env = ctx.env;
       const roosting = (env?.night.value ?? 0) > 0.72 || (env?.storm.value ?? 0) > 0.5;
-      for (const pl of pools) pl.begin();
+      for (const pl of pools.values()) pl.begin();
       blobs?.begin();
       const step1 = Math.min(dt, 0.1);
       clock += step1;
@@ -238,25 +279,29 @@ export function hensLayer(): HensLayer {
       }
       cam.setFromMatrixPosition(ctx.camera.matrixWorld);
       let drew = 0;
-      if (!roosting)
+      if (!roosting) {
+        close.fill(false);
         for (const h of hens) {
-          const hop = step(h, step1);
+          step(h, step1);
+          if (animalNear(h.x - cam.x, h.z - cam.z, cam.y, near)) close[h.variant] = true;
+        }
+        for (const h of hens) {
           if (Math.hypot(h.x - cam.x, cam.y, h.z - cam.z) > SEEN) continue;
           const y = groundY(ctx.mirror as unknown as SurfaceReader, h.x, h.z);
-          e.set(h.pitch, h.heading, 0);
-          m.compose(p.set(h.x, y + hop, h.z), q.setFromEuler(e), k);
-          pools[h.variant]!.push(m);
+          draw(h, close[h.variant] ? 'near' : 'far', y);
           blobs?.push(h.x, y, h.z, 0.06, 0.075, h.heading);
           drew++;
         }
-      for (const pl of pools) pl.finish();
+      }
+      for (const pl of pools.values()) pl.finish();
       blobs?.end();
       const was = shown;
       shown = drew > 0;
       return shown || was;
     },
     dispose() {
-      for (const pl of pools.splice(0)) pl.dispose();
+      for (const pl of pools.values()) pl.dispose();
+      pools.clear();
       hens = [];
       ctx = null;
     },
