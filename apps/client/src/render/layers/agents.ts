@@ -99,6 +99,7 @@ import { BUBBLE_ICONS, iconAtlas, IconSprites } from '../icons';
 import { AgentPlayback } from '../agentPlayback';
 import { Pace, type PaceInput } from '../pace';
 import { doingFreeProps } from '../doingPoses';
+import { doorwayAt } from '../doorways';
 import { founderFigure } from '../duets/founders';
 import { stage } from '../duets/onNow';
 import { lookInput, type LookResident, type LookSource } from '../lookInput';
@@ -851,6 +852,8 @@ export function agentsLayer(): AgentsLayer {
     inView: inSight,
     inStepWith: (id) => steps.get(id) ?? id,
     exact: (id) => id === ctx?.mirror.riddle.peek()?.scene?.who || id === walkers?.companion,
+    door: (id, x, z, out) =>
+      ctx && !(out && tracks.get(id)?.seen === serial - 1) ? doorwayAt(ctx.mirror, id, x, z) : null,
   };
   /** Whose walk somebody walks when it is not their own: a couple's, and a baby's grown-up's. */
   const steps = new Map<number, number>();

@@ -1064,6 +1064,11 @@ void qRigSetup() {
         qAz = side * mix(${RING.az}, ${RING_UP.az}, up);
         elbow = mix(${RING.elbow}, ${RING_UP.elbow}, up);
       } else { qAx = ${RIBBON.ax}; qAy = ${RIBBON.ay}; qAz = ${RIBBON.az}; elbow = ${RIBBON.elbow}; }
+    } else if (dance && kind > 1.5) {
+      // The hand without a ribbon swings easy by the side.
+      qAx = sin(ph) * 0.35;
+      qAz = side * 0.24;
+      elbow = 0.45 + 0.15 * sin(ph);
     } else if (dance) {
       qAz = side * (1.3 + sin(ph * 2.0 + side) * 0.45);
       qAx = -0.2 + sin(ph) * 0.2 * side;
@@ -1258,8 +1263,9 @@ void qRigSetup() {
     } else if (dance) {
       // A step and a kick, alternating, one foot always on the ground. The kicking leg's knee
       // bends as it lifts.
+      // (Hand in hand, or with a ribbon, the step is a small one: a jig's would have them in each other's way.)
       float kick = max(0.0, -cos(ph) * side);
-      qAx = sin(ph) * side * 0.6 - kick * 0.2;
+      qAx = sin(ph) * side * (kind > 0.5 ? 0.34 : 0.6) - kick * 0.2;
       knee = 0.08 + kick * 0.75;
       qShift = vec3(0.0, kick * 0.014, 0.0);
       // The standing foot level, the kicking one pointed.
