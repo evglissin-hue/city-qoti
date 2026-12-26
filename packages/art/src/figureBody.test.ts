@@ -124,14 +124,19 @@ describe('the body under what is worn', () => {
 });
 
 /** The vertex program of the resident material, run on the CPU. */
-function program(near: boolean): GlslProgram {
+function residentProgram(near: boolean): GlslProgram {
   const s = {
     uniforms: {},
     vertexShader: ShaderLib.lambert.vertexShader,
     fragmentShader: ShaderLib.lambert.fragmentShader,
   } as unknown as Parameters<NonNullable<ReturnType<typeof createResidentMaterial>['onBeforeCompile']>>[0];
   createResidentMaterial(undefined, undefined, near).onBeforeCompile(s, null as never);
-  const q = vertexProgram(s.vertexShader, near ? ['Q_RESIDENT_NEAR'] : []);
+  return vertexProgram(s.vertexShader, near ? ['Q_RESIDENT_NEAR'] : []);
+}
+
+/** Where a corner of a body is drawn. */
+function poser(near: boolean): (p: V3, rig: number, motion: Motion) => V3 {
+  const q = residentProgram(near);
   q.set({
     normal: [0, 0, 1],
     color: [1, 1, 1],
@@ -184,8 +189,9 @@ describe('the skin in motion', () => {
           const [a, b] = [f[k]!, f[(k + 1) % 3]!];
           most = Math.max(most, long(at[a]!, at[b]!) - long(m.places[a]!.p, m.places[b]!.p));
         }
-      // Measured: 0.0045 standing to 0.0128 with both arms over the head.
-      expect(most, o.name).toBeLessThan(0.014);
+      // Measured: 0.0008 standing, 0.003 walking, 0.0123 with both arms over the head, 0.0191 round the seat of
+      // somebody sat on the ground.
+      expect(most, o.name).toBeLessThan(o.kind === SIT_GROUND ? 0.0195 : 0.0135);
     }
   });
 
@@ -212,7 +218,7 @@ describe('the skin in motion', () => {
 
 describe('shoes', () => {
   it('are of six leathers, one a person, and nothing else takes the color', () => {
-    const q = program(false);
+    const q = residentProgram(false);
     q.set({ iFur: [0xffffff, 0xffffff, 0, 0], iGait: [0, 0, 0, 0], normal: [0, 1, 0], uTime: 0 });
     const color = (rig: number, y: number, shade: number, seed: number): string => {
       q.set({

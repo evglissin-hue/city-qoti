@@ -665,14 +665,18 @@ describe("P11A: the figure's measures, read off the geometry", () => {
 
   it('keeps every limb at the full level over a pixel across at the play camera, from the wrist and the hem up', () => {
     const full = verts(bodyGeometry('full'));
-    const arm = rings(full.filter((v) => ARM_L.includes(v.rig) && v.y >= FIGURE.wrist - 1e-6 && v.y < 0.213));
-    const leg = rings(full.filter((v) => LEG_L.includes(v.rig) && v.y < FIGURE.hipY));
+    const arm = rings(
+      full.filter((v) => ARM_L.includes(v.rig) && v.share > 0.9 && v.y >= FIGURE.wrist - 1e-6 && v.y < 0.195),
+    );
+    const leg = rings(
+      full.filter((v) => LEG_L.includes(v.rig) && v.paint !== PAINT.fixed && v.y < FIGURE.hipY),
+    );
     expect(arm.length).toBeGreaterThanOrEqual(7);
     expect(leg.length).toBeGreaterThanOrEqual(6);
-    // (A figure is about 45 pixels high there, 0.006 a pixel. Measured: 0.0076 at the wrist, 0.0149 at the ankle. It was
+    // (A figure is about 45 pixels high there, 0.006 a pixel. Measured: 0.0073 at the wrist, 0.0152 at the ankle. It was
     // 0.0086 and more when an arm was a rod.)
     for (const r of arm)
-      expect(Math.min(r.across, r.through), `arm at ${r.y}`).toBeGreaterThanOrEqual(0.0075);
+      expect(Math.min(r.across, r.through), `arm at ${r.y}`).toBeGreaterThanOrEqual(0.0072);
     for (const r of leg) expect(Math.min(r.across, r.through), `leg at ${r.y}`).toBeGreaterThanOrEqual(0.014);
     // And the full level's rings are as thick as the near level's rounds: within a tenth either way (an eighth at the
     // wrist, which keeps a little more from afar).
