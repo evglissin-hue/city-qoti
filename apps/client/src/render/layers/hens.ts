@@ -1,4 +1,12 @@
-import { fowlArt, newFowlMatrices, newFowlPose, poseFowl, type AnimalLevel } from '@qoti/art';
+import {
+  fowlMaking,
+  HEN_STRIDE,
+  newFowlMatrices,
+  newFowlPose,
+  poseFowl,
+  type AnimalLevel,
+  type FowlArt,
+} from '@qoti/art';
 import { AGENT_STRIDE } from '@qoti/sim';
 import { Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three';
 import { hash2 } from '../coords';
@@ -56,6 +64,11 @@ const turnTo = (from: number, to: number, most: number): number => {
   if (d < -Math.PI) d += Math.PI * 2;
   return from + Math.max(-most, Math.min(most, d));
 };
+
+interface Make {
+  art: FowlArt;
+  level: AnimalLevel;
+}
 
 export interface HensLayer extends RenderLayer {
   readonly count: number;
@@ -196,8 +209,7 @@ export function hensLayer(): HensLayer {
         h.x += (dx / left) * go;
         h.z += (dz / left) * go;
         going = 1;
-        const { stride } = fowlArt('hen');
-        h.steps = (h.steps + Math.min(PATTER * dt, go / (stride * SIZE * (1 + 1.4 * h.run)))) % 1;
+        h.steps = (h.steps + Math.min(PATTER * dt, go / (HEN_STRIDE * SIZE * (1 + 1.4 * h.run)))) % 1;
       }
     } else if (h.mode === 'peck') {
       h.phase += dt * 5;
@@ -219,9 +231,15 @@ export function hensLayer(): HensLayer {
     h.yaw += (yaw - h.yaw) * Math.min(1, dt * 20);
   }
 
-  function draw(h: Hen, level: AnimalLevel, y: number): void {
+  /** What the hens of a coat are drawn from at a level: the far make while the near one is being made, null while there is neither. */
+  function makeOf(variant: number, level: AnimalLevel): Make | null {
+    const m = fowlMaking('hen', COATS[variant]!, level);
+    if (ctx?.ahead?.has(m) ?? true) return { art: m.get(), level };
+    return level === 'near' ? makeOf(variant, 'far') : null;
+  }
+
+  function draw(h: Hen, { art, level }: Make, y: number): void {
     const coat = COATS[h.variant]!;
-    const art = fowlArt('hen', coat, level);
     const stamp = Math.sin(h.steps * Math.PI * 2);
     pose.phase = h.steps;
     pose.move = h.move;
@@ -285,10 +303,14 @@ export function hensLayer(): HensLayer {
           step(h, step1);
           if (animalNear(h.x - cam.x, h.z - cam.z, cam.y, near)) close[h.variant] = true;
         }
+        const makes = COATS.map((_, v) =>
+          hens.some((h) => h.variant === v) ? makeOf(v, close[v] ? 'near' : 'far') : null,
+        );
         for (const h of hens) {
-          if (Math.hypot(h.x - cam.x, cam.y, h.z - cam.z) > SEEN) continue;
+          const make = makes[h.variant];
+          if (!make || Math.hypot(h.x - cam.x, cam.y, h.z - cam.z) > SEEN) continue;
           const y = groundY(ctx.mirror as unknown as SurfaceReader, h.x, h.z);
-          draw(h, close[h.variant] ? 'near' : 'far', y);
+          draw(h, make, y);
           blobs?.push(h.x, y, h.z, 0.06, 0.075, h.heading);
           drew++;
         }
@@ -298,6 +320,19 @@ export function hensLayer(): HensLayer {
       const was = shown;
       shown = drew > 0;
       return shown || was;
+    },
+    coming() {
+      if (near <= 0) return [];
+      return [...new Set(hens.map((h) => h.variant))].map((v) => {
+        const making = fowlMaking('hen', COATS[v]!, 'near');
+        return {
+          making,
+          ready: () => {
+            pool(`${COATS[v]!}:near`, () => making.get().body);
+            pool('legs:near', () => making.get().leg);
+          },
+        };
+      });
     },
     dispose() {
       for (const pl of pools.values()) pl.dispose();

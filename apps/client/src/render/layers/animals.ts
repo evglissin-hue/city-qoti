@@ -6,9 +6,9 @@
 // tail; down and up through the knees as a cow goes; the yard's birds on two legs (kits/fowl.ts). Only those small
 // motions run on the local clock, so a paused valley's flock still breathes and chews.
 import {
-  animalArt,
+  animalMaking,
   artKitId,
-  fowlArt,
+  fowlMaking,
   kitById,
   mixQuadPose,
   newFooting,
@@ -33,6 +33,7 @@ import {
   type Footing,
   type FowlArt,
   type FowlKind,
+  type Making,
   type QuadGaitName,
   type StockKind,
   type StockMatrices,
@@ -46,6 +47,7 @@ import {
   type BuildingView,
 } from '@qoti/sim';
 import { Euler, Matrix4, Quaternion, Vector3, type BufferGeometry, type Material, type Scene } from 'three';
+import type { Coming } from '../ahead';
 import { showerEndAt } from '../air';
 import { dayNumber } from '../birdsPlan';
 import { drawDef } from '../defs';
@@ -386,30 +388,37 @@ export function animalsLayer(): AnimalsLayer {
   const local = new Vector3();
   const camPos = new Vector3();
 
+  const makingOf = (b: Beast, level: AnimalLevel): Making<AnimalArt> =>
+    animalMaking(KIND[b.stock]!, b.breed, level, b.guise ?? GUISE[b.stock as keyof typeof GUISE]);
+  const fowlOf = (b: Beast, level: AnimalLevel): Making<FowlArt> =>
+    fowlMaking(b.stock as FowlKind, b.breed, level);
+  /** Whether a make can be drawn (where nobody makes them ahead, it is made where it is wanted). */
+  const has = (m: Making): boolean => ctx?.ahead?.has(m) ?? true;
+
+  /** The pools of a beast's make, or of its far one while the near one is being made; null while there is neither. */
   function poolsFor(b: Beast, level: AnimalLevel): QuadPools | null {
     if (!ctx) return null;
-    const kind = KIND[b.stock]!;
-    const guise = b.guise ?? GUISE[b.stock as keyof typeof GUISE];
-    const key = `${kind}:${b.breed}:${level}:${guise ?? ''}`;
-    let pl = pools.get(key);
+    const making = makingOf(b, level);
+    let pl = pools.get(making.name);
     if (!pl) {
-      const art = animalArt(kind, b.breed, level, guise);
-      pl = quadPools(ctx.scene, art, ctx.figures ?? ctx.material, level, shared);
-      pools.set(key, pl);
+      if (!has(making)) return level === 'near' ? poolsFor(b, 'far') : null;
+      pl = quadPools(ctx.scene, making.get(), ctx.figures ?? ctx.material, level, shared);
+      pools.set(making.name, pl);
     }
     return pl;
   }
 
   function fowlFor(b: Beast, level: AnimalLevel): FowlPools | null {
     if (!ctx) return null;
-    const key = `${b.stock}:${b.breed}:${level}`;
-    let pl = fowl.get(key);
+    const making = fowlOf(b, level);
+    let pl = fowl.get(making.name);
     if (!pl) {
-      const art = fowlArt(b.stock as FowlKind, b.breed, level);
+      if (!has(making)) return level === 'near' ? fowlFor(b, 'far') : null;
+      const art = making.get();
       const make = (g: BufferGeometry): FramePool =>
         new FramePool(ctx!.scene, g.clone(), ctx!.figures ?? ctx!.material);
       pl = { art, body: make(art.body), leg: make(art.leg) };
-      fowl.set(key, pl);
+      fowl.set(making.name, pl);
     }
     return pl;
   }
@@ -568,12 +577,12 @@ export function animalsLayer(): AnimalsLayer {
     for (const pl of pools.values())
       eachPool(pl, (x) => {
         x.finish();
-        x.mesh.visible = x.n > 0;
+        x.mesh.visible = x.shown;
       });
     for (const pl of fowl.values())
       for (const x of [pl.body, pl.leg]) {
         x.finish();
-        x.mesh.visible = x.n > 0;
+        x.mesh.visible = x.shown;
       }
     blobs?.end();
     return count > 0;
@@ -823,6 +832,19 @@ export function animalsLayer(): AnimalsLayer {
     },
     lives() {
       return pens.map((x) => x.life).filter(Boolean);
+    },
+    coming() {
+      const out = new Map<Making, Coming>();
+      if (near > 0)
+        for (const x of pens)
+          for (const b of x.life?.beasts ?? []) {
+            const making = isBird(b.stock) ? fowlOf(b, 'near') : makingOf(b, 'near');
+            out.set(making, {
+              making,
+              ready: () => void (isBird(b.stock) ? fowlFor(b, 'near') : poolsFor(b, 'near')),
+            });
+          }
+      return [...out.values()];
     },
     init(c) {
       ctx = c;
