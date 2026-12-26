@@ -1,6 +1,14 @@
-import { AGENT_STRIDE, AgentAnim, AgentFlags } from '@qoti/sim';
-import { describe, expect, it } from 'vitest';
-import { Pace, STROLL, strollOf, type PaceInput } from './pace';
+import { AGENT_STRIDE, AgentAnim, AgentFlags, type FestivalView } from '@qoti/sim';
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  festivalFrame,
+  festivalPose,
+  resetFestivalDance,
+  setFestivalGround,
+  setFestivalGuests,
+} from './festivalDance';
+import { green, guests } from './festivalFixture';
+import { Pace, STROLL, strollOf, type Doorway, type PaceInput } from './pace';
 
 const FRAME = 1 / 30;
 /** The sim's own walk on a road (tiles a second at 1x). */
@@ -238,11 +246,159 @@ describe('the pace folk are drawn walking at', () => {
     expect(unseen.pace.behind(7)).toBeLessThan(2.6);
   });
 
+  it('walks to a seat and up from it, however far that is from where the resident stood', () => {
+    const s = new Street();
+    for (const r of road(7, 3)) s.step([r]);
+    for (let k = 0; k < 300; k++) s.step([{ id: 7, x: 3, z: 0, anim: AgentAnim.idle }]);
+    let was = s.row(7)!;
+    const steady = (row: Row, seconds: number): void => {
+      for (let k = 0; k < seconds / FRAME; k++) {
+        s.step([row]);
+        const at = s.row(7)!;
+        expect(Math.hypot(at.x - was.x, at.z - was.z)).toBeLessThan(0.05);
+        was = at;
+      }
+    };
+    // The sim seats them in one frame, five tiles off; and has them up again as it did.
+    steady({ id: 7, x: 6, z: 4, anim: AgentAnim.sit }, 14);
+    expect(s.row(7)).toMatchObject({ x: 6, z: 4, anim: AgentAnim.sit });
+    steady({ id: 7, x: 3, z: 0 }, 14);
+    expect(s.row(7)!.x).toBeCloseTo(3, 1);
+  });
+
   it('does not come after a resident who is suddenly somewhere else', () => {
     const s = new Street();
     for (const r of road(7, 6)) s.step([r]);
     s.step([{ id: 7, x: 40, z: 22 }]);
     expect(s.row(7)).toMatchObject({ x: 40, z: 22 });
     expect(s.pace.behind(7)).toBe(0);
+  });
+});
+
+describe('a door', () => {
+  /** A house beyond x = 12.5, its door on the road before it. */
+  const door: Doorway = { x: 12.5, z: 0, fx: -1, fz: 0 };
+  const asked: boolean[] = [];
+  const at = (_id: number, x: number, z: number, out: boolean): Doorway | null => {
+    asked.push(out);
+    return Math.hypot(x - 12, z) < 1.1 ? door : null;
+  };
+
+  it('is gone in by: through the doorway and past the wall, and not a step before it', () => {
+    const s = new Street({ door: at });
+    for (const r of road(7, 12)) s.step([r]);
+    let last = s.row(7)!;
+    let seconds = 0;
+    while (seconds < 60) {
+      s.step([]);
+      seconds += FRAME;
+      const now = s.row(7);
+      if (!now) break;
+      // A scene that has them next does not get them before they are in.
+      expect(s.pace.there(7)).toBe(false);
+      expect(now.x - last.x).toBeLessThan(0.05);
+      // By the time they are at the wall they are in the doorway, whichever lane they came in.
+      if (now.x > 12.45) expect(Math.abs(now.z)).toBeLessThan(0.2);
+      last = now;
+    }
+    expect(last.x).toBeGreaterThan(13);
+    expect(s.pace.has(7)).toBe(false);
+  });
+
+  it('is come out by: from behind the wall, on foot', () => {
+    const s = new Street({ door: at });
+    // The town as it is found: whoever is out of doors is just there.
+    s.step([{ id: 3, x: 12, z: 0 }]);
+    expect(s.row(3)!.x).toBe(12);
+    asked.length = 0;
+    s.step([
+      { id: 3, x: 12, z: 0 },
+      { id: 7, x: 12, z: 0 },
+    ]);
+    expect(asked).toEqual([true]);
+    let was = s.row(7)!.x;
+    expect(was).toBeGreaterThan(13);
+    for (let x = 12; x >= 4; x -= ROAD * FRAME) {
+      s.step([{ id: 7, x, z: 0 }]);
+      const now = s.row(7)!.x;
+      expect(Math.abs(now - was)).toBeLessThan(0.05);
+      was = now;
+    }
+    expect(was).toBeLessThan(11.5);
+  });
+
+  it('is where the lamplighter comes from too, and he is at his lamp in time all the same', () => {
+    const s = new Street({ door: at });
+    const lamp = { flags: AgentFlags.lamplighter };
+    s.step([{ id: 3, x: 0, z: 0 }]);
+    s.step([{ id: 7, x: 12, z: 0, ...lamp }]);
+    expect(s.row(7)!.x).toBeGreaterThan(13);
+    for (let x = 12; x >= 9; x -= ROAD * FRAME) s.step([{ id: 7, x, z: 0, ...lamp }]);
+    expect(s.pace.behind(7)).toBeLessThan(0.3);
+    // A raider has no door here: he is where he is.
+    s.step([{ id: 9, x: 12, z: 0, flags: AgentFlags.raider }]);
+    expect(s.row(9)!.x).toBe(12);
+  });
+
+  it('is no matter where there is none: they go as far as their resident did', () => {
+    const s = new Street({ door: () => null });
+    for (const r of road(7, 12)) s.step([r]);
+    let last = 0;
+    for (let k = 0; k < 60 / FRAME && s.row(7); k++) {
+      last = s.row(7)!.x;
+      s.step([]);
+    }
+    expect(last).toBeGreaterThan(11.9);
+    expect(last).toBeLessThanOrEqual(12);
+  });
+});
+
+describe('a guest at a festival', () => {
+  afterEach(() => {
+    setFestivalGround(null);
+    resetFestivalDance();
+  });
+
+  it('stays where the dance has them, not where the sim has their spot, and goes home from there', () => {
+    const ground = green(8);
+    const f = {
+      festival: { id: 'x', name: 'x', season: 0 },
+      day: 6,
+      plan: { site: { rect: [60, 60, 67, 67] } },
+      pieces: [],
+      live: true,
+    } as unknown as FestivalView;
+    setFestivalGround(ground);
+    const folk = new Map(guests(40).map((p) => [p.id, p]));
+    const [id] = folk.keys();
+    const s = new Street();
+    const flags = AgentFlags.festival;
+    // The sim's own spot is right by the pole; they come from the south.
+    const spot = { id: id!, x: ground.centre.x, z: ground.centre.z, anim: AgentAnim.idle, flags };
+    let now = 50;
+    let was = { x: ground.centre.x, z: ground.centre.z + 9 };
+    s.step([{ ...spot, z: was.z }]);
+    for (let z = was.z; z > ground.centre.z; z -= ROAD * FRAME) s.step([{ ...spot, z }]);
+    let danced = 0;
+    for (let k = 0; k < 40 / FRAME; k++) {
+      s.step([spot]);
+      const at = s.row(id!)!;
+      setFestivalGuests(folk);
+      festivalFrame((now += FRAME), f);
+      const p = s.pace.there(id!) ? festivalPose(id!, at.x, at.z, now, f) : null;
+      if (p) {
+        danced++;
+        expect(Math.hypot(p.x - was.x, p.z - was.z)).toBeLessThan(0.09);
+      }
+      was = p ?? at;
+    }
+    expect(danced * FRAME).toBeGreaterThan(20);
+    expect(Math.hypot(was.x - spot.x, was.z - spot.z)).toBeGreaterThan(0.5);
+    // Ten o'clock: the festival is over, and the resident sets off from their spot.
+    setFestivalGuests(null);
+    const held = { x: s.row(id!)!.x, z: s.row(id!)!.z };
+    s.step([{ ...spot, flags: 0 }]);
+    const off = s.row(id!)!;
+    expect(Math.hypot(off.x - held.x, off.z - held.z)).toBeLessThan(0.09);
   });
 });
