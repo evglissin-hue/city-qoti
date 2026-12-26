@@ -46,8 +46,8 @@ export const coatOf = (fr: CanineFrame): Coat => {
 /** How far back a collie's white ruff comes at each height (withers' heights): round the withers, forward of the shoulder, back along the chest. */
 const ruffHem = (y: number): number => 0.24 + 0.05 * bump(y, 0.7, 0.2);
 
-/** The trunk's markings, each with an edge drawn by hand. */
-export function trunkPaint(fr: CanineFrame, c: Coat): Painting {
+/** The trunk's markings, each with an edge drawn by hand (`near`), or washed over a mesh too coarse for one. */
+export function trunkPaint(fr: CanineFrame, c: Coat, near = true): Painting {
   const { H } = fr.br;
   const edge = blots(fr.breed * 7 + fr.coat + 3, 14 / H);
   const fine = blots(fr.breed * 5 + 11, 30 / H);
@@ -104,7 +104,11 @@ export function trunkPaint(fr: CanineFrame, c: Coat): Painting {
     case HOUND:
       return {
         ground: c.main,
-        marks: [belly(0.57), fr.coat === 1 ? saddle(0.7, -0.36, 0.26, c.dark) : breast(0.4, 0.55)],
+        // (Washed, white spreads up from the corner it is on: it is laid lower to end where it does up close.)
+        marks: [
+          belly(near ? 0.57 : 0.5),
+          fr.coat === 1 ? saddle(0.7, -0.36, 0.26, c.dark) : breast(0.4, 0.55),
+        ],
       };
     default:
       return {
@@ -137,7 +141,7 @@ export function* canineBody(fr: CanineFrame, level: AnimalLevel): Steps<BufferGe
   const c = coatOf(fr);
   const h = new Pelt(H * 1.3);
   const form = trunk(br.trunk, H);
-  const drawn = trunkPaint(fr, c);
+  const drawn = trunkPaint(fr, c, near);
   const coat = near ? drawn : washed(drawn, drawn.marks.length - 1);
   h.wear(breed === HOUND ? 'hair' : 'fur');
   yield* h.forming(form, {

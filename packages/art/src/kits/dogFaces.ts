@@ -97,7 +97,7 @@ function* neck(h: Pelt, fr: CanineFrame, c: Coat, near: boolean): Steps<void> {
     marks.push({ at: (p) => 0.6 + 0.08 * edge(p) - along(p) + 0.7 * under(p), paint: c.light });
   if (breed === HOUND) {
     marks.push({
-      at: (p) => under(p) - 0.05 + 0.02 * edge(p) - 0.08 * step(0.45, 1, along(p)),
+      at: (p) => under(p) - (near ? 0.05 : 0.1) + 0.02 * edge(p) - 0.08 * step(0.45, 1, along(p)),
       paint: c.light,
     });
     if (coat === 1)
