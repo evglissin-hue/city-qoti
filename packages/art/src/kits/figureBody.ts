@@ -332,6 +332,9 @@ function legPoint(slot: number, y: number, thick: number): V3 {
 
 /** The hem's height round the leg: it rests on the instep before and hangs lower over the heel. */
 const hemHeight = (slot: number): number => LEG_HEM + 0.0016 * Math.cos(legAngle(slot));
+/** What moves the hem: the shin, but over the heel the foot, so that a heel that comes up takes it along and stays under it. */
+const hemRig = (slot: number, side: 1 | -1): Rig =>
+  slot > 5 && slot < 9 ? (side > 0 ? RIG.shoeL : RIG.shoeR) : side > 0 ? RIG.shinL : RIG.shinR;
 
 /** The body below the head: a neck, a shirt with its sleeves, a belt, trousers, hands and shoes. */
 export function body(b: RigBuilder, mk: Make): void {
@@ -597,7 +600,7 @@ function leg(
     slots.map((slot) => {
       const p = legPoint(slot, LEG_HEM, thick);
       p[1] = hemHeight(slot);
-      return knot(mirror(p, side), side > 0 ? RIG.shinL : RIG.shinR);
+      return knot(mirror(p, side), hemRig(slot, side));
     }),
   );
 }
@@ -611,7 +614,7 @@ function hemLining(b: RigBuilder, side: 1 | -1, near: boolean, thick: number, le
   const rim = slots.map((slot) => {
     const p = legPoint(slot, LEG_HEM, thick);
     p[1] = hemHeight(slot);
-    return knot(mirror(p, side), shin);
+    return knot(mirror(p, side), hemRig(slot, side));
   });
   s.cap(rim, knot(mirror([LEG_FORM.rows[LEG_FORM.rows.length - 1]![5], LEG_HEM + 0.002, 0], side), shin), {
     ...legs,
