@@ -105,7 +105,8 @@ vec4 qHemLeg(float y, float arc, float side, float wide, float ax, float k, floa
   float c2 = max(cos(ax + k), 0.22);
   float u = clamp((deep - yk) / c2, 0.0, ${f(HEM.shin)});
   // (A shin that lies back has its calf uppermost: the cloth meets it that much higher.)
-  float most = mix(${f(HEM.shin)}, clamp(arc - ${f(HEM.thigh)}, 0.0, 0.05) + 0.008, smoothstep(0.55, 1.05, ax + k));
+  // (And of one kicked up behind it, less: it slides off that, and hangs over the back of the knee.)
+  float most = mix(${f(HEM.shin)}, mix(clamp(arc - ${f(HEM.thigh)}, 0.0, 0.05) + 0.008, 0.016, smoothstep(1.15, 1.6, ax + k)), smoothstep(0.55, 1.05, ax + k));
   float dz = -clamp((deep + 0.012 * abs(s2) - yk) / c2, 0.0, most) * s2;
   float apart = sqrt(dz * dz + 0.000004);
   float zf = zt + 0.5 * (dz + apart - 0.002);
@@ -124,8 +125,8 @@ vec4 qHemLeg(float y, float arc, float side, float wide, float ax, float k, floa
 float qHemRide(float y, float ax, float k, float up) {
   float deep = max(0.0, ${f(FIGURE.hipY)} - y);
   float past = max(0.0, deep - ${f(HEM.thigh)});
-  float low = ${f(FIGURE.hipY)} + up - (deep - past) * cos(ax) - past * cos(ax + k) + 0.016 * smoothstep(0.95, 1.35, ax + k) * smoothstep(0.0, 0.02, past);
-  return max(0.0, low - y) * smoothstep(0.4, 1.2, ax + k) * smoothstep(0.02, 0.09, deep);
+  float low = ${f(FIGURE.hipY)} + up - (deep - past) * cos(ax) - past * max(cos(ax + k), 0.12) + 0.016 * smoothstep(0.95, 1.35, ax + k) * smoothstep(0.0, 0.02, past);
+  return max(0.0, low - y) * smoothstep(0.8, 1.6, ax + k) * smoothstep(0.02, 0.09, deep);
 }
 // The line the cloth takes along a sitter's leg: the point of it s from the hip, round the knee and on down.
 vec3 qLapAt(float s, float side, float wide, float ax, float fall, float az, float ay) {
@@ -259,7 +260,8 @@ vec3 qHem(float px, float py, float pz, float x, float y, float z, float wide, f
   float hL = legL.x * nx + legL.y * nz + eL + room - (x < 0.0 ? apart : 0.0);
   float hR = legR.x * nx + legR.y * nz + eR + room - (x > 0.0 ? apart : 0.0);
   float most = max(hH, max(hL, hR));
-  float soft = mix(700.0, 260.0, smoothstep(0.0, 0.08, deep));
+  // (Between two legs far apart it is a sail and no board: drawn tight, all of its cloth would lie on the legs.)
+  float soft = min(mix(700.0, 260.0, smoothstep(0.0, 0.08, deep)), 9.0 / max(gone, 0.01));
   float wH = exp((hH - most) * soft);
   float wL = exp((hL - most) * soft);
   float wR = exp((hR - most) * soft);
