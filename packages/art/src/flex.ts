@@ -3,7 +3,7 @@
 // one instanced mesh and one matrix; a part that bends carries eight numbers more an instance, and one that does
 // not carries zeros and is drawn as it was built.
 //
-// Three ways to bend, by `at[3]`:
+// Five ways to bend, by `at[3]`:
 //
 // - 1, a back: a run along z through (y `at[0]`, z `at[1]`), `at[2]` either way from its middle to the shoulders and
 //   to the hips. `f` is its arch (radians at the shoulders, as much the other way at the hips: + is the back up and
@@ -14,6 +14,12 @@
 //   side of it: a poll, a fetlock.
 // - 3, a whip: from a root (y `at[0]`, z `at[1]`) out along the direction `f[3]`, a curve that turns evenly by pitch
 //   `f[0]` and yaw `f[1]` (and rolls by `f[2]`) over `at[2]` tiles: a tail, a long ear.
+// - 4, wings: a bird built with them out along x, body and all. What lies past `at[0]` to either side (at the height
+//   `at[1]`, the wing's own line at z 0) lifts at the shoulder by `f[0]` (+ up) and turns evenly on from there over
+//   `at[2]` tiles: up by `f[1]`, back by `f[2]`, its leading edge down by `f[3]`. What lies nearer in stays as it is.
+// - 5, a neck: from a root (y `at[0]`, z `at[1]`) out along the direction `f[3]` for `at[2]` tiles, a curve that turns
+//   by pitch `f[0]` and half of the yaw `f[1]`, and at its end the head, turned there by the pitch `f[2]` and the other
+//   half of the yaw. The root does not move, so no seam opens where it meets the chest.
 import {
   DynamicDrawUsage,
   InstancedBufferAttribute,
@@ -29,7 +35,7 @@ export interface Flex {
   at: [number, number, number, number];
 }
 
-export const FLEX = { none: 0, back: 1, joint: 2, whip: 3 } as const;
+export const FLEX = { none: 0, back: 1, joint: 2, whip: 3, wings: 4, neck: 5 } as const;
 /** Floats an instance: `f` and `at`. */
 export const FLEX_SIZE = 8;
 export const FLEX_ATTRIBUTES = ['iFlex', 'iFlexAt'] as const;
@@ -94,6 +100,44 @@ export function setWhip(
   return out;
 }
 
+/** Wings built out along x: hinged at `x` either side (at height `y`), `length` long from there. See the file's head. */
+export function setWings(
+  out: Flex,
+  x: number,
+  y: number,
+  length: number,
+  lift: number,
+  bend: number,
+  sweep = 0,
+  twist = 0,
+): Flex {
+  out.f[0] = lift;
+  out.f[1] = bend;
+  out.f[2] = sweep;
+  out.f[3] = twist;
+  out.at[0] = x;
+  out.at[1] = y;
+  out.at[2] = length;
+  out.at[3] = FLEX.wings;
+  return out;
+}
+
+/** A neck and the head on it: the curve's `pitch` and `yaw`, and the head's own pitch at the `poll`. See the file's head. */
+export function setNeck(
+  out: Flex,
+  y: number,
+  z: number,
+  length: number,
+  way: number,
+  pitch: number,
+  yaw = 0,
+  poll = 0,
+): Flex {
+  setJoint(out, y, z, length, way, pitch, yaw, poll);
+  out.at[3] = FLEX.neck;
+  return out;
+}
+
 export function clearFlex(out: Flex): Flex {
   out.f[0] = out.f[1] = out.f[2] = 0;
   out.f[3] = 1;
@@ -123,6 +167,10 @@ const ease = (x: number): number => {
   return t * t * (3 - 2 * t);
 };
 
+/** The share of a wing over which its shoulder's hinge is eased, and of a neck, either side of the poll, over which the head's turn is. */
+const SHOULDER = 0.16;
+const POLL = 0.2;
+
 /** The turn (pitch, yaw, roll) a rest point takes, where its own middle goes to, and how far off it the point is. */
 interface Turn {
   pitch: number;
@@ -133,13 +181,41 @@ interface Turn {
   to: V3;
   /** What is left of the point's distance from it, across. */
   thin: number;
+  /** A neck's head turns first, about the poll: its pitch and its yaw there, and where that is. */
+  head: { pitch: number; yaw: number; at: V3 } | null;
 }
-const turn: Turn = { pitch: 0, yaw: 0, roll: 0, from: [0, 0, 0], to: [0, 0, 0], thin: 1 };
+const turn: Turn = { pitch: 0, yaw: 0, roll: 0, from: [0, 0, 0], to: [0, 0, 0], thin: 1, head: null };
+const pollTurn = { pitch: 0, yaw: 0, at: [0, 0, 0] as V3 };
 
 function turnAt(x: Flex, p: Readonly<V3>): Turn {
   const [a, b, c, d] = x.f;
   const [y0, z0, len, mode] = x.at;
   const t = turn;
+  t.head = null;
+  if (mode === FLEX.wings) {
+    // (`at` is the shoulder's x and y here.)
+    const s = p[0] < 0 ? -1 : 1;
+    const u = Math.max(0, (Math.abs(p[0]) - y0) / len);
+    const lift = a * ease(u / SHOULDER);
+    const [on, up] = [len * onward(b, u), len * aside(b, u)];
+    const out = on * Math.cos(lift) - up * Math.sin(lift);
+    const k = u > 1e-6 ? onward(c, u) / u : 1;
+    t.pitch = d * u;
+    t.yaw = s * c * u;
+    t.roll = s * (lift + b * u);
+    t.thin = 1;
+    t.from[0] = s * (y0 + u * len);
+    t.from[1] = z0;
+    t.from[2] = 0;
+    t.to[0] = s * (y0 + out * k);
+    t.to[1] = z0 + on * Math.sin(lift) + up * Math.cos(lift);
+    t.to[2] = u > 1e-6 ? (-out * aside(c, u)) / u : 0;
+    if (u === 0) {
+      t.from[0] = t.to[0] = p[0];
+      t.to[1] = z0;
+    }
+    return t;
+  }
   if (mode === FLEX.back) {
     const u = (p[2] - z0) / len;
     t.pitch = a * u;
@@ -169,20 +245,49 @@ function turnAt(x: Flex, p: Readonly<V3>): Turn {
     t.from[2] = t.to[2] = z0;
     return t;
   }
-  const u = Math.max(0, along / len);
+  let u = Math.max(0, along / len);
+  let [yaw, roll] = [b, c];
+  if (mode === FLEX.neck) {
+    // The head at the end of it turns by itself, and past the poll the curve goes straight on.
+    const k = ease(0.5 + (0.5 * (along / len - 1)) / POLL);
+    pollTurn.pitch = c * k;
+    pollTurn.yaw = 0.5 * b * k;
+    pollTurn.at[1] = y0 + wy * len;
+    pollTurn.at[2] = z0 + wz * len;
+    t.head = pollTurn;
+    u = Math.min(1, u);
+    [yaw, roll] = [0.5 * b, 0];
+  }
   t.pitch = a * u;
-  t.yaw = b * u;
-  t.roll = c * u;
+  t.yaw = yaw * u;
+  t.roll = roll * u;
   t.from[0] = 0;
   t.from[1] = y0 + wy * u * len;
   t.from[2] = z0 + wz * u * len;
   // Along the way it points, and off it as the pitch turns it (a pitch takes +z toward -y).
   const on = len * onward(a, u);
   const off = len * aside(a, u);
-  t.to[0] = len * aside(b, u) * wz;
+  t.to[0] = len * aside(yaw, u) * wz;
   t.to[1] = y0 + wy * on - wz * off;
-  t.to[2] = z0 + wz * (on + len * (onward(b, u) - u)) + wy * off;
+  t.to[2] = z0 + wz * (on + len * (onward(yaw, u) - u)) + wy * off;
   return t;
+}
+
+const spun: V3 = [0, 0, 0];
+/** A vector turned by roll, then pitch, then yaw. */
+function spin(vx: number, vy: number, vz: number, pitch: number, yaw: number, roll: number): V3 {
+  let c = Math.cos(roll);
+  let s = Math.sin(roll);
+  [vx, vy] = [vx * c - vy * s, vx * s + vy * c];
+  c = Math.cos(pitch);
+  s = Math.sin(pitch);
+  [vy, vz] = [vy * c - vz * s, vy * s + vz * c];
+  c = Math.cos(yaw);
+  s = Math.sin(yaw);
+  spun[0] = vx * c + vz * s;
+  spun[1] = vy;
+  spun[2] = -vx * s + vz * c;
+  return spun;
 }
 
 /** Where a bend puts a rest point of its part. */
@@ -194,21 +299,23 @@ export function flexPoint(x: Flex, p: Readonly<V3>, out: V3 = [0, 0, 0]): V3 {
     return out;
   }
   const t = turnAt(x, p);
-  let vx = (p[0] - t.from[0]) * t.thin;
-  let vy = (p[1] - t.from[1]) * t.thin;
-  let vz = p[2] - t.from[2];
-  let c = Math.cos(t.roll);
-  let s = Math.sin(t.roll);
-  [vx, vy] = [vx * c - vy * s, vx * s + vy * c];
-  c = Math.cos(t.pitch);
-  s = Math.sin(t.pitch);
-  [vy, vz] = [vy * c - vz * s, vy * s + vz * c];
-  c = Math.cos(t.yaw);
-  s = Math.sin(t.yaw);
-  [vx, vz] = [vx * c + vz * s, -vx * s + vz * c];
-  out[0] = t.to[0] + vx;
-  out[1] = t.to[1] + vy;
-  out[2] = t.to[2] + vz;
+  let [px, py, pz] = p;
+  if (t.head) {
+    const { at, pitch, yaw } = t.head;
+    const v = spin(px - at[0], py - at[1], pz - at[2], pitch, yaw, 0);
+    [px, py, pz] = [at[0] + v[0], at[1] + v[1], at[2] + v[2]];
+  }
+  const v = spin(
+    (px - t.from[0]) * t.thin,
+    (py - t.from[1]) * t.thin,
+    pz - t.from[2],
+    t.pitch,
+    t.yaw,
+    t.roll,
+  );
+  out[0] = t.to[0] + v[0];
+  out[1] = t.to[1] + v[1];
+  out[2] = t.to[2] + v[2];
   return out;
 }
 
@@ -224,6 +331,7 @@ export function flexMatrix(x: Flex, p: Readonly<V3>, out: Matrix4): Matrix4 {
   out.multiply(mR.makeRotationY(t.yaw));
   out.multiply(mR.makeRotationX(t.pitch));
   out.multiply(mR.makeRotationZ(t.roll));
+  if (t.head) out.multiply(mR.makeRotationY(t.head.yaw)).multiply(mR.makeRotationX(t.head.pitch));
   return out.multiply(mR.makeTranslation(-p[0], -p[1], -p[2]));
 }
 
@@ -260,15 +368,34 @@ vec3 qFxFrom;
 vec3 qFxTo;
 float qFxThin;
 bool qFxOn;
+// A neck's head: its own turn, and the poll it turns about.
+bool qFxNeck;
+vec3 qFxHead;
+vec3 qFxPoll;
 float qFxOnward(float k, float u) { return abs(k) < 1e-3 ? u : sin(k * u) / k; }
 float qFxAside(float k, float u) { return abs(k) < 1e-3 ? 0.5 * k * u * u : (1.0 - cos(k * u)) / k; }
 void qFlexSet(vec3 p) {
   qFxOn = iFlexAt.w > 0.5 && iFlexAt.z > 0.0;
+  qFxNeck = iFlexAt.w > 4.5;
   if (!qFxOn) return;
   float y0 = iFlexAt.x;
   float z0 = iFlexAt.y;
   float len = iFlexAt.z;
   qFxThin = 1.0;
+  if (iFlexAt.w > 3.5 && !qFxNeck) {
+    float side = p.x < 0.0 ? -1.0 : 1.0;
+    float u = (abs(p.x) - y0) / len;
+    qFxOn = u > 0.0;
+    if (!qFxOn) return;
+    float lift = iFlex.x * smoothstep(0.0, ${SHOULDER.toFixed(2)}, u);
+    float on = len * qFxOnward(iFlex.y, u);
+    float up = len * qFxAside(iFlex.y, u);
+    float far = on * cos(lift) - up * sin(lift);
+    qFxTurn = vec3(iFlex.w * u, side * iFlex.z * u, side * (lift + iFlex.y * u));
+    qFxFrom = vec3(side * (y0 + u * len), z0, 0.0);
+    qFxTo = vec3(side * (y0 + far * qFxOnward(iFlex.z, u) / max(u, 1e-5)), z0 + on * sin(lift) + up * cos(lift), -far * qFxAside(iFlex.z, u) / max(u, 1e-5));
+    return;
+  }
   if (iFlexAt.w < 1.5) {
     float u = (p.z - z0) / len;
     float s = len * iFlex.w;
@@ -288,25 +415,37 @@ void qFlexSet(vec3 p) {
     return;
   }
   float u = max(0.0, along / len);
-  qFxTurn = iFlex.xyz * u;
+  vec3 bend = iFlex.xyz;
+  if (qFxNeck) {
+    float k = smoothstep(1.0 - ${POLL.toFixed(2)}, 1.0 + ${POLL.toFixed(2)}, along / len);
+    qFxHead = vec3(bend.z, 0.5 * bend.y, 0.0) * k;
+    qFxPoll = vec3(0.0, y0 + wy * len, z0 + wz * len);
+    u = min(1.0, u);
+    bend = vec3(bend.x, 0.5 * bend.y, 0.0);
+  }
+  qFxTurn = bend * u;
   qFxFrom = vec3(0.0, y0 + wy * u * len, z0 + wz * u * len);
-  float on = len * qFxOnward(iFlex.x, u);
-  float off = len * qFxAside(iFlex.x, u);
-  qFxTo = vec3(len * qFxAside(iFlex.y, u) * wz, y0 + wy * on - wz * off, z0 + wz * (on + len * (qFxOnward(iFlex.y, u) - u)) + wy * off);
+  float on = len * qFxOnward(bend.x, u);
+  float off = len * qFxAside(bend.x, u);
+  qFxTo = vec3(len * qFxAside(bend.y, u) * wz, y0 + wy * on - wz * off, z0 + wz * (on + len * (qFxOnward(bend.y, u) - u)) + wy * off);
+}
+vec3 qFxSpin(vec3 v, vec3 turn) {
+  float c = cos(turn.z), s = sin(turn.z);
+  v = vec3(v.x * c - v.y * s, v.x * s + v.y * c, v.z);
+  c = cos(turn.x); s = sin(turn.x);
+  v = vec3(v.x, v.y * c - v.z * s, v.y * s + v.z * c);
+  c = cos(turn.y); s = sin(turn.y);
+  return vec3(v.x * c + v.z * s, v.y, -v.x * s + v.z * c);
 }
 vec3 qFlexTurn(vec3 v) {
-  float c = cos(qFxTurn.z), s = sin(qFxTurn.z);
-  v = vec3(v.x * c - v.y * s, v.x * s + v.y * c, v.z);
-  c = cos(qFxTurn.x); s = sin(qFxTurn.x);
-  v = vec3(v.x, v.y * c - v.z * s, v.y * s + v.z * c);
-  c = cos(qFxTurn.y); s = sin(qFxTurn.y);
-  return vec3(v.x * c + v.z * s, v.y, -v.x * s + v.z * c);
+  return qFxSpin(qFxNeck ? qFxSpin(v, qFxHead) : v, qFxTurn);
 }
 vec3 qFlexPoint(vec3 p) {
   if (!qFxOn) return p;
+  if (qFxNeck) p = qFxPoll + qFxSpin(p - qFxPoll, qFxHead);
   vec3 v = p - qFxFrom;
   v.xy *= qFxThin;
-  return qFxTo + qFlexTurn(v);
+  return qFxTo + qFxSpin(v, qFxTurn);
 }
 `;
 

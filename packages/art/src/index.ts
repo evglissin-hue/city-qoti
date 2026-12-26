@@ -195,7 +195,9 @@ export {
   patchFlex,
   setBack,
   setJoint,
+  setNeck,
   setWhip,
+  setWings,
   writeFlex,
   type Flex,
 } from './flex';
