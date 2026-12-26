@@ -818,7 +818,7 @@ function dairy(opts: KitBuildOptions | undefined): Built {
   const gateU = m(p0 + (2.86 - p0) * 0.6);
   paddock(s, Math.min(pa, pb), 1.18, Math.max(pa, pb), pz1, gateU, rnd);
   // Trodden earth where the cows crowd: at the trough and inside the gate.
-  earthPatch(lot, m(2.5), 1.5, 0.36, 0.22, 0x8a6e4a, { nearOnly: true });
+  earthPatch(lot, m(2.5), 1.42, 0.36, 0.22, 0x8a6e4a, { nearOnly: true });
   earthPatch(lot, gateU, pz1 - 0.1, 0.3, 0.14, 0x8a6e4a, { nearOnly: true });
   const [aa, ab] = lot.xr(p0 + 0.16, 2.7);
   anchors.animals = [
@@ -844,7 +844,8 @@ function dairy(opts: KitBuildOptions | undefined): Built {
       lights: anchors.lights!,
     });
   s.detail(() => {
-    trough(s, m(2.5), 1.45, true, true);
+    // (Against the rail, behind the cows' own ground.)
+    trough(s, m(2.5), 1.275, true, true);
     // The churn stand by the gate, cheese on the stand at level 2 and up.
     const cx = m(1.2);
     s.box(cx - 0.24, 0.24, d - 0.62 - 0.15, cx + 0.24, 0.27, d - 0.62 + 0.15, vary(palette.wood, rnd, 0.5));
@@ -896,7 +897,7 @@ function sheepRun(opts: KitBuildOptions | undefined): Built {
   };
   const gx = (x0 + x1) / 2;
   // Trodden earth in the fold: at the trough and inside the gate gap.
-  earthPatch(lot, gx, 1.02, 0.36, 0.2, 0x8a6e4a, { nearOnly: true });
+  earthPatch(lot, gx, 0.78, 0.36, 0.2, 0x8a6e4a, { nearOnly: true });
   earthPatch(lot, gx, pz1 - 0.1, 0.3, 0.14, 0x8a6e4a, { nearOnly: true });
   s.levels(
     () => {
@@ -949,7 +950,8 @@ function sheepRun(opts: KitBuildOptions | undefined): Built {
   }
   s.detail(() => {
     hayBale(s, m(1.25), 0, 0.5, false, rnd);
-    trough(s, (x0 + x1) / 2, 1.0, true, false);
+    // (Beside the lambing pen, behind the flock's own ground: in the middle of it they stood in the water all day.)
+    trough(s, (x0 + x1) / 2, 0.65, true, false);
     pileOf(s, 'wool', Math.max(1, lvl), m(1.3), 0, 1.35, rnd);
   });
   return { s, anchors };
