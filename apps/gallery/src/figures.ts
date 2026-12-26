@@ -983,13 +983,15 @@ export function buildMotionPage(
   } else if (sheet === 'crowd') {
     // Six going up the street and six coming down it, as the players see them.
     const cast = (q.get('cast') ?? '0,1,2,3,4,5,6,7,8,9,10,11').split(',').map(Number);
-    const seconds = Number(q.get('seconds') ?? 14);
+    const seconds = Number(q.get('seconds') ?? 20);
+    // (At the town's own pace, but for one given.)
+    const stroll = q.has('speed') ? speed : 0.6;
     const takes = cast.map((n, k) => {
       const who = castActor(n);
       const up = k % 2 === 0;
-      const pace = speed * (0.83 + 0.34 * hash2(actors[who]!.id, 61, 1201));
+      const pace = stroll * (0.83 + 0.34 * hash2(actors[who]!.id, 61, 1201));
       const x = ((k % 6) - 2.5) * 0.42 + (k > 5 ? 0.21 : 0);
-      const z0 = (up ? -1 : 1) * (0.5 + (k % 5) * 0.3) - (up ? 1 : -1) * speed * seconds * 0.35;
+      const z0 = (up ? -1 : 1) * (0.5 + (k % 5) * 0.3) - (up ? 1 : -1) * stroll * seconds * 0.35;
       return play(
         who,
         actors[who]!,
