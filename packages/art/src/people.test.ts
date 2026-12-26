@@ -41,7 +41,18 @@ import {
   type ExtraKind,
 } from './kits/residents';
 import { packFur, packFurPair, unpackFurPair } from './materials';
-import { FIGURE, HEM_Y, JOINTS, PAINT, RIG, RIG_PIVOTS, rigGroup, RigBuilder, type Channel } from './rig';
+import {
+  FIGURE,
+  GROW,
+  HEM_Y,
+  JOINTS,
+  PAINT,
+  RIG,
+  RIG_PIVOTS,
+  rigGroup,
+  RigBuilder,
+  type Channel,
+} from './rig';
 
 const tris = (g: BufferGeometry): number => g.getAttribute('position').count / 3;
 const set = (g: BufferGeometry, name: string): Set<number> => {
@@ -256,16 +267,19 @@ describe('the figure the game draws', () => {
     for (const style of HAIR_STYLES) {
       const head = headGeometry(style);
       const headNear = headGeometry(style, 'near');
-      // The cycle's caps for the finer figure: full at most 1,400, near at most 6,500. Measured:
-      // the body 952 and 4,256, the heads 396 (bob) to 432 (braid) and 1,878 to 2,152, so the worst
-      // figure is 1,384 and 6,408 (round two's hairline, beard and lips included).
+      // The caps: full at most 1,400, near at most 7,000. Measured: the body 952 and 4,256, the heads 392 (bob) to
+      // 428 (braid) and 2,354 (bob) to 2,744 (curls), so the worst figure is 1,380 and 7,000. (A near head took
+      // 1,910 to 2,184 before its face had a form of its own; it may be a quarter more than that and no more.)
       expect(tris(body) + tris(head), style).toBeLessThanOrEqual(1400);
-      expect(tris(near) + tris(headNear), style).toBeLessThanOrEqual(6500);
+      expect(tris(near) + tris(headNear), style).toBeLessThanOrEqual(7000);
+      expect(tris(headNear), style).toBeLessThanOrEqual(2744);
       expect(tris(headNear), style).toBeGreaterThan(tris(head) * 2);
-      // A head is all on the head's group (a plait on the ears', a blinking lid at the near level).
-      const groups = [...set(head, 'rig')].sort();
-      expect(groups, style).toEqual(style === 'braid' ? [RIG.ears, RIG.head] : [RIG.head]);
-      expect(set(headNear, 'rig').has(RIG.lid), style).toBe(true);
+      // A head is all on the head's group (a plait on the ears'). Up close its lids are paint, not a mesh
+      // (facePaint.ts), so there are none on the lid's group either.
+      for (const g of [head, headNear])
+        expect([...set(g, 'rig')].sort(), style).toEqual(
+          style === 'braid' ? [RIG.ears, RIG.head] : [RIG.head],
+        );
       // Skin, hair, and the switched hair: a beard, a mustache, and a crown that can thin on short cuts.
       const paints = set(head, 'paint');
       for (const p of [PAINT.fur, PAINT.furLight, PAINT.beard, PAINT.mustache])
@@ -388,6 +402,9 @@ describe('the figure the game draws', () => {
     expect(headSwitches('none', false)).toEqual([0, 0, 1]);
     expect(headSwitches('mustache', false)).toEqual([0, 1, 1]);
     expect(headSwitches('beard', true)).toEqual([1, 1, 0]);
+    // A woman's bare lip is told from a man's by a quarter, which no level reads as a mustache (worn from a half up).
+    expect(headSwitches('none', false, true)).toEqual([0, 0.25, 1]);
+    expect(headSwitches('none', false, true)[1]).toBeLessThan(0.5);
   });
 
   it('keeps a thinning crown bald from afar: the far hair of a bald look is its skin', () => {
@@ -500,7 +517,7 @@ describe("P11A: the figure's measures, read off the geometry", () => {
       z: pos.getZ(i),
       rig: rigGroup(rg.getX(i)),
       paint: paint.getX(i),
-      detail: grow ? grow.getW(i) > 0 : false,
+      detail: grow ? grow.getW(i) > 0 && grow.getW(i) < GROW.edge : false,
     })).filter((v) => !v.detail);
   };
   const span = (vs: Vert[], axis: 'x' | 'y' | 'z'): [number, number] => [

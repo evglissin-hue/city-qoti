@@ -321,7 +321,7 @@ export function strollersLayer(): StrollersLayer {
     dressFor(look, id, 0, winter, raining);
     look.extras = look.extras.filter((x) => x.kind !== 'lantern' && x.kind !== 'staff');
     if (lit) look.extras.push({ kind: 'lantern', color: 0x3b3229 });
-    const [beard, mustache, crown] = headSwitches(look.beard, look.bald);
+    const [beard, mustache, crown] = headSwitches(look.beard, look.bald, look.woman);
     return {
       cloth: new Color(look.cloth),
       bodySkin: packFur(new Color(look.skin), look.sleeves),

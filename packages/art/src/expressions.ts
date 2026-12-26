@@ -86,16 +86,16 @@ export const MOODS = {
   whistle: { rest: { purse: 0.8, open: 0.05, lids: 0.32 }, beat: { purse: 0.95, open: 0.08, brow: 0.32 } },
   /** Work: attention, and an effort at the stroke. */
   strain: {
-    rest: { smile: 0.02, open: -0.3, frown: 0.24, brow: -0.06, lids: 0.3, look: -0.55 },
-    beat: { smile: 0, open: -0.8, frown: 0.6, brow: -0.24, lids: 0.46, look: -0.6 },
+    rest: { smile: 0.02, open: -0.3, frown: 0.2, lids: 0.3, look: -0.5 },
+    beat: { smile: 0, open: -0.8, frown: 0.5, brow: -0.18, lids: 0.46, look: -0.55 },
   },
   effort: {
-    rest: { smile: 0.05, open: -0.2, frown: 0.18, brow: -0.04, lids: 0.3, look: -0.55 },
-    beat: { smile: 0.04, open: -0.5, frown: 0.38, brow: -0.14, lids: 0.36, look: -0.6 },
+    rest: { smile: 0.04, open: -0.2, frown: 0.15, lids: 0.3, look: -0.5 },
+    beat: { smile: 0.03, open: -0.5, frown: 0.32, brow: -0.1, lids: 0.36, look: -0.55 },
   },
   care: {
-    rest: { smile: 0.08, open: -0.12, frown: 0.14, lids: 0.34, look: -0.65 },
-    beat: { smile: 0.08, open: -0.26, frown: 0.26, brow: -0.05, lids: 0.36, look: -0.65 },
+    rest: { smile: 0.08, open: -0.12, frown: 0.12, brow: 0.05, lids: 0.32, look: -0.6 },
+    beat: { smile: 0.08, open: -0.26, frown: 0.24, lids: 0.34, look: -0.6 },
   },
   /** Light work that leaves the mind free: a broom, crumbs for the ducks, a line in the water. */
   ease: { rest: { smile: 0.2, lids: 0.32, look: -0.5 }, beat: { smile: 0.26, lids: 0.32, look: -0.5 } },
@@ -286,7 +286,7 @@ export function expression(
   const frown = at('frown') + 0.08 * weary * awake;
   // The brows go up as the hand does, and come down while it waves.
   if (motion === 29 && key === 'wave')
-    brow += 0.85 * smoothstep(0.02, 0.16, damp) * (1 - smoothstep(0.24, 0.5, damp));
+    brow += 0.85 * smoothstep(0.02, 0.22, damp) * (1 - smoothstep(0.28, 0.55, damp));
   if (key === 'talk' || (motion === 28 && key === 'read')) {
     const talk = speech(t, seed);
     open += talk.open * (0.44 + 0.2 * (easy + 0.4));
@@ -407,7 +407,7 @@ void qExpression(float anim, float kind, float ph, float t, float seed, float da
   v3 += (0.13 * heavy + 0.03 * sin(t * 0.29 + seed * 2.1) + 0.2 * weary) * awake;
   v4 += (0.05 * sin(t * 0.23 + seed * 1.7) - 0.14 * weary) * awake;
   v5 += 0.08 * weary * awake;
-  if (acts > 0.5 && m > ${f(MOOD_KEYS.indexOf('wave') - 0.5)} && m < ${f(MOOD_KEYS.indexOf('wave') + 0.5)}) v4 += 0.85 * smoothstep(0.02, 0.16, damp) * (1.0 - smoothstep(0.24, 0.5, damp));
+  if (acts > 0.5 && m > ${f(MOOD_KEYS.indexOf('wave') - 0.5)} && m < ${f(MOOD_KEYS.indexOf('wave') + 0.5)}) v4 += 0.85 * smoothstep(0.02, 0.22, damp) * (1.0 - smoothstep(0.28, 0.55, damp));
   if ((anim > 15.5 && anim < 16.5) || (anim > 27.5 && anim < 28.5 && kind > 0.5)) {
     qSpeech(t, seed);
     v1 += qSpeakOpen * (0.44 + 0.2 * (easy + 0.4));

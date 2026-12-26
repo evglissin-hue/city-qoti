@@ -948,7 +948,7 @@ export function agentsLayer(): AgentsLayer {
     dressFor(look, id, flags, winter, raining);
     const skin = new Color(look.skin);
     const hair = new Color(look.hair);
-    const [beard, mustache, crown] = headSwitches(look.beard, look.bald);
+    const [beard, mustache, crown] = headSwitches(look.beard, look.bald, look.woman);
     // The far figure's two heads of hair (short, or below the ears), and a child's bigger head.
     const long = longHair(look.hairStyle);
     l = {

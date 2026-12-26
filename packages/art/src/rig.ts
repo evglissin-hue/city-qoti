@@ -369,8 +369,13 @@ function sliceAngle(j: number, seg: number): number {
   return a > Math.PI ? a - Math.PI * 2 : a;
 }
 
-/** How a vertex grows (the `grow` attribute's w): not at all, in with nearness, or shut on a blink. */
-export const GROW = { none: 0, near: 1, blink: 2, look: 3 } as const;
+/**
+ * How a vertex grows (the `grow` attribute's w): not at all, in with nearness, or shut on a blink; the dark of an eye
+ * looks. `edge` (and `curl`, the same on a head of curls) stays where it is and says how the hair lies there: x how
+ * far a vertex of the head is from the edge of its hair, y how far from the crown that can be bald, z how thick the
+ * hair is (figure units), by which the paint thins the hair and shades the skin under it (facePaint.ts).
+ */
+export const GROW = { none: 0, near: 1, blink: 2, look: 3, edge: 4, curl: 5 } as const;
 
 /** A Catmull-Rom point between b and c (a and d their neighbors) at u. */
 function cr(a: number, b: number, c: number, d: number, u: number): number {

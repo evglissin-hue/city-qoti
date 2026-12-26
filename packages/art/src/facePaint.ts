@@ -31,6 +31,7 @@ varying vec4 vQWho;
 varying vec4 vQMood;
 varying vec4 vQLook;
 varying vec4 vQHair;
+varying float vQEdge;
 ${LIPS}
 float qHill(float x, float y) { return exp(-x * x - y * y); }
 /** Where the eyes are turned (across to the figure's left, and up), each -1 to 1. */
@@ -75,29 +76,32 @@ vec3 qFace(vec3 rest) {
   float man = (1.0 - woman) * (1.0 - kid);
   vec4 own = fract(seed * vec4(1.37, 2.93, 5.11, 8.71) + vec4(0.13, 0.41, 0.77, 0.29)) * 2.0 - 1.0;
   own *= mix(1.0, 0.45, kid);
-  vQWho = vec4(woman, kid, own.x, own.w);
+  vQWho = vec4(woman, kid, 0.0, 0.0);
   vec3 d = vec3(0.0);
   float front = smoothstep(5.0, 11.0, q.z);
   // --- Who it is. The jaw and the chin.
   float jaw = 1.0 - smoothstep(231.0, 242.0, y);
-  float across = 0.035 * man - 0.055 * woman - 0.1 * kid + 0.045 * own.x;
-  d.x += ax * across * jaw;
+  float across = 0.035 * man - 0.075 * woman - 0.1 * kid + 0.045 * own.x;
+  d.x += ax * across * jaw * smoothstep(-6.0, 2.0, q.z);
   float chin = 1.0 - smoothstep(228.5, 234.0, y);
-  d.y -= chin * (0.55 * man - 0.25 * woman - 1.5 * kid + 0.4 * own.y);
+  d.y -= chin * (0.55 * man - 0.25 * woman - 1.5 * kid + 0.4 * own.y) * smoothstep(-2.0, 8.0, q.z);
   d.z += chin * front * (0.5 * man - 0.35 * woman - 0.7 * kid) * exp(-ax * ax / 36.0);
+  // A child's head draws in behind to its thin neck.
+  float nape = kid * (1.0 - smoothstep(228.0, 236.0, y)) * (1.0 - smoothstep(-7.0, 3.0, q.z));
+  d.z += nape * 2.2;
   // The brow's ridge.
   d.z += front * (0.35 * man - 0.35 * woman - 0.5 * kid) * qHill((y - 250.8) / 2.0, ax / 11.0);
   // The nose: how far it stands out, how long and how broad it is.
   float nose = smoothstep(237.8, 239.6, y) * (1.0 - smoothstep(241.5, 248.5, y));
   float ridge = nose / (1.0 + ax * ax * 0.28);
-  d.z += ridge * (0.35 * man - 0.45 * woman - 1.7 * kid + 0.55 * own.z);
+  d.z += ridge * (0.35 * man - 0.45 * woman - 1.25 * kid + 0.55 * own.z);
   float tip = qHill(ax / 4.2, (y - 240.4) / 2.2);
-  d.y += tip * (0.35 * woman + 0.5 * kid - 0.25 * man - 0.45 * own.w);
-  d.x += ax * tip * (0.06 * man - 0.09 * woman - 0.16 * kid + 0.12 * own.y);
+  d.y += tip * (0.3 * woman + 0.3 * kid - 0.25 * man - 0.4 * own.w);
+  d.x += ax * tip * (0.06 * man - 0.09 * woman - 0.14 * kid + 0.1 * own.y);
   // The eyes: how large, and how far apart; a child's larger and a little lower on the face.
   vec2 e = vec2(ax - ${f(F.eyeX)}, y - ${f(F.eyeY)});
   float round_ = 1.0 - smoothstep(0.55, 1.0, length(e / vec2(5.6, 4.6)));
-  e *= 0.05 * woman + 0.2 * kid + 0.045 * own.y;
+  e *= 0.05 + 0.045 * woman + 0.18 * kid + 0.045 * own.y;
   d.xy += e * round_;
   d.x += round_ * 0.22 * own.z;
   float brow = smoothstep(243.0, 247.0, y) * (1.0 - smoothstep(252.5, 257.0, y)) * front;
@@ -110,6 +114,8 @@ vec3 qFace(vec3 rest) {
     float lo = min(hair.r, min(hair.g, hair.b));
     gray = smoothstep(0.12, 0.3, hi) * (1.0 - smoothstep(0.12, 0.34, (hi - lo) / max(hi, 0.001)));
     // What the brows are painted in: the hair's color, a dark one on fair hair and a gray one on white.
+    // Red hair has freckles.
+    vQWho.z = smoothstep(0.1, 0.2, hair.r) * smoothstep(3.0, 5.0, hair.r / max(hair.b, 0.001)) * (1.0 - smoothstep(0.42, 0.62, hair.g / max(hair.r, 0.001)));
     float light = dot(hair, vec3(0.3, 0.55, 0.15));
     vQHair.rgb = mix(hair * 0.62, hair * vec3(0.4, 0.34, 0.3), smoothstep(0.12, 0.42, light) * (1.0 - gray));
   }
@@ -155,12 +161,34 @@ vec3 qFace(vec3 rest) {
   d.y += arch * qBrow * ${f(FACE_REACH.brow)} * mix(1.0, 0.75, smoothstep(6.0, 11.0, ax));
   float inner = arch * qHill((ax - 3.6) / 2.6, 0.0);
   d.x -= inner * qFrown * 0.85;
-  d.y -= inner * qFrown * 0.75;
+  d.y -= inner * qFrown * 0.4;
   d.z += inner * qFrown * 0.3;
   // --- What the paint needs to know.
-  vQMood = vec4(smile, qOpen, purse, qLids);
+  if (paint < 2.5) vQMood = vec4(smile, qOpen, purse, qLids);
   vQLook = vec4(qGaze(), qFrown, seed);
   vQHair.a = gray;
+  // How far it is to the hair's edge; and a hair's own pixels there need the skin's color, to thin down onto it. With
+  // the crown gone bald the rest of the hair has an edge up there too, and lies down to it.
+  vQEdge = grow.w > 3.5 ? grow.x * 1000.0 : paint < 2.5 ? -100.0 : 60.0;
+#ifdef USE_INSTANCING_COLOR
+  if (paint < 2.5 && vQEdge > -90.0 && vQEdge < 2.5 && instanceColor.b < 0.5) vQEdge = 60.0;
+#endif
+  if (paint > 2.5) {
+    vQHair.rgb = qFur(iFur.x < 0.0 ? -iFur.x - 1.0 : iFur.x);
+    vQWho.w = grow.w > 4.5 ? 1.0 : 0.0;
+    vQMood = vec4(0.0);
+#ifdef USE_INSTANCING_COLOR
+    if (paint < 3.5 && grow.w > 3.5 && instanceColor.b < 0.5) {
+      float worn = grow.y * 450.0 - 0.4;
+      vQMood.x = step(worn, vQEdge);
+      vQEdge = min(vQEdge, worn);
+      float flat_ = grow.z * 1000.0 * (1.0 - smoothstep(0.0, 7.0, grow.y * 1000.0));
+      vec2 way = normalize(vec2(q.x, q.z - 1.0));
+      d.x -= way.x * side * flat_;
+      d.z -= way.y * flat_;
+    }
+#endif
+  }
   return rest + vec3(d.x * side, d.y, d.z) * 0.001;
 }
 #endif
@@ -172,6 +200,7 @@ varying vec4 vQWho;
 varying vec4 vQMood;
 varying vec4 vQLook;
 varying vec4 vQHair;
+varying float vQEdge;
 ${LIPS}
 float qIn(float d, float e) { return clamp(d / e + 0.5, 0.0, 1.0); }
 // A line of width w at a distance d from it, never finer than a pixel (e), paler instead.
@@ -189,6 +218,7 @@ vec3 qFacePaint(vec3 c, vec3 p) {
   float kid = vQWho.y;
   float man = (1.0 - woman) * (1.0 - kid);
   float years = vQHair.a;
+  vec4 own = fract(vQLook.w * vec4(1.37, 2.93, 5.11, 8.71) + vec4(0.13, 0.41, 0.77, 0.29)) * 2.0 - 1.0;
   float smile = max(0.0, vQMood.x);
   float open = max(0.0, vQMood.y);
   vec3 skin = c;
@@ -196,11 +226,14 @@ vec3 qFacePaint(vec3 c, vec3 p) {
   float fair = smoothstep(0.1, 0.45, tone);
   // The blood under it: the cheeks, the nose, the chin; and a man's beard where he shaved it.
   float flush = 0.75 * qSpot((q - vec2(8.6, 240.4 + smile * 0.4)) / vec2(3.7, 2.7)) + 0.4 * qSpot((q - vec2(0.0, 240.6)) / vec2(2.6, 1.7)) + 0.2 * qSpot((q - vec2(0.0, 229.6)) / vec2(3.4, 1.8));
-  c *= mix(vec3(1.0), vec3(1.02, 0.77, 0.7), clamp(flush * (0.55 + 0.25 * kid + 0.15 * smile + 0.1 * vQWho.z), 0.0, 1.0));
+  c *= mix(vec3(1.0), vec3(1.02, 0.77, 0.7), clamp(flush * (0.7 + 0.2 * kid + 0.15 * smile + 0.12 * own.x), 0.0, 1.0));
   float shaved = man * (1.0 - years * 0.6) * smoothstep(240.0, 236.5, q.y) * smoothstep(0.0, 0.5, 1.0 - dot(vQHair.rgb, vec3(3.0)));
   c *= mix(vec3(1.0), vec3(0.87, 0.89, 0.93), shaved * 0.75 * smoothstep(13.5, 9.0, q.x));
   // The form's own shade, as a painter lays it: beside the bridge, under the brow, under the lip, in the lip's groove.
   float shade = 0.12 * qSpot((q - vec2(3.0, 247.6)) / vec2(1.2, 1.7)) + 0.06 * qSpot((q - vec2(6.6, 249.4)) / vec2(4.2, 0.9)) + 0.13 * qSpot((q - vec2(0.0, 232.2)) / vec2(3.0, 0.8)) + 0.07 * qSpot((q - vec2(0.0, 237.4)) / vec2(0.7, 1.1));
+
+  // In the shade of the hair, and the first fine hairs under its edge.
+  shade += 0.3 * exp(-max(0.0, vQEdge) * 0.75);
 
   // --- The nose: its openings, seen from below or straight on, and the crease round a wing.
   vec2 n = (q - vec2(1.35, 239.2)) / vec2(0.8, 0.4);
@@ -209,7 +242,7 @@ vec3 qFacePaint(vec3 c, vec3 p) {
   shade += 0.3 * wing;
   float nostril = exp(-pow(dot(n, n), 1.5)) * mix(0.75, 0.3, smoothstep(0.2, 0.6, e));
   // The light that comes back up from below keeps the nose's underside from going black.
-  c *= 1.0 + vec3(0.3, 0.24, 0.2) * smoothstep(3.4, 2.4, q.x) * smoothstep(238.3, 238.9, q.y) * smoothstep(240.5, 239.7, q.y);
+  c *= 1.0 + vec3(0.6, 0.5, 0.42) * smoothstep(3.6, 2.4, q.x) * smoothstep(238.2, 238.9, q.y) * smoothstep(240.6, 239.7, q.y);
 
   // --- The mouth: two lips a little redder than the skin, soft at their edges, and the line between them.
   vec3 lips = qLipEdges(q.x);
@@ -218,7 +251,7 @@ vec3 qFacePaint(vec3 c, vec3 p) {
   float upper = qIn(lips.y - q.y, soft) * qIn(q.y - lips.x, e);
   float under = qIn(lips.x - q.y, e) * qIn(q.y - lips.z, soft);
   float inLip = step(q.x, ${f(F.mouthW)}) * smoothstep(1.0, 0.86, cc);
-  float rouge = (0.6 + 0.28 * woman - 0.22 * man) * (1.0 - 0.45 * years);
+  float rouge = (0.6 + 0.16 * woman - 0.28 * man) * (1.0 - 0.45 * years);
   vec3 upTone = skin * mix(vec3(0.82, 0.62, 0.62), vec3(0.8, 0.46, 0.45), fair);
   vec3 lowTone = skin * mix(vec3(0.98, 0.7, 0.68), vec3(0.93, 0.56, 0.53), fair);
   c = mix(c, upTone, upper * inLip * rouge);
@@ -227,7 +260,7 @@ vec3 qFacePaint(vec3 c, vec3 p) {
   c += skin * vec3(0.16, 0.13, 0.12) * inLip * qSpot(vec2(q.x / 2.4, (q.y - mix(lips.x, lips.z, 0.45)) / 0.42)) * (0.5 + 0.5 * woman);
   float gap = lips.x + ${f(LIP_GAP * 1.02)} - q.y;
   float wide = open * ${f(FACE_REACH.jaw)} * (1.0 - cc * cc);
-  if (gap > 0.0 && gap < ${f(LIP_GAP * 2.04)} && q.x < ${f(F.mouthW)}) {
+  if (wide > 0.1 && gap > 0.0 && gap < ${f(LIP_GAP * 2.04)} && q.x < ${f(F.mouthW)}) {
     // Between the lips: dark, the upper teeth in a smile, the tongue low down.
     float v = gap / ${f(LIP_GAP * 2.04)} * max(wide, 0.001);
     float ex = max(max(fw.x, fw.z), 0.02);
@@ -268,7 +301,7 @@ vec3 qFacePaint(vec3 c, vec3 p) {
     float r = length(vec2(d.x, ey) - g);
     float ri = 1.36 + 0.06 * woman + 0.14 * kid;
     float under_ = smoothstep(0.0, 0.95, up - ey);
-    vec3 eye = mix(vec3(0.5, 0.46, 0.42), vec3(0.74, 0.7, 0.64), fair) * mix(0.5, 1.0, under_) * (1.0 - 0.28 * t * t);
+    vec3 eye = mix(vec3(0.36, 0.32, 0.28), vec3(0.72, 0.68, 0.62), fair) * mix(0.5, 1.0, under_) * (1.0 - 0.28 * t * t);
     eye = mix(eye, vec3(0.5, 0.24, 0.2) * mix(0.6, 1.0, fair), smoothstep(-0.7, -0.96, t) * 0.8);
     // The iris: brown to hazel, gray or blue on the fair, dark at its rim, lit from across below.
     float hue = fract(vQLook.w * 2.71 + 0.37);
@@ -276,6 +309,8 @@ vec3 qFacePaint(vec3 c, vec3 p) {
     vec3 iris = mix(vec3(0.075, 0.034, 0.015), pale, smoothstep(0.3, 0.55, tone) * (1.0 - smoothstep(0.0, 0.02, 0.028 - dot(vQHair.rgb, vec3(0.33)))) );
     iris *= mix(1.0, 0.3, smoothstep(ri * 0.6, ri, r)) * (1.0 + 0.9 * smoothstep(0.35, -0.9, (ey - g.y) / ri));
     iris = mix(iris, vec3(0.008), qIn(0.58 - r, e)) * mix(0.55, 1.0, under_);
+    // (From a few steps off an eye is a dark in a face before it is a color.)
+    iris *= mix(1.0, 0.45, smoothstep(0.18, 0.55, e));
     eye = mix(eye, iris, qIn(ri - r, e));
     // The light in it, on the same side of both.
     float spark = length(vec2(d.x - side * 0.38, ey) - g - vec2(0.0, 0.42));
@@ -285,16 +320,16 @@ vec3 qFacePaint(vec3 c, vec3 p) {
   // The lashes: a soft dark line along the upper lid, heavier outward, and a hair of one below.
   vec3 lash = mix(vec3(0.03, 0.017, 0.012), skin * 0.32, years * 0.55);
   float outer = smoothstep(-1.0, 0.7, t);
-  float lw = (0.3 + 0.16 * woman + 0.06 * kid) * (0.5 + 0.7 * outer);
-  float reach = smoothstep(1.1 + 0.12 * woman, 0.98, abs(t));
-  c = mix(c, lash, qPen(ey - up - lw * 0.35 - 0.35 * woman * smoothstep(0.8, 1.15, t), lw, e) * reach * (0.8 + 0.12 * woman));
+  float lw = (0.3 + 0.09 * woman + 0.05 * kid) * (0.5 + 0.7 * outer);
+  float reach = smoothstep(1.1 + 0.07 * woman, 0.98, abs(t));
+  c = mix(c, lash, qPen(ey - up - lw * 0.35 - 0.22 * woman * smoothstep(0.8, 1.15, t), lw, e) * reach * (0.8 + 0.12 * woman));
   c = mix(c, lash, qPen(ey - lo + 0.06, 0.13, e) * smoothstep(1.02, 0.85, abs(t)) * (0.25 + 0.35 * outer) * (1.0 - shut));
 
   // --- The brow, in the hair's color: hairs that lie outward and up, thick by the nose and fine at the tail.
   float bt = (q.x - ${f(F.browX)}) / (${f(F.browLong)} - 0.5 * woman);
-  float bow = mix(0.75, 1.35, woman) + 0.25 * vQWho.w;
+  float bow = mix(0.75, 1.35, woman) + 0.25 * own.w;
   float by = ${f(F.browY)} + 0.3 * woman + bow * sin(3.14159 * clamp(bt * 0.72 + 0.06, 0.0, 1.0)) - 1.0 * bt * bt;
-  float thick = mix(1.25, 0.8, woman) * (1.0 - 0.22 * kid) * (0.92 + 0.16 * vQWho.z) * (1.0 - 0.78 * smoothstep(0.35, 1.0, bt)) * smoothstep(-0.12, 0.14, bt);
+  float thick = mix(1.25, 0.8, woman) * (1.0 - 0.22 * kid) * (0.92 + 0.12 * own.x) * (1.0 - 0.78 * smoothstep(0.35, 1.0, bt)) * smoothstep(-0.12, 0.14, bt);
   float bd = q.y - by;
   float hairs = 0.88 + 0.12 * sin(q.x * 17.0 - bd * 11.0 + sin(q.x * 3.7) * 2.4);
   hairs = mix(hairs, 0.88, smoothstep(0.08, 0.2, e));
@@ -304,7 +339,38 @@ vec3 qFacePaint(vec3 c, vec3 p) {
   // Drawn together, two short lines stand between them.
   shade += 0.4 * vQLook.z * qSpot(vec2((q.x - 0.95) / 0.32, 0.0)) * smoothstep(249.0, 250.0, q.y) * smoothstep(252.4, 251.2, q.y);
 
+  // --- What the years have drawn: rays at the eye's corner, more of them in a smile, and lines across the brow, each
+  // a soft fold that comes and goes along its length.
+  float old = max(years, 0.35 * smile * (1.0 - kid));
+  if (old > 0.0) {
+    vec2 r = q - vec2(${f(F.eyeX + F.eyeW + 0.5)}, ${f(F.eyeY + 0.1)});
+    float fan = atan(r.y, max(r.x, 0.05));
+    float out_ = length(r);
+    float rays = abs(fract(fan * 1.55 + 0.5) - 0.5) / 1.55 * max(out_, 0.3);
+    shade += old * 0.42 * qPen(rays, 0.17, max(e, 0.14)) * smoothstep(0.2, 0.8, out_) * smoothstep(2.9, 1.1, out_) * step(abs(fan), 0.95);
+  }
+  if (years > 0.0) {
+    float w1 = q.y - 254.4 - 0.45 * cos(q.x * 0.42 + side * 0.3);
+    float w2 = q.y - 256.6 - 0.4 * cos(q.x * 0.36 - side * 0.5);
+    float lines_ = qPen(w1, 0.2, max(e, 0.2)) * smoothstep(7.6, 4.0, q.x) + qPen(w2, 0.18, max(e, 0.2)) * smoothstep(6.4, 3.0, q.x) * 0.8;
+    shade += years * 0.3 * lines_ * (0.7 + 0.3 * sin(p.x * 1500.0 + 1.0)) + years * 0.22 * exp(-max(0.0, vQEdge) * 0.75);
+  }
   c = mix(c, c * vec3(0.52, 0.4, 0.4), clamp(shade, 0.0, 0.85));
+  // Freckles, over the nose and the cheeks of the red haired: no two alike, few of them dark.
+  if (vQWho.z > 0.0) {
+    float seen_ = 0.0;
+    for (int k = 0; k < 2; k++) {
+      vec2 at = q * vec2(side, 1.0) * (k == 0 ? 0.82 : 1.27) + float(k) * 17.3;
+      vec2 cell = floor(at);
+      float h = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+      vec2 o = vec2(fract(h * 17.31), fract(h * 91.7)) * 0.6 + 0.2;
+      float size = 0.09 + 0.13 * fract(h * 7.7);
+      float mark = clamp(0.5 + (size - length(fract(at) - o)) / max(e, 0.12), 0.0, 1.0);
+      seen_ = max(seen_, mark * step(0.45, fract(h * 3.3)) * (0.35 + 0.65 * fract(h * 5.9)));
+    }
+    float where = max(qSpot((q - vec2(7.6, 241.4)) / vec2(4.4, 2.7)), qSpot((q - vec2(0.0, 242.6)) / vec2(3.4, 2.4)));
+    c = mix(c, c * vec3(0.74, 0.55, 0.42), seen_ * where * vQWho.z * smoothstep(0.7, 0.25, e));
+  }
   return mix(c, skin * vec3(0.24, 0.15, 0.14), nostril);
 }
 `;

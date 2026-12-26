@@ -538,7 +538,7 @@ export const RESIDENT_NEAR_GONE = 10;
 // seconds at a time, and between times at the lane, a hand, the sky.
 const RESIDENT_GROW_VERTEX = /* glsl */ `
 #if defined(Q_RESIDENT_NEAR) && defined(USE_INSTANCING)
-  if (grow.w > 2.5) {
+  if (grow.w > 2.5 && grow.w < 3.5) {
     vec3 qEye = (modelMatrix * instanceMatrix * vec4(0.0, ${FACE.eyeY.toFixed(4)}, 0.0, 1.0)).xyz;
     vec3 qTo = cameraPosition - qEye;
     float qFar = length(qTo);
@@ -555,7 +555,7 @@ const RESIDENT_GROW_VERTEX = /* glsl */ `
     // Along the eye's own round, which turns away from the nose on either side.
     qGaze *= vec2(0.0012, 0.0005);
     transformed += vec3(qGaze, -qGaze.x * sign(grow.x) * 0.34);
-  } else if (grow.w > 0.5) {
+  } else if (grow.w > 0.5 && grow.w < 2.5) {
     vec3 qAt = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
     float qNear = 1.0 - smoothstep(uNear.x, uNear.y, distance(cameraPosition, qAt));
     if (grow.w > 1.5) qNear *= 1.0 - smoothstep(0.0, 0.022, abs(fract(uTime * 0.19 + iMotion.z * 0.618) - 0.03));
@@ -1414,7 +1414,7 @@ ${expressionGlsl()}
 ${FACE_MOVE}
 vec3 qRigPoint(vec3 p) {
 #ifdef Q_RESIDENT_NEAR
-  if (qHb > 0.5 && paint > 1.5 && paint < 5.5) {
+  if (qHb > 0.5 && paint > 1.5 && paint < 6.5) {
     qExpression(iMotion.x, floor(iMotion.w * 0.25 + 0.01), iMotion.y, uTime, iMotion.z, iGait.x, iGait.z, qBeat);
     p += qFace(position) - position;
   }

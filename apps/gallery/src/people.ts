@@ -158,7 +158,7 @@ export function makePerson(
     const body = geometry(`body:${detail}`, () => bodyGeometry(detail));
     meshes.push(one(body, material, cloth, look.skin, look.legs, unit, look.sleeves, look.vest));
     const head = geometry(`head:${look.hairStyle}:${detail}`, () => headGeometry(look.hairStyle, detail));
-    const [r, g, b] = headSwitches(look.beard, look.bald);
+    const [r, g, b] = headSwitches(look.beard, look.bald, look.woman);
     meshes.push(
       one(
         head,

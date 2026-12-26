@@ -37,7 +37,7 @@ import { SURFACE } from '../surface';
 import { handProp, isHandProp, SEEDBAG_TOP } from './handProps';
 import { HAND_UP, lantern as poleLantern, lute as heldLute, recorder, reedPipe } from './instruments';
 import { FOLK_COLORS, personLook, type Beard, type Build, type HairStyle } from './people';
-import { faceRelief, headMesh, type HeadMesh } from './headForm';
+import { faceRelief, FEATURES, headMesh, lipEdges, type HeadMesh } from './headForm';
 import type { Kit } from './types';
 import { ARM_FULL, armPoint, type ArmPose } from '../walk';
 
@@ -478,9 +478,10 @@ const SKULL: Form = form([
   skullRing(0.2512, 0.0152, 0.0178, 1, 1.04),
   skullRing(0.2466, 0.0152, 0.018, 1, 1.035),
   skullRing(0.2412, 0.0144, 0.0173, 1.005, 0.99),
-  skullRing(0.2338, 0.0121, 0.0155, 1.06, 0.84),
-  skullRing(0.2296, 0.0088, 0.0126, 1.18, 0.72),
-  skullRing(0.2277, 0.0054, 0.0084, 1.4, 0.68),
+  skullRing(0.2338, 0.0121, 0.0155, 1.06, 0.86),
+  // (Behind, the last two close over the top of the neck, which stands 0.009 behind its middle.)
+  skullRing(0.2296, 0.0088, 0.0126, 1.18, 0.82),
+  skullRing(0.2277, 0.0056, 0.0084, 1.4, 1.12),
 ]);
 /** The skull's lathe: a pole at the crown, the rings (1 to 9), a pole under the chin. */
 const SKULL_ROWS: LatheRow[] = [apex(CROWN_Y), ...formRows(SKULL), apex(CHIN_Y)];
@@ -497,7 +498,7 @@ const EAR_Y = 0.2438;
 function jawLine(p: V3): V3 {
   const low = ease(0.2365, 0.2285, p[1]);
   if (low <= 0) return p;
-  const back = ease(0.011, -0.001, p[2]) * (1 - ease(-0.006, -0.013, p[2]));
+  const back = ease(0.011, -0.001, p[2]) * (1 - ease(-0.003, -0.009, p[2]));
   // (Its edge alone: what lies further in goes down into the neck.)
   const edge = ease(0.0062, 0.0092, Math.hypot(p[0], p[2] - HEAD_CZ));
   return [p[0], p[1] + 0.0026 * low * back * edge, p[2]];
@@ -530,7 +531,7 @@ function bareSkull(y: number, a: number): V3 {
   const top = SKULL.rows[0]![0];
   const foot = SKULL.rows[SKULL.rows.length - 1]![0];
   const cap = y > top ? (y - top) / (CROWN_Y - top) : y < foot ? (foot - y) / (foot - CHIN_Y) : 0;
-  const p = ringPoint(formAt(SKULL, y), a, Math.sqrt(Math.max(0, 1 - cap * cap)));
+  const p = ringPoint(formAt(SKULL, y), a, Math.sqrt(Math.max(0, 1 - cap)));
   p[1] = y;
   return jawLine(p);
 }
@@ -541,6 +542,20 @@ function ringOf(y: number): number {
     if (y >= lo) return i - Math.min(1, (y - lo) / (hi - lo));
   }
   return SKULL_ROWS.length - 1;
+}
+/** And the height of a ring, or of a place between two. */
+const heightOf = (i: number): number =>
+  lerpAt(
+    SKULL_ROWS.map((r) => r.y),
+    i,
+  );
+/**
+ * How far a place on the skull (ring, slice) is in from the edge of a cut of hair (below 0: outside it), figure
+ * units along the skin.
+ */
+function inHair(c: HairCut, i: number, j: number): number {
+  const slope = (heightOf(hairLine(c, j + 0.25)) - heightOf(hairLine(c, j - 0.25))) / (0.5 * 0.0078);
+  return (heightOf(i) - heightOf(hairLine(c, j))) / Math.sqrt(1 + slope * slope);
 }
 let nearSkin: HeadMesh | null = null;
 
@@ -621,21 +636,10 @@ function headNormal(p: V3): V3 {
   return [x / l, y / l, z / l];
 }
 
-/** The level direction across a surface whose normal is n (toward +x at the front). */
-function across(n: V3): V3 {
-  const l = Math.sqrt(n[0] * n[0] + n[2] * n[2]) || 1;
-  return [n[2] / l, 0, -n[0] / l];
-}
-
 const cross = (a: V3, b: V3): V3 => [
   a[1] * b[2] - a[2] * b[1],
   a[2] * b[0] - a[0] * b[2],
   a[0] * b[1] - a[1] * b[0],
-];
-const along = (c: V3, u: V3, a: number, v: V3, b: number, n: V3, h: number): V3 => [
-  c[0] + u[0] * a + v[0] * b + n[0] * h,
-  c[1] + u[1] * a + v[1] * b + n[1] * h,
-  c[2] + u[2] * a + v[2] * b + n[2] * h,
 ];
 
 /** A thin painted stroke through points (x, y) laid on a surface; `w` its width, or its width at each point. */
@@ -708,6 +712,8 @@ interface Make {
   parts: boolean;
   beard: Beard;
   bald: boolean;
+  /** One whole figure with its tints baked in, for a material that moves nothing. */
+  still?: boolean;
 }
 
 /**
@@ -993,8 +999,12 @@ const HAIR: Record<HairStyle, HairCut> = {
  */
 const HAIR_UP = [1, 0.85, 0.35, 0.1, 0, 0, 0, 0, 0, 0, 0];
 const HAIR_OUT = [0, 0.55, 0.9, 1, 1, 1, 1, 1, 1, 1, 1];
-/** How far hair that lies down at its edge still stands off the skin there. */
+/**
+ * How far hair that lies down at its edge still stands off the skin there; up close it all but touches it (where the
+ * skin comes through, there is hardly a hair: facePaint.ts thins it to nothing at its edge).
+ */
 const HAIR_SEAM = 0.0003;
+const HAIR_SEAM_NEAR = 0.00005;
 /** How many rings in from its line hair that lies on the head comes to its full thickness. */
 const HAIR_LIE = 0.9;
 /** How deep the groove between two locks is, as a part of the hair's thickness there. */
@@ -1048,6 +1058,21 @@ function head(b: RigBuilder, style: HairStyle, mk: Make): void {
     const { points, rings, slices } = skinMesh;
     const fine = b.fine;
     b.fine = 1;
+    // How far each vertex lies below the hair's edge, for the shade the hair throws.
+    const under = new Map<V3, number>();
+    points.forEach((row, i) => row.forEach((p, j) => under.set(p, -inHair(cut, rings[i]!, slices[j]!))));
+    // (A whole figure's material paints no face: its flush and its lips are in the skin's own colors.)
+    if (mk.parts) b.grow((p) => [under.get(p) ?? 0.06, 0.06, 0], GROW.edge);
+    else
+      b.washAt = (p) => {
+        const [x, y] = [Math.abs(p[0]) * 1000, p[1] * 1000];
+        const { top, low } = lipEdges(x);
+        if (p[2] > 0.008 && x < FEATURES.mouthW && y < top + 0.02 && y > low - 0.02) return 1.6;
+        return (
+          0.55 * bump(Math.hypot((x - 8.4) / 3.8, (y - 240.4) / 2.8)) +
+          0.4 * bump(Math.hypot(x / 2.6, (y - 240.6) / 1.8))
+        );
+      };
     b.lathe({
       rows: points.map((r) => ({ y: r[0]![1], rx: 1, rz: 1 })),
       seg: slices.length,
@@ -1058,12 +1083,16 @@ function head(b: RigBuilder, style: HairStyle, mk: Make): void {
         const j0 = slices[j]!;
         const j1 = j + 1 < slices.length ? slices[j + 1]! : HEAD_SEG;
         const edge = Math.min(hairLine(cut, j0), hairLine(cut, (j0 + j1) / 2), hairLine(cut, j1));
-        const bare = edge < rings[i + 1]! + 1;
+        const bare = edge < rings[i + 1]! + (cut.loose ? 0.4 : cut.lumps ? 1.4 : 1.1);
+        // Nor behind, where the neck comes up into it.
+        if (rings[i]! > 9.2 && Math.min(j0, HEAD_SEG - j1) > 3) return null;
         const mid = (j0 + j1) / 2;
-        const thinned = thin && (rings[i]! < 2.6 || Math.min(mid, HEAD_SEG - mid) < 2.4);
-        return bare || thinned ? skinH : null;
+        const thinned = thin && (rings[i]! < 2.4 || Math.min(mid, HEAD_SEG - mid) < 2.3);
+        return bare || thinned ? (mk.parts ? skinH : flushed) : null;
       },
     });
+    b.grow(null);
+    b.washAt = null;
     b.fine = fine;
   } else
     b.lathe({
@@ -1086,14 +1115,16 @@ function head(b: RigBuilder, style: HairStyle, mk: Make): void {
     if (i === 0) return cut.top;
     const end = Math.max(1, hairLine(cut, j));
     let th = cut.top * (1 + (cut.edge - 1) * Math.min(1, i / end) ** 1.6);
-    if (cut.lumps) th *= 1 + cut.lumps * ((i + j) % 2 === 0 ? 1 : -1);
+    if (cut.lumps) th *= mk.near ? 1 : 1 + cut.lumps * ((i + j) % 2 === 0 ? 1 : -1);
     else if (j % 2 === 1) th *= 1 - HAIR_GROOVE;
     if (cut.part === j) th *= 0.4;
     return Math.max(HAIR_SEAM, th);
   };
+  // At the near level twice the rings, and half as many slices again as that, for a rounder outline.
   const g = skullGrid();
-  const k = g[0]!.length / HEAD_SEG;
-  const seg = HEAD_SEG * k;
+  const k = mk.near ? 2 : 1;
+  const kj = mk.near ? 2.5 : 1;
+  const seg = HEAD_SEG * kj;
   const raw = skullRows(k);
   const lerp3 = (a: V3, c: V3, t: number): V3 => [
     a[0] + (c[0] - a[0]) * t,
@@ -1110,7 +1141,7 @@ function head(b: RigBuilder, style: HairStyle, mk: Make): void {
       const q = ringPoint(
         SKULL.rows[HAIR_HANG - 1]!,
         a,
-        Math.hypot(pt[0], pt[2]) * (1 - 0.035 * (i - HAIR_HANG)),
+        Math.hypot(pt[0], pt[2]) * (1 - (mk.near ? 0.07 : 0.05) * (i - HAIR_HANG)),
       );
       q[1] = pt[1];
       return q;
@@ -1125,21 +1156,35 @@ function head(b: RigBuilder, style: HairStyle, mk: Make): void {
     if (J - j0 > 1e-9) return lerp3(of(i0, j0), of(i0, j0 + 1), J - j0);
     return of(i0, j0);
   };
-  const skinAt = (I: number, J: number): V3 => g[I]![J % seg]!;
-  const under = (I: number, J: number): number => hairLine(cut, J / k) - I / k;
-  const hairAt = (I: number, J: number): V3 => {
-    const i = I / k;
-    const j = J / k;
+  const skinAt = (I: number, J: number): V3 => {
+    if (!mk.near) return g[I]![J % seg]!;
+    const a = (J / seg) * Math.PI * 2;
+    return nearWarp([raw[I]![1]! * Math.sin(a), raw[I]![0]!, raw[I]![2]! * Math.cos(a)]);
+  };
+  const under = (I: number, J: number): number => hairLine(cut, J / kj) - I / k;
+  /** The hair's thickness at a place between the skull's own rings and slices, before it thins to its edge. */
+  const thickAt = (i: number, j: number): number => {
     const i0 = Math.floor(i);
     const j0 = Math.floor(j) % HEAD_SEG;
     const i1 = Math.min(deepest, i0 + 1);
     const j1 = (j0 + 1) % HEAD_SEG;
     const u = i - i0;
-    const v = j - Math.floor(j);
-    let th =
+    const v = ease(0, 1, j - Math.floor(j));
+    const th =
       (thick(i0, j0) * (1 - v) + thick(i0, j1) * v) * (1 - u) +
       (thick(i1, j0) * (1 - v) + thick(i1, j1) * v) * u;
-    if (!cut.loose) th = HAIR_SEAM + (th - HAIR_SEAM) * Math.min(1, Math.max(0, under(I, J)) / HAIR_LIE);
+    // Curls up close: many small lumps, one over and one under at every vertex, and no two alike.
+    if (!cut.lumps || !mk.near) return th;
+    const curl = Math.cos(Math.PI * i * k) * Math.cos(Math.PI * j * kj);
+    const wave = Math.sin(i * 2.7 + 1) * Math.sin(j * ((Math.PI * 2) / 3) + i);
+    return th * (1 + cut.lumps * Math.min(1, i) * (0.42 * curl + 0.3 * wave));
+  };
+  const seam = mk.near ? HAIR_SEAM_NEAR : HAIR_SEAM;
+  const lie = mk.near && cut.lumps ? 1.7 : HAIR_LIE;
+  const hairAt = (I: number, J: number): V3 => {
+    const i = I / k;
+    let th = thickAt(i, J / kj);
+    if (!cut.loose) th = seam + (th - seam) * Math.min(1, Math.max(0, under(I, J)) / lie);
     const q = between(root, I, J);
     const a = (J / seg) * Math.PI * 2;
     const up = lerpAt(HAIR_UP, i);
@@ -1150,8 +1195,17 @@ function head(b: RigBuilder, style: HairStyle, mk: Make): void {
   const lock = (i: number, j: number): Channel | null => {
     const base = thins(i, j) ? crown : hairH;
     if (thins(i, j) && !mk.parts && mk.bald) return null;
+    if (mk.near && mk.parts) return base;
     return Math.floor(((j + 1) % HEAD_SEG) / 2) % 2 && !cut.lumps ? shaded(base, 0.89) : base;
   };
+  /** How far a place is outside the crown that can be bald (below 0: in it). */
+  const pastCrown = (i: number, j: number): number => {
+    const at = Math.min(j, HEAD_SEG - j);
+    return Math.min((i - 2) * 0.0052, (at - 2) * 0.0078, 0.06);
+  };
+  // (Hair that hangs clear of the skin has an edge of its own: it does not thin.)
+  const edges = new Map<V3, V3>();
+  if (mk.near && mk.parts) b.grow((p) => edges.get(p) ?? [0.06, 0.06, 0], cut.lumps ? GROW.curl : GROW.edge);
   b.shadeAs((q) => headNormal(q));
   for (let I = 0; I < deepest * k; I++)
     for (let J = 0; J < seg; J++) {
@@ -1177,22 +1231,32 @@ function head(b: RigBuilder, style: HairStyle, mk: Make): void {
           if (t > 0.03 && t < 0.97) {
             poly.push([p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t]);
             edge.push(true);
-          } else if (d0 < 0 && t >= 0.97) {
-            poly.push(p1);
-            edge.push(true);
           } else if (d0 >= 0 && t <= 0.03) edge[edge.length - 1] = true;
+          else {
+            // (Where the line all but meets a corner of the face, the corner itself.)
+            poly.push(t < 0.5 ? p0 : p1);
+            edge.push(true);
+          }
         }
       }
       if (poly.length < 3) continue;
       const ci = Math.floor(I / k);
-      const cj = Math.floor(J / k);
+      const cj = Math.floor((J + 0.5) / kj);
       let ch = lock(ci, cj);
       if (!ch) continue;
       // Toward its edge a shade darker, where the hair turns under or meets the skin.
-      if (ci >= 3 && under(I + 0.5, J + 0.5) < 1) ch = shaded(ch, 0.9);
+      if (!(mk.near && mk.parts) && ci >= 3 && under(I + 0.5, J + 0.5) < 1) ch = shaded(ch, 0.9);
       const am = ((J + 0.5) / seg) * Math.PI * 2;
       const n: V3 = [Math.sin(am), 0.2, Math.cos(am)];
       const pts = poly.map(([pi, pj]) => hairAt(pi, pj));
+      if (mk.near)
+        poly.forEach(([pi, pj], c) =>
+          edges.set(pts[c]!, [
+            cut.loose ? 0.06 : inHair(cut, pi / k, pj / kj),
+            cut.thins ? pastCrown(pi / k, pj / kj) : 0.06,
+            thickAt(pi / k, pj / kj) * lerpAt(HAIR_OUT, pi / k),
+          ]),
+        );
       for (let c = 1; c < pts.length - 1; c++) b.tri(pts[0]!, pts[c]!, pts[c + 1]!, ch, n);
       // Loose hair is closed along its edge, from the hair in to the skin, so no look in under it
       // finds its inside.
@@ -1201,7 +1265,8 @@ function head(b: RigBuilder, style: HairStyle, mk: Make): void {
           const d = (c + 1) % poly.length;
           if (!edge[c] || !edge[d]) continue;
           if (Math.abs(poly[c]![0] - poly[d]![0]) < 1e-9 && under(I + 0.5, J + 0.5) > 0.5) continue;
-          b.shadeAs(null);
+          // (Up close it lights as the hair it is the ends of; by its own turn, down and in, it was black.)
+          if (!mk.near) b.shadeAs(null);
           b.quad(
             pts[c]!,
             pts[d]!,
@@ -1214,6 +1279,7 @@ function head(b: RigBuilder, style: HairStyle, mk: Make): void {
         }
     }
   b.shadeAs(null);
+  b.grow(null);
   if (style === 'bun') {
     // Drawn back to a knot on the back of the head, low enough that a hat's brim clears it.
     b.ellipsoid([0, 0.2502, HEAD_CZ - 0.0205], [0.0072, 0.0066, 0.0062], 6, 3, () => shaded(hairH, 0.92));
@@ -1246,17 +1312,83 @@ function head(b: RigBuilder, style: HairStyle, mk: Make): void {
   }
   // Ears, where the hair leaves them out: flat to the head, a little behind its middle.
   if (!cut.loose) {
-    for (const s of [1, -1]) {
+    for (const s of [1, -1] as const) {
+      if (mk.near) {
+        ear(b, s, skinH);
+        continue;
+      }
       const at = skullAt(EAR_Y, (s * Math.PI) / 2);
-      b.ellipsoid([at[0] + s * 0.0002, EAR_Y, HEAD_CZ - 0.0028], [0.0013, 0.0037, 0.0024], 5, 2, () =>
+      b.ellipsoid([at[0] + s * 0.0002, EAR_Y, HEAD_CZ - 0.0028], [0.0013, 0.004, 0.0024], 5, 2, () =>
         shaded(skinH, 0.93),
       );
     }
   }
   if (mk.near) {
-    if (!mk.parts) faceNear(b);
+    if (!mk.parts) faceNear(b, mk.still === true);
   } else face(b);
   whiskers(b, mk);
+}
+
+/**
+ * An ear at the near level: a leaf that stands off the head behind and lies on it before, leaning back a little, its
+ * rim turned in round a hollow, and a lobe.
+ */
+function ear(b: RigBuilder, s: 1 | -1, ch: Channel): void {
+  const N = 12;
+  const mid: readonly [number, number] = [0.2443, HEAD_CZ - 0.0032];
+  // From where it leaves the head behind, over the edge and the rim, into the hollow: how far out from the ear's
+  // middle, how far off the head, and its shade.
+  const rings: readonly (readonly [r: number, off: number, shade: number])[] = [
+    [0.7, -0.0006, 0.86],
+    [1, 0.0016, 0.98],
+    [0.86, 0.0023, 1],
+    [0.56, 0.001, 0.8],
+    [0, 0.0005, 0.62],
+  ];
+  const at = (k: number, j: number): V3 => {
+    const [r, off] = rings[k]!;
+    const a = (j / N) * Math.PI * 2;
+    const up = Math.cos(a);
+    const fore = Math.sin(a);
+    const y = mid[0] + up * r * (up > 0 ? 0.0044 : 0.0046);
+    // Broad at the top, narrow at the lobe, the whole of it leaning back.
+    const wide = 0.0025 - 0.0008 * ease(0.2, -1, up);
+    const z = mid[1] + fore * r * wide - (y - mid[0]) * 0.22;
+    const ring = formAt(SKULL, y);
+    const t = (z - ring[6]!) / (z >= ring[6]! ? ring[2]! : ring[3]!);
+    const x = ring[1]! * Math.sqrt(Math.max(0, 1 - t * t));
+    return [s * (x + off * (0.22 + 0.78 * ease(0.9, -0.5, fore))), y, z];
+  };
+  // One smooth skin: every point's normal is its faces' together.
+  const grid = rings.map((_, k) => Array.from({ length: N }, (_v, j) => at(k, j)));
+  const sums = new Map<V3, V3>(grid.flat().map((p) => [p, [0, 0, 0]]));
+  const hub = grid[rings.length - 1]![0]!;
+  const faces: [V3, V3, V3, V3 | null, number][] = [];
+  for (let k = 0; k < rings.length - 1; k++)
+    for (let j = 0; j < N; j++) {
+      const last = k === rings.length - 2;
+      const [p, q, r] = [grid[k]![j]!, grid[k]![(j + 1) % N]!, last ? hub : grid[k + 1]![(j + 1) % N]!];
+      const o = last ? null : grid[k + 1]![j]!;
+      const n = cross([q[0] - p[0], q[1] - p[1], q[2] - p[2]], [r[0] - p[0], r[1] - p[1], r[2] - p[2]]);
+      for (const v of o ? [p, q, r, o] : [p, q, r]) {
+        const sum = sums.get(v)!;
+        for (let c = 0; c < 3; c++) sum[c] = sum[c]! + n[c]! * s;
+      }
+      faces.push([p, q, r, o, (rings[k]![2] + rings[k + 1]![2]) / 2]);
+    }
+  b.shadeAs((p) => {
+    const n = sums.get(p);
+    if (!n) return null;
+    const l = Math.hypot(n[0], n[1], n[2]) || 1;
+    return [n[0] / l, n[1] / l, n[2] / l];
+  });
+  for (const [p, q, r, o, shade] of faces) {
+    const n = cross([q[0] - p[0], q[1] - p[1], q[2] - p[2]], [r[0] - p[0], r[1] - p[1], r[2] - p[2]]);
+    const out: V3 = [n[0] * s, n[1] * s, n[2] * s];
+    if (o) b.quad(p, q, r, o, shaded(ch, shade), out);
+    else b.tri(p, q, r, shaded(ch, shade), out);
+  }
+  b.shadeAs(null);
 }
 
 /** The brow's line on one side (s is 1 or -1): a low arch, its outer end a little down. */
@@ -1332,7 +1464,7 @@ const BEARD_SLICES = 3;
  * from the front round to the ear: under the lower lip, by the mouth's corner, across the cheek in a
  * hollow curve, up to the sideburn at the eyes' height.
  */
-const BEARD_LINE = [7.62, 7.18, 6.95, 6.55, 6.1, 5.55, 5];
+const BEARD_LINE = [7.58, 7.42, 7.04, 6.6, 6.12, 5.55, 5];
 
 /**
  * A beard (down the cheeks from the ears, round the jaw and under the mouth, a little below the
@@ -1360,7 +1492,7 @@ function whiskers(b: RigBuilder, mk: Make): void {
       const d = Math.min(1, Math.max(0, under(I, J)) / 1.2);
       // It thins again toward the ear along the jaw, so no edge stands open under the lobe.
       const back = Math.min(1, (BEARD_SLICES - J / k) / 0.75);
-      return HAIR_SEAM + lerpAt(full, I / k - BEARD_TOP) * d * Math.max(0, back);
+      return (mk.near ? HAIR_SEAM_NEAR : HAIR_SEAM) + lerpAt(full, I / k - BEARD_TOP) * d * Math.max(0, back);
     };
     /** A point of the beard over the skull's grid (between its vertices along an edge of a face). */
     const at = (s: number, I: number, J: number): V3 => {
@@ -1381,6 +1513,7 @@ function whiskers(b: RigBuilder, mk: Make): void {
       }
       const ang = ((s * J) / seg) * Math.PI * 2;
       const th = thick(I, J);
+      if (mk.near && Math.abs(ang) < 1.15) q = onFace(q[0], q[1], 0);
       return [q[0] + Math.sin(ang) * th, q[1], q[2] + Math.cos(ang) * th];
     };
     // Under the jaw: a ring drawn in and down from the jaw's, and the point.
@@ -1390,6 +1523,8 @@ function whiskers(b: RigBuilder, mk: Make): void {
       return [q[0] * 0.6, 0.2259, point[2] + (q[2] - point[2]) * 0.6];
     };
     b.shadeAs((q) => headNormal(q));
+    const edges = new Map<V3, V3>();
+    if (mk.near && mk.parts) b.grow((p) => edges.get(p) ?? [0.06, 0.06, 0], GROW.edge);
     for (const s of [1, -1]) {
       for (let I = BEARD_TOP * k; I < jawRow * k; I++)
         for (let J = 0; J < BEARD_SLICES * k; J++) {
@@ -1410,7 +1545,7 @@ function whiskers(b: RigBuilder, mk: Make): void {
             if (d0 >= 0 !== d1 >= 0) {
               const t = d0 / (d0 - d1);
               if (t > 0.02 && t < 0.98) poly.push([p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t]);
-              else if (d0 < 0 && t >= 0.98) poly.push(p1);
+              else if (d0 < 0 || t > 0.5) poly.push(t < 0.5 ? p0 : p1);
             }
           }
           if (poly.length < 3) continue;
@@ -1418,6 +1553,9 @@ function whiskers(b: RigBuilder, mk: Make): void {
           const am = ((J + 0.5) / seg) * Math.PI * 2;
           const n: V3 = [s * Math.sin(am), 0, Math.cos(am)];
           const pts = poly.map(([pi, pj]) => at(s, pi, pj));
+          poly.forEach(([pi, pj], c) =>
+            edges.set(pts[c]!, [Math.min(under(pi, pj) * 0.0032, (BEARD_SLICES - pj / k) * 0.005), 0.06, 0]),
+          );
           for (let c = 1; c < pts.length - 1; c++) b.tri(pts[0]!, pts[c]!, pts[c + 1]!, ch, n);
         }
       for (let J = 0; J < BEARD_SLICES * k; J++) {
@@ -1432,13 +1570,60 @@ function whiskers(b: RigBuilder, mk: Make): void {
       }
     }
     b.shadeAs(null);
+    b.grow(null);
   }
   if (mk.parts || mk.beard !== 'none') {
     // The mustache under the nose: fullest either side of the middle, drooping to the mouth's corners
     // (where a beard's line meets it).
+    if (mk.near) {
+      mustache(b, stacheCh, mk.parts);
+      return;
+    }
     const at = (x: number, y: number): V3 => onHead(x, y, 0.0009);
     b.tube([at(-0.0061, 0.2347), at(0, 0.2372), at(0.0061, 0.2347)], [0.0004, 0.0013, 0.0004], 4, stacheCh);
   }
+}
+
+/** A point on the near level's face at a place across and up, `lift` in front of it. */
+function onFace(x: number, y: number, lift: number): V3 {
+  let lo = 0;
+  let hi = Math.PI / 2;
+  for (let i = 0; i < 24; i++) {
+    const m = (lo + hi) / 2;
+    if (bareSkull(y, m)[0] < Math.abs(x)) lo = m;
+    else hi = m;
+  }
+  const p = bareSkull(y, hi);
+  return [x, y, p[2] + faceRelief(x, y, hi) + lift];
+}
+
+/** A mustache at the near level: two wings from under the nose, full by the middle and fine at their tips. */
+function mustache(b: RigBuilder, ch: Channel, painted: boolean): void {
+  const across = [-1, -0.78, -0.52, -0.24, 0, 0.24, 0.52, 0.78, 1];
+  const edges = new Map<V3, V3>();
+  const normals = new Map<V3, V3>();
+  /** At a place across it (-1 to 1): its upper edge (0), its ridge (1), its lower edge (2). */
+  const rows = [0, 1, 2].map((k) =>
+    across.map((u) => {
+      const a = Math.abs(u);
+      const tall = 0.00125 * (1 - a ** 2.4) ** 0.7 * (1 - 0.18 * bump(u / 0.12));
+      const y = 0.23725 - 0.0029 * a ** 1.7 + (k === 0 ? tall * 0.8 : k === 2 ? -tall : 0);
+      const full = 0.0013 * (1 - a * a) ** 0.6 * (1 - 0.45 * bump(u / 0.14)) + 0.0003;
+      const p = onFace(u * 0.0062, y, k === 1 ? full : 0.00015);
+      edges.set(p, [k === 1 ? 0.004 : k === 0 ? 0.0002 : 0.0008, 0.06, 0]);
+      const n: V3 = [u * 0.45, k === 0 ? 0.75 : k === 1 ? 0.1 : -0.5, 1];
+      const l = Math.hypot(n[0], n[1], n[2]);
+      normals.set(p, [n[0] / l, n[1] / l, n[2] / l]);
+      return p;
+    }),
+  );
+  if (painted) b.grow((p) => edges.get(p) ?? [0.06, 0.06, 0], GROW.edge);
+  b.shadeAs((p) => normals.get(p) ?? null);
+  for (let k = 0; k < 2; k++)
+    for (let i = 0; i < across.length - 1; i++)
+      b.quad(rows[k]![i]!, rows[k]![i + 1]!, rows[k + 1]![i + 1]!, rows[k + 1]![i]!, ch, [0, 0, 1]);
+  b.shadeAs(null);
+  b.grow(null);
 }
 
 // ------------------------------------------------------------------------------ The near level
@@ -1448,180 +1633,104 @@ function whiskers(b: RigBuilder, mk: Make): void {
 // and what a tailor would put on a shirt and trousers. Each small thing is a `grow` detail: it grows
 // out of the figure as the camera comes in, never a switch.
 
-function faceNear(b: RigBuilder): void {
+/**
+ * The features of a whole figure's face at the near level (a still, a carter), whose material paints none: brows,
+ * eyes and the line of the mouth as thin pieces that hug the skin's own form. The game's heads have them painted
+ * (facePaint.ts). `still` leaves out the lids, which only the residents' material can lift.
+ */
+function faceNear(b: RigBuilder, still: boolean): void {
   const H = RIG.head;
-  // The nose as one smooth form (the full level's wedge rounded): a narrow bridge from between the
-  // brows, widening to the tip and the wings, and turning under to the lip. Only its front half is
-  // made; the rest would lie inside the face.
-  const noseRings: [number, number, number][] = [
-    [0.249, 0, 0],
-    [0.2474, 0.0006, 0.0012],
-    [0.245, 0.0015, 0.0014],
-    [0.2425, 0.0028, 0.0019],
-    [NOSE_Y, 0.0039, 0.0027],
-    [0.2392, 0.0033, 0.0026],
-    [0.2384, 0.0014, 0.0016],
-    [0.2379, 0, 0],
-  ];
-  b.washAt = (p) => 0.55 * Math.max(0, Math.min(1, (0.2446 - p[1]) / 0.0046));
-  b.loft({
-    rings: noseRings.map(([y, ry, rx]) => ({ p: onHead(0, y, -0.0002), rx, ry })),
-    seg: 6,
-    rig: H,
-    face: (i, j) => (j === 2 || j === 3 ? null : { ...skin, shade: i >= 5 ? 0.86 : 1, over: FLUSH, rig: H }),
-  });
-  b.washAt = null;
-  // The mouth: two lips with the line between them. The upper lip has its bow and turns down to the
-  // line (so it sits in its own shade), the lower is fuller and turns up to the light, and the line
-  // runs a little past them and up into the corners, tucked into the cheek.
-  const MW = 0.005;
-  const us = [-1, -0.62, -0.26, 0, 0.26, 0.62, 1];
-  // Its corners turn up: the look of somebody who has just been wished a good evening.
-  const lineY = (u: number): number => MOUTH_Y - 0.0005 + 0.00125 * u * u;
-  const upperY = (u: number): number =>
-    lineY(u) + 0.00115 * (1 - u * u) ** 0.8 - 0.00028 * bump(u / 0.2) + 0.00012;
-  const lowerY = (u: number): number => lineY(u) - 0.0016 * (1 - u * u) ** 0.7 - 0.00012;
-  const lip = (u: number, y: number, lift: number): V3 => onHead(u * MW, y, lift);
+  const on =
+    (lift: number) =>
+    (x: number, y: number): V3 =>
+      onFace(x, y, lift);
+  const [ex, ey, ew] = [FEATURES.eyeX / 1000, FEATURES.eyeY / 1000, FEATURES.eyeW / 1000];
+  const mw = FEATURES.mouthW / 1000;
   stroke(
     b,
-    (x, y) => onHead(x, y, 0.0005),
-    [-1.13, ...us, 1.13].map((u) => [u * MW, lineY(u)]),
-    [0.0002, 0.0005, 0.0007, 0.0007, 0.0007, 0.0007, 0.0007, 0.0005, 0.0002],
-    { ...skin, shade: 0.4, rig: H },
+    on(0.0002),
+    [-1.05, -0.6, -0.2, 0, 0.2, 0.6, 1.05].map((u) => [u * mw, FEATURES.mouthY / 1000 + 0.00012 * u * u]),
+    [0.0001, 0.00034, 0.00042, 0.00036, 0.00042, 0.00034, 0.0001],
+    { ...skin, shade: 0.42, rig: H },
   );
-  const upperLip: Channel = { ...skin, shade: 0.88, over: 0xfad0c6, rig: H };
-  const lowerLip: Channel = { ...skin, shade: 0.95, over: 0xfcd3c9, rig: H };
-  for (let i = 0; i < us.length - 1; i++) {
-    const u0 = us[i]!;
-    const u1 = us[i + 1]!;
-    const m0 = (lineY(u0) + lowerY(u0)) / 2;
-    const m1 = (lineY(u1) + lowerY(u1)) / 2;
-    const full0 = 0.0005 + 0.0005 * (1 - u0 * u0);
-    const full1 = 0.0005 + 0.0005 * (1 - u1 * u1);
-    b.quad(
-      lip(u0, upperY(u0), 0.0007),
-      lip(u1, upperY(u1), 0.0007),
-      lip(u1, lineY(u1) + 0.00012, 0.0005),
-      lip(u0, lineY(u0) + 0.00012, 0.0005),
-      upperLip,
-      [0, 0, 1],
-    );
-    b.quad(
-      lip(u0, lineY(u0) - 0.00012, 0.0005),
-      lip(u1, lineY(u1) - 0.00012, 0.0005),
-      lip(u1, m1, full1),
-      lip(u0, m0, full0),
-      shaded(lowerLip, 1.06),
-      [0, 0, 1],
-    );
-    b.quad(
-      lip(u0, m0, full0),
-      lip(u1, m1, full1),
-      lip(u1, lowerY(u1), 0.0003),
-      lip(u0, lowerY(u0), 0.0003),
-      lowerLip,
-      [0, 0, 1],
-    );
-  }
+  /** A fan of points about a place, on the skin. */
+  const patch = (cx: number, cy: number, pts: [number, number][], lift: number, ch: Channel): void => {
+    const c = onFace(cx, cy, lift);
+    pts.forEach((p, i) => {
+      const q = pts[(i + 1) % pts.length]!;
+      b.tri(c, onFace(p[0], p[1], lift), onFace(q[0], q[1], lift), ch, [0, 0, 1]);
+    });
+  };
+  const ring = (cx: number, cy: number, r: number, n: number, top = Infinity): [number, number][] =>
+    Array.from({ length: n }, (_, i) => {
+      const a = (i / n) * Math.PI * 2;
+      return [cx + Math.sin(a) * r, Math.min(top, cy + Math.cos(a) * r)];
+    });
   for (const s of [1, -1]) {
-    // The brow on a smooth arc, in the hair's color.
-    // It follows the brow bone: low and fullest toward the nose, rising to its arch two thirds of the
-    // way out and thinning to nothing at its tail.
-    const arc: [number, number][] = [0, 0.2, 0.4, 0.6, 0.8, 1].map((u) => [
-      s * (0.0032 + 0.0078 * u),
-      BROW_Y + 0.0001 + 0.0009 * Math.sin(Math.PI * Math.min(1, 0.22 + u * 0.72)) - 0.0008 * u * u,
+    const x = (t: number): number => s * (ex + t * ew);
+    const upper = (t: number): number => ey + 0.00125 * (1 - t * t) * (1 - 0.16 * t) + 0.00014 * t;
+    const lower = (t: number): number => ey - 0.00104 * (1 - t * t) * (1 + 0.2 * t) + 0.00014 * t;
+    const ts = [-1, -0.7, -0.35, 0, 0.35, 0.7, 1];
+    const arc = [0, 0.18, 0.4, 0.62, 0.82, 1].map((u): [number, number] => [
+      s * (FEATURES.browX + FEATURES.browLong * u) * 0.001,
+      (FEATURES.browY + Math.sin(Math.PI * (u * 0.72 + 0.06)) - u * u) / 1000,
     ]);
-    stroke(b, (x, y) => onHead(x, y, 0.0008), arc, [0.0009, 0.0011, 0.001, 0.0008, 0.0006, 0.0002], {
+    stroke(b, on(0.0003), arc, [0.0008, 0.00115, 0.001, 0.0008, 0.0005, 0.0002], {
       ...hair,
-      shade: 0.68,
+      shade: 0.62,
       rig: H,
     });
-    // The eye: an almond of white in the socket (not a bright one: it is in the lid's shade) and in it a
-    // dark that moves (GROW.look), its top under the upper lid, so the eye rests instead of staring.
-    const ec = onHead(EYE_X * s, EYE_Y, 0.0002);
-    const hn = headNormal(ec);
-    const nl = Math.hypot(hn[0] * 0.7, hn[1] * 0.4, hn[2]);
-    const n: V3 = [(hn[0] * 0.7) / nl, (hn[1] * 0.4) / nl, hn[2] / nl];
-    const u = across(n);
-    const v = cross(n, u);
-    const [wu, wv, wh] = [0.0033, 0.0019, 0.0004];
-    b.dome(ec, n, u, wu, wv, wh, 12, 2, fixed(0xe9e2d6, H));
-    const [ru, rv, eh] = [0.00165, 0.00175, 0.0007];
-    const ic = along(ec, u, 0, v, 0.0001, n, 0);
-    b.grow(ic, GROW.look);
-    b.dome(ic, n, u, ru, rv, eh, 12, 3, (r) => fixed(r <= 1 ? INK : 0x57402b, H));
-    // A small soft light in it, up and out, only this close.
-    const hi = along(ic, u, ru * 0.34, v, rv * 0.3, n, eh * 0.95);
-    b.grow(hi, GROW.look);
-    b.dome(hi, n, u, 0.00046, 0.0005, 0.00014, 6, 1, fixed(0xf6f1e8, H));
-    b.grow(null);
-    // The line of the upper lid along the white, coming down over the top of the iris at its middle,
-    // the crease of the lid above it, and a hint of the lower lid.
-    const rim = (a: number, k: number, lift: number): V3 =>
-      along(ec, u, wu * k * Math.cos(a), v, wv * k * Math.sin(a), n, lift);
-    const lash = (a: number): number => 0.97 - 0.24 * Math.sin(a) ** 2;
-    for (let i = 0; i < 6; i++) {
-      const a0 = 0.1 + (i / 6) * (Math.PI - 0.2);
-      const a1 = 0.1 + ((i + 1) / 6) * (Math.PI - 0.2);
-      b.quad(
-        rim(a0, lash(a0), 0.0009),
-        rim(a1, lash(a1), 0.0009),
-        rim(a1, 1.22, 0.0007),
-        rim(a0, 1.22, 0.0007),
-        fixed(0x3a2a22, H),
-        n,
-      );
-    }
-    b.grow(rim(Math.PI / 2, 1.5, 0.0004));
-    for (let i = 0; i < 3; i++) {
-      const a0 = Math.PI + 0.55 + (i / 3) * (Math.PI - 1.1);
-      const a1 = Math.PI + 0.55 + ((i + 1) / 3) * (Math.PI - 1.1);
-      b.quad(
-        rim(a0, 1.04, 0.0005),
-        rim(a1, 1.04, 0.0005),
-        rim(a1, 1.3, 0.0004),
-        rim(a0, 1.3, 0.0004),
-        { ...skin, shade: 0.86, rig: H },
-        n,
-      );
-    }
-    for (let i = 0; i < 5; i++) {
-      const a0 = 0.5 + (i / 5) * (Math.PI - 1);
-      const a1 = 0.5 + ((i + 1) / 5) * (Math.PI - 1);
-      b.quad(
-        rim(a0, 1.7, 0.0005),
-        rim(a1, 1.7, 0.0005),
-        rim(a1, 1.98, 0.0005),
-        rim(a0, 1.98, 0.0005),
-        { ...skin, shade: 0.8, rig: H },
-        n,
-      );
-    }
+    const almond = [
+      ...ts.map((t): [number, number] => [x(t), upper(t)]),
+      ...ts
+        .slice(1, -1)
+        .reverse()
+        .map((t): [number, number] => [x(t), lower(t)]),
+    ];
+    patch(x(0), ey, almond, 0.00016, fixed(0xd9d0c2, H));
+    patch(x(0), ey, ring(x(0), ey + 0.0001, 0.0013, 12, upper(0)), 0.00028, fixed(0x3a261a, H));
+    patch(x(0), ey, ring(x(0), ey + 0.0001, 0.0006, 8), 0.00036, fixed(INK, H));
+    patch(
+      x(0) + 0.0004,
+      ey + 0.0005,
+      ring(x(0) + 0.0004, ey + 0.0005, 0.00026, 5),
+      0.00044,
+      fixed(0xf1ece2, H),
+    );
+    stroke(
+      b,
+      on(0.0004),
+      ts.map((t) => [x(t * 1.04), upper(t) + 0.0001]),
+      [0.00016, 0.0003, 0.00036, 0.0004, 0.00042, 0.0004, 0.00016],
+      fixed(0x3a2a22, H),
+    );
+    stroke(
+      b,
+      on(0.0002),
+      ts.slice(0, -1).map((t) => [x(t), upper(t) + 0.0009 - 0.0002 * t * t]),
+      0.00024,
+      { ...skin, shade: 0.72, rig: H },
+    );
+    if (still) continue;
     // The lid itself: folded on the upper rim, it closes over the eye on a blink.
-    const lid: Channel = { ...skin, shade: 0.92, rig: RIG.lid };
-    const folded = new Map<string, V3>();
-    const key = (p: V3): string => `${p[0].toFixed(5)},${p[1].toFixed(5)},${p[2].toFixed(5)}`;
-    const lidAt = (i: number, j: number): V3 => {
-      const a = -1 + (2 * i) / 6;
-      const top = Math.sqrt(Math.max(0, 1 - a * a));
-      const c = top * (1 - (2 * j) / 3);
-      const k = 1.1;
-      const p = along(
-        ec,
-        u,
-        wu * k * a,
-        v,
-        wv * k * c,
-        n,
-        eh * 1.25 * Math.sqrt(Math.max(0, 1 - a * a - c * c)) + 0.0003,
-      );
-      folded.set(key(p), along(ec, u, wu * k * a, v, wv * k * top, n, 0.0003));
+    const lid: Channel = { ...skin, shade: 0.94, rig: RIG.lid };
+    const folded = new Map<V3, V3>();
+    const lidAt = (t: number, k: number): V3 => {
+      const p = onFace(x(t), upper(t) + (lower(t) - upper(t)) * k, 0.0006);
+      folded.set(p, onFace(x(t), upper(t), 0.0003));
       return p;
     };
-    b.grow((p) => folded.get(key(p)) ?? p, GROW.blink);
-    for (let i = 0; i < 6; i++)
-      for (let j = 0; j < 3; j++)
-        b.quad(lidAt(i, j), lidAt(i + 1, j), lidAt(i + 1, j + 1), lidAt(i, j + 1), lid, n);
+    b.grow((p) => folded.get(p) ?? p, GROW.blink);
+    for (let i = 0; i < ts.length - 1; i++)
+      for (const k of [0, 0.5])
+        b.quad(
+          lidAt(ts[i]!, k),
+          lidAt(ts[i + 1]!, k),
+          lidAt(ts[i + 1]!, k + 0.5),
+          lidAt(ts[i]!, k + 0.5),
+          lid,
+          [0, 0, 1],
+        );
     b.grow(null);
   }
 }
@@ -1876,9 +1985,13 @@ export function headGeometry(style: HairStyle, detail: 'full' | 'near' = 'full')
   );
 }
 
-/** A head's instance color for a beard and a thinning crown (r, g, b as `headGeometry` reads them). */
-export function headSwitches(beard: Beard, bald: boolean): V3 {
-  return [beard === 'beard' ? 1 : 0, beard === 'none' ? 0 : 1, bald ? 0 : 1];
+/**
+ * A head's instance color for a beard and a thinning crown (r, g, b as `headGeometry` reads them: worn from a half
+ * up). A woman's bare lip is a quarter instead of nothing, which is how the near level knows to draw her a woman's
+ * face (facePaint.ts); every other level reads it as no mustache.
+ */
+export function headSwitches(beard: Beard, bald: boolean, woman = false): V3 {
+  return [beard === 'beard' ? 1 : 0, beard !== 'none' ? 1 : woman ? 0.25 : 0, bald ? 0 : 1];
 }
 
 /**
@@ -1910,6 +2023,7 @@ export function figureGeometry(
         parts: false,
         beard: opts.beard ?? 'none',
         bald: opts.bald ?? false,
+        still: opts.tints !== undefined,
       }),
     opts.tints,
   );
