@@ -642,15 +642,19 @@ export const leisurePoses: PoseProvider = {
       if (!r) {
         const [x, z] = p.path[0]!;
         runs.set(id, { plan: p, d: 0, walked: 0, leg: 0, back: false, x, z, heading: 0 });
-      } else if (!r.back) r.plan = p;
+      } else if (r.back) continue;
+      else if (r.plan.kind === p.kind && r.plan.site.key === p.site.key) r.plan = p;
+      // Wanted elsewhere: back from here first, and out again to there.
+      else r.back = r.plan.from === 'out' || rows.has(id) ? 'chase' : 'path';
     }
     for (const [id, r] of runs) {
       const outdoors = rows.has(id);
       if (!plans.has(id) && !r.back) r.back = r.plan.from === 'out' || outdoors ? 'chase' : 'path';
       // The sim brought a walker from home out of doors: follow it from where they are.
       if (r.back === 'path' && outdoors) r.back = 'chase';
-      if (r.back === 'chase' && !outdoors) {
-        // Gone indoors under us (the sim's own walk ended at a door): nothing to chase.
+      if (r.back === 'chase' && (!outdoors || f.there?.(id) === false)) {
+        // Gone indoors under us (the sim's own walk ended at a door), or off on a walk of their own (pace.ts), which
+        // ends far from here: nothing to chase.
         runs.delete(id);
         continue;
       }
@@ -662,7 +666,8 @@ export const leisurePoses: PoseProvider = {
         else r.d = Math.max(0, Math.min(r.d, total) - dt * LEISURE_PACE);
         r.walked += dt * LEISURE_PACE;
         if (r.d <= 0) runs.delete(id);
-      } else if (r.d < total && (r.d > 0 || r.plan.from !== 'out' || (f.there?.(id) ?? true))) {
+      } else if (r.d < total && (r.d > 0 || (f.there?.(id) ?? true))) {
+        // (Nobody sets out, from home either, while they are still to be seen on the way there.)
         r.d = Math.min(total, r.d + dt * LEISURE_PACE);
         r.walked += dt * LEISURE_PACE;
       }

@@ -613,6 +613,66 @@ describe('the provider', () => {
     expect(gone.some((x) => x.id === plan!.id)).toBe(false);
   });
 
+  it('has nobody at one doing one moment and at another the next: they are home and out again between', () => {
+    const m = mirror();
+    const inside = ([x, z]: [number, number]): boolean => m.occupant(Math.floor(x), Math.floor(z)) !== 0;
+    const seen = new Set<number>();
+    let was = new Map<number, [number, number]>();
+    let now = 100;
+    // Three hours of a morning, tick by tick: places come up and are taken, and somebody is wanted at two of them.
+    for (let tick = at(7); tick < at(10); tick++) {
+      m.tick.value = tick;
+      m.agents.latest = frameAt(tick);
+      const f = { mirror: m, now: (now += 0.1), outdoors: new Set(frameRows(m.agents.latest).keys()) };
+      leisurePoses.frame(f);
+      const extras: ExtraFigure[] = [];
+      leisurePoses.extras!(f, extras);
+      const is = new Map<number, [number, number]>();
+      for (const e of extras) {
+        const p = leisurePoses.pose(e.id, e.x, e.z, f) ?? e;
+        is.set(e.id, [p.x, p.z]);
+        seen.add(e.id);
+        const from = was.get(e.id);
+        if (!from || Math.hypot(p.x - from[0], p.z - from[1]) < 0.3) continue;
+        expect([inside(from), inside([p.x, p.z])], `${e.id} at ${hourOfTick(tick).toFixed(2)}`).toEqual([
+          true,
+          true,
+        ]);
+      }
+      was = is;
+    }
+    expect(seen.size).toBeGreaterThan(12);
+  });
+
+  it('lets go of whoever has set off on a walk of their own, and does not call them back from its end', () => {
+    const m = mirror();
+    let plan: LeisurePlan | undefined;
+    let tick = at(7);
+    for (; tick < at(20) && !plan; tick += 17)
+      plan = plansAt(m, tick).find((p) => p.from === 'home' && pathLength(p.path) > 2);
+    resetLeisurePlans();
+    m.tick.value = tick - 17;
+    m.agents.latest = frameAt(tick - 17);
+    const { id } = plan!;
+    let now = 100;
+    const f = (there?: boolean) => ({
+      mirror: m,
+      now: (now += 0.1),
+      outdoors: new Set<number>(),
+      ...(there === undefined ? {} : { there: () => there }),
+    });
+    for (let i = 0; i < 40; i++) leisurePoses.frame(f());
+    expect(leisurePoses.pose(id, 0, 0, f())).not.toBeNull();
+    // The sim has them out of doors, and they are on their way to where it has them, a street off.
+    const [x, z] = plan!.path[0]!;
+    const row = new Float32Array(AGENT_STRIDE);
+    row.set([id, x + 12, z, 0, 0, AgentAnim.walk, 0, 0]);
+    m.agents.latest = row;
+    leisurePoses.frame(f(false));
+    leisurePoses.frame(f(true));
+    expect(leisurePoses.pose(id, x + 12, z, f(true))).toBeNull();
+  });
+
   it('has words for every doing, in the game voice and without dashes', () => {
     const m = mirror();
     const all = [
