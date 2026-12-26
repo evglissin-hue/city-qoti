@@ -171,6 +171,8 @@ vec3 qTailor(vec3 c) {
       float c1 = cos(v + 0.25 * sin(p.y * 90.0 + a * 3.0));
       s += much * smoothstep(0.1, -1.0, c1) * 0.5;
       h += much * smoothstep(0.35, 1.0, c1) * 0.34;
+      // (A fold's far flank turns from the eye, but it is no edge of hers: the pen is lifted there.)
+      qFaceInk *= 1.0 - much * smoothstep(0.75, 0.1, c1);
       // The gathers under the band, and small folds that die before the knee.
       float g = qTNoise(a * 17.0 + 5.0 + p.y * 30.0);
       float drop = 0.012 + 0.03 * qTNoise(a * 9.0 + 2.0);
@@ -187,9 +189,8 @@ vec3 qTailor(vec3 c) {
       // Two pockets, and the hem's stitches.
       vec2 q = abs(vec2(ax - 0.0112, p.y - 0.1335)) - vec2(0.0062, 0.0068);
       float box = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
-      line = max(line, qSeam(box, w * 0.7, px) * 0.5);
-      line = max(line, qSeam(p.y - 0.1382, w * 0.6, px) * step(box, 0.0) * 0.4);
-      s += qFold(p.y - 0.1412, 0.0009) * step(abs(ax - 0.0112), 0.0058) * 0.3;
+      line = max(line, qSeam(box, w * 0.6, px) * step(p.y, 0.1396) * 0.26);
+      s += qFold(p.y - 0.1398, 0.0007) * step(abs(ax - 0.0112), 0.0062) * 0.55;
     } else {
       // A coat's skirts and a cloak: heavy cloth, its folds few and long.
       float turn = made == 2.0 ? 6.0 * (3.14159 - abs(a)) - 1.2 : 9.0 * (a - 3.14159) + 0.6 * sin(2.0 * a);

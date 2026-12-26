@@ -253,7 +253,7 @@ float qPen(float d, float w, float e) {
   return clamp(0.5 + (0.5 * h - abs(d)) / e, 0.0, 1.0) * min(1.0, w / h);
 }
 float qSpot(vec2 d) { return exp(-dot(d, d)); }
-/** How much of the figure's ink edge is drawn here (materials.ts). */
+/** How much of the figure's ink edge is drawn here (materials.ts): the tailor lifts the pen in a skirt's folds as well. */
 float qFaceInk = 1.0;
 vec3 qFacePaint(vec3 c, vec3 p) {
   vec3 fw = fwidth(p) * 1000.0;

@@ -672,14 +672,15 @@ export const HAT_ROOM: Readonly<Record<HairStyle, V3>> = {
 
 /**
  * Puts a look in a coat of a color (a merchant's, or anyone's in winter): the body takes the
- * coat's color and long sleeves, and the coat's skirts, collar and buttons go on top (`coat`).
- * Someone in a cloak or a shawl keeps that instead.
+ * coat's color and long sleeves, and the coat's skirts, collar and buttons go on top (`coat`). The bib and the straps of
+ * overalls are out of sight under it, and not drawn. Someone in a cloak or a shawl keeps that instead.
  */
 export function wearCoat(look: ResidentLook, color: number): void {
   if (look.extras.some((e) => e.kind === 'coat' || e.kind === 'cloak' || e.kind === 'shawl')) return;
   look.cloth = color;
   look.sleeves = true;
   look.vest = false;
+  look.extras = look.extras.filter((e) => e.kind !== 'overalls');
   look.extras.push({ kind: 'coat', color });
 }
 
