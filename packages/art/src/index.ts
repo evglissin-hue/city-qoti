@@ -240,6 +240,7 @@ export {
   newStockMatrices,
   newStockMood,
   poseFarmBeast,
+  stockCycles,
   stockDown,
   stockGait,
   stockLook,

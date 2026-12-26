@@ -5,13 +5,16 @@
 // for coming close, the same masses in the same paint. The `sheep`, `cow` and `pony` kits
 // assemble them standing still for the gallery and the picker's portraits. The helpers at the top (a part from the
 // rigged builder, a leg, an eye, a leaf of an ear) are the dogs' and the wild ones' too.
-import { BufferGeometry, Float32BufferAttribute, Matrix4, Uint8BufferAttribute } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Matrix4, Uint8BufferAttribute, Vector3 } from 'three';
 import type { V3 } from '../geometry';
 import { PAINT, RigBuilder, type Channel, type LatheRow } from '../rig';
 import { newQuadMatrices, poseQuad, type Poll, type QuadLimbs } from './limbs';
 import { quadRest, type QuadLegs } from '../quadGait';
-import { flexPoint, newFlex, setNeck } from '../flex';
+import { hideMap, piedAt, piedPaint } from '../coatPaint';
+import { flexMatrix, flexPoint, newFlex, setNeck, type Flex } from '../flex';
+import { WARM_SURFACE } from '../surface';
 import { cowArt } from './cattle';
+import { PIED } from './coat';
 import { cobArt } from './horses';
 import { sheepArt, type SheepGuise } from './sheep';
 import type { AnimalKind, Kit } from './types';
@@ -269,41 +272,91 @@ export function animalArt(
   return a;
 }
 
-/** Parts joined in one geometry with the kit attributes (the rig's own are left behind). */
+/**
+ * Parts joined in one geometry with the kit attributes (the rig's own are left behind), for a material that knows no
+ * coats: every face is plain and warm.
+ */
 function join(parts: BufferGeometry[]): BufferGeometry {
   const g = new BufferGeometry();
+  let count = 0;
+  for (const p of parts) count += p.getAttribute('position').count;
   for (const [name, size] of [
     ['position', 3],
     ['normal', 3],
     ['color', 3],
     ['glow', 1],
   ] as const) {
-    const data: number[] = [];
-    for (const p of parts) for (const v of p.getAttribute(name).array) data.push(v);
+    const data = new Float32Array(count * size);
+    let o = 0;
+    for (const p of parts) {
+      const from = p.getAttribute(name).array;
+      data.set(from, o);
+      o += from.length;
+    }
     g.setAttribute(name, new Float32BufferAttribute(data, size));
   }
-  const surface: number[] = [];
-  for (const p of parts) for (const v of p.getAttribute('surface').array) surface.push(v);
-  g.setAttribute('surface', new Uint8BufferAttribute(Uint8Array.from(surface), 1));
+  g.setAttribute('surface', new Uint8BufferAttribute(new Uint8Array(count).fill(WARM_SURFACE), 1));
   return g;
 }
 
-/** All parts merged standing still, with the head pitched by `graze` radians (down when positive). */
+/** Paints a pied hide's islands into a part's own colors (coatPaint.ts lays them on the figures' material), a limb's by its place to the side. */
+function dye(g: BufferGeometry, number: number, side = 0): BufferGeometry {
+  const [p, c, s] = [g.getAttribute('position'), g.getAttribute('color'), g.getAttribute('surface')];
+  const [ground, patch] = piedPaint(number);
+  for (let i = 0; i < p.count; i++) {
+    if (Math.floor(s.getX(i) / PIED) !== 1) continue;
+    const k = ss(-0.12, 0.12, piedAt(number, [p.getX(i) + side, p.getY(i), p.getZ(i)]));
+    if (k > 0)
+      c.setXYZ(
+        i,
+        c.getX(i) * (1 + (patch.r / ground.r - 1) * k),
+        c.getY(i) * (1 + (patch.g / ground.g - 1) * k),
+        c.getZ(i) * (1 + (patch.b / ground.b - 1) * k),
+      );
+  }
+  return g;
+}
+
+/** A head bent on its neck, each of its points by itself, as the figures' material bends it. */
+function bent(g: BufferGeometry, x: Flex): BufferGeometry {
+  const [p, n] = [g.getAttribute('position'), g.getAttribute('normal')];
+  const [at, way] = [new Vector3(), new Vector3()];
+  for (let i = 0; i < p.count; i++) {
+    at.fromBufferAttribute(p, i);
+    flexMatrix(x, [at.x, at.y, at.z], turn);
+    at.applyMatrix4(turn);
+    way.fromBufferAttribute(n, i).transformDirection(turn);
+    p.setXYZ(i, at.x, at.y, at.z);
+    n.setXYZ(i, way.x, way.y, way.z);
+  }
+  return g;
+}
+
+/** All parts merged standing still, with the neck pitched by `graze` radians (down when positive); `map` is a pied one's. */
 export function standingAnimal(
   kind: AnimalKind,
   variant: number,
   graze = 0,
   level: AnimalLevel = 'far',
   guise?: AnimalGuise,
+  map = 4,
 ): BufferGeometry {
   const a = animalArt(kind, variant, level, guise);
+  const number = a.pied ? hideMap(map, a.pied.breed, a.pied.young) : -1;
+  const worn = (g: BufferGeometry, side = 0): BufferGeometry =>
+    number < 0 ? g.clone() : dye(g.clone(), number, side);
   const [nx, ny, nz] = a.neck;
-  const parts: BufferGeometry[] = [a.body.clone()];
-  turn
-    .makeTranslation(nx, ny, nz)
-    .multiply(new Matrix4().makeRotationX(graze))
-    .multiply(new Matrix4().makeTranslation(-nx, -ny, -nz));
-  parts.push(a.head.clone().applyMatrix4(turn));
+  const parts: BufferGeometry[] = [worn(a.body)];
+  const head = a.head.clone();
+  if (graze && a.poll?.run) bent(head, setNeck(newFlex(), ny, nz, a.poll.run, graze, 0));
+  else if (graze)
+    head.applyMatrix4(
+      turn
+        .makeTranslation(nx, ny, nz)
+        .multiply(new Matrix4().makeRotationX(graze))
+        .multiply(new Matrix4().makeTranslation(-nx, -ny, -nz)),
+    );
+  parts.push(head);
   if (a.tail) parts.push(a.tail.clone());
   if (a.quad) {
     // Standing square on the jointed legs near, on the one-piece legs far.
@@ -312,7 +365,7 @@ export function standingAnimal(
     for (let i = 0; i < 4; i++)
       if (level === 'near')
         parts.push(
-          (i < 2 ? limbs.upperFore : limbs.upperHind).clone().applyMatrix4(m.upper[i]!),
+          worn(i < 2 ? limbs.upperFore : limbs.upperHind, legs[i]!.pivot[0]).applyMatrix4(m.upper[i]!),
           limbs.lower.clone().applyMatrix4(m.lower[i]!),
         );
       else parts.push(limbs.whole.clone().applyMatrix4(m.whole[i]!));

@@ -5,7 +5,7 @@
 import type { V3 } from '../geometry';
 import { quadLeg, type QuadLegs } from '../quadGait';
 import { animalArt, type AnimalArt, type AnimalLevel } from './animals';
-import { add, bump, Hide, norm, step, tone, type Mark, type Paint } from './coat';
+import { add, bump, Hide, lerp3, norm, step, tone, type Mark, type Paint } from './coat';
 import { brushLine, curved, hollowEar, jawed, mildEye } from './faces';
 import {
   both,
@@ -178,6 +178,7 @@ const FLEECE: StockBuild = {
   ],
   head: HEAD,
   soft: [0.04, 0.012],
+  shade: 0.6,
   // (Far, only the broadest of it: a coarse mesh would make stones of puffs.)
   rough: (f, near) => (near ? woolly(f, 0.054, 0.0105) : woolly(f, 0.12, 0.007)),
   spines: {
@@ -564,8 +565,8 @@ function horn(h: Hide, br: Breed, near: boolean): void {
         h,
         pts.map(([p]) => p),
         pts.map(([, r]) => r),
-        7,
-        4,
+        6,
+        3,
         ringed,
       );
     else
@@ -597,41 +598,24 @@ function tailOf(h: Hide, br: Breed, near: boolean, b: StockBuild, guise: 'fleece
   const young = guise === 'lamb';
   const wide = young ? 0.0108 : guise === 'shorn' ? 0.0125 : 0.021;
   const back = young ? 0.012 : 0.01;
+  // (From well inside the rump, and stout: a lamb's is swung right up, and must not come away.)
+  const from: V3 = [0, root[1] - 0.003, root[2] + (young ? 0.016 : 0.008)];
+  const turn: V3 = [0, root[1] - length * 0.3, root[2] - back];
+  const end: V3 = [0, root[1] - length * 0.86, root[2] - back];
   const shape = form([
-    limb(
-      // (From well inside the rump, and stout: it is swung right up, and must not come away.)
-      [0, root[1] - 0.003, root[2] + (young ? 0.016 : 0.008)],
-      [0, root[1] - length * 0.3, root[2] - back],
-      wide * (young ? 1.05 : 0.72),
-      wide,
-      0,
-    ),
-    limb(
-      [0, root[1] - length * 0.3, root[2] - back],
-      [0, root[1] - length * 0.86, root[2] - back],
-      wide,
-      wide * 0.55,
-      0.01,
-    ),
+    limb(from, turn, wide * (young ? 1.05 : 0.72), wide, 0),
+    limb(turn, end, wide, wide * 0.55, 0.01),
   ]);
   const f =
     near && guise !== 'shorn' ? woolly(shape, young ? 0.014 : 0.026, young ? 0.0022 : 0.005, 9) : shape;
-  const downs = near ? [0.12, 0.3, 0.48, 0.66, 0.82] : [0.15, 0.75];
+  const run = [
+    ...(near ? [0.1, 0.55] : [0.1]).map((t) => lerp3(from, turn, t)),
+    ...(near ? [0.1, 0.4, 0.7, 0.96] : [0.05, 0.9]).map((t) => lerp3(turn, end, t)),
+  ];
   h.wear(guise === 'shorn' ? 'hair' : 'fleece');
   lay(
     h,
-    cast(
-      f,
-      spine(
-        [
-          [0, root[1], root[2] + (young ? 0.01 : 0.004)],
-          ...downs.map((t): V3 => [0, root[1] - length * t, root[2] - back]),
-        ],
-        [half],
-        near ? [0.8, half] : [half],
-      ),
-      { seg: near ? 10 : 5 },
-    ),
+    cast(f, spine(run, [half], near ? [0.8, half] : [half]), { seg: near ? 10 : 5 }),
     guise === 'shorn' ? clipped(br) : woolOf(br, young ? tone(br.wool, 0xffffff, 0.35) : br.wool),
   );
 }

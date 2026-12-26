@@ -23,6 +23,7 @@ import {
   quadRest,
   quadSolve,
   quadStride,
+  stockCycles,
   stockDown,
   stockLook,
   stockStep,
@@ -602,7 +603,7 @@ export function animalsLayer(): AnimalsLayer {
     p.set(x, y, z);
     base.compose(p, q, one.setScalar(b.size));
     if (isBird(b.stock)) drawBird(b, k, seed, went, spun, close, dt, x, y, z, heading);
-    else drawQuad(b, k, seed, went, spun, rest, close, dt, x, y, z, heading);
+    else drawQuad(b, k, seed, went, stepping, rest, close, dt, x, y, z, heading);
   }
 
   function drawBird(
@@ -661,7 +662,7 @@ export function animalsLayer(): AnimalsLayer {
     k: Mark,
     seed: number,
     went: number,
-    spun: number,
+    stepping: boolean,
     rest: number,
     close: boolean,
     dt: number,
@@ -693,12 +694,10 @@ export function animalsLayer(): AnimalsLayer {
     k.fade = toward(k.fade, true, dt, 0.35);
     const stride =
       k.gait === 'walk' ? walkStride(art) : quadStride(legs, k.gait, b.speed / b.size || art.pace * 2.5);
-    // Turning on the spot, the feet step round the body's middle.
-    const half = Math.abs(legs[0].pivot[2] - legs[2].pivot[2]) / 2;
-    const cycles = (went / b.size + spun * half) / stride;
-    k.phase += cycles;
     const round = angleDelta(k.heading, heading);
     k.heading = heading;
+    const cycles = stockCycles(legs, stride, went / b.size, stepping ? round : 0);
+    k.phase += cycles;
     if (Math.abs(cycles) > 1e-5) {
       const soon = 1 - Math.exp(-dt * 10);
       k.ahead += (clamp(went / b.size / cycles, 0, stride) - k.ahead) * soon;

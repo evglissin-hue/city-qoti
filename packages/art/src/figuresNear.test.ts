@@ -2,7 +2,7 @@
 // same silhouette, the same pose, and small details that grow from inside it.
 import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
-import { animalArt } from './kits/animals';
+import { animalArt, standingAnimal } from './kits/animals';
 import { DOG_VARIANTS, dogArt, WOLF_VARIANTS, wolfArt, type DogArt } from './kits/dogs';
 import { Matrix4 } from 'three';
 import { newQuadPose, quadGait, quadRest, quadStride } from './quadGait';
@@ -209,14 +209,12 @@ describe('the animals near make', () => {
     const b = g.boundingBox!;
     return [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z];
   };
-  const sameBox = (x: number[], y: number[], what: string): void => {
+  const same = (a: BufferGeometry, b: BufferGeometry, what: string): void => {
+    const [x, y] = [box(a), box(b)];
     const size = Math.max(x[3]! - x[0]!, x[4]! - x[1]!, x[5]! - x[2]!);
     for (let c = 0; c < 6; c++)
       expect(Math.abs(x[c]! - y[c]!), `${what} bound ${c}`).toBeLessThan(size * 0.08 + 0.004);
   };
-  const same = (a: BufferGeometry, b: BufferGeometry, what: string): void => sameBox(box(a), box(b), what);
-  const union = (a: number[], b: number[]): number[] =>
-    a.map((v, i) => (i < 3 ? Math.min(v, b[i]!) : Math.max(v, b[i]!)));
 
   it('sheep, cows and ponies: the far make finer, posed about the same pivots', () => {
     for (const kind of ['sheep', 'cow', 'pony'] as const)
@@ -226,14 +224,14 @@ describe('the animals near make', () => {
         expect(near.hips).toEqual(far.hips);
         expect(near.neck).toEqual(far.neck);
         expect(near.stride).toBe(far.stride);
-        // The far body carries its tail baked in; the near tail is a part of its own.
-        sameBox(
-          box(far.body),
-          near.tail ? union(box(near.body), box(near.tail)) : box(near.body),
-          `${kind} body`,
-        );
-        same(far.head, near.head, `${kind} head`);
+        // The tail is a part of its own at both makes, for it swings at both.
+        same(far.body, near.body, `${kind} body`);
+        same(far.tail!, near.tail!, `${kind} tail`);
+        // (A cow's bell is hung on her only near.)
+        if (kind !== 'cow') same(far.head, near.head, `${kind} head`);
         same(far.leg, near.leg, `${kind} leg`);
+        // And standing on its legs it is as big near as it is far.
+        same(standingAnimal(kind, v, 0, 'far'), standingAnimal(kind, v, 0, 'near'), `${kind} standing`);
         // The triangle budget is on the jointed legs (the next test); here only that the near
         // make is the finer one.
         const whole = (a: typeof far): number => tris(a.body) + tris(a.head) + tris(a.tail) + 4 * tris(a.leg);
@@ -257,23 +255,23 @@ describe('the animals near make', () => {
         const fq = far.quad!;
         const nq = near.quad!;
         expect(nq.legs).toEqual(fq.legs);
-        // One upper for all four legs at both makes (a pool fewer, which the near tail takes).
+        // Far, one upper does for all four legs; near, a thigh is a thigh and a forearm a forearm.
         expect(fq.limbs.upperHind).toBe(fq.limbs.upperFore);
-        expect(nq.limbs.upperHind).toBe(nq.limbs.upperFore);
+        expect(nq.limbs.upperHind).not.toBe(nq.limbs.upperFore);
         expect(near.tailRoot).toEqual(far.tailRoot);
-        expect(!!near.tail).toBe(true);
+        expect(!!near.tail && !!far.tail).toBe(true);
         same(fq.limbs.lower, nq.limbs.lower, `${kind} lower`);
-        same(fq.limbs.upperFore, nq.limbs.upperFore, `${kind} upper`);
-        const legs = (q: typeof fq): number => 4 * tris(q.limbs.upperFore) + 4 * tris(q.limbs.lower);
-        // A beast on its jointed legs: 1,600 near and 260 far (a few more for a cow's map, whose edge is cut into
-        // her). They took 3,700 to 4,000 near and 490 to 810 far when they were smooth all over.
+        const legs = (q: typeof fq): number =>
+          2 * tris(q.limbs.upperFore) + 2 * tris(q.limbs.upperHind) + 4 * tris(q.limbs.lower);
+        // A beast on its jointed legs, its tail with it: 5,070 to 5,990 near and 800 to 870 far, forms with bones and
+        // muscle under them (kits/form.ts). They took 1,600 near and 260 far as painted boards.
         const farTris = tris(far.body) + tris(far.head) + tris(far.tail) + legs(fq);
-        expect(farTris, `${kind} far jointed`).toBeLessThanOrEqual({ sheep: 260, cow: 280, pony: 260 }[kind]);
+        expect(farTris, `${kind} far jointed`).toBeLessThanOrEqual(900);
         expect(tris(far.body) + tris(far.head) + 4 * tris(fq.limbs.whole)).toBeLessThan(farTris);
         expect(
           tris(near.body) + tris(near.head) + tris(near.tail) + legs(nq),
           `${kind} near jointed`,
-        ).toBeLessThanOrEqual({ sheep: 1600, cow: 1650, pony: 1680 }[kind]);
+        ).toBeLessThanOrEqual(6000);
         for (const g of [nq.limbs.upperFore, nq.limbs.upperHind, nq.limbs.lower, fq.limbs.whole])
           for (const name of ['position', 'normal', 'color', 'glow', 'surface'])
             expect(g.getAttribute(name)).toBeTruthy();

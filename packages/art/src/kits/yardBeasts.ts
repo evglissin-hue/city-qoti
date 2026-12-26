@@ -564,39 +564,51 @@ export function goatArt(coat: number, level: AnimalLevel, young = false): Animal
   return stockArt(b, { body, head, tail }, limbs);
 }
 
-/** Long hair hung from the flanks in locks, one row over another, no two of a length: longest behind the elbow. */
+/**
+ * Long hair hung from the flanks: a sheet of it that grows out of the coat, longest behind the elbow, its hem in points
+ * of all lengths.
+ */
 function flankHair(h: Hide, c: GoatCoat, { light }: Forms, own: (p: V3, n: V3) => number): void {
-  const n = 8;
+  const n = 18;
+  const tip = tone(c.coat, c.under, 0.42);
+  const rough = (i: number, k: number): number => {
+    const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
+    return v - Math.floor(v);
+  };
   h.wear('fur');
-  for (const s of [-1, 1])
-    for (const [row, a, long] of [
-      [0, 2.16, 0.046],
-      [1, 1.9, 0.056],
-    ] as const)
-      for (let i = 0; i < n; i++) {
-        const t = (i + 0.5 * row) / n;
-        const wild = 0.5 + 0.5 * Math.sin(i * 31.7 + row * 12.3 + s * 2);
-        const full = 0.5 + 0.5 * Math.sin(Math.PI * Math.min(1, 0.12 + 0.86 * t));
-        // (Its root is in the coat, where no edge shows, and it lies in the same light.)
-        const from: V3 = [0, 0.24, 0.07 - 0.172 * t];
-        const [p, out] = touch(light, from, [Math.sin(a) * s, Math.cos(a), 0], -0.0032);
-        h.lock({
-          from: p,
-          to: [
-            p[0] * (0.99 - 0.06 * row),
-            p[1] - long * full * (0.72 + 0.5 * wild),
-            p[2] - 0.011 - 0.012 * wild,
-          ],
-          out,
-          w: 0.0135 + 0.005 * wild,
-          belly: 0.0042,
-          root: 0.5,
-          paint: own(p, out),
-          tip: tone(c.coat, c.under, 0.45 + 0.3 * wild),
-          both: true,
-          round: 0.25,
-        });
+  for (const s of [-1, 1]) {
+    // Where a lock begins and the next one does: high on the flank, over the turn of the belly, and at the hem.
+    const at = (i: number): { rows: [V3, V3][]; full: number } => {
+      const t = i / n;
+      const z = 0.074 - 0.176 * t + (i > 0 && i < n ? 0.007 * (rough(i, s) - 0.5) : 0);
+      const row = (a: number, lift: number): [V3, V3] =>
+        touch(light, [0, 0.24, z], [Math.sin(a) * s, Math.cos(a), 0], lift);
+      const full = Math.sin(Math.PI * Math.min(1, 0.05 + 0.9 * t)) ** 0.6;
+      const [top, mid, low] = [row(1.72, -0.005), row(2.0, 0.0016 * full), row(2.26, 0.0042 * full)];
+      const hem: V3 = [low[0][0], low[0][1] - (0.007 + 0.006 * rough(i, s + 5)) * full, low[0][2] - 0.004];
+      return { rows: [top, mid, [hem, low[1]]], full };
+    };
+    const cols = Array.from({ length: n + 1 }, (_, i) => at(i));
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [cols[i]!, cols[i + 1]!];
+      const shade = 0.16 * rough(i, s + 9);
+      const paint = (p: V3, m: V3): number => tone(own(p, m), c.under, shade);
+      for (let r = 0; r < 2; r++) {
+        const [[p, np], [q, nq], [u, nu], [v, nv]] = [a.rows[r]!, b.rows[r]!, a.rows[r + 1]!, b.rows[r + 1]!];
+        h.two(p, np, r ? paint : own, q, nq, r ? paint : own, v, nv, paint);
+        h.two(p, np, r ? paint : own, v, nv, paint, u, nu, paint);
       }
+      const [[p, np], [q, nq]] = [a.rows[2]!, b.rows[2]!];
+      const long = (0.006 + 0.015 * rough(i, s + 3)) * Math.min(a.full, b.full);
+      const point: V3 = [
+        p[0] * 0.97,
+        Math.min(p[1], q[1]) - long,
+        (p[2] + q[2]) / 2 - 0.004 - 0.005 * rough(i, s + 4),
+      ];
+      h.two(p, np, paint, q, nq, paint, point, np, tip);
+      h.two(p, [-s, -0.3, 0], tip, q, [-s, -0.3, 0], tip, point, [-s, -0.3, 0], tip);
+    }
+  }
 }
 
 function goatFace(

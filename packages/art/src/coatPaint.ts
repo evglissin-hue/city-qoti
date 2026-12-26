@@ -63,9 +63,9 @@ const PIED: readonly Grain[] = [
   [5, -13, 10, 4.4, 1],
   [14, 6, -8, 1.2, 1],
   [4, 4, 19, 5.3, 1],
-  [41, 23, 37, 0, 0.34],
-  [-29, 47, 31, 1.7, 0.34],
-  [71, -83, 97, 0, 0.16],
+  [41, 23, 37, 0, 0.27],
+  [-29, 47, 31, 1.7, 0.27],
+  [71, -83, 97, 0, 0.14],
 ];
 /** A pig's: a few dabs thrown at it. */
 const DABS: readonly Grain[] = [
@@ -118,6 +118,12 @@ export function piedAt(number: number, p: Readonly<V3>): number {
   const up = young ? py * 1.4 - 0.205 : py;
   const f = sum(PIED, x, y, z) + 3.6 * ramp(0.06, 0.15, pz) * ramp(0.22, 0.33, up);
   return f * 0.6 + 0.12 - 2.7 * (1 - ramp(0.2, 0.31, up + sum(TIDE, x, y, z)));
+}
+
+/** The ground of a map's hide and its islands' color, as light. */
+export function piedPaint(number: number): [ground: Color, patch: Color] {
+  const { base, patch } = PIED_HIDES[Math.floor(number / HIDE_MAPS) % PIED_HIDES.length]!;
+  return [new Color(base), new Color(patch)];
 }
 
 const PIED_FRAGMENT = /* glsl */ `

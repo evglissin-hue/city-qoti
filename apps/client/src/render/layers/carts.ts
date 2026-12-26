@@ -24,6 +24,7 @@ import {
   PONY_OFFSET,
   poseFarmBeast,
   quadSolve,
+  stockCycles,
   stockLook,
   stockStep,
   WHEEL_RADIUS,
@@ -116,7 +117,8 @@ export interface CartTrack {
   /** A hind foot resting on its toe, and her feet where they stand. */
   cock?: number;
   feet?: Footing;
-  /** How a cycle of her step turns her (rad). */
+  /** How a cycle of her step goes: tiles forward, and radians round. */
+  ahead?: number;
   turn?: number;
   seen: number;
   variant: number;
@@ -335,9 +337,12 @@ export function cartsLayer(): CartsLayer {
         cartStrides(legs, walkS, t.speed, strides)[gait],
         6,
       ));
-      const cycles = dist / stride;
+      const cycles = stockCycles(legs, stride, dist, t.heading - was);
       t.gait += cycles;
-      if (cycles > 1e-5) t.turn = ease(t.turn, Math.max(-2, Math.min(2, (t.heading - was) / cycles)), 10);
+      if (cycles > 1e-5) {
+        t.turn = ease(t.turn, Math.max(-2, Math.min(2, (t.heading - was) / cycles)), 10);
+        t.ahead = ease(t.ahead ?? stride, Math.min(stride, dist / cycles), 10);
+      }
       t.cock = ease(t.cock, t.move < 0.1 && Math.sin(clock * 0.06 + id * 1.7) > 0.1 ? 1 : 0, 1.3);
       const bob = rolling
         ? Math.abs(Math.sin(t.gait * Math.PI * 2)) * 0.018
@@ -380,7 +385,7 @@ export function cartsLayer(): CartsLayer {
           cock: t.cock,
           footing: t.feet,
           place,
-          ahead: stride,
+          ahead: t.ahead ?? stride,
           turn: t.turn,
           dt,
           pace: dt > 0 ? cycles / dt : 0,

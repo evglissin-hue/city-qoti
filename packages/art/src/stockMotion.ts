@@ -265,6 +265,15 @@ export const newFooting = (): Footing => ({
   known: false,
 });
 
+/**
+ * How far on in its step (cycles) a beast is for the way it went (tiles at its own size, under nought backward) and how
+ * far it turned (rad): a turn takes steps too, small quick ones, or its feet are left where no leg can hold them.
+ */
+export function stockCycles(legs: QuadLegs, stride: number, went: number, turned: number): number {
+  const round = 0.7 * Math.abs(legs[0].pivot[2] - legs[2].pivot[2]) * Math.min(0.4, Math.abs(turned));
+  return (went < 0 ? went - round : went + round) / stride;
+}
+
 /** How a beast goes this frame. */
 export interface StockStep {
   kind: StockKind;
@@ -429,10 +438,17 @@ function step(i: number, f: [number, number, number], u: number, duty: number): 
   const [turn, ahead] = [s.turn ?? 0, s.ahead ?? s.stride];
   const leg = tread.legs![i]!;
   const rest = restFoot(leg);
-  // (Where it stands under its own hip, seen from `q` of a cycle before.)
-  const due = (q: number): [number, number] => {
+  const [aside, along] = [0.36 * leg.pivot[1], 0.6 * leg.pivot[1] + 0.5 * duty * Math.abs(ahead)];
+  // The beast's own ground `q` of a cycle on, seen from where it is now.
+  const on = (x: number, z: number, q: number): [number, number] => {
     const [cq, sq] = [Math.cos(turn * q), Math.sin(turn * q)];
-    return [rest[0] * cq + rest[2] * sq, -rest[0] * sq + rest[2] * cq + ahead * q];
+    return [x * cq + z * sq, -x * sq + z * cq + ahead * q];
+  };
+  // Where a foot stands that will be under its own hip in `q` of a cycle, and never further out than its leg goes.
+  const due = (q: number): [number, number] => {
+    const [x, z] = on(rest[0], rest[2], q);
+    const over = Math.max(1, Math.hypot((x - rest[0]) / aside, (z - rest[2]) / along));
+    return [rest[0] + (x - rest[0]) / over, rest[2] + (z - rest[2]) / over];
   };
   if (!k.known) {
     put(f[0], f[2]);
@@ -459,8 +475,8 @@ function step(i: number, f: [number, number, number], u: number, duty: number): 
   const settle = 1 - Math.exp(-dt * 26);
   if (stands) {
     // Turned away from a foot until its leg can hardly hold it: up with it and round, in a beat of its own.
-    const far = Math.hypot((fx - rest[0]) / 0.4, (fz - rest[2]) / (0.6 + 0.5 * duty * Math.abs(ahead)));
-    if (k.haste[i]! <= 0 && far > leg.pivot[1]) k.haste[i] = 1;
+    const far = Math.hypot((fx - rest[0]) / aside, (fz - rest[2]) / along);
+    if (k.haste[i]! <= 0 && far > 1.12) k.haste[i] = 1;
     if (k.haste[i]! > 0) {
       const left = Math.max(0, k.haste[i]! - dt / 0.24);
       const [wx, wz] = due(s.move < 0.12 ? 0 : duty / 2 - Math.min(u, duty));
@@ -486,7 +502,8 @@ function step(i: number, f: [number, number, number], u: number, duty: number): 
   const back = (s.pace ?? 0) < 0;
   const w = back ? (1 - u) / (1 - duty) : (u - duty) / (1 - duty);
   k.down[i] = false;
-  const [lx, lz] = due((duty / 2 + (1 - duty) * (1 - w)) * (back ? -1 : 1));
+  const way = back ? -1 : 1;
+  const [lx, lz] = on(...due((way * duty) / 2), way * (1 - duty) * (1 - w));
   const e = smooth(0, 1, w);
   // (Each frame a share of what is left of the way, so a turn or a change of pace on the way bends its path and never jumps it.)
   const was = smooth(0, 1, Math.max(0, w - Math.max(1e-4, last(s))));

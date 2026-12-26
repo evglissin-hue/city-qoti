@@ -630,7 +630,7 @@ export function formedLimbs(level: AnimalLevel, legs: QuadLegs, s: FormedLimb): 
         }
     // (On a shoulder and a thigh the hair lies back as the trunk's does; down the leg it lies down.)
     lay(h, skin, paint, undefined, undefined, (p) => {
-      if (more) h.wear(p[1] > py - m.arm * 0.4 ? 'hair' : (s.coat ?? 'hide'), s.pied);
+      if (more) h.wear(p[1] > py - U * 0.6 ? 'hair' : (s.coat ?? 'hide'), s.pied);
     });
     return h.build();
   };

@@ -13,6 +13,7 @@ import {
   newStockMatrices,
   newStockMood,
   poseFarmBeast,
+  stockCycles,
   stockDown,
   stockGait,
   stockLook,
@@ -60,7 +61,6 @@ describe('the farm beasts on their feet', () => {
       const place = { x: 3, z: 5, heading: 0.4, size: 1.03 };
       let [phase, move, ahead, turn] = [0.2, 0, 0, 0];
       const held: ([number, number] | null)[] = [null, null, null, null];
-      const half = Math.abs(legs[0].pivot[2] - legs[2].pivot[2]) / 2;
       let [worst, steps] = [0, 0];
       for (const { v, w, gait } of outing(a.pace)) {
         const stride =
@@ -71,11 +71,11 @@ describe('the farm beasts on their feet', () => {
         place.heading += dh;
         place.x += Math.sin(place.heading) * went;
         place.z += Math.cos(place.heading) * went;
-        const cycles = (went / place.size + Math.abs(dh) * half) / stride;
+        const cycles = stockCycles(legs, stride, went / place.size, dh);
         phase += cycles;
         move += ((cycles ? 1 : 0) - move) * Math.min(1, dt * 5);
         if (cycles) {
-          ahead += (went / place.size / cycles - ahead) * 0.3;
+          ahead += (Math.min(stride, went / place.size / cycles) - ahead) * 0.3;
           turn += (dh / cycles - turn) * 0.3;
         }
         const wasDown = [...footing.down];

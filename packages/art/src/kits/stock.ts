@@ -32,6 +32,8 @@ export interface StockBuild {
   soft?: [root: number, poll: number];
   /** What lies on the trunk and the neck: wool. */
   rough?: (f: Field, near: boolean) => Field;
+  /** How dark the hollows of both are painted (default 1; wool lets the light in, and a nape opens when it grazes). */
+  shade?: number;
   spines: Record<'far' | 'near', { trunk: Run; neck: Run; head: Run }>;
   legs: QuadLegs;
   measures: LegMeasures;
@@ -97,16 +99,16 @@ export function stockForms(b: StockBuild, near: boolean): Forms {
       { d: headThere, k: poll },
     ]);
     const runs = b.spines[near ? 'near' : 'far'];
-    const over = (f: Field, r: Run, lit: Field): Skin =>
-      cast(f, spine(r.path, r.back, r.front), { seg: r.seg, turn: r.turn, light: lit });
+    const over = (f: Field, r: Run, lit: Field, shade?: number): Skin =>
+      cast(f, spine(r.path, r.back, r.front), { seg: r.seg, turn: r.turn, light: lit, shade });
     return {
       bodyField,
       neckField,
       headField,
       headThere,
       light,
-      trunk: over(bodyField, runs.trunk, light),
-      neck: over(neckField, runs.neck, (x, y, z) => Math.min(light(x, y, z), joined(x, y, z))),
+      trunk: over(bodyField, runs.trunk, light, b.shade),
+      neck: over(neckField, runs.neck, (x, y, z) => Math.min(light(x, y, z), joined(x, y, z)), b.shade),
       head: over(
         headField,
         runs.head,

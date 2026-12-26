@@ -175,6 +175,9 @@ const cowTrunk = (haunch: boolean): Mass[] => [
   limb([0, 0.446, 0.02], [0, 0.45, -0.2], 0.03, 0.032, 0.05, 2),
   both(egg([0.076, 0.376, 0.138], [0.036, 0.092, 0.056], 0.05, -0.22)),
   both(limb([0.066, 0.324, 0.182], [0.073, 0.296, 0.142], 0.036, 0.034, 0.045, 0.82)),
+  // The point of the shoulder before the foreleg and the fold of the elbow behind it: the leg comes out of both.
+  both(egg([0.074, 0.284, 0.176], [0.03, 0.05, 0.032], 0.04)),
+  both(egg([0.076, 0.258, 0.112], [0.03, 0.034, 0.05], 0.04)),
   egg([0, 0.4, -0.225], [0.083, 0.078, 0.096], 0.05),
   both(egg([0.083, 0.458, -0.198], [0.018, 0.02, 0.028], 0.036, 0.1, -0.3)),
   both(egg([0.036, 0.448, -0.326], [0.015, 0.018, 0.017], 0.03)),
@@ -542,25 +545,28 @@ function paintFace(h: Hide, br: Breed, near: boolean, young: boolean, f: Field, 
   if (!near) return;
   // The hair of the poll, fallen forward between the horns.
   h.wear('fur');
-  const hair = br.pied ? br.blaze : tone(br.patch, br.face, 0.4);
-  for (const [x, z, dx, len, w] of [
-    [-0.022, 0.312, -0.007, 0.03, 0.011],
-    [0.02, 0.31, 0.008, 0.032, 0.011],
-    [-0.009, 0.316, -0.003, 0.042, 0.012],
-    [0.009, 0.317, 0.005, 0.038, 0.012],
-    [0, 0.308, 0.001, 0.034, 0.013],
-  ] as const)
+  const hair = br.pied ? tone(br.face, br.blaze, 0.8) : tone(br.patch, br.face, 0.4);
+  for (const [x, to, long, w] of [
+    [-0.017, -0.026, 0.028, 0.0095],
+    [0.016, 0.025, 0.03, 0.0095],
+    [-0.008, -0.013, 0.04, 0.0105],
+    [0.009, 0.014, 0.036, 0.0105],
+    [0, 0.002, 0.046, 0.0115],
+  ] as const) {
+    const [a, n] = touch(f, [x, 0.45, 0.31], [0, 1, -0.06], -0.001);
+    const [b, m] = touch(f, [to, 0.44, 0.33], [0, 0.95 - long * 9, 0.2 + long * 16], 0.0045);
     h.lock({
-      from: [x, 0.481 - Math.abs(x) * 0.25, z],
-      to: [x + dx, 0.4745 - len * 0.42, z + len],
-      out: [0, 0.85, 0.5],
+      from: a,
+      to: b,
+      out: norm(add(n, m)),
       w,
-      belly: 0.008,
-      root: 0.8,
-      paint: tone(hair, br.under, 0.1),
-      tip: tone(hair, br.under, 0.5),
-      round: 0.6,
+      belly: 0.0085,
+      root: 0.75,
+      paint: tone(hair, br.under, 0.05),
+      tip: tone(hair, br.under, 0.4),
+      round: 0.5,
     });
+  }
 }
 
 /** The neck with its strap and bell. */
