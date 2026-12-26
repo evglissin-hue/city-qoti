@@ -239,6 +239,21 @@ export const RING_SPAN = 0.45;
 export function ringValue(ring: Rig, share: number): Rig {
   return (ring + Math.min(RING_SPAN, Math.max(-RING_SPAN, share - 0.5))) as Rig;
 }
+/**
+ * How a limb grows out of the trunk: a vertex about a shoulder or a hip that turns with its arm or its leg by a `share`
+ * (0 the trunk's, 1 all of it), so the one skin runs from the chest into the sleeve and from the seat into the thigh
+ * and bends there instead of opening. Written in `rig` as the limb's group (1 to 4) less up to `LIMB_SPAN`; the group
+ * is still the value rounded.
+ */
+export const LIMB_SPAN = 0.45;
+export function limbValue(limb: Rig, share: number): Rig {
+  return (limb - LIMB_SPAN * (1 - Math.min(1, Math.max(0, share)))) as Rig;
+}
+/** A `rig` value's share of its limb's turn (1 for everything of a limb that is not where it grows out). */
+export function limbShare(value: number): number {
+  const g = rigGroup(value);
+  return g >= RIG.armL && g <= RIG.legR ? 1 - (g - value) / LIMB_SPAN : 1;
+}
 /** The middle of the left palm as the arm hangs (the right is its mirror): where a hand holds a thing. */
 export const PALM_L: V3 = [FIGURE.palmX, FIGURE.palm, 0.0015];
 export const PALM_R: V3 = [-FIGURE.palmX, FIGURE.palm, 0.0015];

@@ -33,6 +33,7 @@ import {
   packFur,
   packFurPair,
   packScale,
+  packShape,
   personLook,
   propGeometry,
   residentLook,
@@ -60,6 +61,10 @@ import {
   type Material,
 } from 'three';
 import type { Figure } from './figures';
+
+/** `&shape=0`: nobody has a build of their own. */
+const plainShapes =
+  typeof location !== 'undefined' && new URLSearchParams(location.search).get('shape') === '0';
 
 const geoCache = new Map<string, BufferGeometry>();
 function geometry(key: string, make: () => BufferGeometry): BufferGeometry {
@@ -126,12 +131,14 @@ export function makePerson(
   // The spine carries a head by the scale its matrix gives it (`iFur.z`, `.w`).
   const headPack = packScale(look.headScale);
   const hatPack = packScale(look.hatScale);
+  // Everything else is told their build (`&shape=0`: everybody the same body).
+  const shape = plainShapes ? 0 : packShape(look.shape);
   if (detail === 'simple' || detail === 'dot') {
     const long = longHair(look.hairStyle);
     const g = geometry(`far:${detail}:${long}:${look.child}`, () => bodyGeometry(detail, long, look.child));
     // A thinning crown shows from afar too: the far figure's hair is its skin's color (as the game's).
     const pair = packFurPair(new Color(farHair(look)), new Color(look.legs));
-    meshes.push(one(g, material, cloth, look.skin, look.hair, unit, false, false, pair));
+    meshes.push(one(g, material, cloth, look.skin, look.hair, unit, false, false, pair, shape));
     // Far folk wear their hats and the big pieces (the game's SIMPLE_EXTRAS); a hat sits on the
     // head's frame, without the room a close head of hair asks for.
     if (detail === 'simple')
@@ -150,13 +157,15 @@ export function makePerson(
             false,
             false,
             undefined,
-            rides ? headPack : 0,
+            rides ? headPack : shape,
           ),
         );
       }
   } else {
     const body = geometry(`body:${detail}`, () => bodyGeometry(detail));
-    meshes.push(one(body, material, cloth, look.skin, look.legs, unit, look.sleeves, look.vest));
+    meshes.push(
+      one(body, material, cloth, look.skin, look.legs, unit, look.sleeves, look.vest, undefined, shape),
+    );
     const head = geometry(`head:${look.hairStyle}:${detail}`, () => headGeometry(look.hairStyle, detail));
     const [r, g, b] = headTint(look);
     meshes.push(
@@ -187,7 +196,7 @@ export function makePerson(
           false,
           false,
           undefined,
-          rides ? headPack : 0,
+          rides ? headPack : shape,
           rides ? hatPack : 0,
         ),
       );

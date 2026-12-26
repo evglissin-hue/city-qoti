@@ -17,6 +17,7 @@ import {
   MOTION,
   packFur,
   packScale,
+  packShape,
   residentLook,
   ridesHead,
   WALK_HELD,
@@ -332,6 +333,7 @@ export function strollersLayer(): StrollersLayer {
       headAt: headMatrix(look),
       hatAt: hatMatrix(look),
       headPack: packScale(look.headScale),
+      shapePack: packShape(look.shape),
       hatPack: packScale(look.hatScale),
       hairStyle: look.hairStyle,
       scale: look.scale,
@@ -456,6 +458,7 @@ export function strollersLayer(): StrollersLayer {
       look.seed,
       held,
       gait,
+      look.shapePack,
     );
     pool(`head:${look.hairStyle}`, () => headGeometry(look.hairStyle, 'near')).pushTints(
       headM,
@@ -480,7 +483,7 @@ export function strollersLayer(): StrollersLayer {
         look.seed,
         held,
         gait,
-        x.head ? look.headPack : 0,
+        x.head ? look.headPack : look.shapePack,
         x.head ? look.hatPack : 0,
       );
     // The lantern hangs from the hand that the walk keeps still.

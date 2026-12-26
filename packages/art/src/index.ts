@@ -471,6 +471,14 @@ export {
   type PersonLook,
 } from './kits/people';
 export {
+  packShape,
+  PLAIN_SHAPE,
+  FIGURE_SHAPE,
+  shapePoint,
+  unpackShape,
+  type FigureShape,
+} from './figureShape';
+export {
   bodyGeometry,
   CARRY_AT,
   CARRY_SCALE,
@@ -586,7 +594,18 @@ export {
   residentSnowFactor,
 } from './materials';
 export { DRESS, GLAZE, isPaneCode, paneCode, readPane, type PaneLook } from './panes';
-export { DANCE, HOLD_PAPER, packGaitAux, SIT_GROUND, STAND, WALK_HELD, type StandAct } from './materials';
+export {
+  DANCE,
+  HOLD_PAPER,
+  MANNER,
+  packGaitAux,
+  packPosture,
+  SIT_GROUND,
+  STAND,
+  WALK_HELD,
+  type Manner,
+  type StandAct,
+} from './materials';
 export { GREET, SIT_MOUTH, SLEEP } from './materials';
 export {
   armRest,

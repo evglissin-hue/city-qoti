@@ -37,9 +37,12 @@ import {
   RIG,
   RIG_PIVOTS,
   SPINE_BAND,
+  LIMB_SPAN,
   SPINE_PIVOT,
 } from './rig';
 import { HELD } from './armPoses';
+import { shapeGlsl } from './figureShape';
+import { handGlsl } from './hands';
 import { expressionGlsl } from './expressions';
 import { FACE_MOVE, HATTED } from './facePaint';
 import { sleepHemGlsl, sleepLegsGlsl, taskBeatGlsl, taskGlsl, TURN_HIPS } from './tasks';
@@ -253,7 +256,27 @@ export interface Gait {
    * walk's arm swing is times 1 + arms). 0 when left out.
    */
   arms?: number;
+  /** A way of carrying the arms (`MANNER`) standing and walking, and how far into it they are (0 to 1). */
+  manner?: Manner;
+  settled?: number;
 }
+/**
+ * How somebody carries their arms when they are their own: free, behind the back, a hand in a pocket or both, folded,
+ * clasped before them, a hand on the hip. The client chooses one that suits (who it is, what they wear and hold) and
+ * eases it in and out (`Gait.settled`); the rig draws it standing at ease, talking and walking.
+ */
+export const MANNER = {
+  free: 0,
+  behind: 1,
+  pocketL: 2,
+  pocketR: 3,
+  pockets: 4,
+  folded: 5,
+  clasped: 6,
+  hipL: 7,
+  hipR: 8,
+} as const;
+export type Manner = (typeof MANNER)[keyof typeof MANNER];
 export const GAIT_NONE: Readonly<Gait> = Object.freeze({ damp: 0, stride: 0, posture: 0 });
 /** P9E0: the instance attribute's name and size. */
 export const GAIT_ATTRIBUTE = 'iGait';
@@ -261,11 +284,16 @@ export const GAIT_SIZE = 4;
 
 /**
  * What `iGait.w` holds: the head's turn (radians, kept within 1.9) plus four times the arm
- * swing's offset counted in eighths. The shader takes them apart again (`floor((w + 2) / 4)`); zero
- * is no turn and the plain swing.
+ * swing's offset counted in eighths, and 32 of those for each `MANNER`. The shader takes them apart again
+ * (`floor((w + 2) / 4)`); zero is no turn, the plain swing and free arms.
  */
-export function packGaitAux(head = 0, arms = 0): number {
-  return Math.round(Math.min(0.5, Math.max(-0.5, arms)) * 8) * 4 + Math.min(1.9, Math.max(-1.9, head));
+export function packGaitAux(head = 0, arms = 0, manner: Manner = MANNER.free): number {
+  const eighths = Math.round(Math.min(0.5, Math.max(-0.5, arms)) * 8);
+  return (eighths + 32 * manner) * 4 + Math.min(1.9, Math.max(-1.9, head));
+}
+/** What `iGait.z` holds: the posture (-1 to 1) plus four times how far into its manner the figure is, in 63rds. */
+export function packPosture(posture = 0, settled = 0): number {
+  return Math.round(Math.min(1, Math.max(0, settled)) * 63) * 4 + Math.min(1, Math.max(-1, posture));
 }
 
 /**
@@ -340,8 +368,10 @@ export function unpackFurPair(v: number): [hair: number, legs: number] {
 export function writeGait(out: Float32Array, i: number, gait: Readonly<Gait> = GAIT_NONE): void {
   out[i * 4] = gait.damp;
   out[i * 4 + 1] = gait.stride;
-  out[i * 4 + 2] = gait.posture;
-  out[i * 4 + 3] = gait.head || gait.arms ? packGaitAux(gait.head, gait.arms) : 0;
+  const manner = gait.settled ? gait.manner : undefined;
+  out[i * 4 + 2] = manner ? packPosture(gait.posture, gait.settled) : gait.posture;
+  out[i * 4 + 3] =
+    gait.head || gait.arms || manner ? packGaitAux(gait.head, gait.arms, manner ?? MANNER.free) : 0;
 }
 
 /** A figure's ink edge is whole to this many tiles from the eye, and gone at the second. */
@@ -701,6 +731,19 @@ vec3 qBendX(vec3 p, float a) {
   float c = cos(a), s = sin(a);
   return vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c);
 }
+// A person's own build, laid on the figure at rest before anything turns (figureShape.ts); qLs is how much of its
+// limb's turn a vertex takes where an arm or a thigh grows out of the trunk (limbShare in rig.ts), and qArmy, qLeggy
+// whether it is of an arm or a leg at all.
+float qLs;
+float qArmy;
+float qLeggy;
+${shapeGlsl()}// A hand: how far it closes past the easy curl it is built with (1 a fist, below 0 opened flat), its wrist (x the palm
+// tipping in, y the hand tipping up toward the thumb) and the forearm's turn (positive the back of the hand forward).
+// Set by the arm's motion in qRigSetup for the side the vertex is on, and laid on the hand at rest (kits/figureBody.ts).
+float qGrip;
+vec2 qWrist;
+float qTurnIn;
+${handGlsl()}
 // The walk's numbers and a leg's path through its cycle (walk.ts, where the client reads them too).
 ${walkGlslConsts()}${walkGlsl()}${walkFootGlsl()}${taskBeatGlsl()}
 // The beat of what is being done, for the face (expressions.ts): a stroke of work, a task's, the draw at a pipe.
@@ -710,6 +753,8 @@ void qRigSetup() {
   qElbowL = 0.0; qElbowR = 0.0; qKneeL = 0.0; qKneeR = 0.0; qJoint = vec3(0.0); qJw = 0.0; qBend = 0.0;
   qAnkleL = 0.0; qAnkleR = 0.0; qFoot = 0.0; qFootBend = 0.0; qAnkleP = vec3(0.0);
   qSpine = vec3(0.0); qSw = 0.0; qTrunk = 0.0; qBreath = 0.0; qPlait = 0.0;
+  qLs = 1.0; qArmy = 0.0; qLeggy = 0.0; qGrip = 0.0; qWrist = vec2(0.0); qTurnIn = 0.0;
+  qShapeSet();
   // P9E0: below a joint (9 to 12) or on its rings (13 to 16), a vertex swings with its limb (qg, 1 to 4).
   // A ring vertex's value is its ring's id plus its share of the bend less a half (ringValue in
   // rig.ts), so a joint is a run of rings from none of the bend to all of it; a foot (17, 18) is below
@@ -723,7 +768,9 @@ void qRigSetup() {
     qJw = 1.0;
     qFoot = 1.0;
     qg = qr - 14.0;
-  }
+  } else if (qr > 0.5 && qr < 4.5) qLs = 1.0 - (qr - rig) / ${gl(LIMB_SPAN)};
+  if (qg > 0.5 && qg < 2.5) qArmy = 1.0;
+  else if (qg > 2.5 && qg < 4.5) qLeggy = 1.0;
   // The vertex's share of the spine (spineShare in rig.ts).
   if (qr < 0.5 || (qr > 5.5 && qr < 6.5)) {
     qTrunk = 1.0;
@@ -739,12 +786,16 @@ void qRigSetup() {
   float gDamp = clamp(iGait.x, 0.0, 1.0);
   float gLive = 1.0 - gDamp;
   float gAmp = gLive * (1.0 + iGait.y);
-  float gPost = clamp(iGait.z, -1.0, 1.0);
+  // (iGait.z is the posture plus four times how far into its manner the figure is, in 63rds: packPosture.)
+  float gSettled = floor((iGait.z + 2.0) * 0.25);
+  float gPost = clamp(iGait.z - gSettled * 4.0, -1.0, 1.0);
+  gSettled /= 63.0;
   float gSwing = min(Q_SWING_MAX, max(0.0, Q_SWING * (1.0 + iGait.y))) * gLive;
   float gRun = smoothstep(Q_RUN_FROM, Q_RUN_FULL, iGait.y);
   float gArm = floor((iGait.w + 2.0) * 0.25);
   float gHead = iGait.w - gArm * 4.0;
-  gArm = 1.0 + gArm * 0.125;
+  float gManner = floor((gArm + 16.0) / 32.0);
+  gArm = 1.0 + (gArm - gManner * 32.0) * 0.125;
   float anim = iMotion.x;
   float ph = iMotion.y;
   float seed = iMotion.z;
@@ -1209,6 +1260,9 @@ void qRigSetup() {
     elbow += uRigTest.x;
 #endif
     if (side > 0.0) qElbowL = elbow; else qElbowR = elbow;
+    // Broad shoulders carry the arms further out; where the arm grows out of the chest it turns by degrees.
+    qPivot.x += side * qShapeArm();
+    qAx *= qLs; qAy *= qLs; qAz *= qLs; qShift *= qLs;
     // The shoulders rise a little with the breath.
     qShift.y += ${gl(BREATH.rise)} * qBreath;
   } else if (qg > 2.5 && qg < 4.5) {
@@ -1318,6 +1372,9 @@ void qRigSetup() {
       qFootBend = ankle;
       qShift += vec3(0.0, roll);
     }
+    qPivot.x += side * qShapeLeg();
+    qAnkleP.x += side * qShapeLeg();
+    qAx *= qLs; qAy *= qLs; qAz *= qLs; qShift *= qLs;
   } else if (qg > 4.5 && qg < 5.5) {
     // What hangs from the back of the head (a braid, a tail of hair); it rides the head and
     // hangs about 0.012 clear of the back. A gentle lag behind the head and nothing more: it
@@ -1373,6 +1430,7 @@ void qRigSetup() {
     else if (qg < 2.5) { qJoint = ${glv(RIG_PIVOTS[RIG.forearmR])}; qBend = -qElbowR; }
     else if (qg < 3.5) { qJoint = ${glv(RIG_PIVOTS[RIG.shinL])}; qBend = qKneeL; }
     else { qJoint = ${glv(RIG_PIVOTS[RIG.shinR])}; qBend = qKneeR; }
+    qJoint.x += sign(qJoint.x) * (qArmy > 0.5 ? qShapeArm() : qShapeLeg());
     qBend *= qJw;
   }
   // A seated hem's fold at the knees: below the knee line the cloth turns back down, by the
@@ -1419,7 +1477,7 @@ ${FACE_MOVE}
 vec3 qRigPoint(vec3 p) {
 #ifdef Q_RESIDENT_NEAR
   if (qHb > 0.5 && paint > 1.5 && paint < 6.5) {
-    qExpression(iMotion.x, floor(iMotion.w * 0.25 + 0.01), iMotion.y, uTime, iMotion.z, iGait.x, iGait.z, qBeat);
+    qExpression(iMotion.x, floor(iMotion.w * 0.25 + 0.01), iMotion.y, uTime, iMotion.z, iGait.x, iGait.z - 4.0 * floor((iGait.z + 2.0) * 0.25), qBeat);
     p += qFace(position) - position;
   }
 #endif
@@ -1435,6 +1493,8 @@ vec3 qRigPoint(vec3 p) {
     else if (hs.y > 1.22) p = qChildFace(p, smoothstep(1.22, 1.29, hs.y));
 #endif
   }
+  if (qHb < 0.5) p = qShapeAt(p, qArmy, qLeggy, qLs);
+  if (qArmy > 0.5 && qJw > 0.99) p = qHand(p, position.y);
   if (qFoot > 0.5) p = qBendX(p - qAnkleP, qFootBend) + qAnkleP;
   if (qJw > 0.0) p = qBendX(p - qJoint, qBend) + qJoint;
   p = qRot(p - qPivot) + qPivot + qShift;
@@ -1442,11 +1502,13 @@ vec3 qRigPoint(vec3 p) {
   // The breath: the chest swells forward from the back and rises, and carries the neck and the
   // head up with it; what is worn close on the chest goes with it, what is held out before it does not.
   if (qBreath > 0.0) {
-    if (qTrunk > 0.5) {
+    // (Where a sleeve grows out of the chest it swells by what is left of the chest in it; it rises with its arm.)
+    float chest = qTrunk > 0.5 ? 1.0 : qArmy * (1.0 - qLs);
+    if (chest > 0.0) {
       float up = smoothstep(${gl(FIGURE.waist)}, ${gl(FIGURE.chest)}, position.y);
       float close = (1.0 - smoothstep(0.03, 0.045, abs(position.z))) * (1.0 - smoothstep(0.045, 0.06, abs(position.x)));
-      p.z += (p.z + ${gl(BREATH.back)}) * ${gl(BREATH.swell)} * qBreath * up * close * (1.0 - smoothstep(${gl(FIGURE.shoulderY)}, ${gl(FIGURE.neck)}, position.y));
-      p.y += ${gl(BREATH.rise)} * qBreath * up * close;
+      p.z += (p.z + ${gl(BREATH.back)}) * ${gl(BREATH.swell)} * qBreath * up * close * chest * (1.0 - smoothstep(${gl(FIGURE.shoulderY)}, ${gl(FIGURE.neck)}, position.y));
+      p.y += qTrunk * ${gl(BREATH.rise)} * qBreath * up * close;
     } else if (qHb > 0.5) p.y += ${gl(BREATH.rise)} * qBreath;
   }
   if (qSw > 0.0 && qSpine != vec3(0.0)) {
@@ -1464,6 +1526,8 @@ vec3 qRigPoint(vec3 p) {
   return p + qBody;
 }
 vec3 qRigNormal(vec3 n) {
+  if (qHb < 0.5) n = qShapeN(position, n, qArmy, qLeggy, qLs);
+  if (qArmy > 0.5 && qJw > 0.99) n = qHandN(n, position.y);
   if (qFoot > 0.5) n = qBendX(n, qFootBend);
   if (qJw > 0.0) n = qBendX(n, qBend);
   n = qRot(n);

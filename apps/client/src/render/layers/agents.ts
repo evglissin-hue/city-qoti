@@ -34,6 +34,7 @@ import {
   packFur,
   packFurPair,
   packScale,
+  packShape,
   unpackScale,
   POLE_CARRY,
   POLE_GRIP,
@@ -305,6 +306,8 @@ interface Look {
   /** The scales of those two, packed for the rig's spine (`packScale` of the look's `headScale`, `hatScale`). */
   headPack: number;
   hatPack: number;
+  /** Their build (`packShape`), for the body and all that is worn on it. */
+  shapePack: number;
   /** The look's own head and hat scales, for the head presence makes further off. */
   headScale: [number, number, number];
   hatScale: [number, number, number];
@@ -602,7 +605,10 @@ export class Pool {
     seed: number,
     hold = 0,
     gait: Readonly<Gait> = GAIT_NONE,
-    /** For a head or a thing on it: the look's `headPack`, and for a hat at its own scale `hatPack`. */
+    /**
+     * For a head or a thing on it: the look's `headPack`, and for a hat at its own scale `hatPack`. For the body and
+     * what is worn on it: the look's `shapePack`, in the first's place.
+     */
     headPack = 0,
     hatPack = 0,
   ): void {
@@ -965,6 +971,7 @@ export function agentsLayer(): AgentsLayer {
       hatAt: hatMatrix(look),
       headPack: packScale(look.headScale),
       hatPack: packScale(look.hatScale),
+      shapePack: packShape(look.shape),
       headScale: look.headScale,
       hatScale: look.hatScale,
       hairStyle: look.hairStyle,
@@ -2008,6 +2015,7 @@ export function agentsLayer(): AgentsLayer {
           seed,
           held,
           gait,
+          look.shapePack,
         );
         (isNear
           ? (look.nearHead ??= pool(`head:near:${look.hairStyle}`, () =>
@@ -2044,7 +2052,7 @@ export function agentsLayer(): AgentsLayer {
             seed,
             held,
             gait,
-            x.head ? headPack : 0,
+            x.head ? headPack : look.shapePack,
             x.head ? look.hatPack : 0,
           );
         }
@@ -2053,7 +2061,18 @@ export function agentsLayer(): AgentsLayer {
           (isNear
             ? pool('extra:near:sling', () => extraGeometry('sling', 'near'))
             : pool('extra:sling', () => extraGeometry('sling'))
-          ).pushTints(m, look.sling, look.skinTint, look.hairTint, motion, motionPhase, seed, held, gait);
+          ).pushTints(
+            m,
+            look.sling,
+            look.skinTint,
+            look.hairTint,
+            motion,
+            motionPhase,
+            seed,
+            held,
+            gait,
+            look.shapePack,
+          );
         if (prop) pushProp(prop, m, motion, motionPhase, seed, held, ky, isNear, gait);
       } else {
         drawn.simple++;
@@ -2068,6 +2087,7 @@ export function agentsLayer(): AgentsLayer {
           seed,
           held,
           gait,
+          look.shapePack,
         );
         for (const [k, pl] of look.simpleExtras) {
           const x = look.extras[k]!;
@@ -2082,7 +2102,7 @@ export function agentsLayer(): AgentsLayer {
             seed,
             held,
             gait,
-            x.head ? headPack : 0,
+            x.head ? headPack : look.shapePack,
           );
         }
       }
@@ -2102,7 +2122,7 @@ export function agentsLayer(): AgentsLayer {
             seed,
             held,
             gait,
-            rides ? headPack : 0,
+            rides ? headPack : look.shapePack,
             rides && close ? look.hatPack : 0,
           );
         }

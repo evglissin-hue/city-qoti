@@ -9,6 +9,7 @@ import {
   hatMatrix,
   packFur,
   packScale,
+  packShape,
   residentLook,
   ridesHead,
   SKIN_TONES,
@@ -29,6 +30,7 @@ export interface FigureLook {
   headAt: Matrix4;
   hatAt: Matrix4;
   headPack: number;
+  shapePack: number;
   hatPack: number;
   hairStyle: HairStyle;
   scale: [number, number, number];
@@ -99,6 +101,7 @@ export function founderLook(
     hatAt: hatMatrix(look),
     headPack: packScale(look.headScale),
     hatPack: packScale(look.hatScale),
+    shapePack: packShape(look.shape),
     hairStyle,
     scale: look.scale,
     extras: extras.map((x) => ({ kind: x.kind, color: new Color(x.color), head: ridesHead(x.kind) })),
