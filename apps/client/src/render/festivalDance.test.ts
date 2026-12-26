@@ -16,7 +16,7 @@ import {
   type Guest,
 } from './festivalDance';
 import { green, guest, type Heart } from './festivalFixture';
-import { BREADTH, FOLK_SCALE } from './festivalFloor';
+import { BREADTH, companyOf, FOLK_SCALE } from './festivalFloor';
 import { festivalSite } from './festivalSite';
 import { FIGURE_SCALE } from './layers/agents';
 
@@ -291,6 +291,39 @@ describe('a festival danced', () => {
     const again = rest();
     expect(again.get(gone)!.motion).toBe('ring');
     check(again);
+  });
+
+  it('plays on with three in the band while one who is to have the drum comes for it', () => {
+    const e = new Evening(60, 8);
+    e.run(1, 1 / 30, true);
+    const band = (now: Map<number, FestivalPose>): number[] =>
+      [...now].filter(([, p]) => p.motion === 'play').map(([id]) => id);
+    const first = band(e.step());
+    expect(first.length).toBe(3);
+    // Somebody comes who is a player before any of them.
+    let late = 0;
+    for (let id = 2000; id < 4000 && !late; id++)
+      if (!guest(id).child && companyOf([...e.folk.values(), guest(id)], e.g).places.get(id)!.at === 'band')
+        late = id;
+    e.folk.set(late, guest(late));
+    e.at.set(late, { x: e.g.centre.x - 6, z: e.g.centre.z - 3 });
+    let took = 0;
+    let handing = 0;
+    for (let k = 0; k < 20 * 30; k++) {
+      const plays = band(e.step());
+      // It is out of anybody's hands for as long as it takes to hand it over.
+      if (plays.length < 3) handing++;
+      expect(plays.length, `frame ${k}`).toBeGreaterThan(1);
+      if (!took && plays.includes(late)) took = k;
+      if (!took && !handing) expect(plays).toEqual(first);
+    }
+    expect(took).toBeGreaterThan(60);
+    expect(handing / 30).toBeLessThan(1.5);
+    // Whoever had it has gone down to a place of their own.
+    const gone = first.find((id) => festivalCompany()!.places.get(id)!.at !== 'band')!;
+    const p = e.step().get(gone)!;
+    expect(p.motion).not.toBe('play');
+    expect(p.motion).not.toBe('walk');
   });
 
   it('has a ribbon in the hand of everybody who dances round the maypole', () => {

@@ -250,6 +250,9 @@ let givenTo: ReadonlyMap<number, Guest> | null = null;
 let givenAt = Number.NEGATIVE_INFINITY;
 let hands: Partial<Record<RingName, Hands>> = {};
 let handsKey = '';
+/** Who has each of the band's instruments here and now, by their place on the stage, and who is to have it. */
+let players: number[] = [];
+let heirs: number[] = [];
 /** Counts the times somebody was let into a ring or out of one, or the places were given out again. */
 let changes = 0;
 let changed = false;
@@ -279,6 +282,8 @@ export function resetFestivalDance(): void {
   evening = null;
   hands = {};
   handsKey = '';
+  players = [];
+  heirs = [];
   figures.clear();
   frameNow = Number.NaN;
   serial = 0;
@@ -377,10 +382,13 @@ function give(site: FestivalSite): void {
       changed = true;
     }
   }
+  handOver(site);
   // Only those who have got there have hold of a hand: a ring is as wide as it needs to be, and opens for the next.
   const names = Object.keys(company.rings) as RingName[];
   const holding = names.map((n) =>
-    company!.rings[n]!.members.filter((p) => atOnce() || figures.get(p.id)?.here),
+    company!.rings[n]!.members.filter(
+      (p) => atOnce() || (figures.get(p.id)?.here && !players.includes(p.id)),
+    ),
   );
   const holds = holding.map((l) => l.map((p) => p.id).join()).join('|');
   if (changed || holds !== handsKey) {
@@ -390,6 +398,39 @@ function give(site: FestivalSite): void {
     changes++;
     changed = true;
   }
+}
+
+/** Near enough to the stage to be handed an instrument (tiles). */
+const HAND_OVER = 0.5;
+
+/**
+ * The band plays on. Whoever has an instrument and is still of the band keeps that one; and whoever is not keeps it until
+ * the one who is to have it next has come for it.
+ */
+function handOver(site: FestivalSite): void {
+  if (changed) {
+    const band = [...company!.places].filter(([, place]) => place.at === 'band').map(([id]) => id);
+    const fresh = band.filter((id) => !players.includes(id));
+    heirs = band.map((_, slot) => (band.includes(players[slot]!) ? players[slot]! : fresh.shift()!));
+  }
+  if (heirs.length === players.length && heirs.every((id, slot) => id === players[slot])) return;
+  const spots = bandSpots(site);
+  const now = heirs.map((id, slot) => {
+    const had = players[slot];
+    if (had === undefined || had === id || atOnce() || !guests!.has(had) || !figures.get(had)?.here)
+      return id;
+    const f = figures.get(id);
+    return f && Math.hypot(f.x - spots[slot]!.x, f.z - spots[slot]!.z) < HAND_OVER ? id : had;
+  });
+  if (now.join() !== players.join()) changed = true;
+  players = now;
+}
+
+/** Whoever has an instrument, or comes for one, is for the stage; everybody else has the place they were given. */
+const STAGE: readonly Place[] = [0, 1, 2].map((slot) => ({ at: 'band', slot }));
+function placeOf(id: number): Place | undefined {
+  const slot = players.includes(id) ? players.indexOf(id) : heirs.indexOf(id);
+  return slot < 0 ? company!.places.get(id) : STAGE[slot];
 }
 
 // --- What each of them does -----------------------------------------------------------------------
@@ -608,7 +649,7 @@ export function festivalPose(
       roster.add(id);
       give(site);
     }
-    place = company!.places.get(id);
+    place = placeOf(id);
   }
   if (!place) {
     figures.delete(id);
