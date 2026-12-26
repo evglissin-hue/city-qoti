@@ -26,7 +26,7 @@ import { decorMatrix } from '../kitGeometry';
 import { groundY } from '../surface';
 import { bandOnSouth, bandSpots, setFestivalGround } from '../festivalDance';
 import type { Stage } from '../festivalFloor';
-import { danceMiddle, freeSpot, lineClear, openTile, roomAt, standsAbout } from '../festivalGround';
+import { danceMiddle, freeSpot, lineClear, openTile, roomAt, standsAbout, wayClear } from '../festivalGround';
 import { activeSite, sitePosts } from '../festivalSite';
 import type { LayerContext, RenderLayer } from './types';
 
@@ -139,7 +139,7 @@ function dressSite(
   // The master's chair: a site with streets and buildings on it is dressed only on its open
   // ground. The dance goes round the middle, or where there is more room for it clear of what stands about
   // (in the street, if that is where it is: the pole then stands by the side of it), and the stage takes a
-  // free three-by-one spot near the north edge, or a stage the players put up on the site; with neither, the
+  // free three-by-one spot near the north edge that the band can walk to, or a stage the players put up on the site; with neither, the
   // band stands by the ring. A maypole or a fire of the players' own on the site is what the ring goes
   // round, when there is room round it.
   setFestivalGround(null);
@@ -175,6 +175,7 @@ function dressSite(
     { x: centre.x, z: z0 + 1 },
     (x, z) =>
       Math.abs(z - centre.z) >= STAGE_OFF &&
+      wayClear(m, x, z, centre.x, centre.z) &&
       round.every((o) => Math.abs(o.x - x) > BAND_STAGE.halfW + o.r || Math.abs(o.z - z) > 0.6 + o.r),
   );
   const stage: Stage | null = players
@@ -204,7 +205,7 @@ function dressSite(
     centre: { x: centre.x, z: centre.z },
     radius: centre.radius,
     open,
-    between: (ax, az, bx, bz) => lineClear(m, ax, az, bx, bz),
+    between: (ax, az, bx, bz) => wayClear(m, ax, az, bx, bz),
     // (Its own ribbons hang where they are pegged until somebody is there to dance with them.)
     heart: centre.street
       ? { r: 0, ribbons: null }

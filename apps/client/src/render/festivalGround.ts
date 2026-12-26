@@ -41,6 +41,14 @@ export function lineClear(m: GroundReads, ax: number, az: number, bx: number, bz
   return true;
 }
 
+/** Whether one can walk straight from a to b: over no building and through no water. */
+export function wayClear(m: GroundReads, ax: number, az: number, bx: number, bz: number): boolean {
+  const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.25));
+  for (let i = 0; i <= n; i++)
+    if (!openTile(m, ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n)) return false;
+  return true;
+}
+
 /**
  * A w x d tile footprint inside `rect` (inclusive tiles) with every tile open and off the roads,
  * the one whose middle is nearest `prefer` (of those that `may` be); its middle in world tiles, or null

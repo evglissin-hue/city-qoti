@@ -21,6 +21,7 @@ import {
   openTile,
   roomAt,
   standsAbout,
+  wayClear,
   type GroundReads,
   type StandingReads,
 } from './festivalGround';
@@ -57,6 +58,15 @@ describe('open ground', () => {
     const m = ground({ buildings: [[105, 105]] });
     expect(lineClear(m, 103.5, 103.5, 107.5, 107.5)).toBe(false);
     expect(lineClear(m, 103.5, 101.5, 108.5, 101.5)).toBe(true);
+  });
+
+  it('a way through a river or a house is no way, and one along a road is', () => {
+    const m = ground({ buildings: [[105, 105]], road: 102, water: 108 });
+    expect(wayClear(m, 101.5, 102.5, 108.5, 102.5)).toBe(true);
+    expect(wayClear(m, 105.5, 103.5, 105.5, 107.5)).toBe(false);
+    expect(wayClear(m, 102.5, 106.5, 102.5, 109.5)).toBe(false);
+    // One can see across the water all the same.
+    expect(lineClear(m, 102.5, 106.5, 102.5, 109.5)).toBe(true);
   });
 
   it('the stage takes a free three by one spot off the roads, nearest the asked place, or none', () => {

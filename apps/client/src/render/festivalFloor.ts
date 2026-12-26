@@ -97,7 +97,7 @@ export interface FestivalGround {
   radius: number;
   /** Whether somebody may stand on the tile under a place. */
   open: (x: number, z: number) => boolean;
-  /** Whether nothing is built between two places: whoever watches sees the dance, and nobody walks through a house. */
+  /** Whether one can walk straight from the one place to the other: nobody goes to theirs through a house or a river. */
   between?: (ax: number, az: number, bx: number, bz: number) => boolean;
   /** What stands in the middle: how wide at the foot, and the height its ribbons come from (null when it has none). */
   heart?: { r: number; ribbons: number | null };
