@@ -221,9 +221,14 @@ export function grazePose(
 ): { graze: number; grazePoll: number } {
   const x = newFlex();
   let graze = 0.3;
-  for (let a = 0.3; a <= 1.55; a += 0.01) {
+  let low = 9;
+  // (As far as it takes, or as low as it comes.)
+  for (let a = 0.3; a <= 2.1; a += 0.01) {
+    const y = flexPoint(setNeck(x, neck[1], neck[2], run, a, poll), muzzle)[1];
+    if (y >= low) break;
+    low = y;
     graze = a;
-    if (flexPoint(setNeck(x, neck[1], neck[2], run, a, poll), muzzle)[1] < 0.012) break;
+    if (y < 0.012) break;
   }
   return { graze, grazePoll: poll };
 }

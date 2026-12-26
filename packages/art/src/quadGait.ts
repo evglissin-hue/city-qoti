@@ -471,8 +471,9 @@ const weights = [1, 1, 1, 1];
 /**
  * Moves foot `i`'s target (the travel frame, tiles) before the body is settled on it, `u` through its part of the
  * cycle, on the ground while `u < duty`: for a beast that turns as it goes, whose feet stay where they were put down.
+ * It says false for a foot it has picked up out of its turn, which then carries nothing.
  */
-export type Tread = (i: number, foot: QV, u: number, duty: number) => void;
+export type Tread = (i: number, foot: QV, u: number, duty: number) => boolean;
 
 /**
  * Solves every leg of a pose to its `feet` again after the caller moved the body (its rise,
@@ -556,7 +557,10 @@ export function quadGait(
       out.planted[i] = false;
       weights[i] = clamp(1 - f[1] / (0.3 * lift + 1e-6), 0, 1);
     }
-    tread?.(i, f, u, duty);
+    if (tread && !tread(i, f, u, duty) && out.planted[i]) {
+      out.planted[i] = false;
+      weights[i] = 0;
+    }
     const reach = leg.slide * leg.upper;
     out.shift[i] = clamp(leg.slide * (f[2] - rest[2]), -reach, reach);
   }

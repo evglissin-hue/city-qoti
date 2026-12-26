@@ -6,7 +6,7 @@ import type { V3 } from '../geometry';
 import { quadLeg, type QuadLegs } from '../quadGait';
 import { animalArt, type AnimalArt, type AnimalLevel } from './animals';
 import { add, bump, Hide, norm, step, tone, type Mark, type Paint } from './coat';
-import { brushLine, curved, hollowEar, mildEye } from './faces';
+import { brushLine, curved, hollowEar, jawed, mildEye } from './faces';
 import {
   both,
   carve,
@@ -138,7 +138,7 @@ const head = (near: boolean, long = 1): Run => ({
 const leg = (x: number, z: number, hind: boolean): QuadLegs[number] =>
   hind
     ? quadLeg({ x, z, upper: 0.108, lower: 0.074, bend: -1, rest: [-0.36, 0.14], slide: 0.2 })
-    : quadLeg({ x, z, upper: 0.096, lower: 0.078, bend: 1, rest: [0.1, -0.05], slide: 0.34 });
+    : quadLeg({ x, z, upper: 0.096, lower: 0.078, bend: 1, rest: [0.125, -0.085], slide: 0.34 });
 const LEGS: QuadLegs = [
   leg(0.048, 0.094, false),
   leg(-0.048, 0.094, false),
@@ -321,7 +321,7 @@ const SHORN_THIGH: Mass[] = [
 const lambLeg = (x: number, z: number, hind: boolean): QuadLegs[number] =>
   hind
     ? quadLeg({ x, z, upper: 0.085, lower: 0.064, bend: -1, rest: [-0.38, 0.16], slide: 0.2 })
-    : quadLeg({ x, z, upper: 0.075, lower: 0.068, bend: 1, rest: [0.1, -0.05], slide: 0.34 });
+    : quadLeg({ x, z, upper: 0.075, lower: 0.068, bend: 1, rest: [0.125, -0.085], slide: 0.34 });
 const LAMB: StockBuild = {
   key: 'lamb',
   trunk: (haunch) => [
@@ -444,7 +444,10 @@ function paintFace(
   };
   const marks: Mark[] = br.blaze === undefined ? [] : softly(blaze, 0.002, paint);
   h.wear('hide');
-  lay(h, skin, paint, near ? marks : undefined);
+  // (The corner of the mouth: a lamb's face is shorter, and so is what hangs under it.)
+  const [my, mz] = young ? [0.2815, 0.288] : [0.27, 0.316];
+  if (near) jawed(h, [my - 0.0095, mz + 0.006], [0.296, 0.252], () => lay(h, skin, paint, marks));
+  else lay(h, skin, paint);
   const k = young ? 1.16 : 1;
   for (const s of [-1, 1]) {
     const root: V3 = [s * 0.0262, 0.3305, 0.215];
@@ -492,13 +495,12 @@ function paintFace(
       lidPaint: pale ? 0xa88b7c : tone(br.face, 0x8c7a74, 0.07),
       slant: 0.14,
     });
-    const [my, mz] = young ? [0.2815, 0.288] : [0.27, 0.316];
     const [np, nn] = touch(f, [0, my, mz], [s * 0.42, 0.12, 0.9], 0.0004);
     h.spot(np, nn, 0.0034, 0.0002, 6, tone(br.muzzle, 0x1d1416, 0.75), 1.5, s * 0.9);
     const lip = [0.02, 0.3, 0.6, 1].map((t) =>
       touch(
         f,
-        [0, 0.2625 + 0.007 * t, 0.314 - 0.02 * t],
+        [0, my - 0.0075 + 0.007 * t, mz - 0.002 - 0.02 * t],
         [s * (0.05 + t), -0.36 + 0.3 * t, 0.94 - 0.9 * t],
         0.0008,
       ),

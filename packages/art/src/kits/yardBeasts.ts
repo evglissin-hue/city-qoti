@@ -7,7 +7,7 @@ import type { V3 } from '../geometry';
 import { quadLeg, type QuadLegs } from '../quadGait';
 import type { AnimalArt, AnimalLevel } from './animals';
 import { add, blots, Hide, norm, step, tone, type Mark, type Paint } from './coat';
-import { brushLine, curved, hollowEar, mildEye } from './faces';
+import { brushLine, curved, hollowEar, jawed, mildEye } from './faces';
 import { both, carve, egg, lay, limb, softly, touch } from './form';
 import { formedLimbs } from './limbs';
 import { onHead, stockArt, stockForms, youngOf, type Forms, type StockBuild } from './stock';
@@ -39,7 +39,7 @@ export const PIG_COATS = PIGS.length;
 const pigLeg = (x: number, z: number, hind: boolean, k = 1): QuadLegs[number] =>
   hind
     ? quadLeg({ x, z, upper: 0.064 * k, lower: 0.052 * k, bend: -1, rest: [-0.36, 0.14], slide: 0.2 })
-    : quadLeg({ x, z, upper: 0.057 * k, lower: 0.055 * k, bend: 1, rest: [0.1, -0.06], slide: 0.34 });
+    : quadLeg({ x, z, upper: 0.057 * k, lower: 0.055 * k, bend: 1, rest: [0.12, -0.09], slide: 0.34 });
 
 const PIG: StockBuild = {
   key: 'pig',
@@ -230,7 +230,11 @@ function pigFace(
     return tone(o, c.snout, 0.75 * step(0.2, 0.236, p[2]));
   };
   h.wear('warm');
-  lay(h, skin, paint, dabs && near ? softly(dabs, 0.002, paint) : undefined);
+  if (near)
+    jawed(h, [0.12, 0.236], [0.14, 0.176], () =>
+      lay(h, skin, paint, dabs ? softly(dabs, 0.002, paint) : undefined),
+    );
+  else lay(h, skin, paint);
   // The snout: a round plate, wet and pinker, with two holes in it.
   h.wear('warm');
   const fore = norm([0, -0.2, 1]);
@@ -365,7 +369,7 @@ export const GOAT_COATS = GOATS.length;
 const goatLeg = (x: number, z: number, hind: boolean): QuadLegs[number] =>
   hind
     ? quadLeg({ x, z, upper: 0.115, lower: 0.084, bend: -1, rest: [-0.38, 0.14], slide: 0.2 })
-    : quadLeg({ x, z, upper: 0.1, lower: 0.09, bend: 1, rest: [0.08, -0.04], slide: 0.34 });
+    : quadLeg({ x, z, upper: 0.1, lower: 0.09, bend: 1, rest: [0.12, -0.09], slide: 0.34 });
 
 const GOAT: StockBuild = {
   key: 'goat',
@@ -482,7 +486,7 @@ const GOAT: StockBuild = {
 const kidLeg = (x: number, z: number, hind: boolean): QuadLegs[number] =>
   hind
     ? quadLeg({ x, z, upper: 0.072, lower: 0.0535, bend: -1, rest: [-0.38, 0.14], slide: 0.2 })
-    : quadLeg({ x, z, upper: 0.0625, lower: 0.0575, bend: 1, rest: [0.08, -0.04], slide: 0.34 });
+    : quadLeg({ x, z, upper: 0.0625, lower: 0.0575, bend: 1, rest: [0.12, -0.09], slide: 0.34 });
 const KID = youngOf(GOAT, {
   key: 'kid',
   k: 0.55,
@@ -619,7 +623,8 @@ function goatFace(
     return tone(o, tone(c.under, 0xd9a89c, 0.5), 0.9 * mask(along(p) - 0.9, 0.07));
   };
   h.wear('hide');
-  lay(h, skin, paint, near ? softly(band, 0.0018, paint) : undefined);
+  if (near) jawed(h, [0.33, 0.244], [0.362, 0.188], () => lay(h, skin, paint, softly(band, 0.0018, paint)));
+  else lay(h, skin, paint);
   for (const s of [-1, 1]) {
     const root: V3 = [s * 0.0225, 0.3905, 0.158];
     const tip: V3 = [s * 0.075, young ? 0.386 : 0.374, 0.166];
@@ -697,9 +702,9 @@ function goatFace(
     else h.bar([pts[0]!, pts[1]!, pts[2]!, pts[4]!], [0.009, 0.0085, 0.007, 0], 3, 0x7d6e64);
   }
   if (young) return;
-  // The beard.
+  // The beard, which goes with the jaw.
   h.wear('fur');
-  for (const [x, z, len, i] of near
+  const beard = near
     ? ([
         [0, 0.229, 1, 0],
         [-0.0055, 0.225, 0.86, 1],
@@ -707,19 +712,25 @@ function goatFace(
         [-0.002, 0.218, 0.74, 3],
         [0.003, 0.234, 0.62, 4],
       ] as const)
-    : ([[0, 0.226, 1, 0]] as const))
-    h.lock({
-      from: [x, 0.3275, z],
-      to: [x * 1.5, 0.3275 - 0.062 * len, z - 0.012],
-      out: [x * 90, 0.1, 1],
-      w: near ? 0.0072 : 0.0095,
-      belly: 0.004,
-      root: 0.85,
-      paint: tone(c.beard, c.under, 0.1 * i),
-      tip: tone(c.beard, c.under, 0.5),
-      both: true,
-      round: 0.6,
-    });
+    : ([[0, 0.226, 1, 0]] as const);
+  h.moving(
+    () => (near ? 1 : 0),
+    () => {
+      for (const [x, z, len, i] of beard)
+        h.lock({
+          from: [x, 0.3275, z],
+          to: [x * 1.5, 0.3275 - 0.062 * len, z - 0.012],
+          out: [x * 90, 0.1, 1],
+          w: near ? 0.0072 : 0.0095,
+          belly: 0.004,
+          root: 0.85,
+          paint: tone(c.beard, c.under, 0.1 * i),
+          tip: tone(c.beard, c.under, 0.5),
+          both: true,
+          round: 0.6,
+        });
+    },
+  );
 }
 
 /** A tail that stands up, and shows its white side. */

@@ -7,7 +7,7 @@ import type { V3 } from '../geometry';
 import { quadLeg, type QuadLegs } from '../quadGait';
 import type { AnimalArt, AnimalLevel } from './animals';
 import { add, bump, Hide, norm, step, tone, type Mark, type Paint } from './coat';
-import { brushLine, curved, hollowEar, mildEye } from './faces';
+import { brushLine, curved, hollowEar, jawed, mildEye } from './faces';
 import {
   both,
   carve,
@@ -162,7 +162,7 @@ function spines(
 const cowLeg = (x: number, z: number, hind: boolean): QuadLegs[number] =>
   hind
     ? quadLeg({ x, z, upper: 0.19, lower: 0.118, bend: -1, rest: [-0.36, 0.12], slide: 0.22 })
-    : quadLeg({ x, z, upper: 0.165, lower: 0.126, bend: 1, rest: [0.1, -0.05], slide: 0.36 });
+    : quadLeg({ x, z, upper: 0.165, lower: 0.126, bend: 1, rest: [0.125, -0.085], slide: 0.36 });
 
 /** Her trunk: ribs, belly and brisket, the withers, the shelf of the loin, hips and pins with a hollow before them. */
 const cowTrunk = (haunch: boolean): Mass[] => [
@@ -306,7 +306,7 @@ const COW: Build = {
 const calfLeg = (x: number, z: number, hind: boolean): QuadLegs[number] =>
   hind
     ? quadLeg({ x, z, upper: 0.128, lower: 0.09, bend: -1, rest: [-0.38, 0.14], slide: 0.22 })
-    : quadLeg({ x, z, upper: 0.113, lower: 0.094, bend: 1, rest: [0.1, -0.05], slide: 0.34 });
+    : quadLeg({ x, z, upper: 0.113, lower: 0.094, bend: 1, rest: [0.125, -0.085], slide: 0.34 });
 
 const CALF: Build = {
   key: 'calf',
@@ -454,7 +454,11 @@ function paintFace(h: Hide, br: Breed, near: boolean, young: boolean, f: Field, 
     ? [...softly(blaze, 0.0022, paint), ...softly(nose, 0.045, paint)]
     : [...softly(ring, 0.06, paint), ...softly(nose, 0.045, paint)];
   h.wear('hide');
-  lay(h, skin, paint, near ? marks : undefined);
+  if (!near) lay(h, skin, paint);
+  else
+    jawed(h, young ? [0.36, 0.46] : [0.349, 0.484], young ? [0.398, 0.352] : [0.392, 0.354], () =>
+      lay(h, skin, paint, marks),
+    );
   const inner = 0xd99a8e;
   for (const s of [-1, 1]) {
     const root: V3 = [s * 0.044, 0.447, 0.318];

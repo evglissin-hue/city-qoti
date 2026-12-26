@@ -16,7 +16,6 @@
 // posed with the rest by its `dress`.
 import {
   animalArt,
-  CART_CANTER,
   cartGait,
   cartStrides,
   dogArt,
@@ -33,7 +32,6 @@ import {
   type DogGait,
   type QuadGaitDef,
   flexAttributes,
-  newFlex,
   newQuadMatrices,
   newQuadPose,
   poseQuad,
@@ -43,9 +41,17 @@ import {
   quadHeight,
   quadRest,
   quadStride,
-  setWhip,
-  wearMap,
+  newStockLook,
+  newStockMatrices,
+  newStockMood,
+  poseFarmBeast,
+  stockDown,
+  stockGait,
+  stockLook,
+  stockStep,
   writeFlex,
+  type StockKind,
+  type StockMood,
   type AnimalArt,
   type AnimalGuise,
   type AnimalKind,
@@ -126,6 +132,8 @@ export interface Beast {
   ownGaits?(legs: QuadLegs): OwnGait[];
   /** Its own poses and acts, shown after the rests. */
   acts?(legs: QuadLegs): Record<string, BeastAct>;
+  /** One of the farm's (stockMotion.ts): posed on the page's clock as the game's layers pose it. */
+  stock?: StockKind;
   /**
    * Poses everything for a cell (the motion's name, `t` through it, the pose already made),
    * writing the body's, head's and legs' matrices into `out` and the extra parts' into `extra`.
@@ -142,7 +150,8 @@ export interface Beast {
 }
 
 /** A farm animal's art with its jointed legs. */
-const farm = (a: AnimalArt): BeastArt => ({
+const farm = (a: AnimalArt): BeastArt & { art: AnimalArt } => ({
+  art: a,
   body: a.body,
   head: a.head,
   neck: a.neck,
@@ -154,15 +163,47 @@ const farm = (a: AnimalArt): BeastArt => ({
   poll: a.poll,
   ...a.quad!,
 });
+/** What a farm beast may be about on the page, and how far into it (0 to 1) at a second. */
+const ABOUT: Record<string, (seconds: number) => Partial<StockMood>> = {
+  graze: () => ({ graze: 1 }),
+  look: () => ({ look: 1 }),
+  chew: () => ({ rest: 1 }),
+  sleep: () => ({ rest: 1, sleep: 1 }),
+  // Down and up again, as slowly as they do it.
+  down: (s) => ({ rest: Math.min(1, Math.max(0, 1.6 - Math.abs(((s / 9) % 1) * 4 - 2) * 1.4)) }),
+  feed: () => ({ feed: 1 }),
+  brace: () => ({ brace: 1 }),
+};
 /** One of the farm's own on the page: a kind, one of its breeds or coats, and what it wears or how old it is. */
 const stock = (kind: AnimalKind, variant = 0, guise?: AnimalGuise): Beast => {
   const a = animalArt(kind, variant, 'far', guise);
+  const young =
+    guise === 'calf' || guise === 'kid' || guise === 'lamb' || guise === 'piglet' ? guise : undefined;
+  const as: StockKind = young ?? (kind as StockKind);
+  const legs = a.quad!.legs;
+  const quick = as === 'lamb' || as === 'kid' || as === 'calf' ? 'bound' : 'canter';
+  const names: QuadGaitName[] =
+    kind === 'cow' && !young ? ['walk', 'trot'] : kind === 'pig' ? ['walk', 'trot'] : ['walk', 'trot', quick];
   return {
     make: (l) => farm(animalArt(kind, variant, l, guise)),
-    gaits: kind === 'cow' || kind === 'pig' ? ['walk', 'trot'] : ['walk', 'trot', 'canter'],
-    rests: ['stand', 'cock', 'kneel', 'lie'],
-    speed: { walk: a.pace },
-    stride: { walk: a.stride },
+    gaits: [],
+    rests: [],
+    stock: as,
+    ownGaits: () =>
+      names.map((g) => {
+        const speed =
+          g === 'walk' ? a.pace : QUAD_GAITS[g].pace * quadHeight(legs) * (g === 'trot' ? 0.7 : 0.8);
+        const stride =
+          g === 'walk' ? Math.min(a.stride, quadStride(legs, 'walk', 1e3)) : quadStride(legs, g, speed);
+        return { name: g, def: stockGait(as, g), speed, stride };
+      }),
+    acts: () =>
+      Object.fromEntries(
+        ['stand', 'cock', ...Object.keys(ABOUT)].map((name) => [
+          name,
+          { frames: 1, pose: (o: QuadPose) => o },
+        ]),
+      ),
   };
 };
 
@@ -230,7 +271,6 @@ export const BEASTS: Record<string, Beast | WildBeast> = {
   piglet: stock('pig', 0, 'piglet'),
   pony: {
     ...stock('pony'),
-    rests: ['stand', 'cock'],
     // The cart's gaits (cartGait.ts) at a walk, a trot and the road's 2.5 and 3.3 tiles a second.
     ownGaits: (legs) => {
       const w = Math.min(animalArt('pony').stride, quadStride(legs, 'walk', 1e3));
@@ -239,7 +279,7 @@ export const BEASTS: Record<string, Beast | WildBeast> = {
         const s = cartStrides(legs, w, speed);
         return {
           name: `${g} ${speed}`,
-          def: g === 'canter' ? CART_CANTER : QUAD_GAITS[g],
+          def: stockGait('pony', g),
           speed,
           stride: s[g],
         };
@@ -473,7 +513,8 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
         rows.push({
           name: act,
           make: (cell, s) => {
-            cell.t = frames === 1 ? (s * 0.28) % 1 : (s / (act === 'scratch' ? 1.4 : 1.1)) % 1;
+            cell.t =
+              frames === 1 ? (beast.stock ? s : (s * 0.28) % 1) : (s / (act === 'scratch' ? 1.4 : 1.1)) % 1;
             cell.pose = (o) => pose(o, cell.t);
           },
         });
@@ -645,7 +686,8 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
   const out = newQuadMatrices();
   const base = new Matrix4();
   const extraM = [new Matrix4(), new Matrix4(), new Matrix4()];
-  const tailBend = newFlex();
+  const farmOut = newStockMatrices();
+  const look = newStockLook();
   const m = new Matrix4();
   const e = new Matrix4();
   // `&map=5`: which map a pied hide wears (coatPaint.ts, `hideMap`).
@@ -665,6 +707,53 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
             if (!c.marks.some((p) => Math.hypot(p[0] - at[0], p[2] - at[2]) < 0.004)) c.marks.push(at);
           }
       }
+
+  /** One of the farm's: its step and its mood through stockMotion.ts, as render/layers/animals.ts has them. */
+  function drawStock(c: Cell, a: BeastArt, p: Parts, kind: StockKind): void {
+    const art = (a as BeastArt & { art: AnimalArt }).art;
+    const going = moves.find((m) => m.name === c.motion);
+    const mood = newStockMood();
+    const seconds = going ? clip.t : c.t;
+    Object.assign(mood, c.graze ? { graze: 1 } : ABOUT[c.motion]?.(seconds));
+    if (going) {
+      mood.move = 1;
+      mood.run = going.name.startsWith('walk') ? 0 : 1;
+      mood.phase = c.t;
+    }
+    const gait = (going?.name.split(' ')[0] ?? 'walk') as QuadGaitName;
+    stockStep(
+      a.legs,
+      {
+        kind,
+        gait,
+        stride: going?.stride ?? art.stride,
+        phase: going ? c.t : 0.12,
+        move: mood.move,
+        clock: seconds,
+        seed: 3,
+        graze: mood.graze,
+        cock: c.motion === 'cock' ? 1 : 0,
+      },
+      pose,
+    );
+    stockDown(a.legs, pose, mood.rest, seconds * 0.28, pose);
+    stockLook(art, kind, mood, seconds, 3, look);
+    look.map = map;
+    poseFarmBeast(art, pose, look, base, farmOut);
+    bend(p.body, farmOut.bend.body);
+    bend(p.head, farmOut.bend.head);
+    bend(p.tail, farmOut.whip);
+    p.body.matrix.copy(farmOut.body);
+    p.head?.matrix.copy(farmOut.head);
+    p.tail?.matrix.copy(farmOut.tail);
+    for (let k = 0; k < 4; k++) {
+      bend(p.upper[k]!, farmOut.bend.upper[k]);
+      bend(p.lower[k]!, farmOut.bend.lower[k]);
+      p.upper[k]!.matrix.copy(farmOut.upper[k]!);
+      p.lower[k]!.matrix.copy(farmOut.lower[k]!);
+      p.whole[k]!.matrix.copy(farmOut.whole[k]!);
+    }
+  }
 
   return {
     group,
@@ -726,6 +815,8 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
               .multiply(m.makeTranslation(hx, hy, hz))
               .multiply(e.makeRotationX(swing));
           });
+        } else if (beast.stock) {
+          drawStock(c, a, p, beast.stock);
         } else {
           poseQuad(
             a.legs,
@@ -742,10 +833,8 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
             a.poll,
             c.graze ? (a.grazePoll ?? 0) : 0,
           );
-          if (map >= 0) wearMap(out, map);
           bend(p.body, out.bend.body);
           bend(p.head, out.bend.head);
-          p.upper.forEach((x, k) => bend(x, out.bend.upper[k]));
           p.lower.forEach((x, k) => bend(x, out.bend.lower[k]));
           beast.dress?.(a, pose, c.motion, c.t, base, out, extraM);
           p.extra.forEach((x, k) => x.matrix.copy(extraM[k]!));
@@ -754,12 +843,6 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
           if (p.tail) {
             const root = a.tailRoot ?? [0, 0, 0];
             poseTail(out.body, root, pose.roll * 2 + pose.sway * 3, 0.05, p.tail.matrix, pose.flex);
-            const w = a.tailWhip;
-            if (w)
-              bend(
-                p.tail,
-                setWhip(tailBend, root[1], root[2], w.length, w.way, 0.12, 0.5 * Math.sin(clip.t * 2.1)),
-              );
           }
           p.head?.matrix.copy(out.head);
           for (let k = 0; k < 4; k++) {

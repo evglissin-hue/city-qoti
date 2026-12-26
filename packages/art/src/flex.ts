@@ -17,6 +17,7 @@
 // - 4, a neck: two joints on one part, the root (y `at[0]`, z `at[1]`), which stays where it grows out of the shoulders,
 //   and the poll at the end of the run (`at[2]`, its length and its way packed by `neckRun`). `f` is the neck's pitch at
 //   its root, the head's on the poll, a yaw the two share, and the jaw (tiles, + open and to the left, - to the right).
+//   Going down it reaches, as a beast's does whose shoulders slide after it: a little longer for every radian.
 //   The fraction of `at[3]` is an ear's flick (quarters of a tile, + the left one, - the right). What moves so is
 //   marked on its face's surface id: `MOVER` steps over its coat, half way or all the way.
 // - 5, a limb: a joint about (y `at[0]`, z `at[1]`) that turns what is above it by `f[0]`, `f[1]`, `f[2]`, eased over
@@ -111,6 +112,8 @@ export const MOVER = 64;
 /** The share of a neck's run over which its root's turn comes in, and either side of the poll the head's. */
 const NECK_ROOT = [-0.15, 0.6] as const;
 const NECK_POLL = 0.3;
+/** How much longer a neck gets for each radian its root goes down past the first bit (a share of its run). */
+const NECK_REACH = [0.45, 0.19] as const;
 
 /** A neck's length (under a tile) and its way (radians in the yz plane from +z up) in one number. */
 export const neckRun = (length: number, way: number): number => Math.round((way + 2) * 32) + length;
@@ -272,11 +275,12 @@ function neckMatrix(x: Flex, p: Readonly<V3>, out: Matrix4): Matrix4 {
   const over = way / 2 - 0.35;
   const past = ((p[1] - py) * Math.sin(over) + (p[2] - pz) * Math.cos(over)) / len;
   const h = ease(0.5 + (0.5 * past) / NECK_POLL);
+  const slide = len * NECK_REACH[1] * Math.max(0, root - NECK_REACH[0]) * Math.min(1, Math.max(0, along));
   return out
     .makeTranslation(0, y0, z0)
     .multiply(mN.makeRotationY(0.55 * yaw * k))
     .multiply(mN.makeRotationX(root * k))
-    .multiply(mN.makeTranslation(0, py - y0, pz - z0))
+    .multiply(mN.makeTranslation(0, py - y0 + wy * slide, pz - z0 + wz * slide))
     .multiply(mN.makeRotationY(0.45 * yaw * h))
     .multiply(mN.makeRotationX(poll * h))
     .multiply(mN.makeTranslation(0, -py, -pz));
@@ -366,6 +370,7 @@ bool qFxOn;
 // A neck's second turn: how far (pitch and yaw) and where.
 vec2 qFxNod = vec2(0.0);
 vec3 qFxPoll = vec3(0.0);
+vec3 qFxSlide = vec3(0.0);
 bool qFxNeck = false;
 float qFxOnward(float k, float u) { return abs(k) < 1e-3 ? u : sin(k * u) / k; }
 float qFxAside(float k, float u) { return abs(k) < 1e-3 ? 0.5 * k * u * u : (1.0 - cos(k * u)) / k; }
@@ -394,7 +399,9 @@ void qFlexSet(vec3 p) {
     qFxFrom = vec3(0.0, y0, z0);
     qFxTo = qFxFrom;
     qFxPoll = qFxFrom + vec3(0.0, d * run);
-    float k = smoothstep(${NECK_ROOT[0].toFixed(3)}, ${NECK_ROOT[1].toFixed(3)}, dot(p.yz - vec2(y0, z0), d) / run);
+    float along = dot(p.yz - vec2(y0, z0), d) / run;
+    qFxSlide = vec3(0.0, d * run * ${NECK_REACH[1].toFixed(3)} * max(0.0, iFlex.x - ${NECK_REACH[0].toFixed(3)}) * clamp(along, 0.0, 1.0));
+    float k = smoothstep(${NECK_ROOT[0].toFixed(3)}, ${NECK_ROOT[1].toFixed(3)}, along);
     float h = smoothstep(${(-NECK_POLL).toFixed(3)}, ${NECK_POLL.toFixed(3)}, dot(p.yz - qFxPoll.yz, vec2(sin(over), cos(over))) / run);
     qFxTurn = vec3(iFlex.x * k, iFlex.z * 0.55 * k, 0.0);
     qFxNod = vec2(iFlex.y, iFlex.z * 0.45) * h;
@@ -455,7 +462,7 @@ float qFlexSurf(float surface) {
 }
 vec3 qFlexPoint(vec3 p) {
   if (!qFxOn) return p;
-  if (qFxNeck) return qFxTo + qFlexSpin(qFxPoll - qFxFrom + qFlexNod(p - qFxPoll));
+  if (qFxNeck) return qFxTo + qFlexSpin(qFxPoll - qFxFrom + qFxSlide + qFlexNod(p - qFxPoll));
   vec3 v = p - qFxFrom;
   v.xy *= qFxThin;
   return qFxTo + qFlexSpin(v);

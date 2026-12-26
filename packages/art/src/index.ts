@@ -230,9 +230,27 @@ export {
   type QuadLegs,
   type QuadPose,
   type QuadRestName,
+  type Tread,
   type QV,
   type Wave,
 } from './quadGait';
+export {
+  newFooting,
+  newStockLook,
+  newStockMatrices,
+  newStockMood,
+  poseFarmBeast,
+  stockDown,
+  stockGait,
+  stockLook,
+  stockStep,
+  type Footing,
+  type StockKind,
+  type StockLook,
+  type StockMatrices,
+  type StockMood,
+  type StockStep,
+} from './stockMotion';
 export {
   CART_CANTER,
   CART_TROT_HZ,

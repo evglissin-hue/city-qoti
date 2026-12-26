@@ -8,7 +8,7 @@ import type { V3 } from '../geometry';
 import { quadLeg, type QuadLegs } from '../quadGait';
 import type { AnimalArt, AnimalLevel } from './animals';
 import { add, bump, cross, Hide, lerp3, norm, step, sub, tone, type Paint } from './coat';
-import { brushLine, hollowEar, mildEye } from './faces';
+import { brushLine, hollowEar, jawed, mildEye } from './faces';
 import { both, carve, egg, lay, limb, softly, touch, type Field, type Mass } from './form';
 import { formedLimbs } from './limbs';
 import { stockArt, stockForms, type Forms, type StockBuild } from './stock';
@@ -109,7 +109,7 @@ const HEAD: Mass[] = [
 const leg = (x: number, z: number, hind: boolean): QuadLegs[number] =>
   hind
     ? quadLeg({ x, z, upper: 0.172, lower: 0.124, bend: -1, rest: [-0.38, 0.14], slide: 0.22 })
-    : quadLeg({ x, z, upper: 0.15, lower: 0.13, bend: 1, rest: [0.08, -0.04], slide: 0.36 });
+    : quadLeg({ x, z, upper: 0.15, lower: 0.13, bend: 1, rest: [0.12, -0.09], slide: 0.36 });
 
 /** Along the face from the poll (0) to the lip (1). */
 const along = (p: V3): number => ((p[2] - 0.29) * 0.76 - (p[1] - 0.598) * 0.65) / 0.243;
@@ -381,7 +381,8 @@ function headOf(h: Hide, c: Coat, near: boolean, f: Forms): void {
   };
   const field = f.headField;
   h.wear('hide');
-  if (near) lay(h, f.head, paint, softly(blaze, 0.0022, paint));
+  if (near)
+    jawed(h, [0.456, 0.458], [0.512, 0.372], () => lay(h, f.head, paint, softly(blaze, 0.0022, paint)));
   else {
     // Far, the blaze is one stroke of white down the face.
     lay(h, f.head, (p, n) => (n[1] + n[2] > 1 ? tone(c.coat, c.under, 0.05) : paint([0.05, p[1], p[2]], n)));
