@@ -776,6 +776,8 @@ const HOP_GROWS = 0.55;
 const FLEE: Partial<Record<WildKind, number>> = { deer: 2.6, rabbit: 3.2, hare: 4.2 };
 /** A bound of a deer's flight at scale 1 (tiles). */
 const LEAP = 1.15;
+/** Two of a heron's slow steps, at scale 1 (tiles). */
+const STALK = 0.16;
 /** The round two hares take when the boxing turns to a chase (tiles). */
 const CHASE = 0.42;
 /** A folk's step this near rolls a hedgehog up (tiles), and it stays so for a while after (seconds). */
@@ -902,10 +904,13 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
     }
   }
 
-  /** The ground one cycle of a gait covers (tiles): asked of the animal at its size near the eye, so no zoom changes its step. */
+  /**
+   * The ground one cycle of a gait covers (tiles): asked of the animal at its size near the eye, so no zoom changes its
+   * step. Long and unhurried: it goes a little lower for it.
+   */
   function groundStride(w: Wild, legs: QuadLegs, gait: QuadGaitName | QuadGaitDef, speed: number): number {
     const own = w.scale * WILD_SIZE[w.kind]![0];
-    return quadStride(legs, gait, speed / own) * own;
+    return quadStride(legs, gait, speed / own, w.kind === 'badger' ? 0.08 : 0.05) * own;
   }
 
   function here(w: Wild): Pose {
@@ -1212,7 +1217,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
     const ahead = Math.atan2(bx - ax, bz - az);
     const walk0 = 0.3;
     const walk1 = 0.55;
-    const steps = Math.max(1, Math.round(dist / 0.16));
+    const steps = Math.max(1, Math.round(dist / (STALK * WILD_SIZE.heron![0])));
     let x = ax;
     let z = az;
     let heading = angleLerp(before, ahead, Math.min(1, Math.max(0, (ph - 0.12) / 0.15)));

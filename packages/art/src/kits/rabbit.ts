@@ -284,7 +284,7 @@ function headPart(level: AnimalLevel, hare: boolean): BufferGeometry {
     const out = norm([s * 0.95, 0.14, 0.2]);
     const at = form.out(from, out);
     if (!near) {
-      h.ball(add(at, out, -0.0014), [0.0032, 0.0048, 0.0052], 5, 3, c.eye);
+      h.ball(add(at, out, -0.0014), [0.0032, 0.0048, 0.0052], 5, 3, tone(c.eye, 0x0f0a09, 0.6));
       continue;
     }
     // Big and dark, set in the side of the head under a soft lid.
@@ -390,7 +390,7 @@ function hindPart(level: AnimalLevel): BufferGeometry {
       ],
       rings: near ? 10 : 4,
       seg: near ? 9 : 5,
-      round: 0.6,
+      round: near ? 0.6 : 1,
       paint,
       shade: 0,
     });
@@ -398,7 +398,7 @@ function hindPart(level: AnimalLevel): BufferGeometry {
       spine: [sole(0, 0.001), sole(0, 0.018), sole(-0.0004, 0.039)],
       rings: near ? 10 : 4,
       seg: near ? 9 : 5,
-      round: 0.6,
+      round: near ? 0.6 : 1,
       paint,
       shade: 0,
     });

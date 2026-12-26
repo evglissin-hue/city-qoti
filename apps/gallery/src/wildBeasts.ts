@@ -143,7 +143,7 @@ const whole = (
 function deerGait(gait: 'walk' | 'trot', speed: number): WildClip {
   const legs = wildArt('deer', 'near').legs!;
   const def = gait === 'walk' ? DEER_WALK : DEER_TROT;
-  const stride = quadStride(legs, def, speed);
+  const stride = quadStride(legs, def, speed, 0.05);
   return {
     name: gait,
     travel: stride,
@@ -174,7 +174,7 @@ function deerStill(name: string, set: (l: typeof look, at: number) => void): Wil
 function foxGait(gait: 'walk' | 'trot', speed: number): WildClip {
   const legs = wildArt('fox', 'near').legs!;
   const def = gait === 'walk' ? FOX_WALK : FOX_TROT;
-  const stride = quadStride(legs, def, speed);
+  const stride = quadStride(legs, def, speed, 0.05);
   return {
     name: gait,
     travel: stride,
@@ -283,16 +283,16 @@ export const WILD_BEASTS: Record<Exclude<WildKind, 'starling'>, WildBeast> = {
     wild: 'deer',
     size: [0.62, 0.62],
     moves: [
-      deerGait('walk', 0.32),
-      deerGait('trot', 0.9),
+      deerGait('walk', 0.43),
+      deerGait('trot', 1.28),
       {
         name: 'bound',
-        travel: 1.4,
+        travel: 1.6,
         seconds: 0.44,
         pose(level, at, base, out) {
           const a = wildArt('deer', level);
           Object.assign(look, newDeerLook(), { prick: 0.1 });
-          poseDeer(a, deerBound(a.legs!, at, 1.4, pose0), base, carry(look, 'bound'), out);
+          poseDeer(a, deerBound(a.legs!, at, 1.6, pose0), base, carry(look, 'bound'), out);
         },
       },
     ],
@@ -336,8 +336,8 @@ export const WILD_BEASTS: Record<Exclude<WildKind, 'starling'>, WildBeast> = {
     wild: 'fox',
     size: [0.5, 0.3],
     moves: [
-      foxGait('walk', 0.22),
-      foxGait('trot', 0.75),
+      foxGait('walk', 0.27),
+      foxGait('trot', 1),
       {
         name: 'pounce',
         travel: 0,
