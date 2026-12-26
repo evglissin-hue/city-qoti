@@ -563,10 +563,10 @@ function* ears(h: Pelt, fr: CanineFrame, near: boolean): Steps<void> {
         hound
           ? [
               [0.17, 0.1, 0.13],
-              [0.18, 0.06, 0.175],
-              [0.205, -0.13, 0.195],
-              [0.235, -0.33, 0.185],
-              [0.27, -0.5, 0.16],
+              [0.185, 0.06, 0.185],
+              [0.215, -0.13, 0.215],
+              [0.25, -0.34, 0.21],
+              [0.29, -0.52, 0.185],
             ]
           : [
               [0.22, 0.11, 0.15],
@@ -579,7 +579,7 @@ function* ears(h: Pelt, fr: CanineFrame, near: boolean): Steps<void> {
       // (A spaniel's edges run in waves.)
       wide: k(
         hound
-          ? [0.06, 0.085, 0.108, 0.1, 0.028]
+          ? [0.06, 0.095, 0.125, 0.116, 0.034]
           : [0.065, 0.105, 0.112, 0.138, 0.116, 0.146, 0.118, 0.12, 0.05],
       ),
       side: norm([0, 0.12, 1]),
@@ -587,7 +587,8 @@ function* ears(h: Pelt, fr: CanineFrame, near: boolean): Steps<void> {
       cup: hound ? 0.16 : 0.1,
       thick: (hound ? 0.012 : 0.024) * hl,
       cuts: near ? [4, hound ? 7 : 11] : [2, 3],
-      outer: c.main,
+      // (A hound's is a shade darker than the neck it hangs against, or from the side it has none.)
+      outer: hound ? tone(c.main, c.dark, 0.34) : c.main,
       inner: tone(c.main, c.dark, 0.5),
     });
     if (!near || hound) continue;
