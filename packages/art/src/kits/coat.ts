@@ -337,6 +337,35 @@ export class Hide {
     return this;
   }
 
+  /**
+   * A skin whose corners were found already (sculpt.ts finds them on a form): rows of them round a spine, each with
+   * its normal; a row of one is a pole. Its markings are cut into it as `skin`'s are.
+   */
+  grid(rows: readonly (readonly { p: V3; n: V3 }[])[], paint: Paint, marks?: readonly Mark[]): this {
+    for (let i = 0; i < rows.length - 1; i++) {
+      const [r, q] = [rows[i]!, rows[i + 1]!];
+      const n = Math.max(r.length, q.length);
+      for (let j = 0; j < n; j++) {
+        const [a, b] = [r[j % r.length]!, r[(j + 1) % r.length]!];
+        const [d, c] = [q[j % q.length]!, q[(j + 1) % q.length]!];
+        if (r.length === 1) this.face(a, c, d, paint, marks);
+        else if (q.length === 1) this.face(a, b, c, paint, marks);
+        else {
+          const ac = sub(a.p, c.p);
+          const bd = sub(b.p, d.p);
+          if (dot(ac, ac) <= dot(bd, bd)) {
+            this.face(a, b, c, paint, marks);
+            this.face(a, c, d, paint, marks);
+          } else {
+            this.face(a, b, d, paint, marks);
+            this.face(b, c, d, paint, marks);
+          }
+        }
+      }
+    }
+    return this;
+  }
+
   /** A rounded mass: an ellipsoid along z, `rings` bands and `seg` slices. */
   ball(
     c: V3,
@@ -607,7 +636,10 @@ export class Hide {
     g.setAttribute('normal', new Float32BufferAttribute(this.nor, 3));
     g.setAttribute('color', new Float32BufferAttribute(this.col, 3));
     g.setAttribute('glow', new Float32BufferAttribute(new Float32Array(n), 1));
-    g.setAttribute('surface', new Uint8BufferAttribute(cold ? new Uint8Array(n) : Uint8Array.from(this.worn), 1));
+    g.setAttribute(
+      'surface',
+      new Uint8BufferAttribute(cold ? new Uint8Array(n) : Uint8Array.from(this.worn), 1),
+    );
     g.computeBoundingBox();
     g.computeBoundingSphere();
     return g;
