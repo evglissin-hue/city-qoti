@@ -304,8 +304,9 @@ export interface Beast extends Head {
   /** The habit it is in, and how far into it (seconds). */
   habit: Habit | null;
   since: number;
-  /** How long somebody has been in its way (seconds), and how far off the row's own way it stands (rad). */
+  /** How long somebody has been in its way (seconds), who that was last, and how far off the row's own way it stands (rad). */
   held: number;
+  by: Beast | null;
   lean: number;
   /** Somebody has asked it out of the way. */
   asked: boolean;
@@ -487,6 +488,7 @@ export class HerdLife {
         habit: null,
         since: 0,
         held: 0,
+        by: null,
         asked: false,
         lean: 0,
         show: 'none',
@@ -622,6 +624,11 @@ export class HerdLife {
     return null;
   }
 
+  /** Whether it is standing in somebody as it is. */
+  private within(b: Beast): boolean {
+    return this.beasts.some((o) => o !== b && o.mode !== 'gone' && between(b, o) < -0.03);
+  }
+
   /** One that is in the way of somebody with something on: it gets up and goes off to where there is most room. */
   private aside(b: Beast): void {
     if (b.habit || b.mode === 'gone' || b.mode === 'walk' || b.asked) return;
@@ -745,14 +752,15 @@ export class HerdLife {
         if (!who && b.held <= patience) b.held = 0;
         return false;
       }
-      if (b.habit) this.aside(who);
+      b.by = who;
     }
     const who = this.inWay(b, b.x, b.z, b.heading + t);
     if (!who || b.held > patience) {
       b.heading += t;
       b.turned += Math.abs(t);
-    } else if (b.habit) this.aside(who);
+    } else b.by = who;
     if (who || Math.abs(turn) < 1) b.held += STEP;
+    if (b.habit && b.by) this.aside(b.by);
     return false;
   }
 
@@ -815,7 +823,7 @@ export class HerdLife {
         b.mode = 'look';
         b.timer = 1 + this.random(b) * 2;
         // (Left standing close up against somebody, it does not stay there.)
-        if (beasts.some((o) => o !== b && o.mode !== 'gone' && between(b, o) < -TOUCH)) this.aside(b);
+        if (this.within(b)) this.aside(b);
       }
       this.live(b, hour, abed);
       // Down and up through the knees at a steady pace, a few seconds each way.
@@ -901,7 +909,15 @@ export class HerdLife {
     if (b.rest > 0.01) return;
     if (b.mode === 'walk') {
       const pace = TRAITS[b.stock].walk * (b.nibble ? 0.5 : 1);
-      if (this.go(b, b.tx, b.tz, pace) || b.timer < -8 || b.held > 1.6) {
+      // One that is left standing in somebody, hemmed in, pushes its way out; anybody else waits, and thinks of something else.
+      const push = b.held > 1 && this.within(b);
+      if (
+        this.go(b, b.tx, b.tz, pace, 0.02, push ? 1 : Infinity) ||
+        b.timer < -8 ||
+        (!push && b.held > 1.6)
+      ) {
+        // (It has stood waiting to get by: as often as not whoever it waited for makes room.)
+        if (b.held > 1.6 && b.by && this.random(b) < 0.5) this.aside(b.by);
         b.held = 0;
         b.mode = 'graze';
         b.nibble = false;
