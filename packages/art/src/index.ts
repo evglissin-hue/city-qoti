@@ -164,6 +164,7 @@ export {
   dogGaitFor,
   dogLookFor,
   dogRest,
+  dogScratch,
   dogShake,
   dogStretch,
   dogStride,

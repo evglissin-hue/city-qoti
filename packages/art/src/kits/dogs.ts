@@ -16,7 +16,7 @@
 // tail, which whips from its root; and for each leg an upper part (bending at the elbow or the stifle) and a lower one from
 // the wrist or the hock (bending at the toes). `poseDog` finds the legs' bones (dogMotion.ts) and writes every part's
 // matrix and bend from a pose and a look.
-import { BufferGeometry, Float32BufferAttribute, Matrix4, Uint8BufferAttribute } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Matrix4, Quaternion, Uint8BufferAttribute } from 'three';
 import { flexMatrix, flexPoint, newFlex, setJoint, setNeck, setWhip, type Flex } from '../flex';
 import type { V3 } from '../geometry';
 import { quadCenter, quadPivot, restFoot, type QV } from '../quadGait';
@@ -617,6 +617,7 @@ export function newDogMatrices(): DogMatrices {
 const mA = new Matrix4();
 const mB = new Matrix4();
 const legM = new Matrix4();
+const legTurn = new Quaternion();
 const piv: QV = [0, 0, 0];
 const about = (m: Matrix4, p: Readonly<V3>, turn: () => void): void => {
   m.multiply(mA.makeTranslation(p[0], p[1], p[2]));
@@ -685,7 +686,12 @@ export function poseDog(
     const [u, m, l] = [pose.upper[i]!, pose.mid[i]!, pose.lower[i]!];
     const p = quadPivot(leg, pose, i, piv);
     legM.copy(body);
-    legM.multiply(mA.makeTranslation(p[0], p[1], p[2])).multiply(mA.makeRotationZ(pose.splay[i]!));
+    legM.multiply(mA.makeTranslation(p[0], p[1], p[2]));
+    legM.multiply(
+      pose.set[i]
+        ? mA.makeRotationFromQuaternion(legTurn.fromArray(pose.turn[i]!))
+        : mA.makeRotationZ(pose.splay[i]!),
+    );
     // Every part is built as it stands, so what turns it is how far its bone is from that (a tip swung forward is - about x).
     out.upper[i]!.copy(legM).multiply(mA.makeRotationX(s0 - u));
     setJoint(

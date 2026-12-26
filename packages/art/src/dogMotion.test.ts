@@ -4,6 +4,7 @@ import {
   dogGait,
   dogGaitFor,
   dogRest,
+  dogScratch,
   dogSolve,
   dogStride,
   newDogLook,
@@ -94,6 +95,40 @@ describe('a dog on its own bones', () => {
           if (was !== null) expect(Math.abs(rise - was) / h, `${gait} ${k}`).toBeLessThan(0.015);
           was = rise;
         }
+      }
+    }
+  });
+
+  it('scratches with its leg outside its body: out at the hip, up beside the flank and down the same way', () => {
+    for (const v of [0, 2, 4, 6]) {
+      const a = dogArt(v, 'near');
+      const { legs } = a.quad;
+      const h = quadHeight(legs);
+      const leg = legs[2];
+      const [U, , M] = leg.bones;
+      const [s0, , s2] = leg.stand;
+      a.body.computeBoundingBox();
+      const broad = a.body.boundingBox!.max.x;
+      const m = newDogMatrices();
+      const pose = newDogPose();
+      let was: Vector3[] | null = null;
+      for (let k = 0; k <= 108; k++) {
+        poseDog(a, dogScratch(legs, k / 108, pose), newDogLook(), new Matrix4(), m);
+        const [stifle, hock, toes] = [
+          new Vector3(0, -U * Math.cos(s0), U * Math.sin(s0)).applyMatrix4(m.upper[2]!),
+          new Vector3().applyMatrix4(m.lower[2]!),
+          new Vector3(0, -M * Math.cos(s2), M * Math.sin(s2)).applyMatrix4(m.lower[2]!),
+        ];
+        const joints = [stifle, hock, toes];
+        // Never nearer the middle than its hip stands, the hock clear of the ribs while the foot rakes at the neck.
+        for (const j of joints) expect(j.x / leg.pivot[0], `${v} at ${k}`).toBeGreaterThan(1);
+        if (k > 24 && k < 86) {
+          expect(hock.x / broad, `${v} at ${k}`).toBeGreaterThan(1.1);
+          expect(toes.y / h, `${v} at ${k}`).toBeGreaterThan(0.8);
+        }
+        // (At sixty pictures a second the quickest moves 0.114 of its height in one.)
+        if (was) for (const i of [0, 1, 2]) expect(joints[i]!.distanceTo(was[i]!) / h).toBeLessThan(0.13);
+        was = joints;
       }
     }
   });

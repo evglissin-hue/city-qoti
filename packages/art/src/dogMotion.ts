@@ -14,7 +14,8 @@
 // - `dogStride(legs, speed)`: which gait and how long a stride for a speed, so that a dog lengthens
 //   its stride as it goes faster and changes up a gait before its feet would patter.
 // - `dogRest(legs, rest, t)`: the still poses: stand, sit, down (a sphinx), flop (on its side in the sun), curl
-//   (asleep), bow (the stretch's play bow) and scratch (sitting, a hind foot at its ear).
+//   (asleep), bow (the stretch's play bow) and scratch (sitting, a hind foot at its neck).
+// - `dogStretch`, `dogShake`, `dogScratch`: the short acts, from one of these poses and back to it.
 // - `blendQuadPose`: one pose eased toward another.
 // - `DogLook`: what rides on the body: the neck and head, the ears, the tail from its root to its tip, the hips' wag.
 import { clearFlex, flexPoint, mixFlex } from './flex';
@@ -92,8 +93,27 @@ export interface DogPose extends QuadPose {
   mid: [number, number, number, number];
   /** How much of its weight each leg takes: 1 planted, 0 in the air, eased as it comes down and as it leaves (the body gives to meet it). */
   load: [number, number, number, number];
+  /**
+   * The legs the pose has put in place itself: their bones' angles are in it already, and so is the turn of the plane they
+   * bend in (a scratch turns the leg out at the hip). `dogSolve` leaves these alone; the others swing straight, splayed.
+   */
+  set: [boolean, boolean, boolean, boolean];
+  turn: [Turn, Turn, Turn, Turn];
 }
-export const newDogPose = (): DogPose => ({ ...newQuadPose(), mid: [0, 0, 0, 0], load: [0, 0, 0, 0] });
+/** A turn as a quaternion. */
+export type Turn = [x: number, y: number, z: number, w: number];
+export const newDogPose = (): DogPose => ({
+  ...newQuadPose(),
+  mid: [0, 0, 0, 0],
+  load: [0, 0, 0, 0],
+  set: [false, false, false, false],
+  turn: [
+    [0, 0, 0, 1],
+    [0, 0, 0, 1],
+    [0, 0, 0, 1],
+    [0, 0, 0, 1],
+  ],
+});
 
 /** A gait of a dog's own: the shared timings and waves, and how the feet are carried. */
 export interface DogGaitDef extends QuadGaitDef {
@@ -249,12 +269,20 @@ export function blendQuadPose(a: DogPose, b: DogPose, k: number, out: DogPose = 
   out.nod = m(a.nod, b.nod);
   out.poll = m(a.poll, b.poll);
   mixFlex(a.flex, b.flex, k, out.flex);
+  const nearer = k < 0.5 ? a : b;
   for (let i = 0; i < 4; i++) {
+    // (A leg one of them has put in place itself goes with the nearer of the two.)
+    const [lower, hoof] = [nearer.lower[i]!, nearer.hoof[i]!];
     out.hoof[i] = m(a.hoof[i]!, b.hoof[i]!);
     out.lower[i] = m(a.lower[i]!, b.lower[i]!);
     out.shift[i] = m(a.shift[i]!, b.shift[i]!);
     out.load[i] = m(a.load[i]!, b.load[i]!);
-    out.planted[i] = k < 0.5 ? a.planted[i]! : b.planted[i]!;
+    out.planted[i] = nearer.planted[i]!;
+    if ((out.set[i] = nearer.set[i]!)) {
+      [out.lower[i], out.hoof[i]] = [lower, hoof];
+      [out.upper[i], out.mid[i]] = [nearer.upper[i]!, nearer.mid[i]!];
+      for (let c = 0; c < 4; c++) out.turn[i]![c] = nearer.turn[i]![c]!;
+    }
     const fa = a.feet[i]!;
     const fb = b.feet[i]!;
     const fo = out.feet[i]!;
@@ -363,21 +391,87 @@ export function dogSolve(legs: DogLegs, pose: DogPose): DogPose {
   }
   enter(legs, pose);
   let miss = 0;
-  for (let i = 0; i < 4; i++) miss = Math.max(miss, solveLeg(legs[i]!, pose, i));
+  for (let i = 0; i < 4; i++) if (!pose.set[i]) miss = Math.max(miss, solveLeg(legs[i]!, pose, i));
   pose.miss = miss;
   return pose;
 }
 
 function solveLeg(leg: DogLeg, pose: DogPose, i: number): number {
-  const [U, V, M] = leg.bones;
-  const [up, ahead] = leg.toe;
   const t = toBody(pose, pose.feet[i]!, tmp2);
   const p = quadPivot(leg, pose, i, tmp);
   const [dx, dy, dz] = [t[0] - p[0], t[1] - p[1], t[2] - p[2]];
   // The leg swings in a plane through its pivot, splayed to where the foot is.
-  const splay = Math.atan2(dx, Math.max(1e-4, -dy));
-  const wide = clamp(splay, -0.75, 0.75);
-  const down = dx * Math.sin(wide) - dy * Math.cos(wide);
+  const wide = clamp(Math.atan2(dx, Math.max(1e-4, -dy)), -0.75, 0.75);
+  pose.splay[i] = wide;
+  return bend(leg, pose, i, dx * Math.sin(wide) - dy * Math.cos(wide), dz);
+}
+
+/** A way in the world as the body has it, whichever way it is tipped (after `enter`). */
+const inBody = ([x, y, z]: Readonly<QV>): QV => {
+  const y1 = y * fr.cp + z * fr.sp;
+  return [x * fr.cr + y1 * fr.sr, y1 * fr.cr - x * fr.sr, z * fr.cp - y * fr.sp];
+};
+
+/** The turn of a leg whose own way ahead is `f` (a unit) and whose foot is at `d` from its pivot, and how far down and ahead that is. */
+function lay(d: Readonly<QV>, f: Readonly<QV>, out: Turn): [down: number, ahead: number] {
+  const ahead = d[0] * f[0] + d[1] * f[1] + d[2] * f[2];
+  const u: QV = [ahead * f[0] - d[0], ahead * f[1] - d[1], ahead * f[2] - d[2]];
+  const down = Math.hypot(...u);
+  for (const c of [0, 1, 2] as const) u[c] /= down;
+  turnOf([u[1] * f[2] - u[2] * f[1], u[2] * f[0] - u[0] * f[2], u[0] * f[1] - u[1] * f[0]], u, f, out);
+  return [down, ahead];
+}
+
+/**
+ * A leg turned out at the hip and drawn up beside the body, its foot where the pose has it. What is ahead for such a leg is
+ * out from the flank, so its stifle points there and none of it is inside the body; what is down is on toward its foot.
+ */
+function turnOut(leg: DogLeg, pose: DogPose, i: number): void {
+  const t = toBody(pose, pose.feet[i]!, tmp2);
+  const p = quadPivot(leg, pose, i, tmp);
+  const f = inBody([0.796 * Math.sign(leg.pivot[0]), -0.1, 0.597]);
+  const [down, ahead] = lay([t[0] - p[0], t[1] - p[1], t[2] - p[2]], f, pose.turn[i]!);
+  pose.set[i] = true;
+  bend(leg, pose, i, down, ahead);
+}
+
+/** The turn that lays the axes on these three. */
+function turnOf(x: QV, y: QV, z: QV, out: Turn): void {
+  const [xx, yy, zz] = [x[0], y[1], z[2]];
+  // From the largest of the four, or a half turn is lost in rounding.
+  const by = [1 + xx - yy - zz, 1 - xx + yy - zz, 1 - xx - yy + zz, 1 + xx + yy + zz];
+  const most = by.indexOf(Math.max(...by));
+  const s = 2 * Math.sqrt(by[most]!);
+  const [a, b, c] = [y[2] - z[1], z[0] - x[2], x[1] - y[0]];
+  const [d, e, f] = [x[1] + y[0], x[2] + z[0], y[2] + z[1]];
+  const q = (
+    [
+      [s / 4, d / s, e / s, a / s],
+      [d / s, s / 4, f / s, b / s],
+      [e / s, f / s, s / 4, c / s],
+      [a / s, b / s, c / s, s / 4],
+    ] as const
+  )[most]!;
+  for (let k = 0; k < 4; k++) out[k] = q[k]!;
+}
+
+/** From one turn to another, evenly and the short way. */
+function between(a: Readonly<Turn>, b: Readonly<Turn>, k: number, out: Turn): void {
+  let dot = 0;
+  for (let c = 0; c < 4; c++) dot += a[c]! * b[c]!;
+  const way = Math.sign(dot) || 1;
+  const angle = Math.acos(Math.min(1, Math.abs(dot)));
+  const [ka, kb] =
+    angle < 1e-3
+      ? [1 - k, k]
+      : [Math.sin((1 - k) * angle) / Math.sin(angle), Math.sin(k * angle) / Math.sin(angle)];
+  for (let c = 0; c < 4; c++) out[c] = a[c]! * ka + b[c]! * kb * way;
+}
+
+/** The two bones above the pastern in the plane a leg bends in, its foot `down` from its pivot and `dz` ahead. Returns how far short it falls. */
+function bend(leg: DogLeg, pose: DogPose, i: number, down: number, dz: number): number {
+  const [U, V, M] = leg.bones;
+  const [up, ahead] = leg.toe;
   // The toes' joint: over the sole and behind its middle, as the paw is turned.
   let low = pose.lower[i]!;
   const turn = pose.hoof[i]! - (low - leg.stand[2]);
@@ -406,7 +500,6 @@ function solveLeg(leg: DogLeg, pose: DogPose, i: number): number {
   const upper = Math.atan2(wz, wd) + leg.knee * inner;
   pose.upper[i] = upper;
   pose.mid[i] = Math.atan2(wz - U * Math.sin(upper), wd - U * Math.cos(upper));
-  pose.splay[i] = wide;
   if (!pose.planted[i]) return 0;
   const [ed, ez] = [
     U * Math.cos(upper) + V * Math.cos(pose.mid[i]!),
@@ -430,6 +523,7 @@ export function dogGait(
   const ph = frac(phase);
   const h = quadHeight(legs);
   const half = Math.abs(legs[0].pivot[0]) || 0.05;
+  out.set.fill(false);
   out.rise = (wave(g.rise, ph) - g.low) * h;
   out.pitch = wave(g.pitch, ph);
   out.roll = wave(g.roll, ph);
@@ -515,6 +609,7 @@ export function dogRest(legs: DogLegs, rest: DogRest, t = 0, out: DogPose = newD
   out.pitch = out.roll = out.sway = out.miss = 0;
   clearFlex(out.flex);
   out.shift.fill(0);
+  out.set.fill(false);
   if (rest === 'stand') {
     bendBack(legs, out, 0.012 * breath);
     for (let i = 0; i < 4; i++) aim(legs[i]!, out, i, standFoot(legs[i]!), legs[i]!.stand[2], true);
@@ -525,17 +620,21 @@ export function dogRest(legs: DogLegs, rest: DogRest, t = 0, out: DogPose = newD
     const scratch = rest === 'scratch';
     const k = scratch ? Math.sin(TAU * 7 * t) : 0;
     bendBack(legs, out, 0.42 + 0.02 * breath, scratch ? -0.3 : 0, scratch ? -0.12 + 0.03 * k : 0);
-    seat(legs, out, 0.33 * h, 0.95 * h + 0.004 * h * breath, scratch ? 0.1 : 0);
+    seat(legs, out, 0.33 * h, 0.95 * h + 0.004 * h * breath, scratch ? 0.16 : 0);
     for (let i = 0; i < 2; i++) {
       const p = pivotAt(legs, out, i);
       aim(legs[i]!, out, i, [p[0] * 0.92, 0, p[2] - 0.02 * h], fl.stand[2] + 0.06, true);
     }
     foldHind(legs, out, 3, h, 0.5, 1.45);
     if (scratch) {
-      // The left hind foot up at the left ear, raking quickly.
+      // The left hind foot up at the side of the neck, raking quickly.
       const p = pivotAt(legs, out, 0);
-      aim(hl, out, 2, [p[0] * 3, p[1] + (0.1 + 0.06 * k) * h, p[2] - (0.2 - 0.06 * k) * h], 2.3, false);
-      out.hoof[2] = 0.5 + 0.2 * k;
+      const at: QV = [p[0] + 0.17 * h, p[1] + (0.12 + 0.07 * k) * h, p[2] - (0.02 - 0.05 * k) * h];
+      aim(hl, out, 2, at, 0, false);
+      out.lower[2] = -0.3;
+      out.hoof[2] = 0.35 + 0.25 * k;
+      enter(legs, out);
+      turnOut(hl, out, 2);
     } else foldHind(legs, out, 2, h, 0.5, 1.45);
     return out;
   }
@@ -676,6 +775,34 @@ export function dogStretch(legs: DogLegs, t: number, out: DogPose = newDogPose()
   dogRest(legs, 'stand', 0, stretchStand);
   dogRest(legs, 'bow', 0, stretchBow);
   return blendQuadPose(stretchStand, stretchBow, k, out);
+}
+
+const seated = newDogPose();
+const raking = newDogPose();
+const [folded, aside, going, coming] = [0, 1, 2, 3].map((): Turn => [0, 0, 0, 1]) as [Turn, Turn, Turn, Turn];
+
+/**
+ * The scratch (`t` 0 to 1 over it), from sitting and back: the left hind leg turns out at the hip as it comes up beside the
+ * body, its foot rakes at the neck, and it goes down again the same way.
+ */
+export function dogScratch(legs: DogLegs, t: number, out: DogPose = newDogPose()): DogPose {
+  const k = smooth(0, 0.22, t) * (1 - smooth(0.8, 1, t));
+  dogRest(legs, 'sit', t, seated);
+  dogRest(legs, 'scratch', 1.1 * t, raking);
+  // The leg goes by its joints, round by its side: a foot drawn straight from the ground to the neck goes through the ribs.
+  lay(inBody([0.9, 0, 0.44]), inBody([0, 1, 0]), aside);
+  enter(legs, seated);
+  solveLeg(legs[2], seated, 2);
+  folded[2] = Math.sin(seated.splay[2] / 2);
+  folded[3] = Math.cos(seated.splay[2] / 2);
+  between(folded, aside, k, going);
+  between(aside, raking.turn[2], k, coming);
+  blendQuadPose(seated, raking, k, out);
+  for (const bone of ['upper', 'mid', 'lower', 'hoof'] as const)
+    out[bone][2] = seated[bone][2] + (raking[bone][2] - seated[bone][2]) * k;
+  between(going, coming, k, out.turn[2]);
+  out.set[2] = true;
+  return out;
 }
 
 /**

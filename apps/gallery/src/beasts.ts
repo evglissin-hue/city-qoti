@@ -23,6 +23,7 @@ import {
   dogGait,
   dogLookFor,
   dogRest,
+  dogScratch,
   dogShake,
   dogStretch,
   dogStride,
@@ -208,7 +209,7 @@ const dogBeast = (make: (l: AnimalLevel) => DogArt): Beast => ({
       curl: still('curl'),
       stretch: { frames: 8, pose: (o, t) => dogStretch(legs, t, o as DogPose) },
       shake: { frames: 8, pose: (o, t) => dogShake(legs, t, o as DogPose) },
-      scratch: { frames: 8, pose: (o, t) => dogRest(legs, 'scratch', t / 7, o as DogPose) },
+      scratch: { frames: 8, pose: (o, t) => dogScratch(legs, t, o as DogPose) },
       sniff: still('stand'),
     };
   },
@@ -491,7 +492,7 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
         rows.push({
           name: act,
           make: (cell, s) => {
-            cell.t = frames === 1 ? (s * 0.28) % 1 : (s / (act === 'scratch' ? 1.4 : 1.1)) % 1;
+            cell.t = frames === 1 ? (s * 0.28) % 1 : (s / (act === 'scratch' ? 1.8 : 1.1)) % 1;
             cell.pose = (o) => pose(o, cell.t);
           },
         });

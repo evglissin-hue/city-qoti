@@ -18,6 +18,7 @@ import {
   dogLookFor,
   dogRest,
   dogScale,
+  dogScratch,
   dogShake,
   dogStretch,
   dogTrunk,
@@ -564,12 +565,7 @@ export function petsLayer(): PetsLayer {
         if (d.sit > 0.01)
           blendQuadPose(
             still,
-            dogRest(
-              legs,
-              d.act === 'scratch' ? 'scratch' : 'sit',
-              d.act === 'scratch' ? t * 0.6 : breath,
-              other,
-            ),
+            d.act === 'scratch' ? dogScratch(legs, actK, other) : dogRest(legs, 'sit', breath, other),
             d.sit,
             still,
           );
