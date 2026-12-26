@@ -58,10 +58,6 @@ export const WALK = {
   carry: 0.12,
   /** How far a stoop (a posture below 0: an elder, the weary) bows the spine, radians at -1. */
   stoop: 0.24,
-  /** The share of the legs' spread a hem takes (its front with the leg ahead, its back with the leg behind). */
-  hemShare: 0.5,
-  /** How much less of it at a run (the legs' spread is wide; a skirt does not follow it all). */
-  hemRun: 0.45,
   /**
    * The foot's roll through a step, radians from level: the toe up as the heel strikes (gone
    * by `strike` of the stance), the heel up as the toe pushes off (from `push` of the stance on, and

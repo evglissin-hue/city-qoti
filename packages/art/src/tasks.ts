@@ -439,11 +439,6 @@ export function sleepLegsGlsl(): string {
       qAz = side * 0.06;`;
 }
 
-/** The hem's turn for a sleeper, so it lies along the legs. */
-export function sleepHemGlsl(): string {
-  return `(kind < 0.5 ? ${f(Number((Math.PI / 2 + SLEEP_LEAN[0]).toFixed(3)))} : 0.05)`;
-}
-
 /**
  * Where a point of the figure's frame, held in the right or the left hand in `pose`, is on the
  * hanging arm: the inverse of `armPoint`, so a kit can build a tool on the forearm in the pose it is

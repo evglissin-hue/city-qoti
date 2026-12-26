@@ -8,6 +8,7 @@
 // Shade is laid as a color (cool and a little violet, as the valley's shade is), and light as the cloth's own
 // color with cream in it. A line is never finer than a pixel: as the eye draws off, the finest go first.
 import { FACE_FRAGMENT } from './facePaint';
+import { FOLD, HEM } from './hem';
 import { FIGURE, HEAD_CZ } from './rig';
 
 const f = (v: number): string => v.toFixed(5);
@@ -21,6 +22,14 @@ varying vec4 vQRest;
 export const TAILOR_VERTEX = /* glsl */ `
 #ifdef Q_RESIDENT_NEAR
   vQRest = vec4(position, paint);
+  // What this is of and how it is patterned rides in the paint's fraction, all of it less than a fifth: a garment's kind
+  // (hem.ts) by the wearer's patterns, a blouse's and a skirt's; or, on a leg, that it is in a stocking.
+  if (paint > 0.5 && paint < 1.5 || paint > 6.5 && paint < 8.5) {
+    float qLoose = rig < 0.5 || (rig > 5.5 && rig < 6.5) ? floor((rig - floor(rig + 0.5)) * 10.0 + 0.3) : 0.0;
+    float qAbove = floor(fract(iMotion.z * 0.7313) * 9.0);
+    float qBelow = floor(fract(iMotion.z * 0.3171 + 0.4) * 8.0);
+    vQRest.w += (qLoose * 25.0 + (qAbove < 5.0 ? qAbove : 0.0) * 5.0 + (qBelow < 5.0 ? qBelow : 0.0)) * 0.0015;
+  } else if (qStockinged(qLeggy)) vQRest.w += 0.1;
   // (What a face's pixels need, facePaint.ts, is written where the head is moved.)
   vQWho = vec4(0.0); vQMood = vec4(0.0); vQLook = vec4(0.0); vQHair = vec4(0.0); vQEdge = -100.0;
 #endif
@@ -47,6 +56,11 @@ vec3 qTailor(vec3 c) {
   float line = 0.0;
   float w = 0.00035;
   bool back = p.z < 0.0;
+  // (See the vertex side: what garment this is, and its two patterns.)
+  float code = floor((vQRest.w - paint) / 0.0015 + 0.5);
+  float made = floor(code / 25.0);
+  float above = floor(mod(code, 25.0) / 5.0);
+  float below = mod(code, 5.0);
   if (p.y > 0.2215 && paint > 2.5 && paint < 6.5) {
     // Hair: combed from the crown, each lock its own tone, with the light lying across it in a broken band.
     float a = atan(p.x, p.z - ${f(HEAD_CZ)});
@@ -76,6 +90,30 @@ vec3 qTailor(vec3 c) {
     // The head's skin: a face before, and behind only the shade under its hair.
     if (p.z > 0.003) return qFacePaint(c, p);
     s = 0.3 * exp(-max(0.0, vQEdge) * 0.75);
+  } else if (made == 4.0 && paint == 1.0) {
+    // What goes round a neck and over the shoulders: soft creases round it, and a knit in the light.
+    float a = atan(p.x, p.z);
+    s += 0.3 * qTNoise(a * 5.0 + p.y * 420.0 + 7.0) * smoothstep(0.35, 0.8, qTNoise(p.y * 900.0 + a * 2.2));
+    h += 0.16 * (0.5 + 0.5 * sin(p.y * 2300.0 + sin(a * 60.0) * 0.8)) * (1.0 - smoothstep(0.0005, 0.0011, px));
+  } else if (made == 2.0 && paint == 1.0 && p.y > 0.1495) {
+    // A coat above its skirts: a seam down the middle of the back and two that come in from under the arms to the waist,
+    // the seam of the waist itself, stitching along the front's edge, and its cloth pressed: the light lies broad on it.
+    if (back) {
+      line = max(line, qSeam(p.x, w, px) * step(p.y, 0.2168));
+      float in1 = mix(0.0098, 0.0218, smoothstep(0.172, 0.21, p.y));
+      line = max(line, qSeam(ax - in1, w, px) * step(p.y, 0.2125) * 0.8);
+      s += qFold(ax - in1 + 0.0012, 0.0016) * 0.22 * step(p.y, 0.2125);
+      h += qFold(ax - in1 * 0.55, 0.0035) * 0.14 * smoothstep(0.176, 0.19, p.y);
+      line = max(line, qSeam(abs(p.y - 0.1682) - 0.0027, w * 0.7, px) * step(ax, 0.0198) * 0.5);
+    } else {
+      line = max(line, qSeam(p.x + 0.0008, w * 0.7, px) * step(p.y, 0.1885) * 0.6);
+      s += qFold(p.x + 0.0026, 0.0011) * 0.35 * step(p.y, 0.1885);
+    }
+    float a = atan(p.x, p.z);
+    s += qFold(p.y - 0.1722 - 0.0012 * sin(a * 7.0), 0.0016) * 0.3 * step(back ? 0.02 : 0.004, ax);
+    line = max(line, qSeam(p.y - 0.1664, w, px) * step(back ? 0.0205 : 0.0, ax) * 0.7);
+    // Under the pocket's flap.
+    line = max(line, qSeam(p.y - 0.1462, w, px) * step(0.0, p.z) * step(0.0165, ax) * 0.0);
   } else if (p.y > ${f(FIGURE.waist)} && (paint == 1.0 || paint == 7.0 || paint == 8.0) && p.y < 0.2222) {
     bool sleeve = ax > 0.0275 && p.y < 0.2125;
     if (!sleeve) {
@@ -117,17 +155,67 @@ vec3 qTailor(vec3 c) {
       s += bend * (qFold(wave, 0.0007) + qFold(wave - 0.0031, 0.0006) * 0.7 + qFold(wave + 0.0029, 0.0006) * 0.6) * 0.8;
       h += bend * qFold(wave - 0.0016, 0.0008) * 0.35;
     }
-  } else if (paint == 1.0 && p.y <= ${f(FIGURE.waist + 0.004)} && p.y > 0.0355) {
-    // A skirt, an apron, a coat's tails: gathered at the band, falling in folds that open to the hem.
+  } else if (paint == 1.0 && p.y <= ${f(FIGURE.waist + 0.0045)} && p.y > 0.0355) {
+    // What hangs from the waist: gathered at its band, falling in folds that open to the hem, where it is stitched. The
+    // folds are the wardrobe's own (FOLD in hem.ts), so the shade lies where the cloth goes in.
     float a = atan(p.x, p.z);
-    float down = clamp((0.164 - p.y) / 0.127, 0.0, 1.0);
-    float fan = a * 5.5 + 0.55 * sin(a * 2.0 + 1.0) + 0.35 * sin(p.y * 46.0 + a * 3.0);
-    float deep = 0.5 + 0.5 * cos(fan * 2.0);
-    s += pow(deep, 3.0) * mix(0.15, 0.62, down);
-    h += pow(1.0 - deep, 4.0) * mix(0.05, 0.36, down);
-    s += (1.0 - smoothstep(0.0, 0.02, 0.1585 - p.y)) * step(p.y, 0.1585) * 0.4 * qTNoise(a * 13.0 + 3.0);
-    line = max(line, qSeam(p.y - 0.0425, w, px) * 0.75);
-    line = max(line, qSeam(p.y - 0.159, w, px) * 0.6);
+    float u = (${f(FIGURE.hipY + 0.012)} - p.y) / ${f(FIGURE.hipY + 0.012 - HEM.foot)};
+    if (made < 0.5) {
+      float v = (a + ${f(FOLD.two)} * sin(2.0 * a + ${f(FOLD.twoAt)}) + ${f(FOLD.three)} * sin(3.0 * a + ${f(FOLD.threeAt)})) * ${f(FOLD.n)};
+      float from = 0.12 + 0.3 * (0.5 + 0.5 * sin(floor(v / 6.28318 + 0.5) * 2.4 + 0.7));
+      float much = smoothstep(from, from + 0.62, u);
+      float c1 = cos(v + 0.25 * sin(p.y * 90.0 + a * 3.0));
+      s += much * smoothstep(0.1, -1.0, c1) * 0.5;
+      h += much * smoothstep(0.35, 1.0, c1) * 0.34;
+      // The gathers under the band, and small folds that die before the knee.
+      float g = qTNoise(a * 17.0 + 5.0 + p.y * 30.0);
+      float drop = 0.012 + 0.03 * qTNoise(a * 9.0 + 2.0);
+      float in1 = (1.0 - smoothstep(0.0, drop, 0.1602 - p.y)) * step(p.y, 0.1602);
+      s += in1 * smoothstep(0.55, 0.15, g) * 0.55;
+      h += in1 * smoothstep(0.6, 0.95, g) * 0.3;
+      line = max(line, qSeam(p.y - 0.1602, w, px) * 0.8);
+      line = max(line, qSeam(p.y - 0.0405, w * 0.8, px) * 0.6);
+    } else if (made == 1.0) {
+      float c1 = cos(7.4 * a + 0.5);
+      s += smoothstep(0.0, -1.0, c1) * 0.34 * u;
+      h += smoothstep(0.3, 1.0, c1) * 0.2 * u;
+      s += (1.0 - smoothstep(0.0, 0.016, 0.1655 - p.y)) * smoothstep(0.6, 0.2, qTNoise(a * 15.0 + 3.0)) * 0.45;
+      // Two pockets, and the hem's stitches.
+      vec2 q = abs(vec2(ax - 0.0112, p.y - 0.1335)) - vec2(0.0062, 0.0068);
+      float box = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+      line = max(line, qSeam(box, w * 0.8, px) * 0.8);
+      line = max(line, qSeam(p.y - 0.1382, w * 0.7, px) * step(box, 0.0) * 0.6);
+    } else {
+      // A coat's skirts and a cloak: heavy cloth, its folds few and long.
+      float turn = made == 2.0 ? 6.0 * (3.14159 - abs(a)) - 1.2 : 9.0 * (a - 3.14159) + 0.6 * sin(2.0 * a);
+      float where = smoothstep(1.4, 2.4, abs(a)) * smoothstep(0.0, 0.6, u);
+      s += where * smoothstep(0.1, -1.0, cos(turn)) * 0.42;
+      h += where * smoothstep(0.4, 1.0, cos(turn)) * 0.22;
+      if (made == 2.0) {
+        // Stitched along the vent, the fronts' edges and the hem.
+        line = max(line, qSeam(ax - 0.0018, w * 0.7, px) * step(p.z, 0.0) * step(p.y, 0.136) * 0.5);
+        line = max(line, qSeam(p.y - 0.0828, w * 0.7, px) * 0.5);
+        float flap = step(0.0, p.z) * step(0.0168, ax) * step(ax, 0.0288);
+        s += flap * qFold(p.y - 0.1444, 0.0011) * 0.6;
+      }
+    }
+    if (made < 0.5) {
+      // A quiet pattern in some: stripes down it, a check, rows of sprigs, or two lines round over the hem.
+      float fade = 1.0 - smoothstep(0.0007, 0.0018, px);
+      float turns = a * 15.0;
+      if (below == 1.0) h += fade * smoothstep(0.62, 0.8, cos(turns * 2.0)) * 0.34;
+      else if (below == 2.0) s += fade * (smoothstep(0.1, 0.4, cos(turns * 1.6)) + smoothstep(0.1, 0.4, cos(p.y * 700.0))) * 0.16;
+      else if (below == 3.0) h += fade * (qFold(p.y - 0.0585, 0.0011) + qFold(p.y - 0.0632, 0.0007)) * 0.55;
+      else if (below == 4.0) {
+        float row = floor(p.y * 118.0);
+        vec2 q = vec2(fract(turns * 0.9 + 0.5 * mod(row, 2.0)) - 0.5, fract(p.y * 118.0) - 0.5) * vec2(0.0026, 0.0085);
+        h += fade * (1.0 - smoothstep(0.0007, 0.0012, length(q))) * 0.75;
+      }
+    }
+  } else if (paint == 3.0 && p.y < 0.1608 && vQRest.w > 3.05) {
+    // A stocking: knitted, a seam up the back of the calf, its shade round the leg.
+    s += 0.16 * (0.5 + 0.5 * sin(p.y * 2600.0)) * (1.0 - smoothstep(0.0004, 0.0009, px));
+    line = max(line, qSeam(ax - ${f(FIGURE.hipX)}, w * 0.8, px) * step(p.z, 0.0) * 0.4);
   } else if (paint == 3.0 && p.y < 0.1608 && p.y > 0.0185) {
     // Trousers: the seat's seam and its two pockets, a fly, the pockets one's hands go in, a crease behind the
     // knee, a paler knee, and a hem turned up over the shoe.

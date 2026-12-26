@@ -101,7 +101,8 @@ export function founderLook(
     hatAt: hatMatrix(look),
     headPack: packScale(look.headScale),
     hatPack: packScale(look.hatScale),
-    shapePack: packShape(look.shape),
+    // (In trousers, whoever they were made from.)
+    shapePack: packShape({ ...look.shape, skirt: 0 }),
     hairStyle,
     scale: look.scale,
     extras: extras.map((x) => ({ kind: x.kind, color: new Color(x.color), head: ridesHead(x.kind) })),
