@@ -237,16 +237,21 @@ export function cast(f: Field, stops: readonly Stop[], o: CastOptions): Skin {
   });
 }
 
-/** Lays a skin on a part, its markings cut into it; `skip` leaves out a face whose every corner it is true of. */
+/**
+ * Lays a skin on a part, its markings cut into it; `skip` leaves out a face whose every corner it is true of, and
+ * `dress` may change the coat before each face, by a corner of it.
+ */
 export function lay(
   h: Hide,
   skin: Skin,
   paint: Paint,
   marks?: readonly Mark[],
   skip?: (p: V3) => boolean,
+  dress?: (p: V3) => void,
 ): void {
   const tri = (a: Corner, b: Corner, c: Corner): void => {
     if (skip && skip(a.p) && skip(b.p) && skip(c.p)) return;
+    dress?.(a.p);
     h.facet(a, b, c, paint, marks);
   };
   for (let i = 0; i < skin.length - 1; i++) {

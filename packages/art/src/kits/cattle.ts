@@ -93,9 +93,6 @@ const PI = Math.PI;
 /** A cow's build, or a calf's, which is no small cow. */
 interface Build extends StockBuild {
   young: boolean;
-  /** What a leg goes on into over its pivots, near. */
-  thigh: Mass[];
-  shoulder: Mass[];
   /** The tail's thickness over a cow's. */
   thick: number;
 }
@@ -192,9 +189,9 @@ const cowTrunk = (haunch: boolean): Mass[] => [
 
 const THIGH: Mass[] = [
   // From the hip down to the stifle, and the long muscle behind it from the pin to the gaskin.
-  egg([0.066, 0.335, -0.226], [0.045, 0.098, 0.08], 0.03, 0.14),
-  limb([0.068, 0.4, -0.215], [0.076, 0.285, -0.178], 0.05, 0.046, 0.05, 0.72),
-  limb([0.056, 0.36, -0.285], [0.072, 0.25, -0.238], 0.036, 0.03, 0.05, 0.8),
+  egg([0.076, 0.335, -0.226], [0.0345, 0.098, 0.08], 0.03, 0.14),
+  limb([0.074, 0.4, -0.215], [0.076, 0.285, -0.178], 0.045, 0.045, 0.05, 0.68),
+  limb([0.07, 0.36, -0.285], [0.076, 0.25, -0.238], 0.031, 0.029, 0.05, 0.74),
 ];
 
 const NECK: Mass[] = [
@@ -228,7 +225,7 @@ const COW: Build = {
   young: false,
   trunk: cowTrunk,
   thigh: THIGH,
-  shoulder: [egg([0.062, 0.322, 0.15], [0.026, 0.05, 0.04], 0.04)],
+  shoulder: [egg([0.078, 0.322, 0.15], [0.014, 0.05, 0.04], 0.04)],
   neck: NECK,
   head: HEAD,
   hip: [0.425, -0.226],
@@ -333,11 +330,11 @@ const CALF: Build = {
     carve(both(egg([0.079, 0.266, -0.078], [0.026, 0.026, 0.025], 0.03))),
   ],
   thigh: [
-    egg([0.036, 0.228, -0.138], [0.027, 0.057, 0.045], 0.02, 0.14),
-    limb([0.038, 0.262, -0.132], [0.042, 0.2, -0.112], 0.029, 0.027, 0.03, 0.72),
-    limb([0.031, 0.24, -0.172], [0.04, 0.178, -0.144], 0.02, 0.017, 0.03, 0.8),
+    egg([0.042, 0.228, -0.138], [0.0205, 0.057, 0.045], 0.02, 0.14),
+    limb([0.041, 0.262, -0.132], [0.042, 0.2, -0.112], 0.0265, 0.0265, 0.03, 0.66),
+    limb([0.038, 0.24, -0.172], [0.042, 0.178, -0.144], 0.0175, 0.0165, 0.03, 0.72),
   ],
-  shoulder: [egg([0.036, 0.222, 0.082], [0.015, 0.03, 0.022], 0.025)],
+  shoulder: [egg([0.042, 0.222, 0.082], [0.0085, 0.03, 0.022], 0.025)],
   neck: [
     limb([0, 0.25, 0.066], [0, 0.302, 0.142], 0.053, 0.034, 0, 0.72),
     limb([0, 0.282, 0.05], [0, 0.312, 0.13], 0.019, 0.016, 0.03, 0.9),
@@ -751,5 +748,5 @@ export function cowArt(breed: number, level: AnimalLevel, young = false): Animal
     hoofPaint: br.hoof,
     pied: br.pied,
   });
-  return stockArt(b, { body, head, tail }, limbs);
+  return stockArt(b, { body, head, tail }, limbs, br.pied ? BREEDS.indexOf(br) : undefined);
 }

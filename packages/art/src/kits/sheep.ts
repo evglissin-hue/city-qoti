@@ -301,7 +301,7 @@ const SHORN: StockBuild = {
           [0, 0.317, 0.186],
         ],
         back: [],
-        front: [],
+        front: [0.8],
         seg: 8,
       },
       head: head(false),
@@ -312,9 +312,9 @@ const SHORN: StockBuild = {
   tail: { root: [0, 0.302, -0.182], length: 0.07 },
 };
 const SHORN_THIGH: Mass[] = [
-  egg([0.041, 0.224, -0.13], [0.03, 0.06, 0.05], 0.02, 0.14),
-  limb([0.043, 0.262, -0.126], [0.047, 0.19, -0.112], 0.032, 0.029, 0.03, 0.72),
-  limb([0.036, 0.238, -0.168], [0.045, 0.172, -0.142], 0.022, 0.018, 0.03, 0.8),
+  egg([0.047, 0.224, -0.13], [0.0235, 0.06, 0.05], 0.02, 0.14),
+  limb([0.046, 0.262, -0.126], [0.047, 0.19, -0.112], 0.0295, 0.0285, 0.03, 0.68),
+  limb([0.043, 0.238, -0.168], [0.047, 0.172, -0.142], 0.019, 0.0175, 0.03, 0.74),
 ];
 
 /** A lamb: long legs under a small tight coat, a head and ears too big for it. */
@@ -372,7 +372,7 @@ const LAMB: StockBuild = {
           [0, 0.229, 0.095],
         ],
         back: [],
-        front: [],
+        front: [0.8],
         seg: 7,
       },
       head: head(false, 0.77),
@@ -406,8 +406,8 @@ const LAMB: StockBuild = {
   shadow: 0.13,
 };
 const LAMB_THIGH: Mass[] = [
-  egg([0.0245, 0.155, -0.06], [0.0185, 0.034, 0.029], 0.02, 0.14),
-  limb([0.026, 0.176, -0.058], [0.027, 0.145, -0.054], 0.019, 0.018, 0.02, 0.76),
+  egg([0.027, 0.155, -0.06], [0.0155, 0.034, 0.029], 0.02, 0.14),
+  limb([0.027, 0.176, -0.058], [0.027, 0.145, -0.054], 0.0185, 0.0178, 0.02, 0.74),
 ];
 
 // ------------------------------------------------------------------------------------------------ the paint
@@ -455,16 +455,12 @@ function paintFace(
         [s * 0.022, 0.343, 0.214],
         [s * 0.022, 0.316, 0.214],
       ];
-      for (const z of [1, -1])
-        h.tri3(
-          up,
-          [0, 0.5, z],
-          low,
-          [0, 0.1, z],
-          tip,
-          [0, 0.3, z],
-          z > 0 ? tone(br.inner, br.face, 0.4) : br.face,
-        );
+      const mid: V3 = [s * 0.062 * k, 0.341, 0.21];
+      for (const z of [1, -1]) {
+        const own = z > 0 ? tone(br.inner, br.face, 0.4) : br.face;
+        h.tri3(up, [0, 0.5, z], low, [0, 0.1, z], mid, [0, 0.4, z], own);
+        h.tri3(low, [0, 0.1, z], mid, [0, 0.4, z], tip, [0, 0.3, z], own);
+      }
       continue;
     }
     hollowEar(h, {
@@ -674,7 +670,7 @@ export function sheepArt(breed: number, level: AnimalLevel, guise: SheepGuise = 
   const limbs = formedLimbs(level, b.legs, {
     measures: b.measures,
     thigh: bare ? SHORN_THIGH : young ? LAMB_THIGH : undefined,
-    shoulder: bare ? [egg([0.036, 0.216, 0.086], [0.016, 0.03, 0.024], 0.03)] : undefined,
+    shoulder: bare ? [egg([0.048, 0.216, 0.086], [0.0075, 0.03, 0.024], 0.03)] : undefined,
     hip: b.hip,
     blade: b.blade,
     light: f.light,

@@ -14,11 +14,13 @@
 import { Color, type WebGLProgramParametersWithUniforms } from 'three';
 import { COAT } from './surface';
 
-/** The pied breeds: the pale of the hide, and the coat of its islands. */
+/** The pied breeds: the ground of the hide, and the coat of its islands. Two cows', and the ginger pig's, whose islands are dabs. */
 export const PIED_HIDES = [
   { base: 0xf7f0e2, patch: 0xa9562f },
   { base: 0xf5f1ea, patch: 0x3a343c },
+  { base: 0xd2884e, patch: 0x3f3032 },
 ] as const;
+const DABBED = 2;
 /** How many maps there are. */
 export const HIDE_MAPS = 12;
 
@@ -59,19 +61,26 @@ float qPiedGrain(vec3 p, float up, int map) {
     + sin(dot(q, vec3(14.0, 6.0, -8.0)) + 1.2) + sin(dot(q, vec3(4.0, 4.0, 19.0)) + 5.3);
   f += 0.34 * (sin(dot(q, vec3(41.0, 23.0, 37.0))) + sin(dot(q, vec3(-29.0, 47.0, 31.0)) + 1.7)) + 0.16 * sin(dot(q, vec3(71.0, -83.0, 97.0)));
   // The head and the neck are always of the dark coat, the legs and the belly always pale.
-  f += 3.4 * smoothstep(0.1, 0.19, p.z) * smoothstep(0.22, 0.33, up);
+  f += 3.6 * smoothstep(0.06, 0.15, p.z) * smoothstep(0.22, 0.33, up);
   return f * 0.6 + 0.12 - 2.7 * (1.0 - smoothstep(0.2, 0.31, up));
+}
+// The same on a pig: a few dabs thrown at it, no two alike.
+float qDabGrain(vec3 p, int map) {
+  vec3 q = p + vec3(0.37, 0.11, 0.23) * float(map);
+  float f = sin(dot(q, vec3(19.0, 23.0, 31.0))) + sin(dot(q, vec3(-37.0, 17.0, 21.0)) + 2.1) + sin(dot(q, vec3(11.0, -29.0, 33.0)) + 4.4) + sin(dot(q, vec3(29.0, 13.0, -27.0)) + 1.2);
+  return (f + 0.3 * sin(dot(q, vec3(93.0, 71.0, -83.0))) - 1.75) * 0.8;
 }
 vec3 qPied(vec3 c, int number, float hairs) {
   bool young = number >= ${HIDE_MAPS * PIED_HIDES.length};
   if (young) number -= ${HIDE_MAPS * PIED_HIDES.length};
-  bool second = number >= ${HIDE_MAPS};
+  int breed = number / ${HIDE_MAPS};
+  number -= breed * ${HIDE_MAPS};
   // (A calf stands high on its legs: its belly is not where its mother's is.)
   vec3 at = young ? vQCoatP / ${CALF_MAP.toFixed(3)} : vQCoatP;
   float up = young ? at.y * 1.4 - 0.205 : at.y;
-  float f = qPiedGrain(at, up, second ? number - ${HIDE_MAPS} : number) + hairs;
+  float f = breed == ${DABBED} ? qDabGrain(vQCoatP / (young ? 0.55 : 1.0), number) : qPiedGrain(at, up, number) + hairs;
   float soft = max(0.09, fwidth(f) * 0.8);
-  vec3 dark = second ? ${lin(PIED_HIDES[1].patch)} / ${lin(PIED_HIDES[1].base)} : ${lin(PIED_HIDES[0].patch)} / ${lin(PIED_HIDES[0].base)};
+  vec3 dark = ${PIED_HIDES.map((h, i) => (i < PIED_HIDES.length - 1 ? `breed == ${i} ? ` : '') + `${lin(h.patch)} / ${lin(h.base)}`).join(' : ')};
   return mix(c, c * dark, smoothstep(-soft, soft, f));
 }
 `;
@@ -159,10 +168,10 @@ vec2 qCoatFlat(vec2 q, int kind, float px) {
   float broad = 1.0 - smoothstep(0.012, 0.03, px);
   float fine = 1.0 - smoothstep(0.0022, 0.0065, px);
   float a = qCoatStrokes(q, fur ? vec2(0.062, 0.0125) : vec2(0.085, 0.017));
-  vec2 r = vec2(1.0 - smoothstep(0.2, 0.5, a), smoothstep(0.56, 0.84, a)) * broad * (fur ? vec2(0.55, 0.42) : vec2(0.34, 0.26));
+  vec2 r = vec2(1.0 - smoothstep(0.2, 0.5, a), smoothstep(0.56, 0.84, a)) * broad * (fur ? vec2(0.5, 0.38) : vec2(0.27, 0.21));
   if (fine > 0.0) {
     float b = qCoatStrokes(q + 5.3, fur ? vec2(0.026, 0.0034) : vec2(0.021, 0.0029));
-    r += vec2(1.0 - smoothstep(0.18, 0.46, b), smoothstep(0.6, 0.86, b)) * fine * (fur ? vec2(0.5, 0.36) : vec2(0.34, 0.24));
+    r += vec2(1.0 - smoothstep(0.18, 0.46, b), smoothstep(0.6, 0.86, b)) * fine * (fur ? vec2(0.42, 0.32) : vec2(0.26, 0.2));
   }
   return r;
 }
@@ -175,8 +184,7 @@ vec3 qCoat(vec3 c, int kind) {
   vec3 p = vQCoatP;
   vec3 n = normalize(vQCoatN);
   float px = max(length(fwidth(p)) * 0.7, 1e-5);
-  if (kind >= ${COAT.warm} || kind < ${COAT.hide}) return c;
-  if (px > 0.034) return pied ? qPied(c, map, 0.0) : c;
+  if (kind >= ${COAT.warm} || kind < ${COAT.hide} || px > 0.034) return pied ? qPied(c, map, 0.0) : c;
   // The body's three flats, each its own page: hair lies back and down along a flank, back along a spine, down a leg.
   vec3 w = abs(n);
   w = w * w * w * w;

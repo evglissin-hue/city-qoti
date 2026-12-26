@@ -449,7 +449,7 @@ export interface LegMeasures {
 
 export interface FormedLimb {
   measures: LegMeasures;
-  /** What the thigh and the shoulder are made of over the leg's pivots, in the body's own place at rest (the left side's), near. */
+  /** What the thigh and the shoulder are made of over the leg's pivots, near: in the body's place at rest, the left side's, their middles over the pivot's own. */
   thigh?: readonly Mass[];
   shoulder?: readonly Mass[];
   /** Where those stay on the trunk (y, z). */
@@ -464,9 +464,10 @@ export interface FormedLimb {
   hoofPaint: number;
   /** What the hair is: lying down (`hide`) as it is, a pied hide's islands over it for the uppers. */
   pied?: boolean;
-  coat?: 'fleece' | 'fur' | 'hair' | 'hide';
-  /** Whatever hangs on the lower leg up close (a carthorse's feather). */
+  coat?: 'fleece' | 'fur' | 'hair' | 'hide' | 'warm';
+  /** Whatever hangs on the lower leg up close (a carthorse's feather), and from what share of it down that hides the leg. */
   dress?: (h: Hide, length: number) => void;
+  hidden?: number;
 }
 
 /** A leg's upper as masses in its bone's own frame (the pivot at nought, the bone hanging down -y, + z ahead). */
@@ -581,9 +582,11 @@ export function formedLimbs(level: AnimalLevel, legs: QuadLegs, s: FormedLimb): 
     const [c, n] = [Math.cos(leg.rest[0]), Math.sin(leg.rest[0])];
     // From the bone's own frame (the pivot at nought, the bone hanging down) to the body's at rest.
     const out = (x: number, y: number, z: number): V3 => [px + x, py + y * c + z * n, pz - y * n + z * c];
+    // (One piece serves the left leg and the right one, so it is the same on both sides of its own middle: what a
+    // thigh is outward, `|x|`, it is inward too, where the trunk hides it.)
     const f = form([
       ...own,
-      ...(more ?? []).map((q): Mass => ({ ...q, d: (x, y, z) => q.d(...out(x, y, z)) })),
+      ...(more ?? []).map((q): Mass => ({ ...q, d: (x, y, z) => q.d(...out(Math.abs(x), y, z)) })),
     ]);
     const joint = fore ? m.knee : m.hock;
     const [ty, tz] = fore ? s.blade : s.hip;
@@ -592,15 +595,15 @@ export function formedLimbs(level: AnimalLevel, legs: QuadLegs, s: FormedLimb): 
     const down = (y: number): V3 => [0, y, 0];
     const run = near
       ? [
-          ...[0.35, -0.1, -0.7, -1.4].map((k) => down(-U - joint * k)),
-          ...[0.68, 0.52, 0.36, 0.21, 0.07].map((k) => down(-U * k)),
-          ...(more ? [0.14, 0.32, 0.52, 0.74] : [0.35, 0.8]).map(over),
+          ...[0.35, -0.2, -0.85, -1.6].map((k) => down(-U - joint * k)),
+          ...[0.62, 0.42, 0.24, 0.07].map((k) => down(-U * k)),
+          ...(more ? [0.16, 0.4, 0.68] : [0.5]).map(over),
         ]
       : [down(-U), down(-U + joint * 1.8), down(-U * 0.45), down(0), over(0.8)];
     const skin = cast(f, spine(run, near ? [0.8, Math.PI / 2] : [], near ? [0.6, 1.15, Math.PI / 2] : []), {
-      seg: near ? 12 : 5,
+      seg: near ? 11 : 5,
       turn: near ? 0 : 0.5,
-      light: (x, y, z) => s.light(...out(x, y, z)),
+      light: (x, y, z) => s.light(...out(Math.abs(x), y, z)),
     });
     const paint: Paint =
       typeof s.upper === 'number' ? s.upper : (p, w) => (s.upper as (p: V3, n: V3) => number)(place(p), w);
@@ -614,7 +617,10 @@ export function formedLimbs(level: AnimalLevel, legs: QuadLegs, s: FormedLimb): 
           q.p = [p[0] - px, p[1], p[2]];
           q.n = [q.n[0], q.n[1] * c + q.n[2] * n, -q.n[1] * n + q.n[2] * c];
         }
-    lay(h, skin, paint);
+    // (On a shoulder and a thigh the hair lies back as the trunk's does; down the leg it lies down.)
+    lay(h, skin, paint, undefined, undefined, (p) => {
+      if (more) h.wear(p[1] > py - m.arm * 0.4 ? 'hair' : (s.coat ?? 'hide'), s.pied);
+    });
     return h.build();
   };
   const upperFore = uppers(fl, foreMasses(fl.upper, m), near ? s.shoulder : undefined);
@@ -661,6 +667,7 @@ export function formedLimbs(level: AnimalLevel, legs: QuadLegs, s: FormedLimb): 
     }),
     s.lower,
     near ? s.lowerMarks : undefined,
+    near && s.hidden ? (p) => p[1] < -L * s.hidden! : undefined,
   );
   hoofOf(lower, L, m, near, s.hoofPaint);
   if (near) s.dress?.(lower, L);

@@ -41,6 +41,10 @@ export interface AnimalArt {
   grazePoll?: number;
   /** The head's second joint, at the poll (kits/limbs.ts). */
   poll?: Poll;
+  /** How far its jaw drops as it chews (tiles). */
+  jaw?: number;
+  /** Which pied hide it wears (coatPaint.ts, `hideMap`), if it wears one; each beast carries the number of its own map. */
+  pied?: { breed: number; young: boolean };
   /** The tail as a whip (flex.ts): its length from `tailRoot`, and the way it hangs (radians in the yz plane from +z up; -pi/2 straight down). */
   tailWhip?: { length: number; way: number };
 }

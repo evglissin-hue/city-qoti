@@ -7,6 +7,7 @@
 //                                               near and far makes, close and at game size
 //   &level=near|far  &gaits=walk,trot  &marks=0 the make, which gaits, and no dots where feet planted
 //   &clip=1 &views=side,quarter &cols=2         the same as moving pictures, a cell a motion (clip.ts)
+//   &off=1                                      from the beast's other side; &map=5 which map a pied hide wears
 //
 // To add an animal, one line in `BEASTS`: its parts at a make (`body`, `head` and `neck` if it has
 // one, `legs` from quadGait.ts and `limbs` from kits/limbs.ts) and the gaits and rests it has.
@@ -649,6 +650,7 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
   const e = new Matrix4();
   // `&map=5`: which map a pied hide wears (coatPaint.ts, `hideMap`).
   const map = Number(q.get('map') ?? 0);
+  const off = q.get('off') === '1' ? -1 : 1;
   const text = `beasts: ${name}, ${sheet}${sheet === 'motion' ? `, ${level}` : ''}`;
 
   // Each row's planted feet, gathered once (the frames before a cell and the cell itself).
@@ -784,7 +786,11 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
         const flat = Math.cos(c.pitch) * d;
         const lz = midZ + c.look;
         const ty = h * lookY;
-        camera.position.set(Math.sin(c.yaw) * flat, ty + Math.sin(c.pitch) * d, lz + Math.cos(c.yaw) * flat);
+        camera.position.set(
+          Math.sin(c.yaw) * flat * off,
+          ty + Math.sin(c.pitch) * d,
+          lz + Math.cos(c.yaw) * flat,
+        );
         camera.lookAt(0, ty * (c.pitch > 0.5 ? 0.5 : 1), lz);
         const x = (i % cols) * cw;
         const y = height - (Math.floor(i / cols) + 1) * ch;

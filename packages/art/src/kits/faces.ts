@@ -27,6 +27,8 @@ export interface EyeOptions {
   /** The dark line along the lid, and how many lashes stand on it. */
   line?: number;
   lashes?: number;
+  /** How long they are (default 1, a cow's). */
+  lash?: number;
   /** How far the fore corner lies lower than the other (rad). */
   slant?: number;
 }
@@ -129,7 +131,11 @@ export function mildEye(h: Hide, o: EyeOptions): void {
     const x = r * (-0.95 + (1.75 * i) / Math.max(1, (o.lashes ?? 1) - 1));
     const y = edge(x);
     const root = put(x, y, swell(x, y) + r * 0.1);
-    const tip = put(x * 1.25 - r * 0.12, y + r * 0.06, swell(x, y) + r * (0.62 - 0.12 * Math.abs(x / r)));
+    const tip = put(
+      x * 1.2 - r * 0.1,
+      y + r * 0.04,
+      swell(x, y) + r * (0.1 + (0.52 - 0.12 * Math.abs(x / r)) * (o.lash ?? 1)),
+    );
     const [a, b] = [add(root, fore, r * 0.09), add(root, fore, -r * 0.09)];
     h.two(a, up, line, b, up, line, tip, up, line);
     h.two(a, [-up[0], -up[1], -up[2]], line, b, [-up[0], -up[1], -up[2]], line, tip, up, line);

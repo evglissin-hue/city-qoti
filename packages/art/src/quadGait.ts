@@ -469,6 +469,12 @@ function settle(legs: QuadLegs, pose: QuadPose, weight: readonly number[]): void
 const weights = [1, 1, 1, 1];
 
 /**
+ * Moves foot `i`'s target (the travel frame, tiles) before the body is settled on it, `u` through its part of the
+ * cycle, on the ground while `u < duty`: for a beast that turns as it goes, whose feet stay where they were put down.
+ */
+export type Tread = (i: number, foot: QV, u: number, duty: number) => void;
+
+/**
  * Solves every leg of a pose to its `feet` again after the caller moved the body (its rise,
  * pitch, roll or sway), e.g. a deer's grazing stand with the forehand lowered; records the miss.
  */
@@ -503,6 +509,7 @@ export function quadGait(
   phase: number,
   stride: number,
   out: QuadPose = newQuadPose(),
+  tread?: Tread,
 ): QuadPose {
   const g = typeof gait === 'string' ? QUAD_GAITS[gait] : gait;
   const ph = frac(phase);
@@ -549,6 +556,7 @@ export function quadGait(
       out.planted[i] = false;
       weights[i] = clamp(1 - f[1] / (0.3 * lift + 1e-6), 0, 1);
     }
+    tread?.(i, f, u, duty);
     const reach = leg.slide * leg.upper;
     out.shift[i] = clamp(leg.slide * (f[2] - rest[2]), -reach, reach);
   }

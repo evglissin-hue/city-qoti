@@ -44,10 +44,17 @@ export interface StockBuild {
   lip: V3;
   /** How far the poll gives back when it grazes (rad). */
   open?: number;
-  tail: { root: V3; length: number };
+  /** Where the tail grows, its length, and the way it goes (rad in the yz plane from +z up; default straight down). */
+  tail: { root: V3; length: number; way?: number };
+  /** What a leg goes on into over its pivots, near (kits/limbs.ts). */
+  thigh?: Mass[];
+  shoulder?: Mass[];
   stride: number;
   pace: number;
   shadow: number;
+  /** How far the jaw drops as it chews (tiles; default a share of the neck's length). */
+  jaw?: number;
+  young?: boolean;
 }
 
 export interface Forms {
@@ -107,6 +114,61 @@ export function stockForms(b: StockBuild, near: boolean): Forms {
   });
 }
 
+/** The young of a build that is not made apart: its size, how far it stands up on longer legs, and its head's size. */
+export interface Young {
+  key: string;
+  k: number;
+  lift: number;
+  head: number;
+  legs: QuadLegs;
+  measures: LegMeasures;
+  stride: number;
+  pace: number;
+  shadow: number;
+}
+
+/** A build made small: the same masses, on legs of its own, with a head too big for it. */
+export function youngOf(b: StockBuild, o: Young): StockBuild {
+  const { k, lift } = o;
+  const put = (p: V3): V3 => [p[0], p[1] * k + lift, p[2] * k];
+  const two = ([y, z]: [number, number]): [number, number] => [y * k + lift, z * k];
+  // (A leg's own middle is not its mother's at `k`: what lies over it moves with it.)
+  const small = (list: readonly Mass[], from = 0, to = 0): Mass[] =>
+    list.map((m) => ({
+      ...m,
+      k: m.k * k,
+      d: (x, y, z) => m.d((x - to) / k + from, (y - lift) / k, z / k) * k,
+    }));
+  const run = (r: Run): Run => ({ ...r, path: r.path.map(put) });
+  const make = (s: StockBuild['spines']['near']): StockBuild['spines']['near'] => ({
+    trunk: run(s.trunk),
+    neck: run(s.neck),
+    head: s.head,
+  });
+  const [y, z] = [Math.sin(b.run.way) * b.run.length, Math.cos(b.run.way) * b.run.length];
+  const poll: V3 = [0, b.root[1] + y, b.root[2] + z];
+  const [side, own] = [b.legs[2].pivot[0], o.legs[2].pivot[0]];
+  return {
+    ...b,
+    ...o,
+    young: true,
+    jaw: b.jaw && b.jaw * o.head,
+    trunk: (haunch) => small(b.trunk(haunch)),
+    neck: small(b.neck),
+    head: b.head,
+    headSet: { k: o.head, from: poll, to: put(poll) },
+    soft: b.soft ? [b.soft[0] * k, b.soft[1] * k] : [0.045 * k, 0.03 * k],
+    spines: { near: make(b.spines.near), far: make(b.spines.far) },
+    thigh: b.thigh && small(b.thigh, side, own),
+    shoulder: b.shoulder && small(b.shoulder, b.legs[0].pivot[0], o.legs[0].pivot[0]),
+    hip: two(b.hip),
+    blade: two(b.blade),
+    root: put(b.root),
+    run: { length: b.run.length * k, way: b.run.way },
+    tail: { ...b.tail, root: put(b.tail.root), length: b.tail.length * k },
+  };
+}
+
 /** Draws a head in the place it is made in, set on the beast. */
 export function onHead(h: Hide, b: StockBuild, draw: () => void): void {
   const { k, from, to } = b.headSet ?? HERE;
@@ -118,6 +180,8 @@ export function stockArt(
   b: StockBuild,
   parts: { body: Hide; head: Hide; tail: Hide },
   limbs: QuadLimbs,
+  /** Which of the pied breeds' hides it wears (coatPaint.ts, `PIED_HIDES`), if it wears one. */
+  pied?: number,
 ): AnimalArt {
   const run = neckRun(b.run.length, b.run.way);
   const { k, from, to } = b.headSet ?? HERE;
@@ -134,8 +198,10 @@ export function stockArt(
     quad: { legs: b.legs, limbs },
     tail: parts.tail.build(),
     tailRoot: b.tail.root,
-    tailWhip: { length: b.tail.length, way: -Math.PI / 2 },
+    tailWhip: { length: b.tail.length, way: b.tail.way ?? -Math.PI / 2 },
     poll: { at: [0, 0], way: 0, band: 0, run },
     ...grazePose(b.root, run, muzzle, b.open ?? -0.34),
+    jaw: b.jaw ?? b.run.length * 0.04,
+    pied: pied === undefined ? undefined : { breed: pied, young: !!b.young },
   };
 }
