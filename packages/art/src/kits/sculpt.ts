@@ -38,6 +38,9 @@ interface Shape {
   s: number;
   c: number;
   soft: number;
+  /** A ball round it: its middle and its reach. */
+  ball: V3;
+  reach: number;
 }
 
 /** The smaller of two, rounded where they are within `k` of each other. */
@@ -79,6 +82,16 @@ function limb(m: Mass, x: number, y: number, z: number): number {
   return Math.sqrt(qx * qx + qy * qy + qz * qz) - (r1 + (r2 - r1) * h * h * (3 - 2 * h));
 }
 
+function ballOf(m: Mass): { ball: V3; reach: number } {
+  if (!m.to) return { ball: m.at, reach: Math.max(...m.r) };
+  const [a, b] = [m.at, m.to];
+  const half = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 2;
+  return {
+    ball: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2],
+    reach: half + Math.max(...m.r) * Math.max(1, m.flat ?? 1),
+  };
+}
+
 export interface SkinPlan {
   /** Points inside the form, one end to the other; the skin closes where the ends come out of it. */
   spine: readonly V3[];
@@ -113,6 +126,7 @@ export class Form {
       s: Math.sin(m.tilt ?? 0),
       c: Math.cos(m.tilt ?? 0),
       soft: m.soft ?? soft,
+      ...ballOf(m),
     }));
   }
 
@@ -120,7 +134,13 @@ export class Form {
   far(x: number, y: number, z: number): number {
     let d = 1e3;
     for (const o of this.shapes) {
-      const { m } = o;
+      const { m, ball } = o;
+      // Too far off to have a say: past the surface there is already, and past where it would join it.
+      const near = d + o.soft + o.reach;
+      if (!m.cut && near > 0) {
+        const [dx, dy, dz] = [(m.pair ? Math.abs(x) : x) - ball[0], y - ball[1], z - ball[2]];
+        if (dx * dx + dy * dy + dz * dz > near * near) continue;
+      }
       let e = m.to ? limb(m, x, y, z) : egg(o, x, y, z);
       if (m.pair) {
         const other = m.to ? limb(m, -x, y, z) : egg(o, -x, y, z);
@@ -274,13 +294,16 @@ export class Form {
     }
     const dark = o.shade ?? 0.5;
     const wide = o.fold ?? 0.02;
+    // (A corner is asked for its color by every face round it.)
     const seen = new Map<V3, number>();
     const paint: Paint = (p, n) => {
-      const hex = typeof o.paint === 'number' ? o.paint : o.paint(p, n);
-      if (!dark) return hex;
-      let f = seen.get(p);
-      if (f === undefined) seen.set(p, (f = this.fold(p, n, wide)));
-      return shadeOf(hex, dark * f);
+      let hex = seen.get(p);
+      if (hex === undefined) {
+        hex = typeof o.paint === 'number' ? o.paint : o.paint(p, n);
+        if (dark) hex = shadeOf(hex, dark * this.fold(p, n, wide));
+        seen.set(p, hex);
+      }
+      return hex;
     };
     const marks = o.marks?.map((m) => ({
       at: m.at,
@@ -297,10 +320,14 @@ export interface LeafPlan {
   /** Its length, and half its width at the widest. */
   long: number;
   wide: number;
-  /** Half its width at the foot (a share of `wide`), where it is widest (0 to 1), and how blunt its tip is (2 a point, 4 round). */
+  /**
+   * Half its width at the foot (a share of `wide`), where it is widest (0 to 1), and how far up it keeps its width (`blunt`: 1 not
+   * at all, 4 most of the way); `tip` how it ends (0.5 rounded, 1 in a point).
+   */
   foot: number;
   widest: number;
   blunt: number;
+  tip?: number;
   /** How far round it is furled either way from its middle (rad), at the foot and above. */
   furl: readonly [foot: number, above: number];
   /** How far back its tip leans, and how thick it is (tiles). */
@@ -324,7 +351,7 @@ export function leaf(h: Hide, o: LeafPlan): Hide {
   const at = (u: number, v: number, d: number): V3 => {
     const w =
       wide *
-      Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, u), o.blunt))) *
+      Math.pow(Math.max(0, 1 - Math.pow(Math.max(0, u), o.blunt)), o.tip ?? 0.5) *
       (o.foot + (1 - o.foot) * step(0, o.widest, u));
     const r = w / Math.sin(Math.min(furl(u), Math.PI / 2));
     const a = v * furl(u);
