@@ -73,6 +73,13 @@ export const FIGURE_SHAPE = {
   deep: 0.075,
   /** How far out the shoulder joints go. */
   arm: 0.0029,
+  /**
+   * A shoulder goes up with a raised arm: how far the skin between the trunk and the arm does, and between which heights
+   * of the elbow over the shoulder (-1 hanging, 1 straight up) it comes to that.
+   */
+  rise: 0.008,
+  riseFrom: -0.35,
+  riseTo: 0.95,
   /** The waist: its height, how far up and down it is felt, wider and deeper. */
   waistY: 0.1685,
   waistBand: 0.0175,
@@ -216,12 +223,22 @@ export function shapePoint(
   return [t[0] + (q[0] - t[0]) * share, t[1] + (q[1] - t[1]) * share, t[2] + (q[2] - t[2]) * share];
 }
 
+/**
+ * How far a shoulder's skin rises with its arm (turned `ax` about x and `az` about z), where it takes `share` of the
+ * arm's turn: most half way from the trunk to the arm, and nothing on either, so an arm and what it holds stay put.
+ */
+export function shoulderRise(ax: number, az: number, share: number): number {
+  const up = smooth(FIGURE_SHAPE.riseFrom, FIGURE_SHAPE.riseTo, -Math.cos(ax) * Math.cos(az));
+  return FIGURE_SHAPE.rise * up * 4 * share * (1 - share);
+}
+
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(Number(n.toFixed(6))));
 
 /**
  * The same as GLSL, for a program with the attributes `rig`, `paint` and `iFur`. `qShapeSet()` reads `iFur.z`;
  * `qShapeAt(p, arm, leg, share)` is `shapePoint` (its sleeves by the flag of `iFur.x`), `arm` and `leg` 1 for a vertex of
- * one; `qShapeN` turns a normal with it; `qShapeArm`, `qShapeLeg` say how far out a shoulder and a hip go.
+ * one; `qShapeN` turns a normal with it; `qShapeArm`, `qShapeLeg` say how far out a shoulder and a hip go, `qShapeRise`
+ * how far up a shoulder goes with its arm.
  */
 export function shapeGlsl(): string {
   return /* glsl */ `
@@ -251,6 +268,9 @@ void qShapeSet() {
 }
 float qShapeArm() { return ${f(FIGURE_SHAPE.arm)} * qSh.x; }
 float qShapeLeg() { return ${f(FIGURE_SHAPE.leg)} * qSh.z; }
+float qShapeRise(float ax, float az, float share) {
+  return ${f(FIGURE_SHAPE.rise)} * smoothstep(${f(FIGURE_SHAPE.riseFrom)}, ${f(FIGURE_SHAPE.riseTo)}, -cos(ax) * cos(az)) * 4.0 * share * (1.0 - share);
+}
 float qBell(float d) { return exp(-d * d); }
 vec3 qShapeTrunk(vec3 p) {
   float chest = smoothstep(${f(FIGURE_SHAPE.chest[0])}, ${f(FIGURE_SHAPE.chest[1])}, p.y);

@@ -9,6 +9,7 @@ import {
   PLAIN_SHAPE,
   shapeGlsl,
   shapePoint,
+  shoulderRise,
   unpackShape,
 } from './figureShape';
 import type { V3 } from './geometry';
@@ -171,6 +172,7 @@ const MOTIONS: Motion[] = [
   { name: 'a hand over the brow', motion: MOTION.stand, kind: STAND.sky, damp: 0.5 },
   { name: 'a stretch', motion: MOTION.stand, kind: STAND.stretch, damp: 0.5 },
   { name: 'waving', motion: MOTION.waveStill },
+  { name: 'cheering', motion: 3 },
   { name: 'on a bench', motion: MOTION.sit },
   { name: 'on the ground', motion: MOTION.sit, kind: SIT_GROUND },
   { name: 'dancing', motion: MOTION.dance, phase: 1 },
@@ -189,10 +191,32 @@ describe('the skin in motion', () => {
           const [a, b] = [f[k]!, f[(k + 1) % 3]!];
           most = Math.max(most, long(at[a]!, at[b]!) - long(m.places[a]!.p, m.places[b]!.p));
         }
-      // Measured: 0.0008 standing, 0.003 walking, 0.0123 with both arms over the head, 0.0191 round the seat of
+      // Measured: 0.0008 standing, 0.003 walking, 0.0126 with both arms over the head, 0.0191 round the seat of
       // somebody sat on the ground.
       expect(most, o.name).toBeLessThan(o.kind === SIT_GROUND ? 0.0195 : 0.0135);
     }
+  });
+
+  it('raises a shoulder with its arm: no notch beside the neck, and the arm where it was', () => {
+    for (const near of [true, false]) {
+      const m = skinOf(bodyGeometry(near ? 'near' : 'full'));
+      const pose = poser(near);
+      // The armhole's top edge, where a shoulder's slope runs out into the arm.
+      const edge = m.places.filter((v) => Math.abs(v.p[1] - 0.2162) < 1e-6 && Math.abs(v.p[0]) > 0.0255);
+      expect(edge.length).toBe(near ? 6 : 2);
+      for (const o of MOTIONS.filter((v) => ['a stretch', 'cheering'].includes(v.name))) {
+        // (Front and back together: the back leans a little one way or the other.)
+        const up = edge.map((v) => pose(v.p, v.rigs[0]!, o)[1] - pose(v.p, v.rigs[0]!, MOTIONS[0]!)[1]);
+        const mean = up.reduce((a, b) => a + b, 0) / up.length;
+        // Measured: up by 0.0025 in a stretch and level in a cheer, which stoops. Turned about the joint alone the
+        // edge went down by 0.0037 and 0.0046.
+        expect(mean, `${near} ${o.name}`).toBeGreaterThan(0);
+      }
+    }
+    expect(shoulderRise(0, 2.5, 1)).toBe(0);
+    expect(shoulderRise(0, 2.5, 0)).toBe(0);
+    expect(shoulderRise(0, 0.05, 0.5)).toBe(0);
+    expect(shoulderRise(0, 2.8, 0.5)).toBeCloseTo(FIGURE_SHAPE.rise, 4);
   });
 
   it('seats a body on a round seat: nothing of it lower than the ground it sits on, and no block left behind', () => {
@@ -300,6 +324,12 @@ describe("a person's build", () => {
           }
       }
     expect(n).toBeGreaterThan(3000);
+    // And a shoulder's rise with its arm, whichever way the arm goes up.
+    for (let i = 0; i < 200; i++) {
+      const [ax, az, share] = [-3 + ((i * 0.37) % 1) * 4, -3 + ((i * 0.71) % 1) * 6, (i * 0.53) % 1];
+      const got = q.call('qShapeRise', ax, az, share) as number;
+      expect(got * 1000, `${ax} ${az} ${share}`).toBeCloseTo(shoulderRise(ax, az, share) * 1000, 4);
+    }
   });
 
   it('turns a normal with the form: square to it, whoever has it', () => {

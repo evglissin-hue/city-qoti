@@ -1510,6 +1510,7 @@ vec3 qRigPoint(vec3 p) {
   if (qFoot > 0.5) p = qBendX(p - qAnkleP, qFootBend) + qAnkleP;
   if (qJw > 0.0) p = qBendX(p - qJoint, qBend) + qJoint;
   p = qRot(p - qPivot) + qPivot + qShift;
+  if (qArmy > 0.5 && qLs < 1.0) p.y += qShapeRise(qAx / qLs, qAz / qLs, qLs);
   if (qHb > 0.5) p = qHead(p - ${P_NECK}) + ${P_NECK};
   // The breath: the chest swells forward from the back and rises, and carries the neck and the
   // head up with it; what is worn close on the chest goes with it, what is held out before it does not.
