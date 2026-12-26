@@ -146,9 +146,9 @@ const COB: StockBuild = {
         seg: 18,
       },
       head: {
-        path: [0, 0.1, 0.21, 0.33, 0.46, 0.6, 0.74, 0.87, 0.98].map(faceAt),
+        path: [0, 0.12, 0.25, 0.39, 0.54, 0.69, 0.84, 0.97].map(faceAt),
         back: [0.45, 0.95, half],
-        front: [0.4, 0.8, 1.2, half],
+        front: [0.45, 0.95, half],
         seg: 18,
       },
     },
@@ -243,21 +243,19 @@ function bodyOf(h: Hide, c: Coat, near: boolean, f: Forms): void {
       [0.058, 1.0, 0.0165],
       [0.05, 1.45, 0.0175],
       [0.088, 1.25, 0.0155],
-      [-0.1, 1.75, 0.015],
-      [0.02, 1.85, 0.015],
     ] as const) {
       const from: V3 = [0, z < -0.12 ? 0.35 : 0.325, z];
       const [m, n] = touch(all, from, [Math.sin(a) * s, Math.cos(a), 0], 0.0012);
       const u = norm(cross([0, 1, 0], n));
       const v = cross(n, u);
-      const rim = Array.from({ length: 8 }, (_, i) => {
-        const b = (i / 8) * Math.PI * 2;
+      const rim = Array.from({ length: 6 }, (_, i) => {
+        const b = (i / 6) * Math.PI * 2;
         const q = add(add(m, u, Math.cos(b) * r * 1.15), v, Math.sin(b) * r);
         return touch(all, from, sub(q, from), 0.0006);
       });
       const pale = tone(paint(m, n), c.dapple, 0.8);
       rim.forEach(([p, np], i) => {
-        const [q, nq] = rim[(i + 1) % 8]!;
+        const [q, nq] = rim[(i + 1) % 6]!;
         h.two(m, n, pale, p, np, paint(p, np), q, nq, paint(q, nq));
       });
     }
@@ -273,7 +271,7 @@ function harness(h: Hide, c: Coat, near: boolean, f: Forms): void {
   const mid = lerp3(low, high, 0.34);
   const axis = norm(sub(high, low));
   const up = cross(axis, [1, 0, 0]);
-  const n = near ? 17 : 6;
+  const n = near ? 15 : 6;
   const loop = (k: number, grow: number, fore: number): V3 => {
     const a = (k / n) * Math.PI * 2;
     return add(
@@ -316,10 +314,10 @@ function harness(h: Hide, c: Coat, near: boolean, f: Forms): void {
         loop(k(n * t), [0.006, 0.0085, 0.01, 0.013, 0.021][i]!, 0.0155),
       ),
       [0.0048, 0.006, 0.0068, 0.0062, 0.0052],
-      6,
+      5,
       BRASS,
     );
-    h.ball(loop(k(n * 0.05), 0.03, 0.013), [0.0085, 0.0095, 0.0085], 7, 4, BRASS);
+    h.ball(loop(k(n * 0.05), 0.03, 0.013), [0.0085, 0.0095, 0.0085], 7, 3, BRASS);
     const [t, tn] = ring(0.5 * s, 0.016);
     h.ball(add(t, tn, 0.005), [0.0045, 0.0075, 0.0075], 5, 3, BRASS);
     const [q] = ring(1.42 * s, 0.006);
@@ -344,11 +342,20 @@ function harness(h: Hide, c: Coat, near: boolean, f: Forms): void {
         [s, 0, 0],
       ],
       [
-        [s * 0.1165, 0.283, -0.09],
+        [s * 0.1165, 0.278, -0.052],
         [s, 0, 0],
       ],
-      ...[1.5, 1.85, 2.2, 2.55, 2.86, Math.PI].map((b): readonly [V3, V3] =>
-        touch(all, [0, 0.304, -0.16], [s * Math.sin(b), 0, Math.cos(b)], 0.0075),
+      [
+        [s * 0.1155, 0.3, -0.092],
+        [s, 0, 0],
+      ],
+      [
+        [s * 0.111, 0.322, -0.13],
+        [s, 0, 0],
+      ],
+      ...[1.62, 1.9, 2.2, 2.55, 2.86, Math.PI].map((b): readonly [V3, V3] =>
+        // (High on the quarter, where the thigh hardly moves under it.)
+        touch(all, [0, 0.336, -0.16], [s * Math.sin(b), 0, Math.cos(b)], 0.0105),
       ),
     ];
     strap(h, back, [0, 1, 0], 0.019, STRAP);
@@ -432,7 +439,7 @@ function headOf(h: Hide, c: Coat, near: boolean, f: Forms): void {
     });
     const [np, nn] = touch(field, [0, 0.4685, 0.448], [s * 0.72, 0.12, 0.68], 0.0004);
     h.spot(np, nn, 0.0062, 0.0004, 8, tone(c.muzzle, 0x171012, 0.72), 1.45, s * 0.7);
-    const lip = [0.05, 0.35, 0.68, 1].map((t) =>
+    const lip = [0.05, 0.19, 0.33, 0.47, 0.6, 0.74, 0.87, 1].map((t) =>
       touch(
         field,
         [0, 0.458 + 0.007 * t, 0.448 - 0.026 * t],
@@ -450,18 +457,18 @@ function headOf(h: Hide, c: Coat, near: boolean, f: Forms): void {
     touch(f.neckField, spineAt(u), [Math.sin(a), over[1] * Math.cos(a), over[2] * Math.cos(a)], lift);
   h.wear('fur');
   if (!near) {
-    const [a, b] = [crest(0.96)[0], crest(0.06)[0]];
-    for (const s of [-1, 1])
-      h.lock({
-        from: a,
-        to: add(b, [s, -1.2, -0.1], 0.02),
-        out: [s, 0.5, 0],
-        w: s < 0 ? 0.046 : 0.026,
-        belly: 0.034,
-        root: 0.5,
-        paint: c.mane,
-        tip: c.maneTip,
-      });
+    // Far, a sheet of it down either side, its hem in points.
+    for (const [a0, hem, lift] of [
+      [-0.02, [-0.95, -1.25, -0.9, -1.2, -0.8], 0.007],
+      [0.02, [0.36, 0.5, 0.34, 0.46, 0.3], 0.006],
+    ] as const)
+      for (let i = 0; i < 4; i++) {
+        const [u, w] = [1 - 0.245 * i, 1 - 0.245 * (i + 1)];
+        const [p, q] = [side(u, a0, 0.013), side(w, a0, 0.013)];
+        const [r, t] = [side(u, hem[i]!, lift), side(w, hem[i + 1]!, lift)];
+        h.two(p[0], p[1], c.mane, q[0], q[1], c.mane, t[0], t[1], c.maneTip);
+        h.two(p[0], p[1], c.mane, t[0], t[1], c.maneTip, r[0], r[1], c.maneTip);
+      }
     return;
   }
   // The roots: a ridge of hair standing along the crest, so no skin shows between the locks.
@@ -477,10 +484,10 @@ function headOf(h: Hide, c: Coat, near: boolean, f: Forms): void {
       h.tri3(p[0], p[1], q[0], q[1], t[0], t[1], c.mane);
       h.tri3(p[0], p[1], t[0], t[1], r[0], r[1], c.mane);
     }
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 22; i++) {
     // Two layers of locks fallen to the off side, the under one longer.
     const upper = i % 2 === 1;
-    const u = 0.985 - (i / 25) * 0.95;
+    const u = 0.985 - (i / 21) * 0.95;
     const wild = Math.sin(i * 12.9898) * 43758.5453;
     const r = wild - Math.floor(wild);
     const [top] = crest(u);
@@ -597,7 +604,7 @@ function tailOf(h: Hide, c: Coat, near: boolean): void {
     paint: (p) => tone(c.mane, c.maneTip, 0.6 * step(root[1] - 0.1, root[1] - 0.26, p[1])),
   });
   if (!near) return;
-  for (let i = 0; i < 13; i++) {
+  for (let i = 0; i < 11; i++) {
     const a = i * 2.4 + 0.5;
     const d: V3 = [Math.sin(a), 0, Math.cos(a)];
     const from = 0.03 + 0.012 * (i % 6);

@@ -5,7 +5,7 @@
 import { neckRun } from '../flex';
 import type { V3 } from '../geometry';
 import type { QuadLegs } from '../quadGait';
-import { grazePose, type AnimalArt } from './animals';
+import { chinPose, grazePose, type AnimalArt } from './animals';
 import type { Hide } from './coat';
 import { cast, form, once, spine, type Field, type Mass, type Skin } from './form';
 import { legMasses, type LegMeasures, type QuadLimbs } from './limbs';
@@ -42,8 +42,10 @@ export interface StockBuild {
   root: V3;
   run: { length: number; way: number };
   lip: V3;
-  /** How far the poll gives back when it grazes (rad). */
-  open?: number;
+  /** How much of the angle at its poll it keeps at the grass, where the head comes nearly into line with the neck (rad). */
+  bow?: number;
+  /** How far its lip is over the ground when its chin lies on it (tiles, default 0.006: a pig has jowls under it). */
+  chin?: number;
   /** Where the tail grows, its length, and the way it goes (rad in the yz plane from +z up; default straight down). */
   tail: { root: V3; length: number; way?: number };
   /** What a leg goes on into over its pivots, near (kits/limbs.ts). */
@@ -166,6 +168,7 @@ export function youngOf(b: StockBuild, o: Young): StockBuild {
     root: put(b.root),
     run: { length: b.run.length * k, way: b.run.way },
     tail: { ...b.tail, root: put(b.tail.root), length: b.tail.length * k },
+    chin: b.chin && b.chin * o.head,
   };
 }
 
@@ -186,6 +189,12 @@ export function stockArt(
   const run = neckRun(b.run.length, b.run.way);
   const { k, from, to } = b.headSet ?? HERE;
   const muzzle: V3 = [0, (b.lip[1] - from[1]) * k + to[1], (b.lip[2] - from[2]) * k + to[2]];
+  const { length, way } = b.run;
+  const poll: V3 = [0, b.root[1] + Math.sin(way) * length, b.root[2] + Math.cos(way) * length];
+  const belly = once(`${b.key}:belly`, () =>
+    Math.min(...stockForms(b, false).trunk.flatMap((ring) => ring.map((q) => q.p[1]))),
+  );
+  const [graze, grazePoll] = grazePose(b.root, run, way, muzzle, poll, b.bow ?? 0.2);
   return {
     body: parts.body.build(),
     head: parts.head.build(),
@@ -200,8 +209,11 @@ export function stockArt(
     tailRoot: b.tail.root,
     tailWhip: { length: b.tail.length, way: b.tail.way ?? -Math.PI / 2 },
     poll: { at: [0, 0], way: 0, band: 0, run },
-    ...grazePose(b.root, run, muzzle, b.open ?? -0.34),
+    graze,
+    grazePoll,
+    chin: chinPose(b.root, run, muzzle, belly + (b.chin ?? 0.006)),
     jaw: b.jaw ?? b.run.length * 0.04,
+    belly,
     pied: pied === undefined ? undefined : { breed: pied, young: !!b.young },
   };
 }

@@ -176,7 +176,8 @@ describe('the farm beasts about their business', () => {
         high = Math.max(high, y);
       }
       const tall = quadHeight(a.quad!.legs);
-      expect(low, `${kind} lowest`).toBeGreaterThan(-0.09 * tall);
+      // (A goat's beard is in the grass before her lip is.)
+      expect(low, `${kind} lowest`).toBeGreaterThan((kind === 'goat' ? -0.16 : -0.09) * tall);
       expect(low, `${kind} lowest`).toBeLessThan(0.16 * tall);
       // It comes up to chew now and then, but not far.
       expect(high, `${kind} highest`).toBeLessThan(0.75 * tall);
@@ -185,7 +186,8 @@ describe('the farm beasts about their business', () => {
 
   it('goes down through its knees and up again, and nothing leaps on the way', () => {
     for (const [kind, art, guise] of ALL) {
-      const legs = artOf(art, guise).quad!.legs;
+      const a = artOf(art, guise);
+      const legs = a.quad!.legs;
       const h = quadHeight(legs);
       const stood = stockStep(
         legs,
@@ -194,11 +196,19 @@ describe('the farm beasts about their business', () => {
       );
       let was = stood.rise;
       for (let k = 0; k <= 60; k++) {
-        const pose = stockDown(legs, stood, k / 60, 0, newQuadPose());
+        const pose = stockDown(a, stood, k / 60, 0, newQuadPose());
         expect(Math.abs(pose.rise - was), `${kind} at ${k}`).toBeLessThan(0.08 * h);
         was = pose.rise;
       }
-      expect(was).toBeLessThan(-0.5 * h);
+      // Lying, it is on its belly, and no hoof or hock is far under the ground or up in the air.
+      for (const side of [-1, 0, 1] as const) {
+        const pose = stockDown(a, stood, 1, 0, newQuadPose(), side);
+        expect(a.belly! + pose.rise, kind).toBeCloseTo(0.03 * a.belly!, 6);
+        for (let i = 0; i < 4; i++) {
+          expect(quadFoot(legs, pose, i)[1], `${kind} foot ${i}`).toBeGreaterThan(-0.06 * h);
+          expect(quadFoot(legs, pose, i)[1], `${kind} foot ${i}`).toBeLessThan(0.4 * h);
+        }
+      }
     }
   });
 

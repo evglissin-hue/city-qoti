@@ -39,10 +39,14 @@ export interface AnimalArt {
   /** The head's pitch about `neck` (+ down) that brings the muzzle to the grass, and what the poll gives back of it. */
   graze?: number;
   grazePoll?: number;
+  /** The same with its chin on the ground as it lies. */
+  chin?: NeckHold;
   /** The head's second joint, at the poll (kits/limbs.ts). */
   poll?: Poll;
   /** How far its jaw drops as it chews (tiles). */
   jaw?: number;
+  /** How high its belly hangs over the ground as it stands (tiles): what it lies down on. */
+  belly?: number;
   /** Which pied hide it wears (coatPaint.ts, `hideMap`), if it wears one; each beast carries the number of its own map. */
   pied?: { breed: number; young: boolean };
   /** The tail as a whip (flex.ts): its length from `tailRoot`, and the way it hangs (radians in the yz plane from +z up; -pi/2 straight down). */
@@ -212,25 +216,28 @@ export function grazeAngle(neck: V3, muzzle: V3): number {
   return Math.min(1.25, Math.max(0.3, t));
 }
 
-/** The same for a neck with two joints: the root's pitch that puts the muzzle to the grass while the poll opens by `poll`. */
-export function grazePose(
-  neck: V3,
-  run: number,
-  muzzle: V3,
-  poll: number,
-): { graze: number; grazePoll: number } {
+/** How a neck with two joints is held: the pitch at its root and what the poll gives to it (rad, + down). */
+export type NeckHold = readonly [root: number, poll: number];
+
+/**
+ * The same for a neck with two joints, which come nearly into one line at the grass (the poll opens all but `bow` of the
+ * angle between them): the root's pitch that puts the muzzle there, never past straight down.
+ */
+export function grazePose(neck: V3, run: number, way: number, muzzle: V3, poll: V3, bow: number): NeckHold {
   const x = newFlex();
-  let graze = 0.3;
-  let low = 9;
-  // (As far as it takes, or as low as it comes.)
-  for (let a = 0.3; a <= 2.1; a += 0.01) {
-    const y = flexPoint(setNeck(x, neck[1], neck[2], run, a, poll), muzzle)[1];
-    if (y >= low) break;
-    low = y;
-    graze = a;
-    if (y < 0.012) break;
-  }
-  return { graze, grazePoll: poll };
+  const open = -(way + Math.atan2(poll[1] - muzzle[1], muzzle[2] - poll[2]) - bow);
+  let a = 0.3;
+  while (a < way + 1.42 && flexPoint(setNeck(x, neck[1], neck[2], run, a, open), muzzle)[1] > 0.012)
+    a += 0.01;
+  return [a, open];
+}
+
+/** How it lies with its chin on the ground, which is `ground` up when it stands: the head level, or nearly. */
+export function chinPose(neck: V3, run: number, muzzle: V3, ground: number): NeckHold {
+  const x = newFlex();
+  let a = 0.2;
+  while (a < 2 && flexPoint(setNeck(x, neck[1], neck[2], run, a, -a - 0.16), muzzle)[1] > ground) a += 0.01;
+  return [a, -a - 0.16];
 }
 
 /** What a beast is wearing or how old it is, beyond its breed (sheep.ts, cattle.ts, yardBeasts.ts): plain when absent. */

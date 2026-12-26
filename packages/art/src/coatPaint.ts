@@ -12,13 +12,14 @@
 // and two cows need not be alike. Which map, and in which breed's colors, each beast carries with it (`hideMap`,
 // `setHide` in flex.ts).
 import { Color, type WebGLProgramParametersWithUniforms } from 'three';
+import type { V3 } from './geometry';
 import { COAT } from './surface';
 
 /** The pied breeds: the ground of the hide, and the coat of its islands. Two cows', and the ginger pig's, whose islands are dabs. */
 export const PIED_HIDES = [
   { base: 0xf7f0e2, patch: 0xa9562f },
   { base: 0xf5f1ea, patch: 0x3a343c },
-  { base: 0xd2884e, patch: 0x3f3032 },
+  { base: 0xd2884e, patch: 0x4a342c },
 ] as const;
 const DABBED = 2;
 /** How many maps there are. */
@@ -28,8 +29,9 @@ export const HIDE_MAPS = 12;
 export const hideMap = (map: number, breed: number, young = false): number =>
   (map % HIDE_MAPS) + breed * HIDE_MAPS + (young ? HIDE_MAPS * PIED_HIDES.length : 0);
 
-/** A calf's size over a cow's, for its map. */
+/** A calf's size over a cow's, for its map, and a piglet's over a pig's. */
 export const CALF_MAP = 0.62;
+const PIGLET_MAP = 0.55;
 
 const lin = (hex: number): string => {
   const c = new Color(hex);
@@ -37,7 +39,7 @@ const lin = (hex: number): string => {
 };
 
 /** Where each map is cut from the grain: looked at one by one, and the good ones kept. */
-const CUTS: readonly [number, number, number][] = [
+const CUTS: readonly V3[] = [
   [0.0, 0.0, 0.0],
   [0.31, 0.12, 0.55],
   [0.83, 0.47, 0.21],
@@ -52,23 +54,87 @@ const CUTS: readonly [number, number, number][] = [
   [5.63, 0.74, 1.85],
 ];
 
+/** A wave through the beast: the way it runs (radians a tile), where it starts, and how strong it is. */
+type Grain = readonly [x: number, y: number, z: number, from: number, strong: number];
+/** Long slow ones, whose crests are the islands, and quick little ones that make their coast wander. */
+const PIED: readonly Grain[] = [
+  [6, 7, 13, 0.4, 1],
+  [-12, 9, 7, 2.1, 1],
+  [5, -13, 10, 4.4, 1],
+  [14, 6, -8, 1.2, 1],
+  [4, 4, 19, 5.3, 1],
+  [41, 23, 37, 0, 0.34],
+  [-29, 47, 31, 1.7, 0.34],
+  [71, -83, 97, 0, 0.16],
+];
+/** A pig's: a few dabs thrown at it. */
+const DABS: readonly Grain[] = [
+  [19, 23, 31, 0, 1],
+  [-37, 17, 21, 2.1, 1],
+  [11, -29, 33, 4.4, 1],
+  [29, 13, -27, 1.2, 1],
+  [93, 71, -83, 0, 0.3],
+];
+/** Where one of the pig's maps is from the next. */
+const DAB_CUT: V3 = [0.37, 0.11, 0.23];
+/** How far up a cow the pale of her legs and belly goes, and how that line rises and falls along her. */
+const TIDE: readonly Grain[] = [
+  [9, 0, 17, 2, 0.026],
+  [0, 0, 43, 0.6, 0.009],
+];
+
+const sum = (list: readonly Grain[], x: number, y: number, z: number): number =>
+  list.reduce((f, [a, b, c, from, k]) => f + k * Math.sin(a * x + b * y + c * z + from), 0);
+const glsl = (list: readonly Grain[]): string =>
+  list
+    .map(
+      ([a, b, c, from, k]) =>
+        `${k.toFixed(3)} * sin(dot(q, vec3(${[a, b, c].map((v) => v.toFixed(1)).join(', ')})) + ${from.toFixed(2)})`,
+    )
+    .join(' + ');
+const ramp = (a: number, b: number, x: number): number => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * Over nought where the beast of a map's number (`hideMap`) is of its islands' color at a point of its hide at rest: the
+ * shader's own sum, for a portrait whose material has no coat to paint, and for whoever chooses the maps.
+ */
+export function piedAt(number: number, p: Readonly<V3>): number {
+  const young = number >= HIDE_MAPS * PIED_HIDES.length;
+  const own = young ? number - HIDE_MAPS * PIED_HIDES.length : number;
+  const breed = Math.floor(own / HIDE_MAPS);
+  const map = own % HIDE_MAPS;
+  if (breed === DABBED) {
+    const k = young ? PIGLET_MAP : 1;
+    const [x, y, z] = [p[0] / k, p[1] / k, p[2] / k].map((v, i) => v + DAB_CUT[i]! * map) as V3;
+    return (sum(DABS, x, y, z) - 1.75) * 0.8;
+  }
+  const k = young ? CALF_MAP : 1;
+  const [px, py, pz] = [p[0] / k, p[1] / k, p[2] / k];
+  const cut = CUTS[map]!;
+  const [x, y, z] = [px + cut[0], py + cut[1], pz + cut[2]];
+  const up = young ? py * 1.4 - 0.205 : py;
+  const f = sum(PIED, x, y, z) + 3.6 * ramp(0.06, 0.15, pz) * ramp(0.22, 0.33, up);
+  return f * 0.6 + 0.12 - 2.7 * (1 - ramp(0.2, 0.31, up + sum(TIDE, x, y, z)));
+}
+
 const PIED_FRAGMENT = /* glsl */ `
 // Over nought on an island of a map: long slow waves through the beast, and a little wandering on the coast.
 float qPiedGrain(vec3 p, float up, int map) {
   vec3 cuts[${HIDE_MAPS}] = vec3[${HIDE_MAPS}](${CUTS.map((c) => `vec3(${c.map((v) => v.toFixed(3)).join(', ')})`).join(', ')});
   vec3 q = p + cuts[map];
-  float f = sin(dot(q, vec3(6.0, 7.0, 13.0)) + 0.4) + sin(dot(q, vec3(-12.0, 9.0, 7.0)) + 2.1) + sin(dot(q, vec3(5.0, -13.0, 10.0)) + 4.4)
-    + sin(dot(q, vec3(14.0, 6.0, -8.0)) + 1.2) + sin(dot(q, vec3(4.0, 4.0, 19.0)) + 5.3);
-  f += 0.34 * (sin(dot(q, vec3(41.0, 23.0, 37.0))) + sin(dot(q, vec3(-29.0, 47.0, 31.0)) + 1.7)) + 0.16 * sin(dot(q, vec3(71.0, -83.0, 97.0)));
+  float f = ${glsl(PIED)};
   // The head and the neck are always of the dark coat, the legs and the belly always pale.
   f += 3.6 * smoothstep(0.06, 0.15, p.z) * smoothstep(0.22, 0.33, up);
-  return f * 0.6 + 0.12 - 2.7 * (1.0 - smoothstep(0.2, 0.31, up));
+  return f * 0.6 + 0.12 - 2.7 * (1.0 - smoothstep(0.2, 0.31, up + ${glsl(TIDE)}));
 }
-// The same on a pig: a few dabs thrown at it, no two alike.
+// The same on a pig: a few dabs thrown at it, no two alike, their edges a little rough.
 float qDabGrain(vec3 p, int map) {
-  vec3 q = p + vec3(0.37, 0.11, 0.23) * float(map);
-  float f = sin(dot(q, vec3(19.0, 23.0, 31.0))) + sin(dot(q, vec3(-37.0, 17.0, 21.0)) + 2.1) + sin(dot(q, vec3(11.0, -29.0, 33.0)) + 4.4) + sin(dot(q, vec3(29.0, 13.0, -27.0)) + 1.2);
-  return (f + 0.3 * sin(dot(q, vec3(93.0, 71.0, -83.0))) - 1.75) * 0.8;
+  vec3 q = p + vec3(${DAB_CUT.join(', ')}) * float(map);
+  float rough = qCoatNoise((p.zy + p.x) * vec2(120.0, 260.0)) - 0.5;
+  return (${glsl(DABS)} - 1.75) * 0.8 + 0.34 * rough;
 }
 vec3 qPied(vec3 c, int number, float hairs) {
   bool young = number >= ${HIDE_MAPS * PIED_HIDES.length};
@@ -78,7 +144,7 @@ vec3 qPied(vec3 c, int number, float hairs) {
   // (A calf stands high on its legs: its belly is not where its mother's is.)
   vec3 at = young ? vQCoatP / ${CALF_MAP.toFixed(3)} : vQCoatP;
   float up = young ? at.y * 1.4 - 0.205 : at.y;
-  float f = breed == ${DABBED} ? qDabGrain(vQCoatP / (young ? 0.55 : 1.0), number) : qPiedGrain(at, up, number) + hairs;
+  float f = breed == ${DABBED} ? qDabGrain(vQCoatP / (young ? ${PIGLET_MAP.toFixed(2)} : 1.0), number) : qPiedGrain(at, up, number) + hairs;
   float soft = max(0.09, fwidth(f) * 0.8);
   vec3 dark = ${PIED_HIDES.map((h, i) => (i < PIED_HIDES.length - 1 ? `breed == ${i} ? ` : '') + `${lin(h.patch)} / ${lin(h.base)}`).join(' : ')};
   return mix(c, c * dark, smoothstep(-soft, soft, f));
@@ -90,11 +156,15 @@ varying vec3 vQCoatP;
 varying vec3 vQCoatN;
 `;
 
-/** `qCoat(c, kind)`: the coat over a face's own color. Leaves `qCoatTick`, how far (pixels) the ink's edge is frayed. */
+/**
+ * `qCoat(c, kind)`: the coat over a face's own color. Leaves `qCoatTick`, how far (pixels) the ink's edge is frayed, and
+ * `qCoatInk`, how hard the pen is pressed round it.
+ */
 export const COAT_FRAGMENT_HEAD = /* glsl */ `
 varying vec3 vQCoatP;
 varying vec3 vQCoatN;
 float qCoatTick = 0.0;
+float qCoatInk = 1.0;
 float qCoatHash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * 0.1031);
   q += dot(q, q.yzx + 33.33);
@@ -181,6 +251,7 @@ vec3 qCoat(vec3 c, int kind) {
   int map = kind / 256;
   bool pied = kind >= 64 && kind % 64 >= ${COAT.hide};
   if (pied) kind %= 64;
+  if (kind == ${COAT.fleece}) qCoatInk = 0.5;
   vec3 p = vQCoatP;
   vec3 n = normalize(vQCoatN);
   float px = max(length(fwidth(p)) * 0.7, 1e-5);

@@ -32,7 +32,7 @@ interface PigCoat {
 const PIGS: readonly PigCoat[] = [
   { skin: 0xf3c0ae, under: 0xda958b, snout: 0xe59a90 },
   { skin: 0xf0b8a6, under: 0xd48e86, snout: 0xdc958c, dark: 0x3f3539, marks: 'saddle' },
-  { skin: 0xd2884e, under: 0xa9634a, snout: 0xbd8070, dark: 0x3f3032, marks: 'dabs' },
+  { skin: 0xd2884e, under: 0xa9634a, snout: 0xbd8070, dark: 0x4a342c, marks: 'dabs' },
 ];
 export const PIG_COATS = PIGS.length;
 
@@ -61,7 +61,7 @@ const PIG: StockBuild = {
   head: [
     egg([0, 0.1605, 0.162], [0.0455, 0.0445, 0.044], 0),
     // A face that dips before the snout, round cheeks and a small chin.
-    limb([0, 0.15, 0.188], [0, 0.132, 0.236], 0.0295, 0.0225, 0.03),
+    limb([0, 0.15, 0.188], [0, 0.1345, 0.221], 0.0295, 0.0222, 0.03),
     both(egg([0.025, 0.138, 0.166], [0.0235, 0.034, 0.036], 0.028)),
     limb([0, 0.129, 0.178], [0, 0.1175, 0.226], 0.0195, 0.0118, 0.022),
     both(egg([0.034, 0.169, 0.184], [0.012, 0.009, 0.015], 0.016, 0.3)),
@@ -87,9 +87,9 @@ const PIG: StockBuild = {
         seg: 18,
       },
       head: {
-        path: line([0, 0.156, 0.158], [0, 0.131, 0.232], [0, 0.16, 0.33, 0.52, 0.72, 0.9, 1.03]),
+        path: line([0, 0.156, 0.158], [0, 0.131, 0.232], [0, 0.16, 0.33, 0.52, 0.72, 0.88]),
         back: [0.5, 1, half],
-        front: [],
+        front: [0.55, half],
         seg: 18,
       },
     },
@@ -102,7 +102,7 @@ const PIG: StockBuild = {
       },
       neck: { path: line([0, 0.146, 0.096], [0, 0.153, 0.152], [0, 1]), back: [], front: [0.7], seg: 9 },
       head: {
-        path: line([0, 0.156, 0.16], [0, 0.131, 0.232], [0, 0.45, 1.02]),
+        path: line([0, 0.156, 0.16], [0, 0.131, 0.232], [0, 0.45, 0.92]),
         back: [0.8, half],
         front: [],
         seg: 9,
@@ -131,38 +131,47 @@ const PIG: StockBuild = {
   root: [0, 0.15, 0.098],
   run: { length: 0.072, way: 0.1 },
   lip: [0, 0.108, 0.243],
-  open: 0.05,
+  // (She roots with the snout straight down before her: the poll hardly gives.)
+  bow: 0.55,
+  chin: 0.026,
   tail: { root: [0, 0.183, -0.168], length: 0.045 },
   stride: 0.13,
   pace: 0.12,
   shadow: 0.2,
 };
-const PIGLET = youngOf(PIG, {
-  key: 'piglet',
-  k: 0.42,
-  lift: 0.004,
-  head: 0.54,
-  legs: [
-    pigLeg(0.02, 0.034, false, 0.46),
-    pigLeg(-0.02, 0.034, false, 0.46),
-    pigLeg(0.0205, -0.043, true, 0.46),
-    pigLeg(-0.0205, -0.043, true, 0.46),
+const PIGLET: StockBuild = {
+  ...youngOf(PIG, {
+    key: 'piglet',
+    k: 0.42,
+    lift: 0.004,
+    head: 0.54,
+    legs: [
+      pigLeg(0.02, 0.034, false, 0.46),
+      pigLeg(-0.02, 0.034, false, 0.46),
+      pigLeg(0.0205, -0.043, true, 0.46),
+      pigLeg(-0.0205, -0.043, true, 0.46),
+    ],
+    measures: {
+      arm: 0.0098,
+      knee: 0.0062,
+      shank: 0.0046,
+      gaskin: 0.0112,
+      hock: 0.0071,
+      hoof: 0.0057,
+      fetlock: 0.0108,
+      cloven: true,
+      flat: 0.9,
+    },
+    stride: 0.055,
+    pace: 0.16,
+    shadow: 0.084,
+  }),
+  // (As thick in the neck as in the head, which is too big for it.)
+  neck: [
+    limb([0, 0.0665, 0.034], [0, 0.0715, 0.066], 0.031, 0.0272, 0),
+    egg([0, 0.0565, 0.06], [0.0225, 0.0165, 0.02], 0.02),
   ],
-  measures: {
-    arm: 0.0098,
-    knee: 0.0062,
-    shank: 0.0046,
-    gaskin: 0.0112,
-    hock: 0.0071,
-    hoof: 0.0057,
-    fetlock: 0.0108,
-    cloven: true,
-    flat: 0.9,
-  },
-  stride: 0.055,
-  pace: 0.16,
-  shadow: 0.084,
-});
+};
 
 /** A pig in one of its coats; `young` a piglet, all head. */
 export function pigArt(coat: number, level: AnimalLevel, young = false): AnimalArt {
@@ -246,13 +255,13 @@ function pigFace(
   h.skin({
     rings: near
       ? [
-          plate(0.231, 0.1322, 0.0215),
-          plate(0.236, 0.1312, 0.0246),
+          plate(0.228, 0.1328, 0.0212),
+          plate(0.2355, 0.1313, 0.0246),
           plate(0.2415, 0.13, 0.0254),
           plate(0.2455, 0.1292, 0.0236),
           plate(0.2465, 0.129, 0),
         ]
-      : [plate(0.232, 0.132, 0.023), plate(0.243, 0.1298, 0.0252), plate(0.2465, 0.129, 0)],
+      : [plate(0.222, 0.1325, 0.0265), plate(0.243, 0.1298, 0.0252), plate(0.2465, 0.129, 0)],
     seg: near ? 16 : 7,
     paint: (p) => tone(c.snout, 0xffffff, 0.1 * step(0.14, 0.15, p[1])),
   });
@@ -260,7 +269,7 @@ function pigFace(
   for (const s of [-1, 1]) {
     // An ear folded forward over the eye.
     const root: V3 = [s * 0.0315, 0.1965, 0.152];
-    const tip: V3 = [s * (0.0315 + 0.031 * ear), 0.1965 - 0.027 * ear, 0.152 + 0.06 * ear];
+    const tip: V3 = [s * (0.0315 + 0.034 * ear), 0.1965 - 0.016 * ear, 0.152 + 0.05 * ear];
     if (!near) {
       for (const y of [1, -1]) {
         const mid: V3 = [s * 0.05, 0.2, 0.18];
@@ -271,7 +280,7 @@ function pigFace(
           [s * 0.3, y, 0],
           mid,
           [s * 0.3, y, 0],
-          dark,
+          tone(dark, c.under, 0.3),
         );
         h.tri3(
           add(root, [-s, 0, 0], 0.016),
@@ -280,7 +289,7 @@ function pigFace(
           [s * 0.3, y, 0],
           tip,
           [s * 0.3, y, 0.2],
-          y > 0 ? dark : c.under,
+          tone(dark, c.under, 0.3),
         );
       }
       continue;
@@ -294,7 +303,7 @@ function pigFace(
       widest: 0.4,
       root0: 0.72,
       cup: 0.42,
-      sag: -0.017 * ear,
+      sag: -0.013 * ear,
       outer: dark,
       inner: c.under,
       tipPaint: c.marks === 'saddle' ? undefined : tone(c.skin, c.under, 0.5),
@@ -304,19 +313,20 @@ function pigFace(
     h.dab(add([s * 0.0094, 0.1302, 0.2468], fore, 0.0004), fore, 0.0052, 9, 0x8a4f4c, 0.72);
     const [at, out] = touch(f, [0, 0.162, 0.187], [s, 0.12, 0.35]);
     mildEye(h, {
-      at: add(at, out, -0.001),
+      at: add(at, out, young ? -0.0018 : -0.001),
       out: norm([s, 0.24, 0.5]),
-      r: young ? 0.0086 : 0.0068,
+      r: young ? 0.0092 : 0.007,
       iris: 0x2b1d1c,
       low: 0x7a5140,
-      lid: young ? 0.2 : 0.36,
-      lidPaint: tone(c.skin, c.under, 0.75),
+      lid: young ? 0.08 : 0.24,
+      lidPaint: tone(c.skin, c.under, 0.5),
       lashes: 3,
       lash: 0.7,
-      slant: 0.2,
+      // (The far corner the lower: with the fore one down it scowls.)
+      slant: -0.16,
     });
     // A mouth that turns up at its corner.
-    const lip = [0.22, 0.42, 0.64, 0.86, 1].map((t) =>
+    const lip = [0.2, 0.32, 0.44, 0.56, 0.68, 0.8, 0.9, 1].map((t) =>
       touch(
         f,
         [0, 0.1205 + 0.004 * t, 0.226 - 0.026 * t],
@@ -375,9 +385,10 @@ const GOAT: StockBuild = {
   key: 'goat',
   trunk: (haunch) => [
     egg([0, 0.24, 0.005], [0.06, 0.073, 0.12], 0),
-    egg([0, 0.23, -0.035], [0.07, 0.069, 0.094], 0.045),
-    egg([0, 0.247, 0.082], [0.043, 0.069, 0.06], 0.04),
-    egg([0, 0.224, 0.115], [0.022, 0.032, 0.03], 0.036),
+    // A belly like a barrel, lowest behind the middle, and a breast like the bow of a boat.
+    egg([0, 0.226, -0.038], [0.072, 0.074, 0.096], 0.045),
+    egg([0, 0.252, 0.076], [0.043, 0.064, 0.058], 0.04),
+    egg([0, 0.24, 0.118], [0.024, 0.034, 0.034], 0.04, -0.3),
     limb([0, 0.3, 0.015], [0, 0.306, 0.065], 0.012, 0.0135, 0.034, 0.9),
     limb([0, 0.306, 0.065], [0, 0.297, 0.12], 0.0135, 0.007, 0.03, 0.9),
     limb([0, 0.297, 0.03], [0, 0.299, -0.1], 0.0145, 0.017, 0.034, 1.7),
@@ -385,7 +396,7 @@ const GOAT: StockBuild = {
     both(limb([0.031, 0.232, 0.1], [0.036, 0.204, 0.078], 0.018, 0.018, 0.028, 0.84)),
     egg([0, 0.266, -0.112], [0.042, 0.042, 0.052], 0.03),
     both(egg([0.0415, 0.2985, -0.1], [0.0098, 0.0115, 0.0158], 0.019, 0.1, -0.3)),
-    both(egg([0.0195, 0.29, -0.162], [0.0085, 0.01, 0.01], 0.018)),
+    both(egg([0.018, 0.286, -0.157], [0.0085, 0.01, 0.01], 0.034)),
     limb([0, 0.302, -0.1], [0, 0.3, -0.155], 0.011, 0.009, 0.026),
     both(egg([0.033, 0.228, -0.117], haunch ? [0.025, 0.056, 0.047] : [0.0215, 0.052, 0.043], 0.033, 0.1)),
     carve(both(egg([0.079, 0.273, -0.062], [0.025, 0.029, 0.026], 0.03))),
@@ -437,7 +448,7 @@ const GOAT: StockBuild = {
     },
     far: {
       trunk: {
-        path: row([-0.12, -0.07, -0.01, 0.04, 0.08], (z) => 0.244 + 0.12 * Math.max(0, -z - 0.045)),
+        path: row([-0.12, -0.07, -0.01, 0.035, 0.064], (z) => 0.244 + 0.12 * Math.max(0, -z - 0.045)),
         back: [0.6, 1.1, half],
         front: [0.7, half],
         seg: 11,
@@ -477,7 +488,6 @@ const GOAT: StockBuild = {
   root: [0, 0.264, 0.092],
   run: { length: 0.127, way: 1.06 },
   lip: [0, 0.3245, 0.246],
-  open: -0.5,
   tail: { root: [0, 0.296, -0.158], length: 0.052, way: 2.2 },
   stride: 0.21,
   pace: 0.19,
@@ -524,7 +534,8 @@ export function goatArt(coat: number, level: AnimalLevel, young = false): Animal
   const [body, head, tail] = [new Hide(tall), new Hide(tall), new Hide(tall)];
   const own = (_p: V3, n: V3): number => tone(c.coat, c.under, 0.75 * step(0.15, -0.8, n[1]));
   // An eel stripe from the withers to the tail.
-  const stripe = (p: V3, n: V3): number => 0.0085 * k - Math.abs(p[0]) - (n[1] < 0.3 ? 1 : 0);
+  const stripe = (p: V3, n: V3): number =>
+    0.0085 * k - Math.abs(p[0]) - (n[1] < 0.3 ? 1 : 0) - step(-0.12 * k, -0.15 * k, p[2]) * 0.012 * k;
   const paint: Paint = (p, n) => tone(own(p, n), c.dark, 0.95 * mask(stripe(p, n), 0.0028 * k));
   body.wear('hair');
   lay(
@@ -534,7 +545,7 @@ export function goatArt(coat: number, level: AnimalLevel, young = false): Animal
     near ? softly(stripe, 0.0028 * k, paint) : undefined,
     (p) => p[2] > b.root[2] && f.neckField(p[0], p[1], p[2]) < -0.016 * k,
   );
-  if (!young) flankHair(body, c, near, f, own);
+  if (!young && near) flankHair(body, c, f, own);
   head.wear('hair');
   lay(head, f.neck, own, undefined, (p) => f.headThere(p[0], p[1], p[2]) < -0.006 * k);
   onHead(head, b, () => goatFace(head, c, near, young, f));
@@ -553,53 +564,39 @@ export function goatArt(coat: number, level: AnimalLevel, young = false): Animal
   return stockArt(b, { body, head, tail }, limbs);
 }
 
-/** Long hair hung from the flanks in points, longest behind the elbow: it grows out of the coat above it and thins away at both ends. */
-function flankHair(
-  h: Hide,
-  c: GoatCoat,
-  near: boolean,
-  { light }: Forms,
-  own: (p: V3, n: V3) => number,
-): void {
-  const n = near ? 17 : 6;
-  const tip = tone(c.coat, c.under, 0.8);
-  for (const s of [-1, 1]) {
-    const col = Array.from({ length: n + 1 }, (_, i) => {
-      const t = i / n;
-      const z = 0.078 - 0.176 * t;
-      const at = (a: number, lift: number): [V3, V3] =>
-        touch(light, [0, 0.24, z], [Math.sin(a) * s, Math.cos(a), 0], lift);
-      const full = Math.sin(Math.PI * Math.min(1, 0.06 + 0.92 * t)) ** 0.7;
-      const [p, m, q] = [at(1.72, -0.0006), at(1.98, 0.002 * full), at(2.22, 0.0055 * full)];
-      const wild = Math.sin(i * 31.7 + s * 2) * 0.5 + 0.5;
-      const len = (near ? (i % 2 ? 0.042 : 0.017) + 0.012 * wild : 0.03) * full * (1.15 - 0.35 * t);
-      const hem: V3 = [q[0][0] * 0.97, q[0][1] - len, z - 0.007];
-      return { p, m, q, hem };
-    });
-    for (let i = 0; i < n; i++) {
-      const [a, b] = [col[i]!, col[i + 1]!];
-      const quad = (
-        [p, np]: [V3, V3],
-        [q, nq]: [V3, V3],
-        [r, nr]: [V3, V3],
-        [t, nt]: [V3, V3],
-        up: Paint,
-        low: Paint,
-      ): void => {
-        h.two(p, np, up, q, nq, up, t, nt, low);
-        h.two(p, np, up, t, nt, low, r, nr, low);
-      };
-      h.wear('hair');
-      quad(a.p, b.p, a.m, b.m, own, own);
-      h.wear('fur');
-      quad(a.m, b.m, a.q, b.q, own, own);
-      for (const w of [
-        [s, -0.05, 0],
-        [-s, -0.3, 0],
-      ] as V3[])
-        quad([a.q[0], w], [b.q[0], w], [a.hem, w], [b.hem, w], w[0] === s ? own : tip, tip);
-    }
-  }
+/** Long hair hung from the flanks in locks, one row over another, no two of a length: longest behind the elbow. */
+function flankHair(h: Hide, c: GoatCoat, { light }: Forms, own: (p: V3, n: V3) => number): void {
+  const n = 8;
+  h.wear('fur');
+  for (const s of [-1, 1])
+    for (const [row, a, long] of [
+      [0, 2.16, 0.046],
+      [1, 1.9, 0.056],
+    ] as const)
+      for (let i = 0; i < n; i++) {
+        const t = (i + 0.5 * row) / n;
+        const wild = 0.5 + 0.5 * Math.sin(i * 31.7 + row * 12.3 + s * 2);
+        const full = 0.5 + 0.5 * Math.sin(Math.PI * Math.min(1, 0.12 + 0.86 * t));
+        // (Its root is in the coat, where no edge shows, and it lies in the same light.)
+        const from: V3 = [0, 0.24, 0.07 - 0.172 * t];
+        const [p, out] = touch(light, from, [Math.sin(a) * s, Math.cos(a), 0], -0.0032);
+        h.lock({
+          from: p,
+          to: [
+            p[0] * (0.99 - 0.06 * row),
+            p[1] - long * full * (0.72 + 0.5 * wild),
+            p[2] - 0.011 - 0.012 * wild,
+          ],
+          out,
+          w: 0.0135 + 0.005 * wild,
+          belly: 0.0042,
+          root: 0.5,
+          paint: own(p, out),
+          tip: tone(c.coat, c.under, 0.45 + 0.3 * wild),
+          both: true,
+          round: 0.25,
+        });
+      }
 }
 
 function goatFace(
@@ -649,20 +646,20 @@ function goatFace(
       const [at, out] = touch(f, [0, 0.378, 0.1845], [s, 0.1, 0.05]);
       // The yellow eye, its pupil lying across it.
       mildEye(h, {
-        at: add(at, out, -0.0012),
-        out: norm([s, 0.2, 0.28]),
+        at: add(at, out, young ? -0.0034 : -0.0012),
+        out: norm([s, 0.2, young ? 0.36 : 0.28]),
         r: young ? 0.0098 : 0.0077,
-        iris: young ? 0x4a3420 : 0x94742f,
-        low: young ? 0x9c6f35 : 0xe0ba5a,
+        iris: young ? 0x3a281a : 0x94742f,
+        low: young ? 0x74512b : 0xe0ba5a,
         pupil: 0x1c1512,
         slit: true,
-        lid: young ? 0.18 : 0.42,
+        lid: young ? 0.24 : 0.42,
         lidPaint: tone(c.coat, 0x3a2a26, 0.3),
-        slant: 0.2,
+        slant: young ? 0.05 : 0.2,
       });
       const [np, nn] = touch(f, [0, 0.339, 0.241], [s * 0.45, 0.16, 0.88], 0.0004);
       h.spot(np, nn, 0.0029, 0.0002, 6, 0x4a3230, 1.5, s * 0.8);
-      const lip = [0.04, 0.35, 0.7, 1].map((t) =>
+      const lip = [0.04, 0.18, 0.32, 0.46, 0.6, 0.74, 0.87, 1].map((t) =>
         touch(
           f,
           [0, 0.3315 + 0.006 * t, 0.239 - 0.018 * t],
@@ -670,7 +667,7 @@ function goatFace(
           0.0007,
         ),
       );
-      brushLine(h, lip, (t) => 0.0015 * (1 - 0.4 * t), 0x5a4340);
+      brushLine(h, lip, (t) => 0.0014 * (1 - 0.6 * t), tone(0x5a4340, c.under, 0.35));
     } else
       for (const z of [1, -1])
         h.tri3(
@@ -719,9 +716,9 @@ function goatFace(
       for (const [x, z, len, i] of beard)
         h.lock({
           from: [x, 0.3275, z],
-          to: [x * 1.5, 0.3275 - 0.062 * len, z - 0.012],
+          to: [x * 0.9, 0.3275 - 0.058 * len, z - 0.014],
           out: [x * 90, 0.1, 1],
-          w: near ? 0.0072 : 0.0095,
+          w: near ? 0.0086 : 0.0095,
           belly: 0.004,
           root: 0.85,
           paint: tone(c.beard, c.under, 0.1 * i),
@@ -733,28 +730,39 @@ function goatFace(
   );
 }
 
-/** A tail that stands up, and shows its white side. */
+/** A short tail that stands up: a stub in a brush of hair, dark over it and white below. */
 function goatTail(h: Hide, c: GoatCoat, near: boolean, b: StockBuild, k: number): void {
   const { root } = b.tail;
   h.wear('fur');
-  const at = (up: number, back: number): V3 => [0, root[1] + up * k, root[2] - back * k];
-  for (const [x, len] of near
-    ? ([
-        [0, 1],
-        [-0.0065, 0.82],
-        [0.0065, 0.82],
-      ] as const)
-    : ([[0, 1]] as const))
-    for (const s of [1, -1])
-      h.lock({
-        from: add(at(-0.004, -0.006), [x * 0.6 * k, 0, 0]),
-        to: add(at(0.042 * len, 0.028 * len), [x * 1.6 * k, 0, 0]),
-        out: [x * 40, s * 0.55, -s],
-        w: (near ? 0.0105 : 0.014) * k,
-        belly: 0.006 * k,
-        root: 0.75,
-        paint: s > 0 ? c.dark : tone(c.coat, 0xffffff, 0.3),
-        tip: c.coat,
-        round: 0.6,
-      });
+  const at = (up: number, back: number, x = 0): V3 => [x * k, root[1] + up * k, root[2] - back * k];
+  const pale = tone(c.coat, 0xffffff, 0.35);
+  h.bar(
+    [at(-0.006, -0.01), at(0.014, 0.006), at(0.032, 0.017)],
+    [0.0085 * k, 0.0078 * k, 0],
+    near ? 6 : 3,
+    c.coat,
+  );
+  if (!near) return;
+  for (const [x, len, s] of [
+    [0, 1, 1],
+    [-0.005, 0.86, 1],
+    [0.005, 0.9, 1],
+    [-0.0085, 0.72, 0],
+    [0.0085, 0.7, 0],
+    [0, 0.84, -1],
+    [-0.0055, 0.7, -1],
+    [0.0055, 0.74, -1],
+  ] as const)
+    h.lock({
+      from: at(0.004, 0.001 + 0.004 * s, x * 0.7),
+      to: at(0.042 * len, 0.024 * len - 0.003 * s, x * 1.25),
+      out: [x * 160, s * 0.55, s === 0 ? -0.2 : -s],
+      w: 0.0062 * k,
+      belly: 0.0045 * k,
+      root: 0.9,
+      paint: s > 0 ? c.dark : s < 0 ? pale : c.coat,
+      tip: s > 0 ? tone(c.dark, c.coat, 0.5) : c.coat,
+      both: true,
+      round: 0.6,
+    });
 }

@@ -109,8 +109,8 @@ export function setWhip(
 
 /** A step of a surface id for what moves of itself on a neck's part: 2 of them half way, 3 all the way (an ear's tip, a jaw). */
 export const MOVER = 64;
-/** The share of a neck's run over which its root's turn comes in, and either side of the poll the head's. */
-const NECK_ROOT = [-0.15, 0.6] as const;
+/** The share of a neck's run over which its root's turn comes in (nearly all of it: a neck curves), and either side of the poll the head's. */
+const NECK_ROOT = [-0.25, 0.95] as const;
 const NECK_POLL = 0.3;
 /** How much longer a neck gets for each radian its root goes down past the first bit (a share of its run). */
 const NECK_REACH = [0.45, 0.19] as const;

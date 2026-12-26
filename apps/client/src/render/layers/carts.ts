@@ -4,26 +4,33 @@
 // standing at the front board and a pony between the shafts whose legs walk in step with the ground
 // it covers. The sim moves carts a tile at a time; here they glide on a damped follow and turn at a
 // pony's pace, tilting with the slope, so they feel calm and heavy rather than skating.
-// The pony on jointed legs (packages/art/src/quadGait.ts) at a walk or a trot in time with the
-// cart's speed, its feet planted, leaning into the collar while it pulls and standing square at rest.
+// The pony on jointed legs at a walk, a trot or a canter in time with the cart's speed (packages/art/src/cartGait.ts),
+// her feet kept where they were put down, leaning into the collar while she pulls; at rest she stands as she stopped,
+// a hind foot on its toe, an ear at the flies (packages/art/src/stockMotion.ts).
 import {
   animalArt,
   cartBodyGeometry,
   cartLoadGeometry,
   cartWheelGeometry,
   CARTER_SEAT,
-  CART_CANTER,
   cartGait,
   cartStrides,
   kitById,
-  mixQuadPose,
+  newFooting,
   newQuadPose,
+  newStockLook,
+  newStockMatrices,
+  newStockMood,
   PONY_OFFSET,
-  quadGait,
-  quadRest,
+  poseFarmBeast,
+  quadSolve,
+  stockLook,
+  stockStep,
   WHEEL_RADIUS,
   WHEEL_X,
+  type CartGaitName,
   type CartStrides,
+  type Footing,
 } from '@qoti/art';
 import { content } from '@qoti/content';
 import { AGENT_STRIDE, AgentAnim } from '@qoti/sim';
@@ -45,7 +52,7 @@ import { hash2 } from '../coords';
 import { createWorldEnv } from '../env';
 import { createFigureMaterial } from '../material';
 import { FramePool } from '../pool';
-import { animalNear, eachPool, pushQuad, quadPools, walkStride, type QuadPools } from './animals';
+import { animalNear, eachPool, pushBeast, quadPools, walkStride, type QuadPools } from './animals';
 import { groundY } from '../surface';
 import { blobChannel, type BlobChannel } from './blobs';
 import type { LayerContext, RenderLayer } from './types';
@@ -98,10 +105,19 @@ export interface CartTrack {
   /** The pony's step: P11H counts it in cycles of its gait. */
   gait: number;
   speed: number;
-  /** How far the walk has taken over from standing, and the trot from the walk (0 to 1). */
+  /** How far going has taken over from standing (0 to 1), and how fast she goes at more than a walk. */
   move?: number;
-  trot?: number;
-  canter?: number;
+  run?: number;
+  /** Her gait, the one before it and how far this one has taken over. */
+  pace?: CartGaitName;
+  was?: CartGaitName;
+  fade?: number;
+  stride?: number;
+  /** A hind foot resting on its toe, and her feet where they stand. */
+  cock?: number;
+  feet?: Footing;
+  /** How a cycle of her step turns her (rad). */
+  turn?: number;
   seen: number;
   variant: number;
 }
@@ -140,11 +156,12 @@ export function cartsLayer(): CartsLayer {
   const carters: FramePool[] = [];
   // The ponies' and the carters' near make, built when a cart first comes that close.
   const nearPonies: (QuadPools | undefined)[] = [];
-  // The pony's poses this frame (stand, walk, trot, and the blend).
-  const stand = newQuadPose();
-  const walkPose = newQuadPose();
-  const trotPose = newQuadPose();
+  // The pony this frame: her pose, what she is about, and her parts.
   const pose = newQuadPose();
+  const mood = newStockMood();
+  const look = newStockLook();
+  const parts = newStockMatrices();
+  const place = { x: 0, z: 0, heading: 0, size: 1 };
   const strides: CartStrides = { walk: 0, trot: 0, canter: 0 };
   const nearCarters: (FramePool | undefined)[] = [];
   let near = 0;
@@ -276,6 +293,7 @@ export function cartsLayer(): CartsLayer {
       // Face the way it is rolling when it rolls, else the frame's heading; turn at a pony's pace.
       const want = dist > 0.0005 ? Math.atan2(dx, dz) : heading;
       const turn = angleDelta(t.heading, want);
+      const was = t.heading;
       t.heading += Math.max(-TURN_RATE * dt, Math.min(TURN_RATE * dt, turn));
       t.wheel += dist / WHEEL_RADIUS;
 
@@ -301,29 +319,26 @@ export function cartsLayer(): CartsLayer {
       // the speed within the legs' reach so the feet stay planted, and a change of gait blends.
       const rolling = t.speed > 0.05;
       const walkS = walkStride(art);
-      const gaitWant = cartGait(legs, walkS, t.speed);
-      const ease = (v: number | undefined, to: boolean, rate: number): number =>
-        (v ?? 0) + ((to ? 1 : 0) - (v ?? 0)) * Math.min(1, dt * rate);
-      t.trot = ease(t.trot, gaitWant !== 'walk', 3);
-      t.canter = ease(t.canter, gaitWant === 'canter', 2);
-      t.move = ease(t.move, rolling, 4);
-      const st = cartStrides(legs, walkS, t.speed, strides);
-      const s1 = st.walk + (st.trot - st.walk) * t.trot;
-      const stride = s1 + (st.canter - s1) * t.canter;
-      t.gait += dist / stride;
-      const breath = clock * 0.3 + (id % 7) / 7;
-      quadRest(legs, 'stand', breath, stand);
-      let cur = stand;
-      if (t.move > 0.01) {
-        let go = quadGait(legs, 'walk', t.gait, st.walk, walkPose);
-        if (t.trot > 0.01)
-          go = mixQuadPose(go, quadGait(legs, 'trot', t.gait, st.trot, trotPose), t.trot, walkPose);
-        if (t.canter > 0.01)
-          go = mixQuadPose(go, quadGait(legs, CART_CANTER, t.gait, st.canter, trotPose), t.canter, walkPose);
-        cur = mixQuadPose(stand, go, t.move, pose);
-        // Leaning into the collar: the body a touch nose down and forward while it pulls.
-        cur.pitch += 0.05 * t.move;
+      const gait = cartGait(legs, walkS, t.speed);
+      if (gait !== (t.pace ?? 'walk')) {
+        t.was = t.pace ?? 'walk';
+        t.fade = 0;
       }
+      t.pace = gait;
+      const ease = (v: number | undefined, to: number, rate: number): number =>
+        (v ?? 0) + (to - (v ?? 0)) * Math.min(1, dt * rate);
+      t.fade = Math.min(1, (t.fade ?? 1) + dt / 0.45);
+      t.move = ease(t.move, rolling ? 1 : 0, 4);
+      t.run = ease(t.run, gait === 'walk' ? 0 : gait === 'trot' ? 0.6 : 1, 2.5);
+      const stride = (t.stride = ease(
+        t.stride ?? walkS,
+        cartStrides(legs, walkS, t.speed, strides)[gait],
+        6,
+      ));
+      const cycles = dist / stride;
+      t.gait += cycles;
+      if (cycles > 1e-5) t.turn = ease(t.turn, Math.max(-2, Math.min(2, (t.heading - was) / cycles)), 10);
+      t.cock = ease(t.cock, t.move < 0.1 && Math.sin(clock * 0.06 + id * 1.7) > 0.1 ? 1 : 0, 1.3);
       const bob = rolling
         ? Math.abs(Math.sin(t.gait * Math.PI * 2)) * 0.018
         : Math.sin(clock * 1.3 + id) * 0.003;
@@ -341,29 +356,51 @@ export function cartsLayer(): CartsLayer {
         at(base, CARTER_SEAT[0], CARTER_SEAT[1] - 0.06 + bob * 0.5, CARTER_SEAT[2], 0, m),
       );
 
-      // The pony: its head low and nodding with the step while it pulls, up and idling at rest.
+      // The pony: her head low and nodding with the step while she pulls, up and idling at rest.
       e.set(0, h, 0);
       q.setFromEuler(e);
       p.set(ponyX, py, ponyZ);
       base.compose(p, q, one);
-      const nod = Math.sin(t.gait * Math.PI * 4) * (0.05 - 0.03 * t.trot) * t.move;
-      const idle = Math.sin(clock * 0.7 + id) * 0.05 * (1 - t.move);
-      const headPitch = 0.1 + 0.12 * t.move + nod + idle - cur.pitch * 0.85;
+      place.x = ponyX;
+      place.z = ponyZ;
+      place.heading = h;
+      t.feet ??= newFooting();
+      stockStep(
+        legs,
+        {
+          kind: 'pony',
+          gait,
+          was: t.was,
+          fade: t.fade,
+          stride,
+          phase: t.gait,
+          move: t.move,
+          clock,
+          seed: id,
+          cock: t.cock,
+          footing: t.feet,
+          place,
+          ahead: stride,
+          turn: t.turn,
+          dt,
+          pace: dt > 0 ? cycles / dt : 0,
+        },
+        pose,
+      );
+      // Leaning into the collar: the body a touch nose down while it pulls.
+      pose.pitch += 0.035 * t.move;
+      quadSolve(legs, pose);
+      mood.move = t.move;
+      mood.run = t.run * t.move;
+      mood.phase = t.gait;
+      stockLook(art, 'pony', mood, clock, id, look);
+      look.neck += 0.09 * t.move * (1 - t.run);
+      poseFarmBeast(art, pose, look, base, parts);
       const dx0 = ponyX - camPos.x;
       const dz0 = ponyZ - camPos.z;
       const far2 = dx0 * dx0 + dz0 * dz0 + (py - camPos.y) * (py - camPos.y);
       const detail = ctx.env?.detailDistance ?? 80;
-      const tailSwing = Math.sin(clock * 0.9 + id) * 0.06 + cur.roll * 2;
-      pushQuad(
-        pony,
-        cur,
-        base,
-        headPitch,
-        0,
-        tailSwing,
-        0.04 + 0.12 * t.trot * t.move,
-        far2 < detail * detail ? 'jointed' : 'whole',
-      );
+      pushBeast(pony, parts, far2 < detail * detail ? 'jointed' : 'whole');
       // One long soft blob under the cart and its pony (render/layers/blobs.ts).
       blobs?.push(
         (cx + ponyX) / 2,

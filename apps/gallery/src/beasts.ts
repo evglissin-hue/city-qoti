@@ -500,7 +500,12 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
             cell.pose = rest(r, (s * 0.28) % 1);
           },
         });
-    if (arts.get(level)!.graze !== undefined && (!pick.length || (pick as string[]).includes('graze')))
+    // (The farm's own graze is one of its acts.)
+    if (
+      !beast.stock &&
+      arts.get(level)!.graze !== undefined &&
+      (!pick.length || (pick as string[]).includes('graze'))
+    )
       rows.push({
         name: 'graze',
         make: (cell, s) => {
@@ -575,7 +580,7 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
           t: 0,
         });
     // Grazing: standing with the head down at the grass.
-    if (!old && arts.get(level)!.graze !== undefined)
+    if (!old && !beast.stock && arts.get(level)!.graze !== undefined)
       for (const [view, yaw] of [
         ['grazing side', SIDE],
         ['grazing three-quarter', QUARTER],
@@ -693,6 +698,8 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
   // `&map=5`: which map a pied hide wears (coatPaint.ts, `hideMap`).
   const map = Number(q.get('map') ?? 0);
   const off = q.get('off') === '1' ? -1 : 1;
+  // `&seed=4`: another of its kind, which does the same things at other times and in its own way.
+  const seed = Number(q.get('seed') ?? 3);
   const text = `beasts: ${name}, ${sheet}${sheet === 'motion' ? `, ${level}` : ''}`;
 
   // Each row's planted feet, gathered once (the frames before a cell and the cell itself).
@@ -730,14 +737,14 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
         phase: going ? c.t : 0.12,
         move: mood.move,
         clock: seconds,
-        seed: 3,
+        seed,
         graze: mood.graze,
         cock: c.motion === 'cock' ? 1 : 0,
       },
       pose,
     );
-    stockDown(a.legs, pose, mood.rest, seconds * 0.28, pose);
-    stockLook(art, kind, mood, seconds, 3, look);
+    stockDown(art, pose, mood.rest, seconds * 0.28, pose);
+    stockLook(art, kind, mood, seconds, seed, look);
     look.map = map;
     poseFarmBeast(art, pose, look, base, farmOut);
     bend(p.body, farmOut.bend.body);

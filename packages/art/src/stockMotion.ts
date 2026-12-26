@@ -16,6 +16,7 @@ import {
   newQuadPose,
   QUAD_GAITS,
   quadCenter,
+  quadFoot,
   quadGait,
   quadHeight,
   quadRest,
@@ -234,6 +235,8 @@ const GAITS = Object.fromEntries(Object.entries(TEMPERS).map(([kind, t]) => [kin
   StockKind,
   Record<QuadGaitName, QuadGaitDef>
 >;
+// (On the road she is longer in the air, for there are miles to do: cartGait.ts.)
+GAITS.pony.canter = { ...GAITS.pony.canter, duty: CART_CANTER.duty };
 
 /** A kind's own way at a gait: the shared beats, its own back and neck. */
 export const stockGait = (kind: StockKind, gait: QuadGaitName): QuadGaitDef => GAITS[kind][gait];
@@ -347,25 +350,59 @@ const kneeling = newQuadPose();
 const lying = newQuadPose();
 
 /**
+ * Down as they lie: the belly on the ground, the forelegs folded with the knee ahead and the hoof under the elbow; over on
+ * one hip, so that both hind legs come out on the side that is `side`, the near hock on the ground and its hoof by the
+ * belly (0 for square on the breastbone, the hocks behind).
+ */
+function couch(art: AnimalArt, breath: number, side: number, out: QuadPose): QuadPose {
+  const { legs } = art.quad!;
+  quadRest(legs, 'lie', breath, out);
+  const swell = Math.sin(TAU * breath);
+  out.rise = -0.97 * (art.belly ?? -out.rise) + 0.004 * quadHeight(legs) * swell;
+  out.pitch = 0;
+  out.roll = side * 0.13;
+  // (The hips lie over further than the shoulders, and the back is a little round to that side.)
+  bendBack(legs, out, 0.05 + 0.006 * swell, side * 0.13, -side * 0.09);
+  for (let i = 0; i < 4; i++) {
+    const { pivot, upper, lower } = legs[i]!;
+    // The knee or the hock comes to the ground, as high as it is thick; and the hoof lies there too.
+    const knob = 0.13 * upper;
+    const high = pivot[1] + out.rise + pivot[0] * Math.sin(out.roll);
+    const turn = (up: number, long: number): number => Math.acos(clamp(up / long, -0.3, 1));
+    const flat = turn(knob * 0.4, lower);
+    if (i < 2) {
+      out.upper[i] = turn(high - knob, upper);
+      out.lower[i] = -flat;
+      out.splay[i] = -out.roll;
+    } else {
+      const back = side ? -0.86 : -turn(high - knob, upper);
+      out.upper[i] = back;
+      out.lower[i] = flat;
+      out.splay[i] = side * turn(high - knob, upper * Math.cos(back)) - out.roll;
+    }
+    out.planted[i] = false;
+    out.hoof[i] = out.lower[i]! * 0.22;
+    quadFoot(legs, out, i, out.feet[i]);
+  }
+  return out;
+}
+
+/**
  * Down (`down` 0 on its feet to 1 lying) through the forelegs' knees, the hind legs after, and up the same way back,
- * the hind first: over whatever pose it stood in. `breath` is its breath (cycles), `side` the hip it lies over on.
+ * the hind first: over whatever pose it stood in. `breath` is its breath (cycles), `side` the side its hind legs lie to.
  */
 export function stockDown(
-  legs: QuadLegs,
+  art: AnimalArt,
   from: QuadPose,
   down: number,
   breath: number,
   out: QuadPose,
-  side: 1 | -1 = 1,
+  side: -1 | 0 | 1 = 1,
 ): QuadPose {
   if (down <= 0.001) return from;
-  quadRest(legs, 'kneel', breath, kneeling);
+  quadRest(art.quad!.legs, 'kneel', breath, kneeling);
   if (down < 0.5) return mixQuadPose(from, kneeling, smooth(0, 0.5, down), out);
-  quadRest(legs, 'lie', breath, lying);
-  // Not square on the breastbone: over on one hip, the back a little round to that side.
-  lying.roll += side * 0.1;
-  bendBack(legs, lying, 0.05 + 0.006 * Math.sin(TAU * breath), side * 0.13, side * 0.1);
-  return mixQuadPose(kneeling, lying, smooth(0.5, 1, down), out);
+  return mixQuadPose(kneeling, couch(art, breath, side, lying), smooth(0.5, 1, down), out);
 }
 
 const tread: { s: StockStep | null; legs: QuadLegs | null; high: number } = { s: null, legs: null, high: 0 };
@@ -599,7 +636,9 @@ export function stockLook(
   out.yaw += m.rest * (1 - m.sleep) * 0.42 * Math.sin(clock * 0.085 + seed);
   if (m.sleep > 0) {
     const round = seed % 3 !== 0;
-    to(m.sleep * m.rest, round ? 0.5 : (art.graze ?? 0.8) * 0.62, round ? 0.3 : -0.2);
+    // (The chin laid on the ground, or the nose on its own flank.)
+    const [root, poll] = round || !art.chin ? [0.5, 0.3] : art.chin;
+    to(m.sleep * m.rest, root, poll);
     out.yaw += m.sleep * m.rest * aside * (round ? 1.25 : 0.12);
   }
   // At the grass: a sweep from side to side, a tug at each mouthful, and now and then up a little to chew.
@@ -609,7 +648,7 @@ export function stockLook(
   to(
     m.graze,
     (art.graze ?? 0.8) - 0.05 * tug - 0.3 * chewing,
-    (art.grazePoll ?? 0) + 0.06 * tug + 0.1 * chewing,
+    (art.grazePoll ?? 0) + 0.06 * tug + 0.14 * chewing,
   );
   out.yaw +=
     m.graze *

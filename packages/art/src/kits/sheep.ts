@@ -167,8 +167,10 @@ const FLEECE: StockBuild = {
     // A broad level back, wool on the haunches and the shoulders, a belly that hangs a little.
     limb([0, 0.306, -0.11], [0, 0.306, 0.055], 0.046, 0.044, 0.06, 1.4),
     both(egg([0.066, 0.2, -0.115], [0.046, 0.06, 0.06], 0.05)),
-    both(egg([0.06, 0.205, 0.082], [0.042, 0.058, 0.05], 0.05)),
+    both(egg([0.058, 0.205, 0.07], [0.042, 0.058, 0.05], 0.05)),
     egg([0, 0.188, -0.015], [0.08, 0.052, 0.11], 0.05),
+    // One deep breast, not two.
+    egg([0, 0.216, 0.105], [0.068, 0.062, 0.058], 0.06),
   ],
   neck: [
     limb([0, 0.256, 0.07], [0, 0.312, 0.186], 0.08, 0.045, 0),
@@ -203,7 +205,7 @@ const FLEECE: StockBuild = {
     },
     far: {
       trunk: {
-        path: zs([-0.115, -0.05, 0.02, 0.09], () => 0.244),
+        path: zs([-0.115, -0.05, 0.015, 0.075], () => 0.244),
         back: [0.5, 1, half],
         front: [0.55, 1.05, half],
         seg: 13,
@@ -228,7 +230,6 @@ const FLEECE: StockBuild = {
   root: [0, 0.262, 0.112],
   run: { length: 0.108, way: 0.6 },
   lip: [0, 0.256, 0.326],
-  open: -0.42,
   tail: { root: [0, 0.29, -0.2], length: 0.075 },
   stride: 0.19,
   pace: 0.18,
@@ -289,7 +290,7 @@ const SHORN: StockBuild = {
     },
     far: {
       trunk: {
-        path: zs([-0.135, -0.08, -0.01, 0.045, 0.092], () => 0.248),
+        path: zs([-0.135, -0.08, -0.015, 0.035, 0.07], () => 0.248),
         back: [0.6, 1.1, half],
         front: [0.7, half],
         seg: 11,
@@ -399,7 +400,6 @@ const LAMB: StockBuild = {
   root: [0, 0.184, 0.056],
   run: { length: 0.07, way: 0.88 },
   lip: [0, 0.267, 0.299],
-  open: -0.3,
   tail: { root: [0, 0.196, -0.09], length: 0.118 },
   stride: 0.13,
   pace: 0.24,
@@ -484,11 +484,11 @@ function paintFace(
     // Gold with the pupil lying across it on a dark face, dark on a pale one; the lid low, for she is a sheep.
     const [at, out] = touch(f, [0, 0.316, 0.249], [s, 0.1, 0.05]);
     mildEye(h, {
-      at: add(at, out, -0.0014),
-      out: norm([s, 0.2, 0.26]),
+      at: add(at, out, young ? -0.0038 : -0.0014),
+      out: norm([s, 0.2, young ? 0.34 : 0.26]),
       r: young ? 0.0118 : 0.0088,
       iris: dark ? 0x2c1f19 : 0x5c3d1f,
-      low: dark ? 0x84583a : 0xc9954a,
+      low: young ? 0x5e3f2c : dark ? 0x84583a : 0xc9954a,
       pupil: dark ? undefined : 0x17110f,
       slit: true,
       lid: young ? 0.16 : 0.3,
@@ -497,7 +497,7 @@ function paintFace(
     });
     const [np, nn] = touch(f, [0, my, mz], [s * 0.42, 0.12, 0.9], 0.0004);
     h.spot(np, nn, 0.0034, 0.0002, 6, tone(br.muzzle, 0x1d1416, 0.75), 1.5, s * 0.9);
-    const lip = [0.02, 0.3, 0.6, 1].map((t) =>
+    const lip = [0.02, 0.16, 0.3, 0.44, 0.58, 0.72, 0.86, 1].map((t) =>
       touch(
         f,
         [0, my - 0.0075 + 0.007 * t, mz - 0.002 - 0.02 * t],
@@ -556,9 +556,7 @@ function horn(h: Hide, br: Breed, near: boolean): void {
   ];
   h.wear('warm');
   for (const s of [-1, 1]) {
-    const pts = (near ? turns : turns.filter((_, i) => i % 2 === 0 || i === 7)).map(
-      ([x, y, z, r]) => [[s * x, 0.33 + y, 0.215 + z] as V3, r] as const,
-    );
+    const pts = turns.map(([x, y, z, r]) => [[s * x, 0.33 + y, 0.215 + z] as V3, r] as const);
     const ringed: Paint = (p) =>
       tone(br.horn, 0x86694f, 0.3 + 0.34 * Math.sin((p[1] + p[2] * 0.6 + Math.abs(p[0]) * 0.4) * 330));
     if (near)
@@ -574,7 +572,7 @@ function horn(h: Hide, br: Breed, near: boolean): void {
       h.bar(
         pts.map(([p]) => p),
         pts.map(([, r]) => r),
-        4,
+        3,
         ringed,
       );
   }
@@ -601,9 +599,10 @@ function tailOf(h: Hide, br: Breed, near: boolean, b: StockBuild, guise: 'fleece
   const back = young ? 0.012 : 0.01;
   const shape = form([
     limb(
-      [0, root[1] - 0.004, root[2] + 0.008],
+      // (From well inside the rump, and stout: it is swung right up, and must not come away.)
+      [0, root[1] - 0.003, root[2] + (young ? 0.016 : 0.008)],
       [0, root[1] - length * 0.3, root[2] - back],
-      wide * 0.72,
+      wide * (young ? 1.05 : 0.72),
       wide,
       0,
     ),
@@ -624,7 +623,10 @@ function tailOf(h: Hide, br: Breed, near: boolean, b: StockBuild, guise: 'fleece
     cast(
       f,
       spine(
-        [[0, root[1], root[2] + 0.004], ...downs.map((t): V3 => [0, root[1] - length * t, root[2] - back])],
+        [
+          [0, root[1], root[2] + (young ? 0.01 : 0.004)],
+          ...downs.map((t): V3 => [0, root[1] - length * t, root[2] - back]),
+        ],
         [half],
         near ? [0.8, half] : [half],
       ),
@@ -668,7 +670,7 @@ export function sheepArt(breed: number, level: AnimalLevel, guise: SheepGuise = 
   lay(body, f.trunk, paint, undefined, (p) => p[2] > b.root[2] && f.neckField(p[0], p[1], p[2]) < -0.022 * s);
   tailOf(tail, br, near, b, kind);
   const bare = kind === 'shorn';
-  const [wooled, legged] = young ? [0.155, 0.142] : bare ? [0.196, 0.15] : [0.17, 0.15];
+  const [wooled, legged] = young ? [0.142, 0.096] : bare ? [0.196, 0.15] : [0.17, 0.15];
   const limbs = formedLimbs(level, b.legs, {
     measures: b.measures,
     thigh: bare ? SHORN_THIGH : young ? LAMB_THIGH : undefined,

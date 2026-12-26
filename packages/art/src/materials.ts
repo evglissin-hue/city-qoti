@@ -384,6 +384,9 @@ const figureEdge = (lift: number): string => /* glsl */ `
   float qNear = 1.0 - smoothstep(${FIGURE_INK_NEAR.toFixed(1)}, ${FIGURE_INK_GONE.toFixed(1)}, length(qToEye));
   outgoingLight *= mix(${lift.toFixed(2)}, 1.0, uLampNight);
   float qInk = (1.0 - smoothstep(0.45, 1.35, qEdge)) * qNear * uFigureInk * mix(0.72, 0.3, uLampNight);
+#ifdef Q_COATS
+  qInk *= qCoatInk;
+#endif
   outgoingLight = mix(outgoingLight, outgoingLight * vec3(0.16, 0.12, 0.2), qInk);
 }`;
 

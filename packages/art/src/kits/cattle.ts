@@ -149,7 +149,7 @@ function spines(
   const e = ENDS[level];
   return {
     trunk: { path: trunk, back: [...e.trunk[0]], front: [...e.trunk[1]], seg: near ? 22 : 12 },
-    neck: { path: neck, back: [], front: near ? [0.6] : [], seg: near ? 18 : 9 },
+    neck: { path: neck, back: [], front: near ? [0.6] : [0.9], seg: near ? 18 : 9 },
     head: {
       path: face.map(([y, z]) => [0, 0.442 + (y - 0.442) * long, 0.318 + (z - 0.318) * long]),
       back: [...e.head[0]],
@@ -281,9 +281,9 @@ const COW: Build = {
         [0, 0.4, -0.24],
         [0, 0.375, -0.16],
         [0, 0.355, -0.08],
-        [0, 0.35, 0.01],
-        [0, 0.353, 0.09],
-        [0, 0.35, 0.16],
+        [0, 0.35, 0.0],
+        [0, 0.353, 0.07],
+        [0, 0.35, 0.128],
       ],
       [
         [0, 0.374, 0.14],
@@ -324,7 +324,7 @@ const CALF: Build = {
     both(limb([0.036, 0.228, 0.108], [0.041, 0.206, 0.082], 0.02, 0.02, 0.03, 0.84)),
     egg([0, 0.26, -0.136], [0.045, 0.042, 0.056], 0.032),
     both(egg([0.043, 0.288, -0.12], [0.011, 0.012, 0.017], 0.022, 0.1, -0.3)),
-    both(egg([0.021, 0.281, -0.194], [0.0095, 0.011, 0.011], 0.02)),
+    both(egg([0.0195, 0.278, -0.19], [0.0095, 0.011, 0.011], 0.036)),
     limb([0, 0.291, -0.12], [0, 0.29, -0.188], 0.012, 0.009, 0.028),
     both(egg([0.032, 0.226, -0.14], haunch ? [0.028, 0.06, 0.05] : [0.024, 0.056, 0.046], 0.035, 0.1)),
     carve(both(egg([0.079, 0.266, -0.078], [0.026, 0.026, 0.025], 0.03))),
@@ -400,9 +400,9 @@ const CALF: Build = {
       [
         [0, 0.258, -0.142],
         [0, 0.249, -0.09],
-        [0, 0.244, -0.03],
-        [0, 0.244, 0.03],
-        [0, 0.242, 0.09],
+        [0, 0.244, -0.035],
+        [0, 0.244, 0.02],
+        [0, 0.242, 0.064],
       ],
       [
         [0, 0.252, 0.07],
@@ -454,8 +454,19 @@ function paintFace(h: Hide, br: Breed, near: boolean, young: boolean, f: Field, 
     ? [...softly(blaze, 0.0022, paint), ...softly(nose, 0.045, paint)]
     : [...softly(ring, 0.06, paint), ...softly(nose, 0.045, paint)];
   h.wear('hide');
-  if (!near) lay(h, skin, paint);
-  else
+  if (!near) {
+    // Far, the blaze is one stroke of white down the face.
+    lay(h, skin, br.pied ? (p, n) => paint([0.055, p[1], p[2]], n) : paint);
+    if (br.pied) {
+      const at = (u: number): V3 => [
+        0,
+        0.452 - 0.092 * u * (young ? 0.86 : 1),
+        0.318 + 0.146 * u * (young ? 0.86 : 1),
+      ];
+      const down = [0.02, 0.35, 0.68, 0.94].map((u) => touch(f, at(u), [0, 0.87, 0.5], 0.0052));
+      brushLine(h, down, (t) => 0.024 + 0.026 * t, br.blaze);
+    }
+  } else
     jawed(h, young ? [0.36, 0.46] : [0.349, 0.484], young ? [0.398, 0.352] : [0.392, 0.354], () =>
       lay(h, skin, paint, marks),
     );
@@ -504,7 +515,7 @@ function paintFace(h: Hide, br: Breed, near: boolean, young: boolean, f: Field, 
       const [my, mz] = young ? [0.371, 0.444] : [0.36, 0.466];
       const [np, nn] = touch(f, [0, my, mz], [s * 0.62, 0.14, 0.86], 0.0004);
       h.spot(np, nn, 0.0064, 0.0004, 8, tone(br.nose, 0x3a1f22, 0.75), 1.5, s * 0.5);
-      const lip = [0.05, 0.3, 0.55, 0.8, 1].map((t) =>
+      const lip = [0.05, 0.18, 0.31, 0.44, 0.57, 0.7, 0.85, 1].map((t) =>
         touch(
           f,
           [0, my - 0.008 + 0.006 * t, mz - 0.035 * t],
@@ -670,10 +681,10 @@ function udder(h: Hide, br: Breed, near: boolean, { light, bodyField }: Forms): 
   h.wear('warm');
   const skin = tone(br.nose, 0xf0c0b0, br.pied ? 0.55 : 0.9);
   const bag = form([
-    both(egg([0.026, 0.234, -0.158], [0.032, 0.034, 0.058], 0)),
-    egg([0, 0.246, -0.168], [0.05, 0.032, 0.07], 0.03),
+    both(egg([0.027, 0.223, -0.15], [0.034, 0.04, 0.06], 0)),
+    egg([0, 0.24, -0.16], [0.052, 0.034, 0.074], 0.03),
   ]);
-  const path = (near ? [-0.2, -0.175, -0.15, -0.125] : [-0.19, -0.135]).map((z): V3 => [0, 0.24, z]);
+  const path = (near ? [-0.195, -0.17, -0.142, -0.115] : [-0.185, -0.125]).map((z): V3 => [0, 0.23, z]);
   const ends = near ? [0.6, PI / 2] : [PI / 2];
   lay(
     h,
@@ -688,16 +699,16 @@ function udder(h: Hide, br: Breed, near: boolean, { light, bodyField }: Forms): 
   );
   if (!near) return;
   for (const [x, z] of [
-    [0.026, -0.13],
-    [-0.026, -0.13],
-    [0.024, -0.182],
-    [-0.024, -0.182],
+    [0.027, -0.124],
+    [-0.027, -0.124],
+    [0.025, -0.176],
+    [-0.025, -0.176],
   ] as const)
     h.bar(
       [
-        [x, 0.21, z],
-        [x * 1.04, 0.19, z],
-        [x * 1.08, 0.178, z],
+        [x, 0.194, z],
+        [x * 1.04, 0.173, z],
+        [x * 1.08, 0.161, z],
       ],
       [0.0078, 0.0062, 0.0034],
       6,

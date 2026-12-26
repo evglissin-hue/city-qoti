@@ -524,21 +524,32 @@ function hoofOf(h: Hide, L: number, m: LegMeasures, near: boolean, paint: number
   const top = -L + r * 1.12;
   const pale = tone(paint, 0xd8c4a8, 0.28);
   const claw = (x: number, w: number, seg: number): void => {
-    const ring = (y: number, z: number, rx: number, rz: number): { p: V3; rx: number; ry: number } => ({
-      p: [x, y, z],
+    const ring = (
+      y: number,
+      z: number,
+      rx: number,
+      rz: number,
+      at = x,
+    ): { p: V3; rx: number; ry: number } => ({
+      p: [at, y, z],
       rx,
       ry: rz,
     });
+    // (Its top is inside the leg above it, all round: an open one is a hole with the grass showing through.)
     h.skin({
       rings: near
         ? [
-            ring(top + r * 0.08, r * 0.3, w * 0.7, r * 0.72),
-            ring(top - r * 0.1, r * 0.32, w * 0.86, r * 0.86),
+            ring(top + r * 0.14, r * 0.3, w * 0.5, r * 0.46, x * 0.5),
+            ring(top - r * 0.08, r * 0.33, w * 0.86, r * 0.88),
             ring(-L + r * 0.32, r * 0.44, w * 0.98, r * 1.1),
             ring(-L, r * 0.5, w, r * 1.2),
             ring(-L, r * 0.5, 0, 0),
           ]
-        : [ring(top, r * 0.3, w * 0.84, r * 0.84), ring(-L, r * 0.48, w, r * 1.16), ring(-L, r * 0.5, 0, 0)],
+        : [
+            ring(top + r * 0.12, r * 0.32, w * 0.54, r * 0.56),
+            ring(-L, r * 0.48, w, r * 1.16),
+            ring(-L, r * 0.5, 0, 0),
+          ],
       seg,
       up: [0, 0, 1],
       paint: near
@@ -601,7 +612,7 @@ export function formedLimbs(level: AnimalLevel, legs: QuadLegs, s: FormedLimb): 
         ]
       : [down(-U), down(-U + joint * 1.8), down(-U * 0.45), down(0), over(0.8)];
     const skin = cast(f, spine(run, near ? [0.8, Math.PI / 2] : [], near ? [0.6, 1.15, Math.PI / 2] : []), {
-      seg: near ? 11 : 5,
+      seg: near ? 10 : 5,
       turn: near ? 0 : 0.5,
       light: (x, y, z) => s.light(...out(Math.abs(x), y, z)),
     });
@@ -644,7 +655,7 @@ export function formedLimbs(level: AnimalLevel, legs: QuadLegs, s: FormedLimb): 
         [0, toe, m.hoof * 0.36],
       ]
     : [
-        [0, m.knee * 0.4, 0],
+        [0, m.knee * 0.3, 0],
         [0, -m.knee * 1.2, 0],
         [0, y + m.shank * 1.6, 0],
         [0, y, 0],
@@ -660,8 +671,9 @@ export function formedLimbs(level: AnimalLevel, legs: QuadLegs, s: FormedLimb): 
   ];
   lay(
     lower,
-    cast(shin, spine(run, near ? [0.7, Math.PI / 2] : [], []), {
-      seg: near ? 10 : 5,
+    // (Closed on top: looked down on, an open knee is a hole with the grass showing through it.)
+    cast(shin, spine(run, near ? [0.7, Math.PI / 2] : [Math.PI / 2], []), {
+      seg: near ? 9 : 5,
       turn: near ? 0 : 0.5,
       light: (x, y, z) => stood(jx + x, jy + y * cl + z * nl, jz - y * nl + z * cl),
     }),
