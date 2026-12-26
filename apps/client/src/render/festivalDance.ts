@@ -223,6 +223,8 @@ export interface Coming {
   speed?: number;
   /** The valley has only just been opened: whoever is there has been there a while. */
   settled?: boolean;
+  /** The babies there, and who has each of them. */
+  babies?: ReadonlyMap<number, number>;
   /** Everybody who lives near enough to come tonight, and about how many of them do (a share). */
   may?: readonly Guest[];
   share?: number;
@@ -232,6 +234,7 @@ let guests: ReadonlyMap<number, Guest> | null = null;
 let musician = 0;
 let pace = 1;
 let settled = false;
+let babies: ReadonlyMap<number, number> | null = null;
 let may: readonly Guest[] | null = null;
 let share = 1;
 /** What is looked for tonight, from which of them and on which ground. */
@@ -290,6 +293,7 @@ export function setFestivalGuests(next: ReadonlyMap<number, Guest> | null, of: C
   musician = of.musician ?? 0;
   pace = Math.max(1, of.speed ?? 1);
   settled = of.settled ?? false;
+  babies = of.babies ?? null;
   may = of.may ?? null;
   share = of.share ?? 1;
 }
@@ -717,19 +721,26 @@ export function festivalNear(id: number, x: number, z: number): boolean {
 /** Those there is no room for stop this far short of the crowd, some further back than others (tiles). */
 const SHORT = 0.5;
 const BACK = 3.5;
+/** A small one an old one has by the hand is this far to their side (tiles). */
+const BY_THE_HAND = 0.17;
 
 /**
- * Where a guest is at the festival who is not to go on to the spot the sim has them on: where the dance has them now;
- * or, when there is no room for them, right where they are, once they are near enough to hear the band (they stand
- * about in the street there and talk, like anybody). Null for one who is still on the way.
+ * Where a guest is at the festival who is not to go on to the spot the sim has them on: where the dance has them now (a
+ * baby where it has whoever has the baby); or, when there is no room for them, right where they are, once they are near
+ * enough to hear the band (they stand about in the street there and talk, like anybody). Null for one who is still on
+ * the way.
  */
 export function festivalHolds(
   id: number,
   x: number,
   z: number,
 ): { readonly x: number; readonly z: number } | null {
-  const f = figures.get(id);
-  if (f && f.seen >= serial - 1) return f;
+  const minder = babies?.get(id);
+  const f = figures.get(minder ?? id);
+  if (f && f.seen >= serial - 1) {
+    if (minder === undefined || !guests?.get(minder)?.old) return f;
+    return { x: f.x + Math.cos(f.heading) * BY_THE_HAND, z: f.z - Math.sin(f.heading) * BY_THE_HAND };
+  }
   if (!guests?.has(id) || !company || company.places.has(id)) return null;
   const stop = company.edge + SHORT + BACK * hash2(id, 41, 1427);
   return Math.hypot(x - centre.x, z - centre.z) < stop ? { x, z } : null;

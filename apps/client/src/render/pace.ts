@@ -53,6 +53,8 @@ const LANES = [-0.18, 0, 0.18] as const;
 /** Near enough to where the resident is to be staged in a scene there (tiles), and near enough to have stopped. */
 const THERE = 0.9;
 const STOPPED = 0.03;
+/** A baby this near its people is in their sling (tiles; layers/agents.ts has them take it up). */
+const IN_ARMS = 0.75;
 /** Whoever keeps up and is this near (tiles) has caught up: from here on it is just where the sim has it. */
 const CLOSE = 0.25;
 
@@ -225,7 +227,7 @@ export class Pace {
       const keepsUp = runs || (flags & KEEPS_UP) !== 0 || i.exact(id);
       let w = this.walkers.get(id);
       const held = w && (flags & AgentFlags.festival) !== 0 ? festivalHolds(id, w.x, w.z) : null;
-      if (w && held) {
+      if (w && held && Math.hypot(held.x - w.x, held.z - w.z) < IN_ARMS) {
         // At a festival somebody is where the dance has them, and goes home from there.
         put(w, held.x, held.z, y);
         w.seen = this.serial;
@@ -259,6 +261,8 @@ export class Pace {
       w.load = carry;
       w.sat = sits;
       w.going = false;
+      // (A baby on the far side of the green from whoever has it toddles over.)
+      if (held && w.left < STOPPED) on(w, held.x, held.z, 0);
       walk(w, i, i.inStepWith(id), keepsUp);
       out[at + 1] = w.x;
       out[at + 2] = w.z;

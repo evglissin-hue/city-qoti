@@ -359,15 +359,16 @@ describe('a guest at a festival', () => {
     resetFestivalDance();
   });
 
+  const f = {
+    festival: { id: 'x', name: 'x', season: 0 },
+    day: 6,
+    plan: { site: { rect: [60, 60, 67, 67] } },
+    pieces: [],
+    live: true,
+  } as unknown as FestivalView;
+
   it('stays where the dance has them, not where the sim has their spot, and goes home from there', () => {
     const ground = green(8);
-    const f = {
-      festival: { id: 'x', name: 'x', season: 0 },
-      day: 6,
-      plan: { site: { rect: [60, 60, 67, 67] } },
-      pieces: [],
-      live: true,
-    } as unknown as FestivalView;
     setFestivalGround(ground);
     const folk = new Map(guests(40).map((p) => [p.id, p]));
     const [id] = folk.keys();
@@ -400,5 +401,31 @@ describe('a guest at a festival', () => {
     s.step([{ ...spot, flags: 0 }]);
     const off = s.row(id!)!;
     expect(Math.hypot(off.x - held.x, off.z - held.z)).toBeLessThan(0.09);
+  });
+
+  it('has a baby with whoever has it, and one who is left on the other side of the green toddles over', () => {
+    const ground = green(8);
+    setFestivalGround(ground);
+    const folk = new Map(guests(30).map((p) => [p.id, p]));
+    const minder = [...folk.values()].find((p) => !p.child && !p.old)!;
+    minder.minds = true;
+    const babies = new Map([[7, minder.id]]);
+    const s = new Street();
+    const baby = { id: 7, x: 61.5, z: 66.5, anim: AgentAnim.idle, flags: AgentFlags.festival };
+    let now = 50;
+    let was: { x: number; z: number } | null = null;
+    for (let k = 0; k < 25 / FRAME; k++) {
+      setFestivalGuests(folk, { settled: true, babies });
+      festivalFrame((now += FRAME), f);
+      for (const id of folk.keys()) festivalPose(id, ground.centre.x, ground.centre.z, now, f);
+      s.step([baby]);
+      const at = s.row(7)!;
+      // On foot until it is near enough to be taken up.
+      if (was) expect(Math.hypot(at.x - was.x, at.z - was.z)).toBeLessThan(0.76);
+      was = at;
+    }
+    const at = festivalPose(minder.id, ground.centre.x, ground.centre.z, now, f)!;
+    expect(at.motion).not.toBe('ring');
+    expect(Math.hypot(was!.x - at.x, was!.z - at.z)).toBeLessThan(0.01);
   });
 });

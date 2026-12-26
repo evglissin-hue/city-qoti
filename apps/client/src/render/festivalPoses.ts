@@ -40,6 +40,7 @@ let frames = 0;
 let read: Float32Array | null = null;
 let readAs = false;
 let guests = new Map<number, Guest>();
+let babies = new Map<number, number>();
 /** Everybody who may come to this evening's, as it began. */
 let may: Guest[] | null = null;
 /** How far each one's hands reach, and the revision of the town it was read at. */
@@ -70,30 +71,44 @@ function freshSizes(m: Mirror): void {
   sizes.clear();
 }
 
-/** These residents as guests: babies are carried, and somebody of the house has to hold them. */
-function guestsOf(m: Mirror, residents: Iterable<ResidentView>, today: number): Map<number, Guest> {
+/**
+ * These residents as guests. Babies are not among them: somebody of the house who has come has each of them, a grown-up
+ * in a sling before an old one by the hand, and watches (`babies`: who has whom).
+ */
+function guestsOf(
+  m: Mirror,
+  residents: readonly ResidentView[],
+  today: number,
+  babies = new Map<number, number>(),
+): Map<number, Guest> {
   const out = new Map<number, Guest>();
-  const minders = new Map<number, number>();
+  const minders = new Map<number, ResidentView>();
   for (const r of residents) {
     if (isBaby(r, today)) continue;
     const child = r.stage === 'child';
+    const old = r.stage === 'elder';
     const house = r.householdId || r.id;
     out.set(r.id, {
       id: r.id,
       ...sizeOf(m, r),
       child,
-      old: r.stage === 'elder',
+      old,
       minds: false,
       house,
       // Brothers and sisters take hands, and so do couples.
       pair: child ? -house : r.partner ? Math.min(r.id, r.partner) : r.id,
     });
-    if (!child && r.id < (minders.get(house) ?? Infinity)) minders.set(house, r.id);
+    const o = minders.get(house);
+    if (!child && (!o || (old === (o.stage === 'elder') ? r.id < o.id : !old))) minders.set(house, r);
   }
-  for (const r of m.residents.values()) {
-    if (!isBaby(r, today)) continue;
-    const g = out.get(minders.get(r.householdId) ?? 0);
-    if (g) g.minds = true;
+  for (const r of m.residents.values())
+    if (isBaby(r, today)) {
+      const g = out.get(minders.get(r.householdId)?.id ?? 0);
+      if (g) g.minds = true;
+    }
+  for (const r of residents) {
+    const minder = isBaby(r, today) && minders.get(r.householdId);
+    if (minder) babies.set(r.id, minder.id);
   }
   return out;
 }
@@ -111,7 +126,8 @@ function whoComes(m: Mirror, all: boolean): Map<number, Guest> {
     const r = m.residents.get(L[o]!);
     if (r) come.push(r);
   }
-  guests = guestsOf(m, come, dayNow(m));
+  babies = new Map();
+  guests = guestsOf(m, come, dayNow(m), babies);
   return guests;
 }
 
@@ -170,10 +186,12 @@ export const festivalPoses: PoseProvider = {
       const all = festivalForced();
       const site = festivalSite(v);
       if (!all && site) may ??= whoMay(f.mirror, site.rect);
-      setFestivalGuests(whoComes(f.mirror, all), {
+      const come = whoComes(f.mirror, all);
+      setFestivalGuests(come, {
         musician: v.plan?.musician ?? 0,
         speed: f.mirror.clock.value.speed,
         settled: frames < OPENING,
+        babies,
         ...(may && !all ? { may, share: shareOf(f.mirror) } : {}),
       });
       festivalFrame(f.beat ?? f.now, v);
