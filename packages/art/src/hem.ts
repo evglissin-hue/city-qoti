@@ -47,7 +47,7 @@ export const HEM = {
   stocking: 0.84,
   /** The room between a leg and the cloth over it. */
   room: 0.0027,
-  /** How much of what a garment stands off (its layer, its folds) it keeps where it lies on a leg. */
+  /** How much of its folds a skirt keeps where it lies on a leg. */
   keep: 0.7,
   /** The bones, as the cloth reads them. */
   thigh: FIGURE.hipY - FIGURE.knee,
@@ -188,7 +188,8 @@ vec3 qHem(float px, float py, float pz, float x, float y, float z, float wide, f
   float slim = (1.0 - skirt) * bare;
   px = px * (1.0 - slim * (0.075 + 0.045 * below) * smoothstep(-0.012, 0.004, deep));
   pz = pz * (1.0 - slim * (z >= 0.0 ? 0.14 + 0.2 * below : 0.08 + 0.12 * below) * smoothstep(-0.012, 0.004, deep));
-  float room = 0.0004 + ${f(HEM.room)} * smoothstep(0.0, 0.035, deep) + ${f(HEM.keep)} * off;
+  // (What is worn over a skirt keeps all it stands off, for the skirt's folds are drawn together where a leg takes them.)
+  float room = 0.0004 + ${f(HEM.room)} * smoothstep(0.0, 0.035, deep) + (skirt > 0.5 ? ${f(HEM.keep)} * off : off + 0.0006);
   float lap = qHemWay.x < 0.5 ? 0.0 : qHemWay.x > 1.5 ? 1.0 : smoothstep(0.45, 1.25, max(-qHemL.x, -qHemR.x));
   vec3 lain = vec3(px, py, pz);
   if (lap > 0.0) {
