@@ -104,6 +104,7 @@ import {
   type SimEvent,
 } from '@qoti/sim';
 import type { WorkerUpdate } from '../worker/host';
+import { keepSeats } from './keepSeats';
 import { padLevel } from './pads';
 
 export interface Rejection {
@@ -496,6 +497,7 @@ export class Mirror implements MapReader {
 
   /** A new agent frame from the worker. `now` is performance.now() on arrival. */
   applyAgents(t: number, data: Float32Array, now: number): void {
+    keepSeats(this.agents.latest, data);
     this.agents = { prev: this.agents.latest, prevAt: this.agents.latestAt, latest: data, latestAt: now, t };
   }
 

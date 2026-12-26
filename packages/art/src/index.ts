@@ -649,6 +649,7 @@ export {
   festoonPosts,
   garlandRun,
   lanternPole,
+  MAYPOLE,
   maypole,
   pumpkin,
   sheaf,

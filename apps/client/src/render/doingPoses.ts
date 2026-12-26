@@ -455,7 +455,10 @@ export function planGames(
   const today = Math.floor((tick + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY);
   const kids: ChildRow[] = [];
   for (let o = 0; o + AGENT_STRIDE <= frame.length; o += AGENT_STRIDE) {
-    if (frame[o + 5] !== AgentAnim.idle || !((frame[o + 7] ?? 0) & AgentFlags.child)) continue;
+    // (A child at a festival has the festival to play at: no chalk and no kites in the middle of the dance.)
+    const flags = frame[o + 7] ?? 0;
+    if (frame[o + 5] !== AgentAnim.idle || !(flags & AgentFlags.child) || flags & AgentFlags.festival)
+      continue;
     const id = frame[o]!;
     const r = mirror.residents.get(id);
     if (!r || isBaby(r, today)) continue;

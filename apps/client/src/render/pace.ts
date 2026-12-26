@@ -2,13 +2,15 @@
 // a second, six times their own height: kept up with, that is a sprint, and a street of it is a race with everybody
 // level. So a figure goes the way its resident went, at a walk of its own, and gets there when it gets there. The
 // resident is indoors and at work by then; the figure is still coming up the lane, and goes in at the door when it
-// comes to it.
+// comes to it: through the doorway and past the wall before it is gone, as it is there behind the wall before it comes
+// out (the sim's own people are indoors from the tile before the door, half a tile and more short of it).
 //
 // Pure sums over the sim's frames (view/agents.ts rows in, rows out), for looks only: nothing here is told to the
 // sim, and the two players' streets may differ by a step or two. Whoever runs in the sim runs here (a raid, the Watch
 // turning out), and nobody lags whom somebody waits on: the lamplighter's lamps light as he comes to them.
 import { AGENT_STRIDE, AgentAnim, AgentFlags } from '@qoti/sim';
 import { hash2 } from './coords';
+import { festivalHolds, festivalNear } from './festivalDance';
 
 /** A walk (tiles a second at 1x), and how much one person's differs from another's either way. */
 export const STROLL = 0.57;
@@ -17,6 +19,8 @@ const STROLL_SPREAD = 0.17;
 const SLOW = 0.8;
 /** With this far still to go (tiles) one steps out, by the second number at most `HURRY` times as fast. */
 const BEHIND = [8, 28] as const;
+/** And with this far to go to a festival: one can hear the band from here. */
+const CALLED = [1.5, 12] as const;
 const HURRY = 1.8;
 /** Running, skating, and catching up with a lamp to light (tiles a second at 1x): a little over the sim's own. */
 const QUICK = 2.7;
@@ -37,21 +41,40 @@ const EASE_OFF = 1.1;
 const LINGER = 2.4;
 /** Points of a way are kept this far apart (tiles). */
 const STEP = 0.3;
-/** A move longer than this between two frames is no walk (tiles). */
+/** A move longer than this between two frames is no walk (tiles); but from the spot the sim has somebody on to the bench it seats them on, and up again, is one however far. */
 const JUMP = 2.5;
+const TO_A_SEAT = 7;
+/** How far past the doorway somebody is gone from (tiles): whatever of them hangs back on the way is behind the wall by then. */
+const INDOORS = 0.6;
+/** Doorways are looked for this far from where a resident went in or came out (tiles). */
+export const AT_A_DOOR = 1.1;
+/** The lanes walkers take to one side of the way, by id (tiles; layers/agents.ts draws them so): a doorway has only the middle. */
+const LANES = [-0.18, 0, 0.18] as const;
 /** Near enough to where the resident is to be staged in a scene there (tiles), and near enough to have stopped. */
 const THERE = 0.9;
 const STOPPED = 0.03;
+/** A baby this near its people is in their sling (tiles; layers/agents.ts has them take it up). */
+const IN_ARMS = 0.75;
 /** Whoever keeps up and is this near (tiles) has caught up: from here on it is just where the sim has it. */
 const CLOSE = 0.25;
 
 /** Somebody waits on where they are, or they are no walkers: always where the sim has them. */
 const KEEPS_UP = AgentFlags.wolf | AgentFlags.raider | AgentFlags.lamplighter;
+/** No door of the town's is theirs to come and go by. */
+const STRANGERS = AgentFlags.wolf | AgentFlags.raider;
 /** What a row says of a place come to, not of the way there. */
 const AT_A_PLACE = AgentFlags.skating | AgentFlags.festival;
 
 /** A point of a way: x, z, height level, what is carried from there, and whether it is run or skated. */
 const POINT = 5;
+
+/** A doorway: the middle of the opening, at the front of the house, and the way out of it (a unit vector). */
+export interface Doorway {
+  x: number;
+  z: number;
+  fx: number;
+  fz: number;
+}
 
 interface Walker {
   /** The way still to go, `POINT` numbers a point, the next one first (from `at`). */
@@ -76,6 +99,10 @@ interface Walker {
   /** What the figure carries where it is, and what the row said last (for one whose resident has gone in). */
   carry: number;
   flags: number;
+  load: number;
+  sat: boolean;
+  /** Its resident has gone in, and the way through the door is laid. */
+  going: boolean;
 }
 
 export interface PaceInput {
@@ -96,6 +123,12 @@ export interface PaceInput {
   inStepWith(id: number): number;
   /** Whether somebody is drawn just where the sim has them, whatever their row says. */
   exact(id: number): boolean;
+  /**
+   * The doorway somebody goes in or (`out`) comes out by at a place on the ground before it (doorways.ts), or null:
+   * without it they are gone, and there, in the open. Null too for one who comes out of doors when a scene has them drawn
+   * there already.
+   */
+  door?(id: number, x: number, z: number, out: boolean): Doorway | null;
 }
 
 /** Shortest signed angle from a to b. */
@@ -115,6 +148,8 @@ export function strollOf(id: number, flags = 0): number {
 export class Pace {
   private readonly walkers = new Map<number, Walker>();
   private serial = 0;
+  /** The town has been seen: whoever is new to it from now on has come from somewhere. */
+  private open = false;
   private out = new Float32Array(AGENT_STRIDE * 64);
 
   /** Whether somebody is out of doors as drawn, or on their way home. */
@@ -127,10 +162,15 @@ export class Pace {
     return this.walkers.get(id)?.moving ?? false;
   }
 
-  /** Whether a figure has come to where its resident is (somebody never seen has). */
+  /**
+   * Whether a figure has come to where its resident is (somebody never seen has). A festival's guest has as soon as it
+   * comes to the crowd: from there the festival shows it to a place of its own (festivalDance.ts), not the sim's tile.
+   */
   there(id: number): boolean {
     const w = this.walkers.get(id);
-    return !w || w.left < THERE;
+    // (One who is going in at a door is on the way in, whatever scene wants them next.)
+    if (!w || w.going) return !w;
+    return w.left < THERE || ((w.flags & AgentFlags.festival) !== 0 && festivalNear(id, w.x, w.z));
   }
 
   /** How far behind its resident a figure is, along the way (tiles). */
@@ -141,6 +181,7 @@ export class Pace {
   /** Forgets everybody (another valley, a jump in time). */
   clear(): void {
     this.walkers.clear();
+    this.open = false;
   }
 
   /**
@@ -185,11 +226,30 @@ export class Pace {
       const runs = anim === AgentAnim.run;
       const keepsUp = runs || (flags & KEEPS_UP) !== 0 || i.exact(id);
       let w = this.walkers.get(id);
+      const held = w && (flags & AgentFlags.festival) !== 0 ? festivalHolds(id, w.x, w.z) : null;
+      if (w && held && Math.hypot(held.x - w.x, held.z - w.z) < IN_ARMS) {
+        // At a festival somebody is where the dance has them, and goes home from there.
+        put(w, held.x, held.z, y);
+        w.seen = this.serial;
+        w.sx = x;
+        w.sz = z;
+        w.flags = flags;
+        w.carry = w.load = carry;
+        w.sat = w.going = false;
+        w.moving = false;
+        out[at + 1] = held.x;
+        out[at + 2] = held.z;
+        continue;
+      }
       const gap = w ? Math.hypot(x - w.sx, z - w.sz) : 0;
+      const sits = anim === AgentAnim.sit;
       if (!w) {
+        const door =
+          this.open && !(flags & STRANGERS) && !i.exact(id) ? (i.door?.(id, x, z, true) ?? null) : null;
         w = stand(x, z, y, heading);
         this.walkers.set(id, w);
-      } else if (gap > JUMP || (keepsUp && w.left < CLOSE)) put(w, x, z, y);
+        if (door) comeOut(w, id, door, carry);
+      } else if (gap > (sits || w.sat ? TO_A_SEAT : JUMP) || (keepsUp && w.left < CLOSE)) put(w, x, z, y);
       else if (gap > 1e-6) {
         if (w.left < STOPPED) w.wait = LINGER * hash2(i.inStepWith(id), i.hour, 1213);
         lay(w, x, z, y, carry, runs || (flags & AgentFlags.skating) !== 0);
@@ -198,6 +258,11 @@ export class Pace {
       w.sx = x;
       w.sz = z;
       w.flags = flags;
+      w.load = carry;
+      w.sat = sits;
+      w.going = false;
+      // (A baby on the far side of the green from whoever has it toddles over.)
+      if (held && w.left < STOPPED) on(w, held.x, held.z, 0);
       walk(w, i, i.inStepWith(id), keepsUp);
       out[at + 1] = w.x;
       out[at + 2] = w.z;
@@ -214,9 +279,15 @@ export class Pace {
       out[at + 6] = w.carry;
       if (w.left >= THERE && !w.quick) out[at + 7] = flags & ~AT_A_PLACE;
     }
-    // Whoever's resident has gone in is still coming to the door.
+    this.open ||= n > 0;
+    // Whoever's resident has gone in is still coming to the door, and goes in at it.
     for (const [id, w] of this.walkers) {
       if (w.seen === this.serial) continue;
+      if (!w.going) {
+        w.going = true;
+        const door = w.flags & STRANGERS ? null : (i.door?.(id, w.sx, w.sz, false) ?? null);
+        if (door) goIn(w, id, door);
+      }
       walk(w, i, i.inStepWith(id), false);
       if (w.left < STOPPED) {
         this.walkers.delete(id);
@@ -260,6 +331,9 @@ function stand(x: number, z: number, y: number, heading: number): Walker {
     quick: false,
     carry: 0,
     flags: 0,
+    load: 0,
+    sat: false,
+    going: false,
   };
 }
 
@@ -274,6 +348,38 @@ function put(w: Walker, x: number, z: number, y: number): void {
   w.speed = 0;
   w.wait = 0;
   w.quick = false;
+}
+
+/** The lane somebody is drawn in, to the left of the way they go (tiles; the agents layer's own sum). */
+const laneOf = (id: number): number => LANES[Math.min(2, Math.floor(hash2(id, 7, 29) * 3))]!;
+
+/** Lays the way on to (x, z), as it is and not a hair short. */
+function on(w: Walker, x: number, z: number, carry: number): void {
+  const { way } = w;
+  const last = way.length - POINT;
+  const [lx, lz] = way.length / POINT > w.at ? [way[last]!, way[last + 1]!] : [w.x, w.z];
+  w.left += Math.hypot(x - lx, z - lz);
+  way.push(x, z, w.y, carry, 0);
+}
+
+/** In at a door: to the middle of the doorway, whichever lane they came in, and on past the wall. */
+function goIn(w: Walker, id: number, d: Doorway): void {
+  const lane = laneOf(id);
+  const [x, z] = [d.x + lane * d.fz, d.z - lane * d.fx];
+  on(w, x, z, w.load);
+  on(w, x - d.fx * INDOORS, z - d.fz * INDOORS, w.load);
+}
+
+/** Out at a door: from behind the wall through the doorway to where the resident is, who is out already. */
+function comeOut(w: Walker, id: number, d: Doorway, carry: number): void {
+  const [x, z] = [w.x, w.z];
+  const lane = laneOf(id);
+  w.x = d.x - lane * d.fz - d.fx * INDOORS;
+  w.z = d.z + lane * d.fx - d.fz * INDOORS;
+  w.heading = Math.atan2(d.fx, d.fz);
+  w.carry = carry;
+  on(w, d.x - lane * d.fz, d.z + lane * d.fx, carry);
+  on(w, x, z, carry);
 }
 
 /** The resident has gone on to (x, z): the way grows by that. */
@@ -376,10 +482,11 @@ function walk(w: Walker, i: PaceInput, own: number, keepsUp: boolean): void {
   if (keepsUp) want = Math.max(QUICK * speed, w.left * 4);
   else if (w.quick) want = QUICK * speed;
   else {
-    const k = Math.min(1, Math.max(0, (w.left - BEHIND[0]) / (BEHIND[1] - BEHIND[0])));
+    const [near, far] = w.flags & AgentFlags.festival ? CALLED : BEHIND;
+    const k = Math.min(1, Math.max(0, (w.left - near) / (far - near)));
     want = strollOf(own, w.flags) * speed * (1 + (HURRY - 1) * k * k * (3 - 2 * k));
-    // The last step or two are slower, as one arrives.
-    want = Math.min(want, Math.sqrt(2 * EASE_OFF * speed * w.left) + 0.02);
+    // The last step or two are slower, as one arrives (nobody arrives on the way through a door).
+    if (!w.going) want = Math.min(want, Math.sqrt(2 * EASE_OFF * speed * w.left) + 0.02);
   }
   w.speed =
     want > w.speed ? Math.min(want, w.speed + SET_OFF * speed * (keepsUp || w.quick ? 4 : 1) * dt) : want;
