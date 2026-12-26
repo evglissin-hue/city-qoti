@@ -82,8 +82,9 @@ vec4 qHemR;
 vec2 qHemUp;
 // The hanging ring's swing at the hem: to the side, forward, round (radians) and out (a share).
 vec4 qHemSway;
-// x 0 hanging, 1 laid along the lap; y the lean of the upright against the figure (radians); z the ground's height
-// under a sitter (below 0: none); w how far the last stride still holds the cloth apart (radians).
+// x 0 hanging, 1 laid along the lap as far as there is one (a sitter's, coming down too), 2 along the legs however they
+// lie; y the lean of the upright against the figure (radians); z the ground's height under a sitter (below 0: none);
+// w how far the last stride still holds the cloth apart (radians).
 vec4 qHemWay;
 // How thick the legs are (1 as built), and whether they are in stockings under a skirt (0 trousers, 1 to 3 a skirt).
 float qHemThick;
@@ -181,7 +182,9 @@ vec3 qHem(float px, float py, float pz, float x, float y, float z, float wide, f
   px = px * (1.0 - slim * (0.075 + 0.045 * below) * smoothstep(-0.012, 0.004, deep));
   pz = pz * (1.0 - slim * (z >= 0.0 ? 0.14 + 0.2 * below : 0.08 + 0.12 * below) * smoothstep(-0.012, 0.004, deep));
   float room = 0.0004 + ${f(HEM.room)} * smoothstep(0.0, 0.035, deep) + ${f(HEM.keep)} * off;
-  if (qHemWay.x > 0.5) {
+  float lap = qHemWay.x < 0.5 ? 0.0 : qHemWay.x > 1.5 ? 1.0 : smoothstep(0.45, 1.25, max(-qHemL.x, -qHemR.x));
+  vec3 lain = vec3(px, py, pz);
+  if (lap > 0.0) {
     // Laid along the lap.
     // (Before, the lap begins where the belly ends: there it creases, and no nearer.)
     float s = max(deep - 0.012 * smoothstep(0.35, -0.45, nz), mix(-0.012, 0.0165, smoothstep(-0.15, 0.25, nz)));
@@ -194,7 +197,7 @@ vec3 qHem(float px, float py, float pz, float x, float y, float z, float wide, f
     float r = (${f(HEM.leg[0])} - ${f(HEM.leg[1])} * clamp(s, 0.0, 0.12)) * qHemThick;
     // The knee stands a little proud of a cloth that goes round it.
     float cap = (s - ${f(HEM.thigh)}) / 0.02;
-    float high = r + room + (nz > 0.0 ? 0.01 * exp(-cap * cap) * smoothstep(-0.2, 0.6, nz) : -0.6 * room);
+    float high = r + room + (nz > 0.0 ? (skirt > 0.5 ? 0.01 : 0.004) * exp(-cap * cap) * smoothstep(-0.2, 0.6, nz) : -0.6 * room);
     float broad = r + room + 0.005 * smoothstep(0.0, 0.05, s) * abs(nx);
     float t = smoothstep(-0.42, 0.42, nx);
     float sag = 0.0022 * (1.0 - (2.0 * t - 1.0) * (2.0 * t - 1.0)) * max(nz, 0.0);
@@ -216,7 +219,8 @@ vec3 qHem(float px, float py, float pz, float x, float y, float z, float wide, f
     // Before, it leaves the hips for the lap at once; behind, it goes down round the seat and under it first.
     float round1 = smoothstep(-0.45, 0.35, nz);
     float g = smoothstep(mix(0.011, -0.012, round1), mix(0.035, 0.012, round1), deep);
-    return vec3(mix(px, lx, g), mix(py, ly, g), mix(pz, lz, g));
+    lain = vec3(mix(px, lx, g), mix(py, ly, g), mix(pz, lz, g));
+    if (lap >= 1.0) return lain;
   }
   // Hanging. The ring as it would hang by itself, swung and turned and flared, more toward the hem.
   float u = clamp(deep / ${f(HEM.full)}, 0.0, 1.2);
@@ -259,6 +263,9 @@ vec3 qHem(float px, float py, float pz, float x, float y, float z, float wide, f
   float push = most + log(sum) / soft - (qx * nx + qz * nz);
   qx = qx + nx * push;
   qz = qz + nz * push;
+  // (An open edge is not carried off to the middle of its leg: it goes out and in with it, and stays where it hangs.)
+  float open1 = kind > 0.15 && kind < 0.25 ? smoothstep(0.75, 0.25, abs(nx)) * smoothstep(${f(HEM.vent)}, ${f(HEM.vent + 0.012)}, deep) : 0.0;
+  qx = mix(qx, hx, open1);
   // A coat's two sides part at the vent as the legs do.
   float part = apart * 20.0 * smoothstep(0.5, 0.0, abs(nx)) * u;
   qx = qx + (x < 0.0 ? -1.0 : 1.0) * part * 0.1 * gone;
@@ -267,7 +274,8 @@ vec3 qHem(float px, float py, float pz, float x, float y, float z, float wide, f
   float gx = (qx - px) * g;
   float gz = (qz - pz) * g;
   float long1 = ${f(0.1675)} - py + 0.012;
-  return vec3(px + gx, py + min(0.024, (gx * gx + gz * gz) / (2.0 * long1)), pz + gz);
+  float gy = min(0.024, (gx * gx + gz * gz) / (2.0 * long1));
+  return vec3(mix(px + gx, lain.x, lap), mix(py + gy, lain.y, lap), mix(pz + gz, lain.z, lap));
 }
 `;
 }

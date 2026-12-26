@@ -1406,8 +1406,8 @@ void qRigSetAs(float rig) {
       if (walk) {
         qHemSway += qHemWalk(ph, gAmp, gRun, gDamp);
         qHemWay.w = gSwing * abs(sin(ph - 0.75));
-      } else if (sit) qHemWay = vec4(1.0, 0.0, sitLow ? ${gl(HEM.ground)} : -1.0, 0.0);
-      else if (sleep) qHemWay.x = 1.0;
+      } else if (sit) qHemWay = vec4(1.0, 0.0, sitLow ? ${gl(HEM.ground)} - qBody.y : -1.0, 0.0);
+      else if (sleep) qHemWay.x = 2.0;
       else if (work || task) {
         // Bowed, it hangs from the hips and not from the back; the stroke stirs it.
         qHemWay.y = -wHip;
@@ -1458,7 +1458,9 @@ void qRigSetup() {
     qHemR = vec4(qAx, qKneeR, qAz, qAy);
     qHemUp.y = qShift.y;
   }
-  qRigSetAs(rig);
+  // What lies over the shoulders goes with the arms under it, the more the further out it is, and hangs free below them.
+  float qOver = rig > 0.25 && rig < 0.45 ? smoothstep(0.016, 0.036, abs(position.x)) * smoothstep(0.178, 0.194, position.y) * (1.0 - smoothstep(0.2168, 0.2196, position.y)) : 0.0;
+  qRigSetAs(qOver > 0.02 ? (position.x > 0.0 ? 1.0 : 2.0) - ${gl(LIMB_SPAN)} * (1.0 - 0.85 * qOver) : rig);
 }
 // A child's face on the grown-up's head. A child's head is the same mesh scaled up
 // about its neck (the scale in iFur.z says who is one), so its face is reshaped here instead of in a
@@ -1591,15 +1593,7 @@ const RESIDENT_COLOR_VERTEX = /* glsl */ `
   // sleeve when the skin tint is flagged, bare otherwise); 8 its waistcoat (the second tint when that
   // one is flagged, the shirt otherwise); 9 and 10 the far figure's hair and legs, the two halves of
   // its second tint (packFurPair).
-  if (paint > 0.5 && paint < 1.5) {
-    vColor.rgb *= qCloth;
-    // Some skirts have a band at the foot, dark or pale (SKIRT_BAND in hem.ts).
-    if (rig > ${gl(RIG.tail + SKIRT_BAND / 2)} && rig < ${gl(RIG.tail + SKIRT_BAND * 1.5)}) {
-      float qBand = fract(iMotion.z * 0.3771 + 0.13);
-      if (qBand < 0.24) vColor.rgb *= vec3(0.5, 0.46, 0.55);
-      else if (qBand < 0.42) vColor.rgb = mix(vColor.rgb, color.rgb * vec3(0.86, 0.78, 0.62), 0.72);
-    }
-  }
+  if (paint > 0.5 && paint < 1.5) vColor.rgb *= qCloth;
   else if (paint > 1.5 && paint < 3.5) vColor.rgb *= mix(qFur(qTintA), qFur(qTintB), clamp(paint - 2.0, 0.0, 1.0));
   else if (paint > 3.5 && paint < 6.5) vColor.rgb *= qFur(qTintB);
   else if (paint > 6.5 && paint < 7.5) vColor.rgb *= iFur.x < 0.0 ? qCloth : qFur(qTintA);
@@ -1607,6 +1601,12 @@ const RESIDENT_COLOR_VERTEX = /* glsl */ `
   else if (paint > 8.5) {
     float qHair = floor(qTintB / 4096.0);
     vColor.rgb *= qFurHalf(paint < 9.5 ? qHair : qTintB - qHair * 4096.0);
+  }
+  // Some skirts have a band at the foot, dark or pale (SKIRT_BAND in hem.ts).
+  if (rig > ${gl(RIG.tail + SKIRT_BAND / 2)} && rig < ${gl(RIG.tail + SKIRT_BAND * 1.5)}) {
+    float qBand = fract(iMotion.z * 0.3771 + 0.13);
+    if (qBand < 0.24) vColor.rgb *= vec3(0.5, 0.46, 0.55);
+    else if (qBand < 0.42) vColor.rgb = mix(vColor.rgb, color.rgb * vec3(0.86, 0.78, 0.62), 0.72);
   }
 `;
 

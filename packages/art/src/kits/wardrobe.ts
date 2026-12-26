@@ -1,6 +1,7 @@
 // What villagers wear over the body: skirts, aprons, coats, scarves, hats and what is slung on a back, each a mesh of
 // its own in its own color, cut on the figure's forms (figureForm.ts).
 import { type V3 } from '../geometry';
+import { armMiddle } from '../figureShape';
 import { FOLD, HEM, HEM_KIND, SKIRT_BAND, skirtRing } from '../hem';
 import { palette } from '../palette';
 import {
@@ -19,7 +20,6 @@ import {
 import { SURFACE } from '../surface';
 import { ARM_FULL, armPoint, type ArmPose } from '../walk';
 import {
-  ARMS,
   bodyNormal,
   BRASS,
   bump,
@@ -356,7 +356,7 @@ function apron(b: RigBuilder): void {
       const a = t * (0.94 + 0.2 * u);
       // Three folds, the middle one the shallowest.
       const fold = far ? 0 : 0.0017 * u * (0.5 + 0.5 * Math.cos(7.4 * a + 0.5)) * (0.55 + 0.45 * Math.abs(t));
-      const over = y > 0.1688 ? trunkRow(y, 0.0033) : overSkirt(y, off(y));
+      const over = y > 0.1688 ? trunkRow(y, 0.0033) : overSkirt(y, off(y) + (far ? 0.0016 : 0));
       const p = ringPoint(over, a, 1, fold);
       // Round at the corners.
       const c = Math.max(0, (Math.abs(t) - 0.62) / 0.38);
@@ -464,7 +464,7 @@ function wound(b: RigBuilder, w: Wound, face: (a: number, v: number) => Channel)
     const low = w.foot(a);
     const y = low + (w.top - 0.0016 * Math.cos(a) - low) * v;
     // (The shoulders are nearly flat up here: what is to lie over them has to clear them upward too.)
-    const lie = formAt(TORSO, y - 0.0015);
+    const lie = formAt(TORSO, y - w.lift);
     const swell = w.fat * Math.sin(Math.PI * Math.min(1, 0.12 + v * 0.86)) ** 0.8;
     const turn = w.turns > 0 && !far ? w.deep * wave(a, v) * ease(0, 0.12, v) : 0;
     const r = [y, 0, 0, 0, 2.1, 0, 0];
@@ -503,7 +503,7 @@ function kerchief(b: RigBuilder): void {
       fat: 0.0036,
       turns: 0,
       deep: 0,
-      lift: 0.0013,
+      lift: 0.0014,
     },
     (_a, v) => (v > 0.85 ? shaded(cloth, 0.84) : cloth),
   );
@@ -533,11 +533,11 @@ function scarfRoll(b: RigBuilder): void {
     b,
     {
       top: 0.2296,
-      foot: () => 0.2203,
+      foot: () => 0.2211,
       fat: 0.0078,
       turns: 2.4,
       deep: 0.0012,
-      lift: 0.0036,
+      lift: 0.0012,
     },
     (_a, v) => (v > 0.9 ? shaded(cloth, 0.8) : cloth),
   );
@@ -605,17 +605,17 @@ const MANTLE: FormRow[] = [
   [NECK_FOOT + 0.0012, 0.0128, 0.0104, 0.0128, 2, 0, 0],
   [NECK_FOOT - 0.0006, 0.0172, 0.0118, 0.014, 2.1, 0, 0],
   [0.2184, 0.0252, 0.0146, 0.0158, 2.2, 0, 0],
-  [0.2166, 0.0334, 0.0174, 0.017, 2.3, 0, 0],
-  [0.2132, 0.0395, 0.02, 0.0186, 2.3, 0, 0],
-  [0.207, 0.0418, 0.0222, 0.0196, 2.2, 0, 0],
+  [0.2168, 0.0338, 0.0176, 0.0172, 2.3, 0, 0],
+  [0.2132, 0.0405, 0.0204, 0.019, 2.3, 0, 0],
+  [0.207, 0.0428, 0.0226, 0.02, 2.2, 0, 0],
 ];
 
 /** What falls from the shoulders below the mantle. */
 const FALL = form([
   ...MANTLE,
-  [0.197, 0.0422, 0.0234, 0.0204, 2.15, 0, 0],
-  [0.186, 0.0424, 0.024, 0.0212, 2.1, 0, 0],
-  [0.172, 0.0424, 0.0244, 0.0222, 2.1, 0, 0],
+  [0.197, 0.0432, 0.0238, 0.0208, 2.15, 0, 0],
+  [0.186, 0.0434, 0.0244, 0.0214, 2.1, 0, 0],
+  [0.172, 0.0434, 0.0248, 0.0222, 2.1, 0, 0],
 ]);
 
 /**
@@ -683,8 +683,8 @@ function cloak(b: RigBuilder): void {
   const far = b.segScale < 1;
   const rows: FormRow[] = [
     ...MANTLE,
-    [0.19, 0.0424, 0.0236, 0.0212, 2.15, 0, -0.0006],
-    [0.15, 0.0434, 0.0262, 0.028, 2.1, 0, -0.0012],
+    [0.19, 0.0434, 0.0238, 0.0214, 2.15, 0, -0.0006],
+    [0.15, 0.044, 0.0262, 0.028, 2.1, 0, -0.0012],
     [0.11, 0.0446, 0.0288, 0.0344, 2, 0, -0.0014],
     [CLOAK_HEM, 0.0466, 0.03, 0.0396, 2, 0, -0.0014],
   ];
@@ -1199,21 +1199,56 @@ function overLeftShoulder(x: number, y: number, bx: number, by: number, lift: nu
   return [front, [top, ...back]];
 }
 
-/** A bag on a strap across the body: the strap from the left shoulder, the bag behind the right hip. */
+/**
+ * A bag on a strap across the body: the strap from the left shoulder down the chest and the back, round the waist to the
+ * bag, which lies on the right hip a little behind, turned as the hip is, its flap buckled over it.
+ */
 function satchel(b: RigBuilder): void {
   const strap = fixed(LEATHER_DARK);
-  const lift = 0.0021;
-  const [front, back] = overLeftShoulder(-0.0262, 0.152, -0.017, 0.15, lift);
-  const side = trunkRow(0.146, lift + 0.0026);
-  front.unshift([-side[1], 0.146, 0.004], [-side[1] + 0.0004, 0.142, -0.008]);
+  const lift = 0.0026;
+  const at = 0.66;
+  const mid = 0.1315;
+  // On the hip over whatever is worn there: out along the hip's own way, and across it.
+  const r = skirtRing(0.134);
+  const n: V3 = [-Math.sin(at), 0, -Math.cos(at)];
+  const u: V3 = [Math.cos(at), 0, -Math.sin(at)];
+  const c: V3 = [-Math.sin(at) * (r[0] + 0.0012), mid, -Math.cos(at) * (r[2] + 0.0012)];
+  const on = (x: number, y: number, z: number): V3 => [c[0] + u[0] * x + n[0] * z, c[1] + y, c[2] + u[2] * x + n[2] * z];
+  const block = (w: number, y0: number, y1: number, z0: number, z1: number, belly: number, ch: Channel): void => {
+    // A box a little rounder before than a box is.
+    const col = (x: number): [V3, V3] => [
+      on(x, y0, z1 + belly * (1 - (x / w) ** 2)),
+      on(x, y1, z1 + belly * 0.7 * (1 - (x / w) ** 2)),
+    ];
+    const m = b.fine > 1 ? 4 : 2;
+    for (let i = 0; i < m; i++) {
+      const [x0, x1] = [-w + (2 * w * i) / m, -w + (2 * w * (i + 1)) / m];
+      const [p, q] = [col(x0), col(x1)];
+      b.quad(p[1], q[1], q[0], p[0], ch, n);
+      b.quad(p[1], q[1], on(x1, y1, z0), on(x0, y1, z0), ch, [0, 1, 0]);
+      b.quad(p[0], q[0], on(x1, y0, z0), on(x0, y0, z0), shaded(ch, 0.8), [0, -1, 0]);
+    }
+    for (const s of [1, -1]) {
+      const p = col(s * w);
+      b.quad(p[1], p[0], on(s * w, y0, z0), on(s * w, y1, z0), shaded(ch, 0.9), [u[0] * s, 0, u[2] * s]);
+    }
+  };
+  block(0.0108, -0.0135, 0.0125, -0.001, 0.007, 0.0016, cloth);
+  block(0.0113, 0.001, 0.0134, -0.0012, 0.0078, 0.0017, shaded(cloth, 0.84));
+  b.nub(on(0, 0.0012, 0.0098), [0.0019, 0.0019, 0.0011], fixed(BRASS));
+  // The strap: a flat band up the chest and down the back, and round the waist at either end to the bag's top.
+  const [front, back] = overLeftShoulder(-0.0252, 0.1575, -0.0045, 0.1575, lift);
+  const waist = (a: number, y: number): V3 => {
+    const p = ringPoint(overSkirt(y, 0.0012), a);
+    p[1] = y;
+    return p;
+  };
+  front.unshift(on(-0.0098, 0.013, 0.003), waist(-2.0, 0.1475), waist(-1.62, 0.1525));
   front.reverse();
-  const r = (pts: V3[]): number[] => pts.map(() => 0.0016);
-  b.tube(front, r(front), 4, strap);
-  b.tube(back, r(back), 4, strap);
-  const z = -formAt(TORSO, 0.13)[3]! - 0.0012;
-  b.box(-0.031, 0.112, z - 0.0105, -0.0105, 0.14, z, cloth);
-  b.box(-0.0318, 0.131, z - 0.0115, -0.0097, 0.1408, z + 0.0004, strap);
-  b.nub([-0.0208, 0.1302, z - 0.0118], [0.0019, 0.0019, 0.0009], fixed(BRASS));
+  back.push(on(0.0098, 0.013, 0.003));
+  const thick = (pts: V3[]): number[] => pts.map(() => 0.0014);
+  b.tube(front, thick(front), 4, strap);
+  b.tube(back, thick(back), 4, strap);
 }
 
 /** Brass goggles pushed up on a cap, an inventor's badge of office (they ride the head). */
@@ -1337,7 +1372,7 @@ function skirt(b: RigBuilder): void {
   const near = b.fine > 1;
   const far = b.segScale < 1;
   const rows = near
-    ? [0.1688, 0.1645, 0.1602, 0.1505, 0.139, 0.124, 0.107, 0.09, 0.079, 0.068, 0.0535, HEM.foot, HEM.foot - 0.0009]
+    ? [0.1688, 0.1645, 0.1602, 0.1505, 0.139, 0.124, 0.107, 0.09, 0.079, 0.068, 0.0535, HEM.foot, HEM.foot - 0.0005]
     : far
       ? [0.1688, 0.158, 0.138, 0.1, 0.0535, HEM.foot]
       : [0.1688, 0.1602, 0.1425, 0.1265, 0.104, 0.08, 0.0535, HEM.foot];
@@ -1348,10 +1383,11 @@ function skirt(b: RigBuilder): void {
   const at = (a: number, y: number): V3 => {
     const u = fallen(y);
     const [out, much] = far ? [0, 0] : foldAt(a, u);
-    const in1 = y < lip ? -0.0026 : 0;
+    // (The far figure's hips are stouter than the close one's.)
+    const in1 = far ? 0.0021 * ease(0.06, 0.12, y) : y < lip ? -0.0026 : 0;
     const p = ringPoint(formAt(SKIRT_FORM, Math.max(y, HEM.foot)), a, 1, out * much * FOLD.deep + in1);
     // The hem dips where the cloth stands out and rises in the hollows.
-    p[1] = y - 0.0013 * out * much * ease(0.55, 1, u);
+    p[1] = y - 0.0011 * out * much * ease(0.55, 1, u);
     return p;
   };
   sheet(b, {
@@ -1619,14 +1655,14 @@ function coat(b: RigBuilder): void {
   for (const y of far ? [] : near ? [0.1865, 0.1787, 0.1706] : [0.1862, 0.1765])
     stud(coatAt(0.01, y, near ? 0.0016 : 0.0008), [0, 0.05, 1]);
   // The collar: up from the neck, folded over and down on the shoulders, open before and pointed there.
+  // (The shoulders are nearly flat here, so what lies over a neckerchief on them clears it upward: a ring a little lower.)
   const COLLAR = form([
     [0.2262, 0.0116, 0.0098, 0.0132, 2, 0, 0],
     [0.2247, 0.0142, 0.0118, 0.0154, 2, 0, 0],
-    [0.222, 0.0176, 0.0134, 0.0168, 2.1, 0, 0],
-    trunkRow(0.2196, 0.0034),
-    trunkRow(0.2166, 0.0031),
-    trunkRow(0.2115, 0.0027),
-    trunkRow(0.206, 0.0024),
+    ...[0.2228, 0.2212, 0.2195, 0.2175, 0.215, 0.21, 0.205].map((y): FormRow => {
+      const r = trunkRow(y - 0.0022, 0.0022);
+      return [y, Math.max(0.0164, r[1]!), Math.max(0.0126, r[2]!), Math.max(0.0162, r[3]!), r[4]!, 0, 0];
+    }),
   ]);
   if (!far) {
     const top = 0.2262;
@@ -1637,7 +1673,7 @@ function coat(b: RigBuilder): void {
       at: (a, v) => {
         // How far down it falls: over the blades behind, short on the shoulder, and to a point before.
         const from = Math.min(a, Math.PI * 2 - a);
-        const low = 0.2186 - 0.0012 * ease(1.9, 2.9, from) - 0.0074 * bump((from - 0.6) / 0.36);
+        const low = 0.2213 - 0.0044 * ease(1.75, 2.5, from) - 0.0096 * bump((from - 0.6) / 0.38);
         const y = low + (top - low) * v;
         const p = ringPoint(formAt(COLLAR, y), a);
         p[1] = y;
@@ -1650,20 +1686,20 @@ function coat(b: RigBuilder): void {
   b.rigAt = null;
   if (!far)
     for (const side of [1, -1] as const) {
-      // A cuff turned back at each wrist, on the arm's own form.
+      // A cuff turned back at each wrist, round whatever sleeve is under it.
       const fine = b.fine;
       b.fine = 1;
-      const A = ARMS[side];
-      const proud = [0.0002, 0.0012, 0.0012, 0];
+      const rows: [number, number, number][] = [
+        [0.1462, 0.0056, 0.0059],
+        [0.1452, 0.0065, 0.0068],
+        [0.1366, 0.0063, 0.0066],
+        [0.1354, 0.0049, 0.0052],
+      ];
       b.lathe({
-        rows: [0.1455, 0.1446, 0.1364, 0.135].slice(near ? 0 : 1).map((y) => ({ y, rx: 1, rz: 1 })),
+        rows: rows.slice(near ? 0 : 1).map(([y, rx, rz]) => ({ y, rx, rz })),
         seg: near ? 10 : 5,
         rig: side > 0 ? RIG.forearmL : RIG.forearmR,
-        warp: (p, i) => {
-          const q = ringPoint(formAt(A, p[1]), Math.atan2(p[0], p[2]), Math.hypot(p[0], p[2]), proud[near ? i : i + 1]!);
-          q[1] = p[1];
-          return q;
-        },
+        warp: (p) => [p[0] + side * armMiddle(p[1]), p[1], p[2] + 0.0009],
         face: () => trim,
       });
       b.fine = fine;
