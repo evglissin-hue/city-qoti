@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   dogGait,
   dogGaitFor,
+  dogLookFor,
   dogRest,
   dogScratch,
   dogSolve,
@@ -143,6 +144,26 @@ describe('a dog on its own bones', () => {
         expect(p.feet[i]![1] / h, rest).toBeGreaterThan(-0.05);
         for (const v of [p.upper[i], p.mid[i], p.lower[i], p.hoof[i]])
           expect(Number.isFinite(v), rest).toBe(true);
+      }
+    }
+  });
+
+  it('sits with its tail on the ground behind it, whatever tail it has', () => {
+    const base = new Matrix4().makeTranslation(3, 0.4, 7).multiply(new Matrix4().makeRotationY(0.7));
+    const [end, root] = [new Vector3(), new Vector3()];
+    for (let v = 0; v < 8; v += 2) {
+      const a = dogArt(v, 'far');
+      const { length, way } = a.tailWhip;
+      for (const t of [0, 0.2, 0.4, 0.6, 0.8]) {
+        const m = poseDog(a, dogRest(a.quad.legs, 'sit', t), dogLookFor('sit', t), base, newDogMatrices());
+        const p = flexPoint(m.bend.tail, [0, length * Math.sin(way), length * Math.cos(way)]);
+        const own = base.clone().invert().multiply(m.tail);
+        end.set(...p).applyMatrix4(own);
+        root.set(0, 0, 0).applyMatrix4(own);
+        // (Two fingers over it is its own half thickness.)
+        expect(end.y, `${v} at ${t}`).toBeGreaterThan(0.01);
+        expect(end.y, `${v} at ${t}`).toBeLessThan(0.06);
+        expect(end.z, `${v} at ${t}`).toBeLessThan(root.z - 0.6 * length);
       }
     }
   });

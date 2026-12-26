@@ -632,6 +632,35 @@ const about = (m: Matrix4, p: Readonly<V3>, turn: () => void): void => {
   m.multiply(mA.makeTranslation(-p[0], -p[1], -p[2]));
 };
 
+/** How high the end of a tail that lies on the ground is over it: about its own half thickness (tiles). */
+const TAIL_LIES = 0.012;
+const tailEnd: V3 = [0, 0, 0];
+const TAIL_ROOT: Readonly<V3> = [0, 0, 0];
+
+/**
+ * Where a tail would be in the ground (a dog sitting down) it lies along it, out behind. (Not a dog on its side: that has it
+ * laid already.)
+ */
+function layTail(a: DogArt, base: Matrix4, bend: Readonly<Flex>, tail: Matrix4): void {
+  const { length, way } = a.tailWhip;
+  const [e, t] = [base.elements, tail.elements];
+  const size = e[4]! ** 2 + e[5]! ** 2 + e[6]! ** 2;
+  /** How far a place on the tail is along one of the ground's own ways (4 up, 8 the way the dog faces), from where the dog is. */
+  const along = (axis: number, [x, y, z]: Readonly<V3>): number => {
+    let sum = 0;
+    for (let r = 0; r < 3; r++)
+      sum += (t[r]! * x + t[r + 4]! * y + t[r + 8]! * z + t[r + 12]! - e[r + 12]!) * e[axis + r]!;
+    return sum / size;
+  };
+  flexPoint(bend, [0, length * Math.sin(way), length * Math.cos(way)], tailEnd);
+  if (along(4, tailEnd) >= TAIL_LIES) return;
+  const root = along(4, TAIL_ROOT);
+  const [rise, on] = [along(4, tailEnd) - root, along(8, tailEnd) - along(8, TAIL_ROOT)];
+  // From the way its end is from its root to the way that puts it on the ground behind.
+  const lies = Math.PI + Math.asin(Math.max(-1, Math.min(1, (root - TAIL_LIES) / Math.hypot(rise, on))));
+  tail.multiply(mB.makeRotationX(Math.atan2(rise, on) - lies));
+}
+
 /** How much of the body's tip the neck takes out again, and the head at the poll the rest: a dog's head rides level over a working back. */
 const NECK_SHARE = 0.55;
 
@@ -686,6 +715,7 @@ export function poseDog(
     .multiply(mB.makeRotationY(-look.tailYaw))
     .multiply(mA.makeRotationX(look.tailLift));
   setWhip(bend.tail, 0, 0, a.tailWhip.length, a.tailWhip.way, look.tailCurl, -look.tailWave);
+  if (Math.abs(pose.roll) < 0.6) layTail(a, base, bend.tail, out.tail);
   for (let i = 0; i < 4; i++) {
     const leg = legs[i]!;
     const [U, V, M] = leg.bones;
