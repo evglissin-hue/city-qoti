@@ -37,6 +37,7 @@ import { SURFACE } from '../surface';
 import { handProp, isHandProp, SEEDBAG_TOP } from './handProps';
 import { HAND_UP, lantern as poleLantern, lute as heldLute, recorder, reedPipe } from './instruments';
 import { FOLK_COLORS, personLook, type Beard, type Build, type HairStyle } from './people';
+import { faceRelief, headMesh, type HeadMesh } from './headForm';
 import type { Kit } from './types';
 import { ARM_FULL, armPoint, type ArmPose } from '../walk';
 
@@ -471,15 +472,15 @@ const skullRing = (y: number, rx: number, rz: number, front: number, back: numbe
   HEAD_CZ,
 ];
 const SKULL: Form = form([
-  skullRing(0.2662, 0.0072, 0.0092, 1, 1),
-  skullRing(0.2612, 0.012, 0.0148, 1, 1.01),
-  skullRing(0.2558, 0.0143, 0.017, 1, 1.03),
+  skullRing(0.2662, 0.0083, 0.0104, 1, 1),
+  skullRing(0.2612, 0.0128, 0.0155, 0.98, 1.01),
+  skullRing(0.2558, 0.0147, 0.0173, 0.99, 1.03),
   skullRing(0.2512, 0.0152, 0.0178, 1, 1.04),
-  skullRing(0.2466, 0.0154, 0.018, 1, 1.035),
-  skullRing(0.2412, 0.015, 0.0173, 1.005, 0.99),
-  skullRing(0.2338, 0.0133, 0.0155, 1.045, 0.86),
-  skullRing(0.2296, 0.0108, 0.013, 1.12, 0.74),
-  skullRing(0.2277, 0.0068, 0.0086, 1.18, 0.7),
+  skullRing(0.2466, 0.0152, 0.018, 1, 1.035),
+  skullRing(0.2412, 0.0144, 0.0173, 1.005, 0.99),
+  skullRing(0.2338, 0.0121, 0.0155, 1.06, 0.84),
+  skullRing(0.2296, 0.0088, 0.0126, 1.18, 0.72),
+  skullRing(0.2277, 0.0054, 0.0084, 1.4, 0.68),
 ]);
 /** The skull's lathe: a pole at the crown, the rings (1 to 9), a pole under the chin. */
 const SKULL_ROWS: LatheRow[] = [apex(CROWN_Y), ...formRows(SKULL), apex(CHIN_Y)];
@@ -492,11 +493,22 @@ const NOSE_Y = FACE.noseY;
 const MOUTH_Y = FACE.mouthY;
 const EAR_Y = 0.2438;
 
+/** The jaw's edge climbs from the chin back to its corner under the ear, and lies down again into the nape. */
+function jawLine(p: V3): V3 {
+  const low = ease(0.2365, 0.2285, p[1]);
+  if (low <= 0) return p;
+  const back = ease(0.011, -0.001, p[2]) * (1 - ease(-0.006, -0.013, p[2]));
+  // (Its edge alone: what lies further in goes down into the neck.)
+  const edge = ease(0.0062, 0.0092, Math.hypot(p[0], p[2] - HEAD_CZ));
+  return [p[0], p[1] + 0.0026 * low * back * edge, p[2]];
+}
+
 /**
  * The face's relief on the skull's front: sockets for the eyes under a brow's ridge, cheekbones, the
  * swell about the mouth, and a chin.
  */
-function faceSculpt(p: V3, a: number): V3 {
+function faceSculpt(q: V3, a: number): V3 {
+  const p = jawLine(q);
   const front = ease(0.1, 0.75, Math.cos(a));
   if (front <= 0) return p;
   const ax = Math.abs(p[0]);
@@ -508,6 +520,29 @@ function faceSculpt(p: V3, a: number): V3 {
   return [p[0], p[1], p[2] + dz * front];
 }
 const skullWarp = sculpt(SKULL, faceSculpt);
+/** The same skull under the near level's face, whose relief is its own (kits/headForm.ts). */
+const nearWarp = sculpt(SKULL, (p, a) => {
+  const q = jawLine(p);
+  return [q[0], q[1], q[2] + faceRelief(p[0], p[1], a)];
+});
+/** The bare skull at a height and an angle, its caps rounded over to the crown and under the chin. */
+function bareSkull(y: number, a: number): V3 {
+  const top = SKULL.rows[0]![0];
+  const foot = SKULL.rows[SKULL.rows.length - 1]![0];
+  const cap = y > top ? (y - top) / (CROWN_Y - top) : y < foot ? (foot - y) / (foot - CHIN_Y) : 0;
+  const p = ringPoint(formAt(SKULL, y), a, Math.sqrt(Math.max(0, 1 - cap * cap)));
+  p[1] = y;
+  return jawLine(p);
+}
+/** Which ring of the skull's lathe a height is at, and between which two. */
+function ringOf(y: number): number {
+  for (let i = 1; i < SKULL_ROWS.length; i++) {
+    const [hi, lo] = [SKULL_ROWS[i - 1]!.y, SKULL_ROWS[i]!.y];
+    if (y >= lo) return i - Math.min(1, (y - lo) / (hi - lo));
+  }
+  return SKULL_ROWS.length - 1;
+}
+let nearSkin: HeadMesh | null = null;
 
 /** A point of the skull at a height and an angle from the front, `lift` out from the head's axis. */
 function skullAt(y: number, a: number, lift = 0): V3 {
@@ -535,7 +570,7 @@ function skullGrid(): V3[][] {
     g = rows.map((r) =>
       Array.from({ length: seg }, (_, j) => {
         const a = (j / seg) * Math.PI * 2;
-        return skullWarp([r[1]! * Math.sin(a), r[0]!, r[2]! * Math.cos(a)]);
+        return (nearMake ? nearWarp : skullWarp)([r[1]! * Math.sin(a), r[0]!, r[2]! * Math.cos(a)]);
       }),
     );
     skullGrids.set(nearMake, g);
@@ -1008,13 +1043,36 @@ function head(b: RigBuilder, style: HairStyle, mk: Make): void {
     const r = Math.hypot((Math.abs(p[0]) - 0.0094) / 0.0062, (p[1] - 0.2394) / 0.0052);
     return Math.max(0, 1 - r * r);
   };
-  b.lathe({
-    rows: SKULL_ROWS,
-    seg: HEAD_SEG,
-    rig: H,
-    warp: skullWarp,
-    face: (i, j) => (!hairCovers(cut, i, j) || (thin && thins(i, j)) ? flushed : null),
-  });
+  if (mk.near) {
+    const skinMesh = (nearSkin ??= headMesh(bareSkull, ringOf));
+    const { points, rings, slices } = skinMesh;
+    const fine = b.fine;
+    b.fine = 1;
+    b.lathe({
+      rows: points.map((r) => ({ y: r[0]![1], rx: 1, rz: 1 })),
+      seg: slices.length,
+      rig: H,
+      warp: (_p, i, j) => points[i]![j]!,
+      face: (i, j) => {
+        // Under the hair there is none, but for a little way in from its edge.
+        const j0 = slices[j]!;
+        const j1 = j + 1 < slices.length ? slices[j + 1]! : HEAD_SEG;
+        const edge = Math.min(hairLine(cut, j0), hairLine(cut, (j0 + j1) / 2), hairLine(cut, j1));
+        const bare = edge < rings[i + 1]! + 1;
+        const mid = (j0 + j1) / 2;
+        const thinned = thin && (rings[i]! < 2.6 || Math.min(mid, HEAD_SEG - mid) < 2.4);
+        return bare || thinned ? skinH : null;
+      },
+    });
+    b.fine = fine;
+  } else
+    b.lathe({
+      rows: SKULL_ROWS,
+      seg: HEAD_SEG,
+      rig: H,
+      warp: skullWarp,
+      face: (i, j) => (!hairCovers(cut, i, j) || (thin && thins(i, j)) ? flushed : null),
+    });
   b.washAt = null;
   // The hair: the skull's rings a little way up and out, cut along the hairline (each face of the
   // grid cut where the line crosses its edges, so the line curves round the brow, the ear and the
@@ -1057,7 +1115,7 @@ function head(b: RigBuilder, style: HairStyle, mk: Make): void {
       q[1] = pt[1];
       return q;
     }
-    return skullWarp(pt);
+    return (mk.near ? nearWarp : skullWarp)(pt);
   };
   /** A point between the grid's vertices along an edge of a face: of the hair's roots, or of the skin. */
   const between = (of: (I: number, J: number) => V3, I: number, J: number): V3 => {
@@ -1195,8 +1253,9 @@ function head(b: RigBuilder, style: HairStyle, mk: Make): void {
       );
     }
   }
-  if (mk.near) faceNear(b);
-  else face(b);
+  if (mk.near) {
+    if (!mk.parts) faceNear(b);
+  } else face(b);
   whiskers(b, mk);
 }
 

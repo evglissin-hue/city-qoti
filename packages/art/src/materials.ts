@@ -40,6 +40,8 @@ import {
   SPINE_PIVOT,
 } from './rig';
 import { HELD } from './armPoses';
+import { expressionGlsl } from './expressions';
+import { FACE_MOVE } from './facePaint';
 import { sleepHemGlsl, sleepLegsGlsl, taskBeatGlsl, taskGlsl, TURN_HIPS } from './tasks';
 import {
   ARM_FULL,
@@ -697,6 +699,8 @@ vec3 qBendX(vec3 p, float a) {
 }
 // The walk's numbers and a leg's path through its cycle (walk.ts, where the client reads them too).
 ${walkGlslConsts()}${walkGlsl()}${walkFootGlsl()}${taskBeatGlsl()}
+// The beat of what is being done, for the face (expressions.ts): a stroke of work, a task's, the draw at a pipe.
+float qBeat;
 void qRigSetup() {
   qPivot = vec3(0.0); qShift = vec3(0.0); qBody = vec3(0.0); qAx = 0.0; qAy = 0.0; qAz = 0.0; qHx = 0.0; qHy = 0.0; qHb = 0.0;
   qElbowL = 0.0; qElbowR = 0.0; qKneeL = 0.0; qKneeR = 0.0; qJoint = vec3(0.0); qJw = 0.0; qBend = 0.0;
@@ -828,6 +832,7 @@ void qRigSetup() {
     wHip = wLean * ${gl(BOW_HIPS)};
     qBody = vec3(0.0, (cos(wHip) - 1.0) * Q_HIP, -sin(wHip) * Q_HIP);
   }
+  qBeat = work ? 0.5 + 0.5 * wBeat : task ? tBeat : draw;
   // The spine. Every motion bends it where a person would, so nothing tips as a plank.
   // A stoop (gPost below 0: an elder, the weary, a load) bows it, a tall carriage lifts the chest.
   float stoop = max(0.0, -gPost) * ${gl(WALK.stoop)} - max(0.0, gPost) * 0.03;
@@ -1403,7 +1408,17 @@ vec3 qChildFace(vec3 p, float kid) {
   }
   return p;
 }
+#ifdef Q_RESIDENT_NEAR
+${expressionGlsl()}
+#endif
+${FACE_MOVE}
 vec3 qRigPoint(vec3 p) {
+#ifdef Q_RESIDENT_NEAR
+  if (qHb > 0.5 && paint > 1.5 && paint < 5.5) {
+    qExpression(iMotion.x, floor(iMotion.w * 0.25 + 0.01), iMotion.y, uTime, iMotion.z, iGait.x, iGait.z, qBeat);
+    p += qFace(position) - position;
+  }
+#endif
   if (qHb > 0.5 && iFur.z > 1.5) {
     vec3 hs = qUnpackScale(iFur.z);
     // A plait on a head scaled about its neck would stand that much further off the back: below the
@@ -1411,7 +1426,10 @@ vec3 qRigPoint(vec3 p) {
     if (qPlait > 0.5) {
       float nz = ${gl(RIG_PIVOTS[RIG.head][2])};
       p.z = nz + (p.z - nz) * mix(1.0, 1.0 / hs.z, 1.0 - smoothstep(0.225, 0.2405, p.y));
-    } else if (hs.y > 1.22) p = qChildFace(p, smoothstep(1.22, 1.29, hs.y));
+    }
+#ifndef Q_RESIDENT_NEAR
+    else if (hs.y > 1.22) p = qChildFace(p, smoothstep(1.22, 1.29, hs.y));
+#endif
   }
   if (qFoot > 0.5) p = qBendX(p - qAnkleP, qFootBend) + qAnkleP;
   if (qJw > 0.0) p = qBendX(p - qJoint, qBend) + qJoint;

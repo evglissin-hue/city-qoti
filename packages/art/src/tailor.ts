@@ -7,6 +7,7 @@
 //
 // Shade is laid as a color (cool and a little violet, as the valley's shade is), and light as the cloth's own
 // color with cream in it. A line is never finer than a pixel: as the eye draws off, the finest go first.
+import { FACE_FRAGMENT } from './facePaint';
 import { FIGURE, HEAD_CZ } from './rig';
 
 const f = (v: number): string => v.toFixed(5);
@@ -22,6 +23,8 @@ export const TAILOR_VERTEX = /* glsl */ `
 #ifdef Q_RESIDENT_NEAR
   vQRest = vec4(position, paint);
   vQYears = vec2(0.0);
+  // (A face's own, facePaint.ts, are written where the head is moved.)
+  vQWho = vec4(0.0); vQMood = vec4(0.0); vQLook = vec4(0.0); vQHair = vec4(0.0);
   if (position.y > 0.2215) {
     // Whose face it is, from the hair on it: gray has lines, red has freckles.
     vec3 qHead = qFur(qTintB);
@@ -41,6 +44,7 @@ varying vec4 vQRest;
 varying vec2 vQYears;
 float qSeam(float d, float w, float px) { return 1.0 - smoothstep(w, w + px, abs(d)); }
 float qFold(float d, float w) { d /= w; return exp(-d * d); }
+${FACE_FRAGMENT}
 float qTHash(float a) { return fract(sin(a * 91.17) * 43758.5453); }
 float qTNoise(float x) { float i = floor(x); float t = x - i; return mix(qTHash(i), qTHash(i + 1.0), t * t * (3.0 - 2.0 * t)); }
 vec3 qTailor(vec3 c) {
@@ -64,7 +68,8 @@ vec3 qTailor(vec3 c) {
     s = 0.34 * (1.0 - lock) + 0.26 * (1.0 - strand);
     float ring = 0.2572 + 0.0014 * sin(a * 7.0) + 0.0022 * (strand - 0.5);
     h = qFold(p.y - ring, 0.0026) * (0.35 + 0.65 * step(0.45, lock)) * 0.55;
-  } else if (p.y > 0.2275 && paint == 2.0 && p.z > 0.004) {
+  } else if (p.y > 0.2262 && paint == 2.0 && p.z > 0.003) {
+    c = qFacePaint(c, p);
     // A face: what it has laughed at, beside the eyes, round the mouth and across the brow; or freckles.
     float years = vQYears.x;
     if (years > 0.0) {
