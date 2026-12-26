@@ -1,6 +1,13 @@
 import { PerspectiveCamera, Scene, type Material, type WebGLRenderer, type WebGLRenderTarget } from 'three';
 import { describe, expect, it } from 'vitest';
-import { REST_MS, StillCache, type RefineContext } from './cache';
+import {
+  COPY_FRAGMENT,
+  FOLD_FRAGMENT,
+  REBASE_FRAGMENT,
+  REST_MS,
+  StillCache,
+  type RefineContext,
+} from './cache';
 import { MOVING_LAYER } from './layerTags';
 import { penUniforms } from './pen';
 import { colorTarget, deviceSize, fullScreenTriangle, type LeanFrame } from './post';
@@ -22,6 +29,13 @@ describe('the still-frame cache (V1D)', () => {
     const c = new StillCache(new Scene(), new PerspectiveCamera());
     expect(c.valid('')).toBe(false);
     expect(c.valid('1|medium|3|4|5|6')).toBe(false);
+  });
+
+  it('keeps, folds and compares pictures texel by texel, never through a filter', () => {
+    // The kept pictures are filtered targets (others blur them), so each read here has to say so. The
+    // difference two still frames leave behind is added up as long as the camera rests.
+    for (const glsl of [COPY_FRAGMENT, FOLD_FRAGMENT, REBASE_FRAGMENT])
+      expect(glsl).not.toMatch(/texture2D\(t(Color|Depth|Acc|Sample|Old|New)\b/);
   });
 
   it('restores from a full-screen mesh on the moving layer, drawn first and hidden by default', () => {
@@ -204,6 +218,10 @@ describe('V4A: sky samples', () => {
     // A content change weighs the sums down (fresh sky samples count for more there).
     c.keep(renderer, f.frame, f.still, 'k2', 'content');
     expect(f.passes).toContain('StillSkyDecay');
+    // But never below one sample: a street easing in is seventy changes, and the shade under the
+    // eaves is still there after them.
+    for (let i = 0; i < 70; i++) c.keep(renderer, f.frame, f.still, `street${i}`, 'content');
+    expect(f.passes.filter((p) => p === 'StillSkyDecay')).toHaveLength(1);
     // A new view starts the sums over.
     c.keep(renderer, f.frame, f.still, 'k3', 'view');
     c.goal = 4;

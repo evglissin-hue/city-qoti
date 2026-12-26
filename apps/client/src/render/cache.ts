@@ -114,14 +114,25 @@ export interface RefineContext {
   drawSky?(jitter: RefineJitter, target: WebGLRenderTarget): void;
 }
 
+/**
+ * The texel under this very pixel. A picture that is kept, and one that is taken from another, is
+ * read with this and never through a filter: a filtered read at a texel's middle may still take a
+ * hair of its neighbor (software renderers do), the frame's packed floats round that down, and a
+ * street that eases in over seventy frames then added seventy such errors up, until the whole
+ * lawn was brighter and woven like paper.
+ */
+const TEXEL_GLSL = /* glsl */ `
+  vec4 texel(sampler2D t) { return texelFetch(t, ivec2(gl_FragCoord.xy), 0); }
+`;
+
 /** Copies a color texture and a depth texture: color out, and the depth into the depth buffer. */
-const COPY_FRAGMENT = /* glsl */ `
+export const COPY_FRAGMENT = /* glsl */ `
   uniform sampler2D tColor;
   uniform sampler2D tDepth;
-  varying vec2 vUv;
+  ${TEXEL_GLSL}
   void main() {
-    gl_FragColor = vec4(texture2D(tColor, vUv).rgb, 1.0);
-    gl_FragDepth = texture2D(tDepth, vUv).r;
+    gl_FragColor = vec4(texel(tColor).rgb, 1.0);
+    gl_FragDepth = texel(tDepth).r;
   }
 `;
 
@@ -188,18 +199,19 @@ export const COUNT_CAP = 1024;
  * still frame's ambient occlusion (`tAo`, at `uAo`, as GTAOPass blends it), which is drawn once a
  * rest and never per sample.
  */
-const FOLD_FRAGMENT = /* glsl */ `
+export const FOLD_FRAGMENT = /* glsl */ `
   uniform sampler2D tAcc;
   uniform sampler2D tSample;
   uniform sampler2D tAo;
   uniform float uFresh;
   uniform float uAo;
   uniform float uCap;
+  ${TEXEL_GLSL}
   varying vec2 vUv;
   void main() {
-    vec4 a = texture2D(tAcc, vUv);
+    vec4 a = texel(tAcc);
     float n = uFresh > 0.5 ? 1.0 : max(a.a, 1.0);
-    vec3 s = texture2D(tSample, vUv).rgb;
+    vec3 s = texel(tSample).rgb;
     if (uAo > 0.0) s *= mix(1.0, texture2D(tAo, vUv).r, uAo);
     gl_FragColor = vec4(a.rgb + (s - a.rgb) / (n + 1.0), min(n + 1.0, uCap));
   }
@@ -214,17 +226,17 @@ const FOLD_FRAGMENT = /* glsl */ `
  * fresh samples soon take over there (what was developed of the old content fades out within the
  * goal's samples); unchanged pixels keep everything.
  */
-const REBASE_FRAGMENT = /* glsl */ `
+export const REBASE_FRAGMENT = /* glsl */ `
   uniform sampler2D tAcc;
   uniform sampler2D tOld;
   uniform sampler2D tNew;
   uniform float uKeep;
-  varying vec2 vUv;
+  ${TEXEL_GLSL}
   float peak(vec3 c) { return max(c.r, max(c.g, c.b)); }
   void main() {
-    vec4 a = texture2D(tAcc, vUv);
-    vec3 o = texture2D(tOld, vUv).rgb;
-    vec3 c = texture2D(tNew, vUv).rgb;
+    vec4 a = texel(tAcc);
+    vec3 o = texel(tOld).rgb;
+    vec3 c = texel(tNew).rgb;
     vec3 d = c - o;
     float t = smoothstep(0.02, 0.25, peak(abs(d)) / (peak(o) + peak(c) + 0.02));
     gl_FragColor = vec4(max(a.rgb + d, vec3(0.0)), max(1.0, max(a.a, 1.0) * mix(1.0, uKeep, t)));
@@ -306,6 +318,8 @@ const SKY_DECAY_FRAGMENT = /* glsl */ `
  */
 export const SKY_SHADE = 0.45;
 export const SKY_RAMP = 4;
+/** What the sky sums keep of their weight at a content change. */
+const SKY_KEEP = 0.25;
 
 function passMaterial(name: string, fragmentShader: string, uniforms: Record<string, { value: unknown }>) {
   return new ShaderMaterial({
@@ -592,11 +606,14 @@ export class StillCache {
       frame.pass(this.rebase, this.accum[1 - this.current]!);
       this.current = 1 - this.current;
       // A content change can stand something new in the sky's way: fresh sky samples count for
-      // more (the shade itself stays as deep, the sums only weigh less).
-      if ((change === 'content' || change === 'shadows') && this.skySum && this.skyWeight > 0) {
-        this.skyDecay.uniforms.uKeep!.value = 0.25;
+      // more (the shade itself stays as deep, the sums only weigh less). Never less than one sample,
+      // though: a new street eases in over seventy changes, and sums that shrank with every one of
+      // them lost the shade under every eave and in every alley, and the whole town grew paler.
+      if ((change === 'content' || change === 'shadows') && this.skySum && this.skyWeight > 1) {
+        const keep = Math.max(SKY_KEEP, 1 / this.skyWeight);
+        this.skyDecay.uniforms.uKeep!.value = keep;
         frame.pass(this.skyDecay, this.skySum);
-        this.skyWeight *= 0.25;
+        this.skyWeight *= keep;
       }
     } else {
       this.samples = 0;
