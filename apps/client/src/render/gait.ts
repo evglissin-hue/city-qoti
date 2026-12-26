@@ -87,6 +87,14 @@ const HEAD_MAX = 0.62;
 const HEAD_LEAD = 0.85;
 /** How much of a walker's facing is the way it travels (the rest is where the sim is heading). */
 const TRAVEL_FACE = 0.85;
+/**
+ * A turn on the spot of more than this (radians) is gone round in steps: how far into the walk they are, its stride
+ * (hardly any), and how many cycles of it a second.
+ */
+const SPOT_FROM = 0.4;
+const SPOT_LIVE = 0.45;
+const SPOT_STRIDE = -0.8;
+const SPOT_CADENCE = 1.7;
 /** How briskly somebody who is told how to face (in a scene, on a seat, at work) comes round to it (1/s). */
 const TOLD_TURN = 16;
 /** The body's roll into a turn: radians a radian a second of turning, and its limit. */
@@ -975,12 +983,25 @@ export function gaitStep(
     }
   }
   stride += 0.18 * skip;
+  // Round on the spot the feet go with the body in small steps, and not as on a turntable. (Not in the middle of a word.)
+  const onSpot = !i.simMoving && g.speed < 0.1;
+  const steps =
+    onSpot &&
+    i.free &&
+    !i.fresh &&
+    i.talk !== 'speaks' &&
+    (Math.abs(angleDelta(g.yaw, i.heading)) > SPOT_FROM || (g.amp > 0 && Math.abs(g.yawV) > 0.5));
+  if (steps) {
+    stride = SPOT_STRIDE;
+    if (g.amp === 0) g.stride = SPOT_STRIDE;
+  }
   g.stride += (stride - g.stride) * (1 - Math.exp(-step / 0.18));
 
   // The walk's share: it comes in and eases out with the drawn speed, no faster than a person does.
   let want = i.free || i.led ? clamp(g.speed / (cycle0 * SLOW_CADENCE), 0, 1) : 0;
   // A creep too slow to see is standing (the last of the follow, a neighbor's nudge).
   if (want < 0.03 && !i.simMoving) want = 0;
+  if (steps) want = Math.max(want, SPOT_LIVE);
   // Setting off in the middle of an act, the arms come down first (it takes them no time to speak of); a wave goes on.
   const drops = g.amp === 0 && want > 0 && g.act > STAND.look && g.act !== STAND.wave && !i.fresh;
   if (drops) want = 0;
@@ -993,8 +1014,9 @@ export function gaitStep(
   if (g.amp > 0) {
     const cycle = walkCycle(g.stride, Math.max(g.amp, LIVE_FLOOR), legs) * i.scaleZ;
     if (cycle > 1e-5) g.phase += (ds / cycle) * TAU;
+    if (steps) g.phase += SPOT_CADENCE * TAU * step;
     // Coming to a stop: the step in hand is finished, the foot set down beside the other.
-    if (!i.simMoving && g.speed < cycle0 * SLOW_CADENCE * 0.6) {
+    else if (!i.simMoving && g.speed < cycle0 * SLOW_CADENCE * 0.6) {
       g.phase += Math.min((landPhase(g.phase) - g.phase) * (1 - Math.exp(-step / 0.09)), LAND_PACE * step);
     }
     if (g.phase > 1e4) g.phase -= Math.floor(g.phase / TAU) * TAU;
@@ -1022,7 +1044,7 @@ export function gaitStep(
     g.head += (0 - g.head) * (1 - Math.exp(-step / 0.12));
   } else {
     const gap = angleDelta(g.yaw, face);
-    damped(0, g.yawV, gap, walking ? 11 : 7.5, step, PAIR);
+    damped(0, g.yawV, gap, walking && !onSpot ? 11 : 7.5, step, PAIR);
     g.yaw += PAIR[0];
     g.yawV = PAIR[1];
     const ahead = clamp(
@@ -1060,10 +1082,11 @@ export function gaitStep(
   // How the arms are carried: a way of one's own for a while, let go of before the next is taken up, and only with both
   // hands their own (`hands`). Whoever has the word keeps to what they have: the hands have something else to say.
   const free = i.hands === true && i.free && !i.carrying && !i.running;
-  const ways = walking ? t.walks : i.talk ? t.listens : t.stands;
+  const strolls = walking && !onSpot;
+  const ways = strolls ? t.walks : i.talk ? t.listens : t.stands;
   const manner = !free
     ? MANNER.free
-    : i.talk === 'speaks' && !walking
+    : i.talk === 'speaks' && !strolls
       ? g.manner
       : mannerAt(i.id, i.clock, ways);
   if (i.fresh) {

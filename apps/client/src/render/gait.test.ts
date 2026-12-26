@@ -900,6 +900,29 @@ describe('ways of walking and of carrying the arms', () => {
     expect(least).toBeGreaterThan(0.6);
   });
 
+  it('goes round on the spot in small steps, and stands again when it is round', () => {
+    const g = newGaitState(0, 0, 0);
+    walk(g, 0, 2, 1 / 60, {});
+    let stepped = 0;
+    let frame = newGaitFrame();
+    let swung = 0;
+    walk(g, 0, 1.6, 1 / 60, { heading: 1.7 }, (f) => {
+      frame = f;
+      if (!f.walking) return;
+      stepped += 1 / 60;
+      // (Hardly forward and back: the feet are lifted and set down.)
+      swung = Math.max(swung, walkSwing(f.gait.stride, walkLegs()) * (1 - f.gait.damp));
+    });
+    expect(stepped).toBeGreaterThan(0.4);
+    expect(stepped).toBeLessThan(1.3);
+    expect(swung).toBeLessThan(walkSwing(0, walkLegs()) * 0.2);
+    expect(frame.walking).toBe(false);
+    expect(frame.yaw).toBeCloseTo(1.7, 2);
+    expect(Math.abs(frame.weight)).toBe(1);
+    // A little turn, to somebody beside them, is in the body and the head.
+    walk(g, 0, 1.6, 1 / 60, { heading: 1.45 }, (f) => expect(f.walking).toBe(false));
+  });
+
   it('comes to a stop on the leg that stands and walks off from it', () => {
     for (const seconds of [1, 1.13, 1.27, 1.4, 1.55]) {
       const g = newGaitState(0, 0, 0);
