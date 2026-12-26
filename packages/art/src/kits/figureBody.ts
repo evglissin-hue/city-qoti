@@ -398,7 +398,12 @@ export function body(b: RigBuilder, mk: Make): void {
     s.mirrored = false;
   }
   lightMoved(s);
+  // (The fork's own corners lie nearly level: before and behind they are lit as the belly and the seat beside them.)
   front.n = [0, -0.2, 0.98];
+  fork.front.n = [0, -0.33, 0.944];
+  fork.back.n = [0, -0.4, -0.9165];
+  const seam = last[11];
+  if (seam) seam.n = [0, -0.28, -0.96];
   s.lay(b);
   if (!near) {
     const behind = new OneSkin();
@@ -455,7 +460,8 @@ function lightMoved(s: OneSkin): void {
     const back = turned(turned(turned(m, [0, -a[1], 0]), [0, 0, -a[2]]), [-a[0], 0, 0]);
     // The more a corner is shut in at rest (it faces the other way then), the more it is lit as it opens.
     const agree = n[0] * back[0] + n[1] * back[1] + n[2] * back[2];
-    const w = 0.5 + 0.5 * (1 - ease(-0.2, 0.7, agree));
+    // (Less and less as it becomes the limb's own, so that the light runs on down the limb without a corner in it.)
+    const w = (0.5 + 0.5 * (1 - ease(-0.2, 0.7, agree))) * (1 - ease(0.65, 1, share));
     const sum: V3 = [mix(n[0], back[0], w), mix(n[1], back[1], w), mix(n[2], back[2], w)];
     const l = Math.hypot(...sum) || 1;
     k.n = [sum[0] / l, sum[1] / l, sum[2] / l];
