@@ -186,8 +186,13 @@ export function farHand(s: OneSkin, wrist: readonly Knot[], side: 1 | -1, rig: R
   s.band(wrist, ball, (j) => (j === 5 ? null : skin));
   s.band(ball, knuckles, skin);
   s.band(knuckles, middle, shaded(skin, 0.98));
-  const tip = handPoint(0.1073, 0.0003, -bend(0.1073));
-  s.cap(middle, knot(mirror(tip, side), rig), shaded(skin, 0.95));
+  // The fingers' ends are an edge across the hand and not a point: the first finger's side of it, and the little one's.
+  const tip = (y: number, u: number): Knot => knot(mirror(handPoint(y, u, -bend(y)), side), rig);
+  const [first, little] = [tip(0.1073, 0.0029), tip(0.1083, -0.0027)];
+  middle.forEach((k, j) => {
+    const [a, b] = [j, (j + 1) % 6].map((i) => (i < 2 || i > 4 ? first : little)) as [Knot, Knot];
+    s.quad(k, a, b, middle[(j + 1) % 6]!, shaded(skin, 0.95));
+  });
   const [, second, third, fourth, end] = HAND.thumb;
   thumb(
     s,
