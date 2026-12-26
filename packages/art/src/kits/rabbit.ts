@@ -96,13 +96,13 @@ export const LAGOMORPHS = {
     eye: 0x2a1c17,
   },
   hare: {
-    fur: 0xb88a5a,
-    back: 0x866446,
-    flank: 0xcda270,
+    fur: 0xb28a60,
+    back: 0x7c6249,
+    flank: 0xc9a478,
     belly: 0xfaf3e6,
-    nape: 0xb98a5c,
-    inner: 0xe0bc96,
-    ear: 0xb98a5a,
+    nape: 0xb4875c,
+    inner: 0xdfbd9a,
+    ear: 0xb18a61,
     tip: 0x221a18,
     foot: 0xdcb888,
     eye: 0xa86a28,
@@ -164,8 +164,12 @@ const HAUNCH = new Form(
   ],
   0.01,
 );
-/** The haunch's bend (flex.ts, a back): about its middle, and how long it is with the leg folded and stretched. */
-const HAUNCH_BEND = { z: 0.02, half: 0.022, folded: 0.8, out: 1.32 };
+/**
+ * How the haunch is laid on the thigh (its bend is flex.ts's back, about `z`): how long it is with the leg folded under and
+ * with the thigh out behind, how far it is moved toward the knee folded, to cover it, and how far its root is turned
+ * into the rump out behind (rad), so that it comes out of the flank as a muscle does and not off it as a plate.
+ */
+const HAUNCH_LIE = { z: 0.02, half: 0.022, folded: 0.82, out: 1.24, over: 0.0045, turned: 0.3 };
 
 /** How far the foot is folded up from square to the shank as it is made (rad): about where it lies in a sitting rabbit. */
 const FOLD = 0.62;
@@ -175,13 +179,20 @@ const sole = (y: number, z: number): V3 => [
   -0.05 + Math.sin(FOLD) * z + Math.cos(FOLD) * y,
   Math.cos(FOLD) * z - Math.sin(FOLD) * y,
 ];
-/** The shank and the foot: the knee at the origin, the hock down -y, the foot forward from it. */
-const HIND = new Form(
+/**
+ * The shank, the knee at the origin and the hock down -y, and the foot forward from there. Each has a round end at the
+ * hock, one in the other, so the heel is round however the foot is folded.
+ */
+const SHANK = new Form(
   [
-    { at: [0, 0, 0], to: [0, -0.047, 0], r: [0.0115, 0.0052] },
+    { at: [0, 0, 0], to: [0, -0.0495, 0], r: [0.0115, 0.0053] },
     { at: [0, -0.0145, -0.003], r: [0.009, 0.0195, 0.0108], soft: 0.01 },
-    { at: sole(0, 0), r: [0.0058, 0.0062, 0.0062], soft: 0.006 },
-    { at: sole(0, 0.002), to: sole(-0.0004, 0.031), r: [0.006, 0.0056], flat: 1.2, soft: 0.004 },
+  ],
+  0.006,
+);
+const FOOT = new Form(
+  [
+    { at: sole(0, 0), to: sole(-0.0004, 0.031), r: [0.0058, 0.0056], flat: 1.15 },
     { at: sole(-0.0008, 0.0375), r: [0.0084, 0.005, 0.009], tilt: -FOLD, soft: 0.008 },
   ],
   0.006,
@@ -252,8 +263,8 @@ function headPart(level: AnimalLevel, hare: boolean): BufferGeometry {
       [0, 0.079, 0.074],
       [0, 0.0718, 0.086 + l],
     ],
-    rings: near ? 20 : 8,
-    seg: near ? 18 : 8,
+    rings: near ? 19 : 8,
+    seg: near ? 17 : 8,
     round: 0.4,
     paint,
   });
@@ -265,7 +276,8 @@ function headPart(level: AnimalLevel, hare: boolean): BufferGeometry {
     const lip = (y: number): V3 => add(form.out([0, 0.07, 0.082 + l], norm([0, y, 1])), [0, 0, 1], 0.0002);
     h.stroke(lip(-0.02), lip(-0.5), [0, -0.2, 1], 0.0008, 0, 0x8a6a5c);
   }
-  h.ball(add(nose, [0, 0.0004, -0.0012]), [0.0034, 0.0021, 0.0022], near ? 7 : 4, near ? 4 : 2, 0x9a6458);
+  if (near) h.ball(add(nose, [0, 0.0004, -0.0012]), [0.0034, 0.0021, 0.0022], 7, 4, 0x9a6458);
+  else h.ball(add(nose, [0, 0.0002, -0.0012]), [0.0028, 0.0016, 0.0016], 4, 2, 0x9a6458);
   for (const s of [-1, 1]) {
     const from: V3 = [0, 0.0862, 0.0665];
     const out = norm([s * 0.95, 0.14, 0.2]);
@@ -276,7 +288,7 @@ function headPart(level: AnimalLevel, hare: boolean): BufferGeometry {
     }
     // Big and dark, set in the side of the head under a soft lid.
     const middle = add(at, out, -0.0022);
-    h.ball(middle, [0.0044, 0.0052, 0.0058], 14, 9, (p) =>
+    h.ball(middle, [0.0044, 0.0052, 0.0058], 12, 7, (p) =>
       tone(c.eye, 0x0f0a09, step(0.0055, 0.0022, Math.hypot(p[1] - at[1], p[2] - at[2]))),
     );
     const glint = norm([s * 0.72, 0.6, 0.42]);
@@ -354,8 +366,8 @@ function haunchPart(level: AnimalLevel): BufferGeometry {
         [0, -0.001, 0.0185],
         [0, 0, 0.038],
       ],
-      rings: near ? 14 : 5,
-      seg: near ? 16 : 7,
+      rings: near ? 12 : 5,
+      seg: near ? 14 : 7,
       paint: (p) => tone(0xffffff, HIP, step(-0.012, 0.012, p[1])),
       shade: 0,
     });
@@ -367,24 +379,27 @@ function hindPart(level: AnimalLevel): BufferGeometry {
   const near = level === 'near';
   return once(`hind:${level}`, () => {
     const h = new Hide(0.05, 0.056).wear('hair');
-    HIND.skin(h, {
+    // (The foot's paler than the shank.)
+    const paint: Paint = (p) => tone(LEG, 0xffffff, step(-0.036, -0.048, p[1]));
+    SHANK.skin(h, {
       spine: [
         [0, -0.004, 0],
         [0, -0.024, -0.0005],
-        [0, -0.0445, -0.0002],
-        sole(0.0004, 0.004),
-        sole(0, 0.018),
-        sole(-0.0004, 0.039),
+        [0, -0.0485, 0],
       ],
-      rings: near ? 20 : 8,
-      seg: near ? 10 : 5,
-      round: 0.35,
-      first: true,
-      // (More of them round the heel.)
-      crowd: [[0.5, 0.62]],
-      // (The foot's paler than the shank.)
-      paint: (p) => tone(LEG, 0xffffff, step(0.004, 0.016, p[2])),
-      shade: 0.2,
+      rings: near ? 10 : 4,
+      seg: near ? 9 : 5,
+      round: 0.6,
+      paint,
+      shade: 0,
+    });
+    FOOT.skin(h, {
+      spine: [sole(0, 0.001), sole(0, 0.018), sole(-0.0004, 0.039)],
+      rings: near ? 10 : 4,
+      seg: near ? 9 : 5,
+      round: 0.6,
+      paint,
+      shade: 0,
     });
     return fineCoat(h.build(), GRAIN);
   });
@@ -670,13 +685,14 @@ interface HopKeys {
 /** The unhurried hop: gathered high over the hind feet, out long and low, down on the forefeet, gathered again. */
 const HOP: HopKeys = {
   rise: [
-    [0, 0.012],
-    [0.14, 0.01],
-    [0.32, 0.016],
-    [0.47, 0.008],
+    [0, 0.026],
+    [0.1, 0.023],
+    [0.22, 0.017],
+    [0.34, 0.019],
+    [0.47, 0.009],
     [0.57, 0.003],
     [0.68, 0.011],
-    [0.84, 0.016],
+    [0.86, 0.023],
   ],
   pitch: [
     [0, -0.2],
@@ -725,28 +741,29 @@ const HOP: HopKeys = {
   ],
   hindGo: [
     [0, 0],
-    [0.25, 0.05],
-    [0.5, 0.24],
-    [0.75, 0.66],
+    [0.25, -0.04],
+    [0.5, 0.1],
+    [0.75, 0.6],
+    [0.88, 0.87],
     [1, 1],
   ],
   hindUp: [
     [0, 0],
-    [0.25, 0.02],
-    [0.55, 0.026],
-    [0.85, 0.009],
+    [0.25, 0.018],
+    [0.55, 0.027],
+    [0.85, 0.01],
     [1, 0],
   ],
   heel: [
-    [0, 0],
-    [0.1, 0.4],
-    [0.2, 1.5],
-    [0.32, 2.55],
-    [0.46, 2.5],
-    [0.58, 1.8],
-    [0.68, 0.7],
+    [0, 0.12],
+    [0.1, 0.55],
+    [0.2, 1.3],
+    [0.32, 2.05],
+    [0.46, 2.3],
+    [0.59, 2.1],
+    [0.68, 1.1],
     [0.76, 0.1],
-    [0.84, 0],
+    [0.88, 0],
   ],
   foreGo: [
     [0, 0],
@@ -772,7 +789,7 @@ const HOP: HopKeys = {
     [0.7, 0.3],
     [0.8, 1.5],
   ],
-  hind: [0.74, 0.24, 0.012],
+  hind: [0.74, 0.28, 0.012],
   fore: [0.46, 0.7, 0.045],
   surge: 0.3,
   fast: 0.36,
@@ -782,12 +799,12 @@ const HOP: HopKeys = {
 const BOLT: HopKeys = {
   ...HOP,
   rise: [
-    [0, 0.004],
-    [0.14, 0.006],
-    [0.32, 0.016],
+    [0, 0.018],
+    [0.14, 0.012],
+    [0.32, 0.018],
     [0.5, 0.004],
     [0.68, 0.014],
-    [0.84, 0.012],
+    [0.86, 0.025],
   ],
   pitch: [
     [0, -0.18],
@@ -1035,7 +1052,6 @@ const elV = new Vector3();
 const pawV = new Vector3();
 const vA = new Vector3();
 const vB = new Vector3();
-const fwdV = new Vector3();
 const sideV = new Vector3();
 const furC = new Color();
 const footC = new Color();
@@ -1132,7 +1148,6 @@ export function poseRabbit(
   let miss = 0;
   for (const s of [0, 1]) {
     const sx = s === 0 ? 1 : -1;
-    fwdV.set(0, 0, 1).transformDirection(mBody);
     // Hind: the toes where the pose has them, the heel up as far as it says or as the leg needs to reach.
     carried(R.hip, sx, hipV);
     const h = p.hind[s]!;
@@ -1148,11 +1163,16 @@ export function poseRabbit(
     if (p.planted[s]) miss = Math.max(miss, away - most - R.foot);
     hockV.set(toeV.x, toeV.y + Math.sin(heel) * R.foot, toeV.z - Math.cos(heel) * R.foot);
     hockV.y = Math.max(hockV.y, R.heel);
-    twoBone(hipV, hockV, R.thigh, R.shank, fwdV, false, kneeV);
-    emit(frame, parts.haunch, furC).multiplyMatrices(base, alongM(mM, hipV, kneeV, sideV));
-    const reach = hipV.distanceTo(hockV) / (R.thigh + R.shank);
-    const long = lerp(HAUNCH_BEND.folded, HAUNCH_BEND.out, smooth(0.5, 0.95, reach));
-    bendLast(frame, setBack(partF, 0, HAUNCH_BEND.z, HAUNCH_BEND.half, 0, 0, 0, long));
+    twoBone(hipV, hockV, R.thigh, R.shank, sideV, false, kneeV);
+    // (How far the thigh has swung out behind: round and short under it, long and smooth into the rump trailed.)
+    const L = HAUNCH_LIE;
+    const trailed = smooth(1.85, 2.75, Math.atan2(hipV.y - kneeV.y, kneeV.z - hipV.z));
+    emit(frame, parts.haunch, furC)
+      .multiplyMatrices(base, alongM(mM, hipV, kneeV, sideV))
+      .multiply(mT.makeTranslation(0, 0, R.thigh))
+      .multiply(mR.makeRotationY(sx * L.turned * trailed))
+      .multiply(mT.makeTranslation(0, 0, L.over * (1 - trailed) - R.thigh));
+    bendLast(frame, setBack(partF, 0, L.z, L.half, 0, 0, 0, lerp(L.folded, L.out, trailed)));
     emit(frame, parts.hind, footC).multiplyMatrices(base, boneM(mM, kneeV, hockV, sideV));
     vA.subVectors(toeV, hockV).normalize();
     bendLast(
@@ -1173,7 +1193,7 @@ export function poseRabbit(
       flexPoint(headF, pt, pt);
       pawV.lerp(vB.set(pt[0], pt[1], pt[2]).applyMatrix4(mHead), p.face);
     }
-    const short = twoBone(shV, pawV, R.arm, R.forearm, fwdV, true, elV);
+    const short = twoBone(shV, pawV, R.arm, R.forearm, sideV, true, elV);
     if (short > 0) {
       vA.subVectors(pawV, elV).setLength(R.forearm);
       pawV.copy(elV).add(vA);
@@ -1189,17 +1209,18 @@ export function poseRabbit(
   }
   rabbitMiss.value = miss;
 
-  // The scut: a small haunch turned white, laid against the rump or up.
+  // The scut: a small haunch turned white, half sunk in the rump at rest, a flag when it is up.
   const up = p.tail;
   carried(R.tail, 1, vA);
-  vB.set(0, lerp(-0.35, 1, up), lerp(-1, -0.55, up))
+  vB.set(0, lerp(-0.8, 1, up), lerp(-0.6, -0.55, up))
     .normalize()
     .transformDirection(mBody);
+  vA.addScaledVector(vB, lerp(-0.0085, 0, up));
   vB.multiplyScalar(0.02).add(vA);
   whiteC.setHex(0xfffaf0).lerp(furC, 0.18 * (1 - up));
   emit(frame, parts.haunch, whiteC)
     .multiplyMatrices(base, alongM(mM, vA, vB, sideV))
     .multiply(mR.makeRotationZ(Math.PI))
-    .multiply(mR.makeScale(0.52, 0.33, 0.36));
+    .multiply(mR.makeScale(lerp(0.5, 0.56, up), lerp(0.3, 0.36, up), lerp(0.36, 0.42, up)));
   trueSize(frame, start);
 }

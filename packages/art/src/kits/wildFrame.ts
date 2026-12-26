@@ -184,16 +184,17 @@ export function turnAtEnd(a: Vector3, b: Vector3, side: Vector3, way: Vector3): 
 }
 
 /**
- * Two bones from `p` (pivot) to reach `t`, in the plane of `p`, `t` and the body's `fwd` direction: the joint goes
- * `back` (true, behind the line, as a hock or an elbow) or forward. Writes the joint; returns how far `t` lies past
- * reach (0 when reached).
+ * Two bones from `p` (pivot) to reach `t`, hinged about `side` (+x, the animal's left): the joint goes behind the line
+ * between them (`back`, as an elbow or a hock) or before it, as they stand with the leg straight down; as the leg swings
+ * the joint swings with it, so it never snaps over when the leg lies along the ground. Writes the joint; returns how far
+ * `t` lies past reach (0 when reached).
  */
 export function twoBone(
   p: Vector3,
   t: Vector3,
   l1: number,
   l2: number,
-  fwd: Vector3,
+  side: Vector3,
   back: boolean,
   joint: Vector3,
 ): number {
@@ -208,10 +209,8 @@ export function twoBone(
   const a = (l1 * l1 - l2 * l2 + dd * dd) / (2 * dd);
   const h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
   const u = vB.copy(vA).divideScalar(d || 1);
-  // The bend's direction: the body's forward with the line's part taken out.
-  const perp = vC.copy(fwd).addScaledVector(u, -fwd.dot(u));
-  if (perp.lengthSq() < 1e-10) perp.set(0, 0, 1);
-  perp.normalize();
+  // Square to the line and to the hinge: before a leg that hangs, above one held out before, below one trailed behind.
+  const perp = vC.crossVectors(u, side).normalize();
   joint
     .copy(p)
     .addScaledVector(u, a)

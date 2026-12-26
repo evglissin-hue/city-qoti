@@ -9,13 +9,20 @@
 //   &zoom=3 &ty=0.8 &tz=0.06 &yaw=0.4   closer, at a height (a share of its own) and a place along it (tiles)
 //   &clip=1 &views=side,quarter &cols=2 the same as moving pictures, a cell a clip (clip.ts)
 import {
-  DEER,
-  DEER_GRAZE,
+  carry,
+  DEER_TROT,
+  DEER_WALK,
+  deerBound,
   flexAttributes,
   writeFlex,
   deerGraze,
+  FOX_TROT,
+  FOX_WALK,
+  foxCarries,
+  foxGo,
   foxPaw,
   foxPounce,
+  foxPounceLook,
   heronFly,
   heronStalk,
   heronStand,
@@ -30,8 +37,13 @@ import {
   poseFox,
   poseHeron,
   poseRabbit,
-  poseStock,
-  poseWhole,
+  BADGER_WALK,
+  poseBadger,
+  poseHedgehog,
+  poseOtterFloat,
+  poseOtterSwim,
+  poseSquirrelGoing,
+  poseSquirrelSat,
   quadGait,
   quadRest,
   quadStride,
@@ -40,15 +52,14 @@ import {
   rabbitRest,
   wildArt,
   type AnimalLevel,
-  type QuadGaitName,
   type RabbitDo,
+  type WildArt,
   type WildFrame,
   type WildKind,
 } from '@qoti/art';
 import {
   CanvasTexture,
   DynamicDrawUsage,
-  Euler,
   Group,
   InstancedBufferAttribute,
   InstancedMesh,
@@ -115,39 +126,32 @@ const rabbitMove = (
     poseRabbit(wildArt(kind, level), rabbitHop(at, len, bolt, rab), base, RABBIT_COATS[0]!, out),
 });
 
-/** One drawn whole (a hedgehog, a squirrel, an otter): which of its two shapes, and how it is moved. */
+/** One drawn whole (a hedgehog, a squirrel, an otter), by its pose call. */
 const whole = (
   kind: WildKind,
   name: string,
-  other: boolean,
   seconds: number,
   travel: number,
-  move: (at: number, out: Matrix4) => void,
+  pose: (art: WildArt, at: number, base: Matrix4, out: WildFrame) => void,
 ): WildClip => ({
   name,
   travel,
   seconds,
-  pose(level, at, base, out) {
-    move(at, m);
-    poseWhole(wildArt(kind, level), other, new Matrix4().multiplyMatrices(base, m), out);
-  },
+  pose: (level, at, base, out) => pose(wildArt(kind, level), at, base, out),
 });
-const turned =
-  (x: number, y: number, z: number, up = 0) =>
-  (out: Matrix4) =>
-    out.makeRotationFromEuler(new Euler(x, y, z, 'YXZ')).setPosition(0, up, 0);
 
-function deerGait(gait: QuadGaitName, speed: number): WildClip {
+function deerGait(gait: 'walk' | 'trot', speed: number): WildClip {
   const legs = wildArt('deer', 'near').legs!;
-  const stride = quadStride(legs, gait, speed);
+  const def = gait === 'walk' ? DEER_WALK : DEER_TROT;
+  const stride = quadStride(legs, def, speed);
   return {
     name: gait,
     travel: stride,
     seconds: stride / speed,
     pose(level, at, base, out) {
       const a = wildArt('deer', level);
-      Object.assign(look, newDeerLook(), { headPitch: gait === 'bound' ? -0.25 : 0.12, prick: 0.6 });
-      poseDeer(a, quadGait(a.legs!, gait, at, stride, pose0), base, look, out);
+      Object.assign(look, newDeerLook(), { prick: 0.6 });
+      poseDeer(a, quadGait(a.legs!, def, at, stride, pose0), base, carry(look, gait), out);
     },
   };
 }
@@ -160,23 +164,24 @@ function deerStill(name: string, set: (l: typeof look, at: number) => void): Wil
     pose(level, at, base, out) {
       const a = wildArt('deer', level);
       Object.assign(look, newDeerLook());
+      carry(look, 'alert', 'walk', 0.3);
       set(look, at);
       poseDeer(a, quadRest(a.legs!, 'stand', at, pose0), base, look, out);
     },
   };
 }
 
-function foxGait(gait: QuadGaitName, speed: number): WildClip {
+function foxGait(gait: 'walk' | 'trot', speed: number): WildClip {
   const legs = wildArt('fox', 'near').legs!;
-  const stride = quadStride(legs, gait, speed);
+  const def = gait === 'walk' ? FOX_WALK : FOX_TROT;
+  const stride = quadStride(legs, def, speed);
   return {
     name: gait,
     travel: stride,
     seconds: stride / speed,
     pose(level, at, base, out) {
       const a = wildArt('fox', level);
-      Object.assign(foxLook, newFoxLook(), { brushLift: 0.05, brushSway: 0.08 * Math.sin(at * Math.PI * 2) });
-      poseFox(a, quadGait(a.legs!, gait, at, stride, pose0), base, foxLook, out);
+      poseFox(a, foxGo(a.legs!, def, at, stride, pose0), base, foxCarries(foxLook, gait, at), out);
     },
   };
 }
@@ -189,27 +194,16 @@ export const WILD_BEASTS: Record<Exclude<WildKind, 'starling'>, WildBeast> = {
     moves: [
       {
         name: 'walk',
-        travel: 0.15,
-        seconds: 0.75,
+        travel: 0.16,
+        seconds: 0.8,
         pose(level, at, base, out) {
           const a = wildArt('badger', level);
-          poseStock(a, quadGait(a.legs!, 'walk', at, 0.15, pose0), base, 0.18, 0, 0, out);
-        },
-      },
-      {
-        name: 'dig',
-        travel: 0,
-        seconds: 4,
-        pose(level, at, base, out) {
-          const a = wildArt('badger', level);
-          const t = at * 4;
-          poseStock(
+          const yaw = 0.2 * Math.sin(at * Math.PI * 2 + 0.8);
+          poseBadger(
             a,
-            quadRest(a.legs!, 'stand', at, pose0),
+            quadGait(a.legs!, BADGER_WALK, at, 0.16, pose0),
             base,
-            0.6 + 0.06 * Math.sin(t * 9),
-            Math.sin(t * 2.3) * 0.35,
-            Math.sin(t * 3) * 0.12,
+            { neck: 0.42, poll: -0.12, yaw },
             out,
           );
         },
@@ -222,7 +216,7 @@ export const WILD_BEASTS: Record<Exclude<WildKind, 'starling'>, WildBeast> = {
         seconds: 3,
         pose(level, at, base, out) {
           const a = wildArt('badger', level);
-          poseStock(a, quadRest(a.legs!, 'stand', at, pose0), base, 0.12, 0, 0, out);
+          poseBadger(a, quadRest(a.legs!, 'stand', at, pose0), base, { neck: 0.12, poll: 0, yaw: 0 }, out);
         },
       },
     ],
@@ -237,37 +231,42 @@ export const WILD_BEASTS: Record<Exclude<WildKind, 'starling'>, WildBeast> = {
     wild: 'hedgehog',
     size: [0.13, 0.08],
     moves: [
-      whole('hedgehog', 'potter', false, 0.57, 0.04, (at, o) =>
-        turned(0.04 + Math.sin(at * Math.PI * 2) * 0.03, 0, Math.sin(at * Math.PI) * 0.07)(o),
+      whole('hedgehog', 'potter', 0.53, 0.05, (a, at, base, out) =>
+        poseHedgehog(a, false, at, 1, at, base, out),
       ),
     ],
     stills: [
-      whole('hedgehog', 'stand', false, 3, 0, (_at, o) => turned(0.04, 0, 0)(o)),
-      whole('hedgehog', 'ball', true, 3, 0, (_at, o) => turned(0, 0, 0)(o)),
+      whole('hedgehog', 'sniff', 9, 0, (a, at, base, out) => poseHedgehog(a, false, 0, 0, at * 9, base, out)),
+      whole('hedgehog', 'ball', 3, 0, (a, at, base, out) => poseHedgehog(a, true, 0, 0, at * 3, base, out)),
     ],
   },
   otter: {
     wild: 'otter',
     size: [0.36, 0.1],
     moves: [
-      whole('otter', 'swim', false, 1.26, 0.2, (at, o) =>
-        turned(Math.sin(at * Math.PI * 2) * 0.02, Math.sin(at * Math.PI * 2) * 0.05, 0)(o),
+      whole('otter', 'swim', 1.2, 0.2, (a, at, base, out) => poseOtterSwim(a, at * 1.2, 0, base, out)),
+      whole('otter', 'dive', 0.9, 0, (a, at, base, out) =>
+        poseOtterSwim(
+          a,
+          at * 0.9,
+          at,
+          m
+            .copy(base)
+            .multiply(
+              new Matrix4().makeTranslation(0, 0.02 * Math.sin(at * Math.PI) - at * at * 0.2, at * 0.2),
+            ),
+          out,
+        ),
       ),
     ],
-    stills: [
-      whole('otter', 'float', true, 4.8, 0, (at, o) => turned(0, 0, Math.sin(at * Math.PI * 2) * 0.12)(o)),
-    ],
+    stills: [whole('otter', 'float', 4.8, 0, (a, at, base, out) => poseOtterFloat(a, at * 4.8, base, out))],
   },
   squirrel: {
     wild: 'squirrel',
     size: [0.17, 0.12],
-    moves: [
-      whole('squirrel', 'run', true, 0.24, 0.23, (at, o) =>
-        turned(Math.cos(at * Math.PI * 2) * -0.22, 0, 0, Math.abs(Math.sin(at * Math.PI)) * 0.04)(o),
-      ),
-    ],
+    moves: [whole('squirrel', 'run', 0.25, 0.24, (a, at, base, out) => poseSquirrelGoing(a, at, base, out))],
     stills: [
-      whole('squirrel', 'sit', false, 0.57, 0, (at, o) => turned(Math.sin(at * Math.PI * 2) * 0.02, 0, 0)(o)),
+      whole('squirrel', 'sit', 3.6, 0, (a, at, base, out) => poseSquirrelSat(a, at * 3.6, 1, base, out)),
     ],
   },
   rabbit: {
@@ -283,7 +282,20 @@ export const WILD_BEASTS: Record<Exclude<WildKind, 'starling'>, WildBeast> = {
   deer: {
     wild: 'deer',
     size: [0.62, 0.62],
-    moves: [deerGait('walk', 0.32), deerGait('trot', 0.9), deerGait('bound', 2.4)],
+    moves: [
+      deerGait('walk', 0.32),
+      deerGait('trot', 0.9),
+      {
+        name: 'bound',
+        travel: 1.4,
+        seconds: 0.44,
+        pose(level, at, base, out) {
+          const a = wildArt('deer', level);
+          Object.assign(look, newDeerLook(), { prick: 0.1 });
+          poseDeer(a, deerBound(a.legs!, at, 1.4, pose0), base, carry(look, 'bound'), out);
+        },
+      },
+    ],
     stills: [
       {
         name: 'graze',
@@ -291,30 +303,33 @@ export const WILD_BEASTS: Record<Exclude<WildKind, 'starling'>, WildBeast> = {
         seconds: 3,
         pose(level, at, base, out) {
           const a = wildArt('deer', level);
-          Object.assign(look, newDeerLook(), { headPitch: DEER_GRAZE + 0.04 * Math.sin(at * 9), prick: 0.2 });
+          Object.assign(look, newDeerLook(), { prick: 0.2 });
+          carry(look, 'graze').poll += 0.02 * Math.sin(at * 27);
           poseDeer(a, deerGraze(a.legs!, 1, at, pose0), base, look, out);
         },
       },
       deerStill('alert', (l) => {
-        l.headPitch = -0.2;
-        l.prick = 1;
+        carry(l, 'alert').prick = 1;
       }),
       deerStill('ear flick', (l) => {
-        l.headPitch = -0.05;
         l.flick = [1, 0];
       }),
       deerStill('buck', (l) => {
-        l.headPitch = 0;
         l.antlers = 1;
       }),
       deerStill('fawn', (l) => {
-        l.headPitch = 0.1;
         l.spots = true;
       }),
-      deerStill('winter', (l) => {
-        l.headPitch = 0.1;
-        l.coat.setRGB(...DEER.winter);
-      }),
+      {
+        name: 'winter',
+        travel: 0,
+        seconds: 3,
+        pose(level, at, base, out) {
+          const a = wildArt('deer', level, 'winter');
+          Object.assign(look, newDeerLook());
+          poseDeer(a, quadRest(a.legs!, 'stand', at, pose0), base, carry(look, 'alert', 'walk', 0.5), out);
+        },
+      },
     ],
   },
   fox: {
@@ -322,23 +337,26 @@ export const WILD_BEASTS: Record<Exclude<WildKind, 'starling'>, WildBeast> = {
     size: [0.5, 0.3],
     moves: [
       foxGait('walk', 0.22),
-      foxGait('trot', 0.6),
+      foxGait('trot', 0.75),
       {
         name: 'pounce',
-        travel: 0.2,
-        seconds: 1.4,
+        travel: 0,
+        seconds: 2.4,
         pose(level, at, base, out) {
           const a = wildArt('fox', level);
-          Object.assign(foxLook, newFoxLook(), { brushLift: 0.35 * Math.sin(at * Math.PI) });
           poseFox(
             a,
             foxPounce(a.legs!, at, pose0),
             m
               .copy(base)
               .multiply(
-                new Matrix4().makeTranslation(0, 0, 0.2 * Math.min(1, Math.max(0, (at - 0.3) / 0.5))),
+                new Matrix4().makeTranslation(
+                  0,
+                  0,
+                  0.24 * Math.min(1, Math.max(0, (at - 0.34) / 0.42)) - 0.12,
+                ),
               ),
-            foxLook,
+            foxPounceLook(foxLook, at),
             out,
           );
         },
@@ -351,7 +369,7 @@ export const WILD_BEASTS: Record<Exclude<WildKind, 'starling'>, WildBeast> = {
         seconds: 2,
         pose(level, at, base, out) {
           const a = wildArt('fox', level);
-          Object.assign(foxLook, newFoxLook(), { headPitch: -0.15, headYaw: 0.5, brushLift: -0.1 });
+          Object.assign(foxLook, newFoxLook(), { neck: -0.1, headYaw: 0.6 });
           poseFox(a, foxPaw(a.legs!, 1, at, pose0), base, foxLook, out);
         },
       },
