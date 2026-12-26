@@ -413,11 +413,12 @@ export function lay(
   }
 }
 
-/** The same a few bands at a time. */
+/** The same a few bands at a time (one, where markings are cut: a face with a map on it is ten times the work of a plain one). */
 export function* laying(...[h, skin, ...rest]: Parameters<typeof lay>): Steps<void> {
+  const most = rest[1]?.length ? 24 : 160;
   let faces = 0;
   for (let i = 0; i < skin.length - 1; i++) {
-    if (faces > 160) {
+    if (faces > most) {
       faces = 0;
       yield;
     }
