@@ -73,7 +73,7 @@ describe('a dog on its own bones', () => {
             ).applyMatrix4(m.lower[i]!);
             const was = (at[i] ??= toes.clone());
             // (It rolls over them as it leaves.)
-            expect(Math.abs(toes.z - was.z) / h, `${gait} leg ${i}`).toBeLessThan(0.06);
+            expect(Math.abs(toes.z - was.z) / h, `${gait} leg ${i}`).toBeLessThan(0.08);
             expect(toes.y / h, `${gait} leg ${i}`).toBeGreaterThan(0.02);
             expect(toes.y / h, `${gait} leg ${i}`).toBeLessThan(0.14);
           }

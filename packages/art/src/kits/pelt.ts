@@ -64,11 +64,17 @@ export const trunk = (
     square,
   }));
 
-/**
- * A curve through sections, read at `n` places evenly along it (or at the places `at`, in sections: 1.5 is halfway from the
- * second to the third).
- */
-export function through(keys: readonly Section[], n: number | readonly number[]): Section[] {
+/** A drawing's sections made ready once, however many places on it are asked for: the sections whole, how far along the curve each is, and each number's slope there. */
+interface Curve {
+  k: Num[];
+  t: number[];
+  slope: Num[];
+}
+const curves = new WeakMap<readonly Section[], Curve>();
+
+function curveOf(keys: readonly Section[]): Curve {
+  let c = curves.get(keys);
+  if (c) return c;
   const k = keys.map(whole);
   const last = k.length - 1;
   const t = [0];
@@ -76,25 +82,40 @@ export function through(keys: readonly Section[], n: number | readonly number[])
     const [a, b] = [k[i - 1]!, k[i]!];
     t.push(t[i - 1]! + Math.max(1e-6, Math.hypot(b.y - a.y, b.z - a.z, b.x - a.x)));
   }
-  const slope = (f: (typeof FIELDS)[number], i: number): number => {
-    const step = (j: number): number => (k[j + 1]![f] - k[j]![f]) / (t[j + 1]! - t[j]!);
-    if (i === 0) return step(0);
-    if (i === last) return step(last - 1);
-    const [h0, h1] = [t[i]! - t[i - 1]!, t[i + 1]! - t[i]!];
-    return (step(i - 1) * h1 + step(i) * h0) / (h0 + h1);
-  };
-  const read = (at: number): Section => {
+  const slope = k.map((_, i) => {
+    const out = {} as Num;
+    for (const f of FIELDS) {
+      const step = (j: number): number => (k[j + 1]![f] - k[j]![f]) / (t[j + 1]! - t[j]!);
+      if (i === 0) out[f] = step(0);
+      else if (i === last) out[f] = step(last - 1);
+      else {
+        const [h0, h1] = [t[i]! - t[i - 1]!, t[i + 1]! - t[i]!];
+        out[f] = (step(i - 1) * h1 + step(i) * h0) / (h0 + h1);
+      }
+    }
+    return out;
+  });
+  c = { k, t, slope };
+  curves.set(keys, c);
+  return c;
+}
+
+/**
+ * A curve through sections, read at `n` places evenly along it (or at the places `at`, in sections: 1.5 is halfway from the
+ * second to the third).
+ */
+export function through(keys: readonly Section[], n: number | readonly number[]): Num[] {
+  const { k, t, slope } = curveOf(keys);
+  const last = k.length - 1;
+  const read = (at: number): Num => {
     const i = Math.min(last - 1, Math.max(0, Math.floor(at)));
     const u = at - i;
     const h = t[i + 1]! - t[i]!;
     const [u2, u3] = [u * u, u * u * u];
+    const [a, b, c, d] = [2 * u3 - 3 * u2 + 1, (u3 - 2 * u2 + u) * h, -2 * u3 + 3 * u2, (u3 - u2) * h];
+    const [p, q, m, w] = [k[i]!, k[i + 1]!, slope[i]!, slope[i + 1]!];
     const out = {} as Num;
-    for (const f of FIELDS)
-      out[f] =
-        (2 * u3 - 3 * u2 + 1) * k[i]![f] +
-        (u3 - 2 * u2 + u) * h * slope(f, i) +
-        (-2 * u3 + 3 * u2) * k[i + 1]![f] +
-        (u3 - u2) * h * slope(f, i + 1);
+    for (const f of FIELDS) out[f] = a * p[f] + b * m[f] + c * q[f] + d * w[f];
     for (const f of ['w', 'up', 'down'] as const) out[f] = Math.max(0, out[f]);
     return out;
   };
@@ -229,9 +250,11 @@ function roundAt(s: Num, up: V3, a: number, grow = 1): V3 {
  */
 export function onForm(keys: readonly Section[], at: number, a: number, lift = 0, plumb?: Plumb): Place {
   const e = 0.02;
-  const [r, s, q] = through(keys, [Math.max(0, at - e), at, Math.min(keys.length - 1, at + e)]).map(
-    whole,
-  ) as [Num, Num, Num];
+  const [r, s, q] = through(keys, [Math.max(0, at - e), at, Math.min(keys.length - 1, at + e)]) as [
+    Num,
+    Num,
+    Num,
+  ];
   const up = reach(s, plumb, norm([0, q.y - r.y, q.z - r.z]));
   const p = roundAt(s, up, a);
   const way = norm(sub(roundAt(q, up, a), roundAt(r, up, a)));
@@ -338,7 +361,7 @@ export class Pelt extends Hide {
 
   /** The rows of a form's skin, and those of the round ends that close it. */
   private rows(keys: readonly Section[], o: FormOptions): { skin: V3[][]; first: V3[][]; last: V3[][] } {
-    const list = through(keys, o.rings).map(whole);
+    const list = through(keys, o.rings);
     const n = list.length;
     const ring = (s: Num, t: V3, grow: number, i: number): V3[] => {
       const list = ringOf(s, reach(s, o.plumb, t), o.seg, grow, o.turn);

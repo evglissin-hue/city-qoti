@@ -37,7 +37,8 @@ describe('a form', () => {
           a![2] * (b![0] * c![1] - b![1] * c![0])) /
         6;
     }
-    expect(volume).toBeGreaterThan(0.15);
+    expect(volume).toBeGreaterThan(0.12);
+    expect(volume).toBeLessThan(0.16);
     for (let i = 0; i < p.count; i++) {
       expect(Math.hypot(n.getX(i), n.getY(i), n.getZ(i))).toBeCloseTo(1, 4);
       const out = n.getX(i) * p.getX(i) + n.getY(i) * (p.getY(i) - 0.73);

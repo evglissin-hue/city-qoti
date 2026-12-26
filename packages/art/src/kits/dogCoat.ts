@@ -334,7 +334,8 @@ export function canineTail(fr: CanineFrame, level: AnimalLevel): BufferGeometry 
   h.form(form, {
     rings: near ? 9 : 4,
     seg: near ? 9 : 5,
-    ends: [0, 0.008 * T],
+    // (Far off, the end of it is as long as the hair at the end of the near one.)
+    ends: [0, (near || br.tail === 'sabre' ? 0.008 : 0.1) * T],
     bands: 1,
     paint: ground,
     marks: coatOn.marks,
