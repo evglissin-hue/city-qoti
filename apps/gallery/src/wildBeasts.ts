@@ -6,6 +6,7 @@
 //   &sheet=stand                        the standing sheet: side, three-quarter, front, above, near and
 //                                       far; then at game size from the play camera
 //   &level=far  &clips=hop,bolt         the make, and which clips  &cell=3  one cell over the page
+//   &zoom=3 &ty=0.8 &tz=0.06 &yaw=0.4   closer, at a height (a share of its own) and a place along it (tiles)
 //   &clip=1 &views=side,quarter &cols=2 the same as moving pictures, a cell a clip (clip.ts)
 import {
   DEER,
@@ -131,8 +132,10 @@ const whole = (
     poseWhole(wildArt(kind, level), other, new Matrix4().multiplyMatrices(base, m), out);
   },
 });
-const turned = (x: number, y: number, z: number, up = 0) => (out: Matrix4) =>
-  out.makeRotationFromEuler(new Euler(x, y, z, 'YXZ')).setPosition(0, up, 0);
+const turned =
+  (x: number, y: number, z: number, up = 0) =>
+  (out: Matrix4) =>
+    out.makeRotationFromEuler(new Euler(x, y, z, 'YXZ')).setPosition(0, up, 0);
 
 function deerGait(gait: QuadGaitName, speed: number): WildClip {
   const legs = wildArt('deer', 'near').legs!;
@@ -260,12 +263,7 @@ export const WILD_BEASTS: Record<Exclude<WildKind, 'starling'>, WildBeast> = {
     size: [0.17, 0.12],
     moves: [
       whole('squirrel', 'run', true, 0.24, 0.23, (at, o) =>
-        turned(
-          Math.cos(at * Math.PI * 2) * -0.22,
-          0,
-          0,
-          Math.abs(Math.sin(at * Math.PI)) * 0.04,
-        )(o),
+        turned(Math.cos(at * Math.PI * 2) * -0.22, 0, 0, Math.abs(Math.sin(at * Math.PI)) * 0.04)(o),
       ),
     ],
     stills: [
@@ -276,7 +274,7 @@ export const WILD_BEASTS: Record<Exclude<WildKind, 'starling'>, WildBeast> = {
     wild: 'rabbit',
     size: [0.2, 0.13],
     moves: [
-      rabbitMove('hop', 0.24, false, 0.42),
+      rabbitMove('hop', 0.28, false, 0.42),
       rabbitMove('bolt', 0.5, true, 0.2),
       rabbitStill('wash', 0.625),
     ],
@@ -655,6 +653,8 @@ export function buildWildPage(q: URLSearchParams, material: Material, beast: Wil
   let labeled = '';
   const base = new Matrix4();
   const lookY = Number(q.get('ty') ?? 0.55);
+  const [zoom, lookZ] = [Number(q.get('zoom') ?? 1), Number(q.get('tz') ?? 0)];
+  if (q.has('yaw')) for (const c of cells) c.yaw = Number(q.get('yaw'));
   const text = `beasts: ${beast.wild}, ${sheet}${sheet === 'motion' ? `, ${level}` : ''}`;
   // Report the triangles drawn per make (a still pose), for the record.
   const tri = (g: BufferGeometry): number => (g.index ? g.index.count : g.getAttribute('position').count) / 3;
@@ -698,9 +698,9 @@ export function buildWildPage(q: URLSearchParams, material: Material, beast: Wil
         fill();
         // Far enough for the animal to fit the cell's width and height (`dist` 1), or further.
         const tan = 2 * Math.tan((camera.fov * Math.PI) / 360);
-        const d = c.dist * Math.max((length * 1.3) / (tan * camera.aspect), (tall * 1.3) / tan);
+        const d = (c.dist / zoom) * Math.max((length * 1.3) / (tan * camera.aspect), (tall * 1.3) / tan);
         const flat = Math.cos(c.pitch) * d;
-        const lz = c.look;
+        const lz = c.look + lookZ;
         const ty = tall * lookY;
         camera.position.set(Math.sin(c.yaw) * flat, ty + Math.sin(c.pitch) * d, lz + Math.cos(c.yaw) * flat);
         camera.lookAt(0, ty * (c.pitch > 0.5 ? 0.5 : 1), lz);

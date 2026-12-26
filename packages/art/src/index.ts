@@ -263,7 +263,6 @@ export {
   RABBIT_COATS,
   WILD_KINDS,
   wildArt,
-  wildEar,
   wildStick,
   type WildArt,
   type WildKind,

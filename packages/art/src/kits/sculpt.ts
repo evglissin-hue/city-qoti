@@ -87,6 +87,8 @@ export interface SkinPlan {
   marks?: readonly Mark[];
   /** How far out to look for the surface (tiles). */
   reach?: number;
+  /** The first surface met from the spine out, not the last: for a limb that folds back past itself. */
+  first?: boolean;
   /** How closely the rings crowd toward the ends (0 even, 1 as a ball's do; default 0.6). */
   round?: number;
   /** Turns the slices, in slices. */
@@ -160,6 +162,25 @@ export class Form {
     return add(from, way, (a + b) / 2);
   }
 
+  /** Where a line from a point inside first comes out. */
+  exit(from: V3, way: V3, reach = 0.2): V3 {
+    let [a, b] = [0, 0];
+    for (let k = 0; k < 200 && b < reach; k++) {
+      const p = add(from, way, b);
+      const d = this.far(p[0], p[1], p[2]);
+      if (d >= 0) break;
+      a = b;
+      b += Math.max(-d * 0.7, 1.5e-4);
+    }
+    for (let k = 0; k < 12; k++) {
+      const m = (a + b) / 2;
+      const p = add(from, way, m);
+      if (this.far(p[0], p[1], p[2]) < 0) a = m;
+      else b = m;
+    }
+    return add(from, way, (a + b) / 2);
+  }
+
   /** How shut in a point of the surface is: 0 in the open, toward 1 deep in a fold. */
   fold(p: V3, n: V3, wide: number): number {
     let s = 0;
@@ -175,6 +196,8 @@ export class Form {
   skin(h: Hide, o: SkinPlan): Hide {
     const spine = o.spine;
     const reach = o.reach ?? 0.2;
+    const out = (from: V3, way: V3): V3 =>
+      o.first ? this.exit(from, way, reach) : this.out(from, way, reach);
     const ways = spine.map((_, i) => {
       const a = spine[Math.max(0, i - 1)]!;
       const b = spine[Math.min(spine.length - 1, i + 1)]!;
@@ -182,8 +205,8 @@ export class Form {
     });
     const lastI = spine.length - 1;
     const back: V3 = [-ways[0]![0], -ways[0]![1], -ways[0]![2]];
-    const first = o.open === 'first' ? spine[0]! : this.out(spine[0]!, back, reach);
-    const end = o.open === 'last' ? spine[lastI]! : this.out(spine[lastI]!, ways[lastI]!, reach);
+    const first = o.open === 'first' ? spine[0]! : out(spine[0]!, back);
+    const end = o.open === 'last' ? spine[lastI]! : out(spine[lastI]!, ways[lastI]!);
     // The line the rings stand on: from the one end's skin through the spine's points to the other's.
     const line: V3[] = [first, ...spine, end];
     const dirs: V3[] = [ways[0]!, ...ways, ways[lastI]!];
@@ -242,7 +265,7 @@ export class Form {
       for (let j = 0; j < o.seg; j++) {
         const a = ((j + turn) / o.seg) * Math.PI * 2;
         const [cu, cs] = [Math.cos(a), Math.sin(a)];
-        const p = this.out(c, [up[0] * cu + cs, up[1] * cu, up[2] * cu], reach);
+        const p = out(c, [up[0] * cu + cs, up[1] * cu, up[2] * cu]);
         row.push({ p, n: this.normal(p) });
       }
       rows.push(row);

@@ -22,18 +22,13 @@ import { ShapeBuilder, type V3 } from '../geometry';
 import { RigBuilder, type Channel } from '../rig';
 import { quadLeg, type QuadLegs } from '../quadGait';
 import type { AnimalArt, AnimalLevel, Tints } from './animals';
-import { Hide, step, tone } from './coat';
+import { Hide } from './coat';
 import type { QuadLimbs } from './limbs';
 import { badgerArt, hedgehogPiece, otterPiece, squirrelPiece } from './smallWild';
-import {
-  DEER_COATS,
-  deerParts,
-  foxParts,
-  heronParts,
-  LAGOMORPHS,
-  rabbitParts,
-  type DeerCoat,
-} from './wildPaint';
+import { RABBIT, RABBIT_COATS, rabbitArt } from './rabbit';
+import { DEER_COATS, deerParts, foxParts, heronParts, type DeerCoat } from './wildPaint';
+
+export { RABBIT, RABBIT_COATS };
 
 export const WILD_KINDS = [
   'deer',
@@ -54,7 +49,9 @@ export type WildPart =
   | 'body'
   | 'head'
   | 'ear'
-  | 'foot'
+  | 'haunch'
+  | 'hind'
+  | 'fore'
   | 'brush'
   | 'wing'
   | 'stick'
@@ -89,9 +86,9 @@ export interface WildArt {
   /** The deer's legs (quadGait.ts) and their parts (kits/limbs.ts). */
   legs?: QuadLegs;
   limbs?: QuadLimbs;
-  /** The coat its sticks and ears take (a rabbit's, a hare's), and how long its ears are to a rabbit's. */
+  /** The tints its shared parts take: the coat's on its arms and haunches, and its feet's. */
   fur?: number;
-  ears?: number;
+  foot?: number;
   /** The near make (small things, a heron's toes, a fawn's spots, are drawn only up close). */
   near?: boolean;
 }
@@ -221,89 +218,9 @@ export function wildStick(level: AnimalLevel): BufferGeometry {
   return once(`stick:${level}`, () => stick(level));
 }
 
-/** A rabbit's ear at a make (each kind has its own, in its art's `parts.ear`). */
-export function wildEar(_level: AnimalLevel): BufferGeometry {
-  return earOf(LAGOMORPHS.rabbit.fur, LAGOMORPHS.rabbit.inner, LAGOMORPHS.rabbit.tip);
-}
-
 /** A kind's ear, in its coat (one make: an ear is two leaves). */
 function earOf(fur: number, inner: number, tip: number): BufferGeometry {
   return once(`ear:${fur}:${inner}:${tip}`, () => ear(fur, inner, tip));
-}
-
-// ---------------------------------------------------------------- the rabbit
-
-/** The rabbit's skeleton (body frame, scale 1): where its parts hang, read by wildMotion.ts. */
-export const RABBIT = {
-  /** The neck the head turns about. */
-  neck: [0, 0.064, 0.05] as V3,
-  /** The left ear's root on the head (mirrored for the right). */
-  ear: [0.0068, 0.0875, 0.059] as V3,
-  /** The left shoulder, the arm's and forearm's lengths. */
-  shoulder: [0.016, 0.043, 0.031] as V3,
-  arm: 0.022,
-  forearm: 0.028,
-  /** The left knee (inside the haunch), the shank's and the hind foot's lengths, the hock's height when flat. */
-  knee: [0.027, 0.026, -0.018] as V3,
-  shank: 0.05,
-  foot: 0.048,
-  heel: 0.0055,
-  /** The scut's root. */
-  tail: [0, 0.06, -0.072] as V3,
-  /** The forepaw's and the hind toe's standing places (left). */
-  paw: [0.015, 0.0045, 0.042] as V3,
-  toe: [0.03, 0.0055, -0.013] as V3,
-  /** Where it sits back to sit up: the haunch's bottom. */
-  seat: [0, 0.012, -0.048] as V3,
-  /** A wild rabbit's gray-buff, and its pale belly. */
-  fur: LAGOMORPHS.rabbit.fur,
-  light: LAGOMORPHS.rabbit.belly,
-};
-
-/** The rabbit's three wild coats, as tints on its parts (agouti, a grayer one, a sandy one). */
-export const RABBIT_COATS: readonly number[] = [0xffffff, 0xe4e6ee, 0xfff2dc];
-
-/** A long flat furred foot from the hock (the heel, at the origin) forward to the toes, its sole pale. */
-function footPart(level: AnimalLevel): BufferGeometry {
-  const near = level === 'near';
-  const h = new Hide(0.14, 0.02);
-  h.skin({
-    rings: [
-      { p: [0, 0.001, -0.0075], rx: 0, ry: 0 },
-      { p: [0, 0.0008, -0.0035], rx: 0.0074, ry: 0.0068 },
-      ...(near ? [{ p: [0, -0.0002, 0.015] as V3, rx: 0.0095, ry: 0.0054 }] : []),
-      { p: [0, -0.0008, 0.036], rx: 0.0108, ry: 0.0042 },
-      { p: [0, -0.0012, 0.051], rx: 0, ry: 0 },
-    ],
-    seg: near ? 7 : 3,
-    paint: (p) => tone(0xf2ece2, 0xffffff, step(0.02, 0.05, p[2])),
-  });
-  return h.build();
-}
-
-function rabbit(level: AnimalLevel, hare = false): WildArt {
-  const R = RABBIT;
-  const own = hare ? LAGOMORPHS.hare : LAGOMORPHS.rabbit;
-  const { body, head } = rabbitParts(level, hare);
-  const foot = once(`foot:${level}`, () => footPart(level));
-  return {
-    body,
-    head,
-    hips: [
-      [R.shoulder[0], R.shoulder[1], R.shoulder[2]],
-      [-R.shoulder[0], R.shoulder[1], R.shoulder[2]],
-      [R.knee[0], R.knee[1], R.knee[2]],
-      [-R.knee[0], R.knee[1], R.knee[2]],
-    ],
-    neck: R.neck,
-    shoulder: [0, 0, 0],
-    stride: 0.22,
-    shadow: 0.08,
-    parts: { body, head, foot, ear: earOf(own.fur, own.inner, own.tip), stick: wildStick(level) },
-    fur: own.fur,
-    ears: hare ? 1.5 : 1,
-    near: level === 'near',
-  };
 }
 
 // ---------------------------------------------------------------- the deer
@@ -593,8 +510,8 @@ function badger(level: AnimalLevel): WildArt {
 
 const BUILD: Record<WildKind, (level: AnimalLevel, coat: DeerCoat) => WildArt> = {
   deer,
-  rabbit: (level) => rabbit(level),
-  hare: (level) => rabbit(level, true),
+  rabbit: (level) => rabbitArt(level, wildStick(level)),
+  hare: (level) => rabbitArt(level, wildStick(level), true),
   fox: (level) => fox(level),
   heron: (level) => heron(level),
   starling,
