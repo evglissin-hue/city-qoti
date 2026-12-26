@@ -150,27 +150,45 @@ vec3 qPied(vec3 c, int number, float hairs) {
   int breed = number / ${HIDE_MAPS};
   number -= breed * ${HIDE_MAPS};
   // (A calf stands high on its legs: its belly is not where its mother's is.)
-  vec3 at = young ? vQCoatP / ${CALF_MAP.toFixed(3)} : vQCoatP;
+  vec3 at = young ? vQCoatP.xyz / ${CALF_MAP.toFixed(3)} : vQCoatP.xyz;
   float up = young ? at.y * 1.4 - 0.205 : at.y;
-  float f = breed == ${DABBED} ? qDabGrain(vQCoatP / (young ? ${PIGLET_MAP.toFixed(2)} : 1.0), number) : qPiedGrain(at, up, number) + hairs;
+  float f = breed == ${DABBED} ? qDabGrain(vQCoatP.xyz / (young ? ${PIGLET_MAP.toFixed(2)} : 1.0), number) : qPiedGrain(at, up, number) + hairs;
   float soft = max(0.09, fwidth(f) * 0.8);
   vec3 dark = ${PIED_HIDES.map((h, i) => (i < PIED_HIDES.length - 1 ? `breed == ${i} ? ` : '') + `${lin(h.patch)} / ${lin(h.base)}`).join(' : ')};
   return mix(c, c * dark, smoothstep(-soft, soft, f));
 }
 `;
 
+/** The rest point a coat is painted by and the way out there; `w` of the two, how far it has come along a bent neck in y and in z. */
 export const COAT_VERTEX_HEAD = /* glsl */ `
-varying vec3 vQCoatP;
-varying vec3 vQCoatN;
+varying vec4 vQCoatP;
+varying vec4 vQCoatN;
 `;
+
+/**
+ * Where on the coat a point is. A limb is built round its own middle: `iFlex.w` is its place to the side. And over the crest of
+ * a neck that goes down to graze there is twice as much of it as at rest, under the throat next to none: the coat is laid along
+ * what there is (the bend's own arc, flex.ts), or a sheep's curls would be drawn out into straight hair.
+ */
+const COAT_VERTEX = /* glsl */ `
+vQCoatP = vec4(position, 0.0);
+vQCoatN = vec4(normal, 0.0);
+if (iFlexAt.w > 4.5) vQCoatP.x += iFlex.w;
+else if (iFlexAt.w > 3.5 && qFxOn) {
+  vec2 qWay = normalize(qFxPoll.yz - qFxFrom.yz);
+  vec2 qOff = position.yz - qFxFrom.yz;
+  vec2 qRun = qWay * (dot(qFxSlide.yz, qWay) + qFxTurn.x * (qOff.x * qWay.y - qOff.y * qWay.x));
+  vQCoatP.w = qRun.x;
+  vQCoatN.w = qRun.y;
+}`;
 
 /**
  * `qCoat(c, kind)`: the coat over a face's own color. Leaves `qCoatTick`, how far (pixels) the ink's edge is frayed, and
  * `qCoatInk`, how hard the pen is pressed round it.
  */
 export const COAT_FRAGMENT_HEAD = /* glsl */ `
-varying vec3 vQCoatP;
-varying vec3 vQCoatN;
+varying vec4 vQCoatP;
+varying vec4 vQCoatN;
 float qCoatTick = 0.0;
 float qCoatInk = 1.0;
 float qCoatHash(vec2 p) {
@@ -260,11 +278,12 @@ vec3 qCoat(vec3 c, int kind) {
   bool pied = kind >= 64 && kind % 64 >= ${COAT.hide};
   if (pied) kind %= 64;
   if (kind == ${COAT.fleece}) qCoatInk = 0.5;
-  vec3 p = vQCoatP;
-  vec3 n = normalize(vQCoatN);
+  vec3 p = vQCoatP.xyz;
+  vec3 n = normalize(vQCoatN.xyz);
   float px = max(length(fwidth(p)) * 0.7, 1e-5);
   if (kind >= ${COAT.warm} || kind < ${COAT.hide} || px > 0.034) return pied ? qPied(c, map, 0.0) : c;
   // The body's three flats, each its own page: hair lies back and down along a flank, back along a spine, down a leg.
+  // (A bent neck's flank keeps its measure by itself: only over the crest and under the throat is the coat moved along.)
   vec3 w = abs(n);
   w = w * w * w * w;
   w /= w.x + w.y + w.z;
@@ -275,8 +294,8 @@ vec3 qCoat(vec3 c, int kind) {
     vec2 q = vec2(p.z, p.y);
     r += w.x * qCoatFlat(vec2(dot(q, lie), dot(q, vec2(-lie.y, lie.x)) + step(n.x, 0.0) * 0.37), kind, px);
   }
-  if (w.y > 0.06) r += w.y * qCoatFlat(vec2(-p.z, p.x + step(n.y, 0.0) * 0.53), kind, px);
-  if (w.z > 0.06) r += w.z * qCoatFlat(vec2(-p.y, p.x + 0.19 + step(n.z, 0.0) * 0.41), kind, px);
+  if (w.y > 0.06) r += w.y * qCoatFlat(vec2(-p.z - vQCoatN.w, p.x + step(n.y, 0.0) * 0.53), kind, px);
+  if (w.z > 0.06) r += w.z * qCoatFlat(vec2(-p.y - vQCoatP.w, p.x + 0.19 + step(n.z, 0.0) * 0.41), kind, px);
   float ragged = kind == ${COAT.fur} ? 3.4 : kind == ${COAT.fleece} ? 1.7 : kind == ${COAT.feather} ? 1.2 : 1.1;
   // (Wool has hardly a line round it at all: broken, and only where a hollow meets the edge.)
   qCoatTick = ((r.x - r.y) * ragged - (kind == ${COAT.fleece} ? 0.6 : 0.0)) * (1.0 - smoothstep(0.003, 0.012, px));
@@ -291,11 +310,7 @@ vec3 qCoat(vec3 c, int kind) {
 export function patchCoat(shader: WebGLProgramParametersWithUniforms): void {
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', `#include <common>\n${COAT_VERTEX_HEAD}`)
-    // (A limb of a beast is built round its own middle: `iFlex.w` is its place to the side, flex.ts.)
-    .replace(
-      '#include <begin_vertex>',
-      '#include <begin_vertex>\nvQCoatP = position;\nif (iFlexAt.w > 4.5) vQCoatP.x += iFlex.w;\nvQCoatN = normal;',
-    );
+    .replace('#include <begin_vertex>', `#include <begin_vertex>${COAT_VERTEX}`);
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', `#include <common>\n${COAT_FRAGMENT_HEAD}`)
     .replace(
