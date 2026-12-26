@@ -15,8 +15,9 @@ import {
   SEATS,
   type HeldPose,
 } from './armPoses';
-import { trunkLift } from './kits/figureForm';
+// (The residents before the form they are made on: the two and the rig know one another, and come up in that order.)
 import { CARRY_AT } from './kits/residents';
+import { trunkLift } from './kits/figureForm';
 import { createResidentMaterial } from './materials';
 import { ELBOW_Y, FIGURE, HEAD_CZ, PALM_R, SPINE_PIVOT } from './rig';
 import { TASK, TASK_KINDS, TASKS } from './tasks';

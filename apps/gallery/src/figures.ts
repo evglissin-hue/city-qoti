@@ -1001,7 +1001,8 @@ export function buildMotionPage(
     const pitch = (Number(q.get('pitch') ?? 52) * Math.PI) / 180;
     cells.push({
       shot: takes[0]![0]!,
-      live: (t) => takes.map((k) => at(k, t)),
+      // (From where the two rows meet.)
+      live: (t) => takes.map((k) => at(k, t + seconds * 0.35)),
       view: { yaw: Number(q.get('turn') ?? 0.6), pitch, dist: Number(q.get('far') ?? 9) },
       label: 'crowd',
       at: { x: 0, z: 0 },

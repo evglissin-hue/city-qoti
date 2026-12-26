@@ -259,7 +259,7 @@ function carriages(
           ] as const)
         : []),
       ...(lap ? ([[MANNER.clasped, 0.24]] as const) : []),
-      [MANNER.folded, 0.27],
+      [MANNER.folded, 0.19],
       [hip, 0.1],
     ],
   };
