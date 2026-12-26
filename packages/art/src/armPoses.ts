@@ -32,8 +32,8 @@ export const HELD = {
   carry: held(1, { ax: -0.206, ay: -0.527, az: 0.233, elbow: 1.141 }, [0.017, 0.166, 0.058]),
   /** Seated on a bench, slouched a little: the hands on the thighs by the knees. */
   sit: held(1, { ax: -0.067, ay: -0.35, az: 0.092, elbow: 1.157 }, [0.024, 0.152, 0.05], [0.1, 0, 0]),
-  /** Seated on the ground with the knees up, rounded over them: the hands on the knees. */
-  ground: held(1, { ax: -0.265, ay: -0.29, az: 0.097, elbow: 1.566 }, [0.022, 0.178, 0.062], [0.16, 0, 0]),
+  /** Seated on the ground with the knees up and a hand at the mouth: the other hand on its knee. */
+  ground: held(1, { ax: -0.153, ay: -0.397, az: 0.224, elbow: 2.008 }, [0.0205, 0.1965, 0.051], [0.12, 0, 0]),
   /** The right hand to the hat's brim (a greeting, setting a hat straight): the elbow out and up. */
   hat: held(-1, { ax: -1.486, ay: -0.37, az: -0.659, elbow: 2.063 }, [-0.019, 0.25, 0.027]),
   /** The right hand over the eyes for a look at the sky, the back arched a little. */
@@ -77,7 +77,105 @@ export const HELD = {
     [-0.034, 0.272, 0.05],
     [-0.03, 0, 0],
   ),
+  /** A hand held out low to whoever walks alongside: two whose middles are twice `partner.at[0]` apart have hold of each other. */
+  partner: held(1, { ax: 0.368, ay: -0.052, az: 0.362, elbow: 0.782 }, [0.0655, 0.1375, 0.008]),
+  /** A dancer's arm up, bent, the hand over the brow's height. */
+  up: held(1, { ax: -1.645, ay: 1.601, az: 0.482, elbow: 1.699 }, [0.062, 0.262, 0.018]),
+  /**
+   * The ways of carrying one's arms (`MANNER` in materials.ts). Behind the back, the left hand holding the right
+   * at the small of it; the arms folded, the right forearm under the left; the hands clasped below the belt; a hand
+   * on the hip. (A hand in a pocket is `IN_POCKET`: it goes into the cloth.)
+   */
+  behindL: held(1, { ax: 0.367, ay: -1.601, az: -0.429, elbow: 1.303 }, [0.006, 0.1505, -0.0238]),
+  behindR: held(-1, { ax: 0.338, ay: 1.333, az: 0.448, elbow: 1.129 }, [-0.003, 0.1455, -0.0208]),
+  foldedL: held(1, { ax: -0.129, ay: -1.328, az: 0.443, elbow: 1.678 }, [-0.0165, 0.1905, 0.0295]),
+  foldedR: held(-1, { ax: -0.096, ay: 1.415, az: -0.31, elbow: 1.416 }, [0.019, 0.1745, 0.0265]),
+  claspedL: held(1, { ax: 0.142, ay: -0.879, az: 0.031, elbow: 1.33 }, [0.0045, 0.1555, 0.0315]),
+  claspedR: held(-1, { ax: 0.157, ay: 1.134, az: -0.14, elbow: 1.251 }, [-0.0025, 0.1525, 0.029]),
+  onHip: held(1, { ax: 0.72, ay: -1.3, az: 0.05, elbow: 1.5 }, [0.0255, 0.1486, 0.0106]),
 } as const satisfies Record<string, HeldPose>;
+
+/**
+ * A hand in a trouser pocket, the left (the right is its mirror): the palm where the wrist's own bend (`wrist`, as
+ * `qWrist` in the rig) takes it, inside the cloth of the hip.
+ */
+export const IN_POCKET: HeldPose & { wrist: readonly [number, number] } = {
+  ...held(1, { ax: 0.467, ay: -0.865, az: -0.136, elbow: 1.23 }, [0.0195, 0.1385, 0.0035]),
+  wrist: [0, -0.55],
+};
+
+/**
+ * What a hand says while its owner talks, each the left arm's (the right is its mirror) at the height of the
+ * stroke. A gesture has a meaning: here is what I think (an open palm, or both), one and two and three (a finger
+ * counted into the other palm), over there, who knows (a shrug), on my heart, and it was this big.
+ */
+export const SAID = {
+  palm: held(1, { ax: -0.026, ay: -0.072, az: 0.116, elbow: 1.731 }, [0.0365, 0.1835, 0.05]),
+  palms: held(1, { ax: -0.067, ay: -0.094, az: 0.328, elbow: 1.719 }, [0.041, 0.1875, 0.052]),
+  cupped: held(1, { ax: 0.003, ay: -0.754, az: 0.281, elbow: 1.603 }, [0.009, 0.178, 0.047]),
+  counts: held(1, { ax: -0.027, ay: -0.676, az: 0.242, elbow: 1.852 }, [0.01, 0.1905, 0.0445]),
+  there: held(1, { ax: -0.617, ay: 0.394, az: -0.049, elbow: 1.362 }, [0.062, 0.2005, 0.062]),
+  shrug: held(1, { ax: -0.068, ay: 0.522, az: 0.195, elbow: 1.723 }, [0.066, 0.186, 0.0385]),
+  heart: held(1, { ax: 0.065, ay: -1.196, az: 0.316, elbow: 2.036 }, [-0.004, 0.1955, 0.0265]),
+  wide: held(1, { ax: -0.125, ay: -0.11, az: 0.212, elbow: 1.743 }, [0.036, 0.19, 0.053]),
+  wider: held(1, { ax: -0.225, ay: 0.267, az: 0.269, elbow: 1.724 }, [0.056, 0.195, 0.05]),
+} as const satisfies Record<string, HeldPose>;
+
+/**
+ * The gestures of somebody talking (`MOTION.talk`'s kind, and `GESTURE_LEFT` more when the left hand leads): the client
+ * chooses one for a phrase and says how far through it the talker is (`Gait.damp`), and the rig eases it in and out.
+ */
+export const GESTURE = {
+  none: 0,
+  palm: 1,
+  palms: 2,
+  count: 3,
+  there: 4,
+  shrug: 5,
+  heart: 6,
+  wide: 7,
+} as const;
+export type Gesture = (typeof GESTURE)[keyof typeof GESTURE];
+export const GESTURE_LEFT = 8;
+
+/**
+ * Seated (`SEATED` and `SEATED_LOW` in materials.ts): where the hands are, under the spine each way of sitting has. On a
+ * bench: on the thighs a little back from the knees for one who leans back; clasped between the knees with the elbows on them;
+ * in the lap; on the seat's edge for a child. On the ground (the figure sits `SEAT_SINK` lower there than on a bench's
+ * own height, the ground at `GROUND_Y`): round the shins; behind on the grass; on the knees; one on the grass at the side
+ * and one in the lap.
+ */
+export const SEAT_SINK = 0.012;
+export const GROUND_Y = 0.1235;
+export const SEATS = {
+  back: held(1, { ax: 0.115, ay: -0.603, az: 0.137, elbow: 1.073 }, [0.0225, 0.1525, 0.04], [-0.14, 0, 0]),
+  elbows: held(1, { ax: -0.829, ay: -0.45, az: 0.444, elbow: 1.278 }, [0.0045, 0.151, 0.086], [0.75, 0, 0]),
+  lapL: held(1, { ax: 0.121, ay: -1.005, az: 0.186, elbow: 1.297 }, [0.005, 0.1535, 0.0355], [0.08, 0, 0]),
+  lapR: held(-1, { ax: 0.077, ay: 0.855, az: -0.042, elbow: 1.237 }, [-0.004, 0.151, 0.0335], [0.08, 0, 0]),
+  edge: held(1, { ax: 0.404, ay: -0.607, az: 0.061, elbow: 0.913 }, [0.0345, 0.1315, 0.01], [0.12, 0, 0]),
+  hugL: held(1, { ax: 0.298, ay: -1.716, az: 1.086, elbow: 0.85 }, [0.0055, 0.156, 0.0745], [0.32, 0, 0]),
+  hugR: held(-1, { ax: -0.503, ay: 0.975, az: -0.794, elbow: 0.554 }, [-0.004, 0.1505, 0.0755], [0.32, 0, 0]),
+  crossed: held(1, { ax: 0.368, ay: -0.246, az: 0.192, elbow: 1.557 }, [0.039, 0.1545, 0.034], [0.14, 0, 0]),
+  lapSide: held(
+    -1,
+    { ax: 0.265, ay: 0.979, az: -0.172, elbow: 1.399 },
+    [-0.012, 0.156, 0.032],
+    [0.05, 0.18, 0],
+  ),
+} as const satisfies Record<string, HeldPose>;
+/** The two that lean on the grass, with the wrist bent back so the palm lies on it. */
+export const PROPPED = {
+  behind: {
+    ...held(1, { ax: -0.138, ay: 1.6, az: 0.347, elbow: 0.05 }, [0.0469, 0.1317, -0.0359], [-0.3, 0, 0]),
+    wrist: [-1.2, 0],
+    turn: 0.2,
+  },
+  side: {
+    ...held(1, { ax: 0.398, ay: -0.316, az: 0.263, elbow: 0.673 }, [0.062, 0.1285, 0.004], [0.05, 0.18, 0]),
+    wrist: [-1.1, 0],
+    turn: -0.3,
+  },
+} as const satisfies Record<string, HeldPose & { wrist: readonly [number, number]; turn: number }>;
 
 /** Where the fiddle rests under the chin, on the left collarbone (the fiddle runs from here to `HELD.fiddle.at`). */
 export const FIDDLE_CHIN: V3 = [0.024, 0.2195, 0.017];

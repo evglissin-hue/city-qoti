@@ -4,10 +4,21 @@
 // before the body stay on their own sides unless they share a tool.
 import { ShaderLib } from 'three';
 import { describe, expect, it } from 'vitest';
-import { FIDDLE_CHIN, HELD, type HeldPose } from './armPoses';
+import {
+  FIDDLE_CHIN,
+  GESTURE,
+  GROUND_Y,
+  HELD,
+  IN_POCKET,
+  PROPPED,
+  SAID,
+  SEATS,
+  type HeldPose,
+} from './armPoses';
+import { trunkLift } from './kits/figureForm';
 import { CARRY_AT } from './kits/residents';
 import { createResidentMaterial } from './materials';
-import { FIGURE, HEAD_CZ, PALM_R, SPINE_PIVOT } from './rig';
+import { ELBOW_Y, FIGURE, HEAD_CZ, PALM_R, SPINE_PIVOT } from './rig';
 import { TASK, TASK_KINDS, TASKS } from './tasks';
 import { armGlsl, armPoint, spineTurn, type ArmPose } from './walk';
 
@@ -21,6 +32,32 @@ const mirror = (p: Readonly<ArmPose>): ArmPose => ({ ax: p.ax, ay: -p.ay, az: -p
 function palmOf(h: HeldPose, side: 1 | -1 = h.side): V3 {
   const pose = side === h.side ? h.pose : mirror(h.pose);
   return spineTurn(armPoint(side, pose, palm(side)), h.spine, SPINE_PIVOT);
+}
+
+/** A point of the hanging hand as its wrist (`qWrist`) and its forearm (`qTurnIn`) turn it (hands.ts, but for the fingers). */
+function atHand(side: 1 | -1, p: V3, wrist: readonly [number, number], turn = 0): V3 {
+  const [wx, wy, wz] = [side * FIGURE.wristX, FIGURE.wrist, 0.0009];
+  let [x, y, z] = [p[0] - wx, p[1] - wy, p[2] - wz];
+  if (y < 0) {
+    const a = -side * wrist[0];
+    [x, y] = [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+    const b = -wrist[1];
+    [y, z] = [y * Math.cos(b) - z * Math.sin(b), y * Math.sin(b) + z * Math.cos(b)];
+  }
+  const c = -side * turn;
+  return [wx + x * Math.cos(c) + z * Math.sin(c), wy + y, wz - x * Math.sin(c) + z * Math.cos(c)];
+}
+
+/** Points down the forearm of a held pose from the elbow to the wrist, and the half thickness of the arm there. */
+function forearm(h: HeldPose): { p: V3; r: number }[] {
+  return [0.165, 0.158, 0.15, 0.142, 0.135].map((y) => {
+    const u = (ELBOW_Y - y) / (ELBOW_Y - FIGURE.wrist);
+    const x = h.side * (FIGURE.elbowX + (FIGURE.wristX - FIGURE.elbowX) * u);
+    return {
+      p: spineTurn(armPoint(h.side, h.pose, [x, y, 0.0005]), h.spine, SPINE_PIVOT),
+      r: 0.0062 - 0.0014 * u,
+    };
+  });
 }
 
 /** Inside the head (an ellipsoid a hair inside its skin) or the trunk's core. */
@@ -99,5 +136,107 @@ describe('P11C hands on what they hold', () => {
         expect(r[0], `task ${kind} pose ${key}: the hands cross`).toBeLessThan(l[0]);
       }
     }
+  });
+
+  it('carries the arms where one carries them: behind the back, folded clear of the chest, clasped below the belt, on the hip', () => {
+    const behind = [palmOf(HELD.behindL), palmOf(HELD.behindR)];
+    for (const p of behind) {
+      expect(p[2]).toBeLessThan(-0.02);
+      expect(p[1]).toBeGreaterThan(FIGURE.hipY);
+      expect(p[1]).toBeLessThan(FIGURE.waist);
+      expect(Math.abs(p[0])).toBeLessThan(0.01);
+    }
+    // One holds the other: a hand's length between the palms at most.
+    expect(off(behind[0]!, behind[1]!)).toBeLessThan(0.014);
+    const clasped = [palmOf(HELD.claspedL), palmOf(HELD.claspedR)];
+    for (const p of clasped) {
+      expect(p[2]).toBeGreaterThan(0.024);
+      expect(p[1]).toBeLessThan(FIGURE.waist);
+    }
+    expect(off(clasped[0]!, clasped[1]!)).toBeLessThan(0.014);
+    // Folded: each hand past the middle to the other side, the right forearm under the left, neither through the chest.
+    const [l, r] = [palmOf(HELD.foldedL), palmOf(HELD.foldedR)];
+    expect(l[0]).toBeLessThan(-0.005);
+    expect(r[0]).toBeGreaterThan(0.005);
+    expect(l[1] - r[1]).toBeGreaterThan(0.009);
+    for (const h of [
+      HELD.behindL,
+      HELD.behindR,
+      HELD.foldedL,
+      HELD.foldedR,
+      HELD.claspedL,
+      HELD.claspedR,
+      HELD.onHip,
+    ])
+      for (const { p, r: thick } of forearm(h))
+        expect(trunkLift(p) - thick, `at ${p.join(' ')}`).toBeGreaterThan(-0.0008);
+    // The hand on the hip lies on it, the elbow well out.
+    const hip = palmOf(HELD.onHip);
+    expect(trunkLift(hip)).toBeLessThan(0.007);
+    expect(armPoint(1, { ...HELD.onHip.pose, elbow: 0 }, [FIGURE.elbowX, ELBOW_Y, 0])[0]).toBeGreaterThan(
+      0.05,
+    );
+  });
+
+  it('puts a hand in a pocket into the pocket: the wrist at its edge, the palm and the fingers inside the cloth', () => {
+    const at = (p: V3): V3 => armPoint(1, IN_POCKET.pose, atHand(1, p, IN_POCKET.wrist));
+    const middle = at(palm(1));
+    expect(off(middle, IN_POCKET.at)).toBeLessThan(0.0015);
+    // Half a hand's thickness and more under the hip's own surface, and so are the fingertips.
+    expect(trunkLift(middle)).toBeLessThan(-0.0008);
+    expect(trunkLift(at([FIGURE.palmX, FIGURE.fingertips, 0.002]))).toBeLessThan(-0.002);
+    // The forearm comes down to it from outside.
+    expect(trunkLift(at([FIGURE.elbowX, 0.16, 0]))).toBeGreaterThan(0.01);
+    const wrist = at([FIGURE.wristX, FIGURE.wrist, 0.0009]);
+    expect(Math.abs(trunkLift(wrist))).toBeLessThan(0.004);
+    const text = shaderText();
+    expect(text).toContain(armGlsl(IN_POCKET.pose).elbow);
+  });
+
+  it('says things with the hands before the body, in the light, and every gesture has its own place there', () => {
+    const text = shaderText();
+    const places: V3[] = [];
+    for (const [name, h] of Object.entries(SAID)) {
+      const p = palmOf(h);
+      expect(off(p, h.at), name).toBeLessThan(0.0015);
+      expect(inBody(p), `${name} in the body`).toBe(false);
+      // Between the belt and the chin, in front.
+      expect(p[1], name).toBeGreaterThan(FIGURE.waist);
+      expect(p[1], name).toBeLessThan(FIGURE.chin);
+      expect(p[2], name).toBeGreaterThan(0.02);
+      for (const { p: q, r } of forearm(h))
+        expect(trunkLift(q) - r, `${name} through the chest`).toBeGreaterThan(-0.001);
+      for (const n of [armGlsl(h.pose).ax, armGlsl(h.pose).elbow])
+        expect(text, `${name} in the shader`).toContain(n);
+      places.push(p);
+    }
+    // This big is wider than the shoulders, and wider again at the beat.
+    expect(palmOf(SAID.wider)[0]).toBeGreaterThan(palmOf(SAID.wide)[0] + 0.015);
+    // The counting hand comes down onto the other's palm.
+    expect(palmOf(SAID.counts)[1] - palmOf(SAID.cupped)[1]).toBeGreaterThan(0.008);
+    expect(Object.values(GESTURE)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  it('rests the hands of whoever sits on what they sit with: the lap, the knees, the shins, the grass', () => {
+    for (const [name, h] of Object.entries(SEATS)) {
+      expect(off(palmOf(h), h.at), name).toBeLessThan(0.0015);
+      expect(inBody(palmOf(h)), `${name} in the body`).toBe(false);
+    }
+    // Those that lean on the grass have the palm on it, a hand's thickness up, and the fingers no deeper.
+    for (const [name, h] of Object.entries(PROPPED)) {
+      const at = (p: V3): V3 =>
+        spineTurn(armPoint(1, h.pose, atHand(1, p, h.wrist, h.turn)), h.spine, SPINE_PIVOT);
+      expect(off(at(palm(1)), h.at), name).toBeLessThan(0.0015);
+      expect(at(palm(1))[1] - GROUND_Y, name).toBeGreaterThan(0);
+      expect(at(palm(1))[1] - GROUND_Y, name).toBeLessThan(0.01);
+      expect(at([FIGURE.palmX, FIGURE.fingertips, 0.002])[1] - GROUND_Y, name).toBeGreaterThan(-0.004);
+    }
+  });
+
+  it('gives a partner a hand that reaches the middle between the two', () => {
+    const p = palmOf(HELD.partner);
+    expect(p[0]).toBeGreaterThan(0.06);
+    expect(p[1]).toBeLessThan(FIGURE.waist);
+    expect(HELD.partner.pose.elbow).toBeGreaterThan(0.5);
   });
 });
