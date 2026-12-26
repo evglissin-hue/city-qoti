@@ -336,9 +336,13 @@ const hemHeight = (slot: number): number => LEG_HEM + 0.0016 * Math.cos(legAngle
 /** The body below the head: a neck, a shirt with its sleeves, a belt, trousers, hands and shoes. */
 export function body(b: RigBuilder, mk: Make): void {
   const { near } = mk;
-  const legs: Channel = mk.parts ? { ...hair, surface: SURFACE.cloth } : { ...cloth, shade: 0.5 };
+  // (Up close its cloth is the tailor's to paint, tailor.ts: the surface's own weave has threads as broad as a hand,
+  // which would band it.)
+  const surface = near ? SURFACE.plain : SURFACE.cloth;
+  const shirt: Channel = { ...cloth, surface };
+  const legs: Channel = mk.parts ? { ...hair, surface } : { ...shirt, shade: 0.5 };
   const sleeve: Channel = mk.parts ? { hex: 0xffffff, paint: PAINT.sleeve } : skin;
-  const vest: Channel = mk.parts ? { hex: 0xffffff, paint: PAINT.vest, surface: SURFACE.cloth } : cloth;
+  const vest: Channel = mk.parts ? { hex: 0xffffff, paint: PAINT.vest, surface } : shirt;
   const s = new OneSkin();
   const step = near ? 1 : 2;
   // The full level's limbs have six sides, set out to their rounds' thickness (`coarse`).
@@ -389,7 +393,7 @@ export function body(b: RigBuilder, mk: Make): void {
   for (const side of [1, -1] as const) {
     s.mirrored = side < 0;
     const at = (row: readonly (Knot | undefined)[], k: number): Knot => row[side > 0 ? k : otherSide(k)]!;
-    arm(s, side, near, thick, rows, heights, at, { cloth, sleeve });
+    arm(s, side, near, thick, rows, heights, at, { cloth: shirt, sleeve });
     leg(s, side, near, thick, last, fork, at, legs);
     s.mirrored = false;
   }

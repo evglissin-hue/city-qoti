@@ -9,7 +9,6 @@
 // color with cream in it. A line is never finer than a pixel: as the eye draws off, the finest go first.
 import { FACE_FRAGMENT } from './facePaint';
 import { FINGERS, fingerJoints, HAND } from './hands';
-import { HEEL } from './kits/figureForm';
 import { FIGURE, HEAD_CZ } from './rig';
 
 const f = (v: number): string => v.toFixed(5);
@@ -20,6 +19,8 @@ const ROLL = [FIGURE.elbow - 0.005, FIGURE.elbow - 0.0008] as const;
 const BELT = [0.1604, 0.1667] as const;
 /** The trouser hem, and how much higher it rides on the instep than over the heel (half of it either way). */
 const HEM = [0.0168, 0.0016] as const;
+/** How much thicker a shoe's sole is under the heel, and along where it comes to that (kits/figureForm.ts). */
+const HEEL = { lift: 0.0013, from: 0.005, to: -0.003 } as const;
 /** The armhole's front edge across the trunk, and its heights. */
 const HOLE = { x: 0.0231, low: 0.2005, top: 0.2162 } as const;
 
