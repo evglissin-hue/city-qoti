@@ -346,7 +346,7 @@ function apron(b: RigBuilder): void {
       : [waist, 0.1662, 0.1505, 0.13, 0.108, 0.086, APRON_HEM];
   const cols = near ? 12 : far ? 4 : 6;
   // How far it stands off whatever is under it: over a coat's skirts, who wears both.
-  const off = (y: number): number => 0.0026 + 0.0026 * ease(0.168, 0.12, y);
+  const off = (y: number): number => 0.0026 + 0.003 * ease(0.168, 0.12, y);
   sheet(b, {
     rows,
     cols: Array.from({ length: cols + 1 }, (_, k) => -1 + (2 * k) / cols),
@@ -1664,7 +1664,11 @@ const COAT_FORM = form([
       [0.097, 0.0057],
       [COAT_HEM, 0.0064],
     ] as const
-  ).map(([y, off]) => overSkirt(y, off)),
+  ).map(([y, off]): FormRow => {
+    // (It flares at the sides and behind; before, an apron goes over it.)
+    const r = overSkirt(y, off);
+    return [y, r[1]!, r[2]! - Math.max(0, off - 0.0036), r[3]!, r[4]!, r[5]!, r[6]!];
+  }),
 ]);
 
 /** The coat's shell at an angle and a height; two flutes a side open behind, under the half belt. */

@@ -195,7 +195,7 @@ vec3 qHem(float px, float py, float pz, float x, float y, float z, float wide, f
   if (lap > 0.0) {
     // Laid along the lap.
     // (Before, the lap begins where the belly ends: there it creases, and no nearer.)
-    float s = max(deep - 0.012 * smoothstep(0.35, -0.45, nz), mix(-0.012, 0.0165, smoothstep(-0.15, 0.25, nz)));
+    float s = max(deep - 0.012 * smoothstep(0.35, -0.45, nz), mix(-0.012, 0.0165, smoothstep(-0.5, 0.5, nz)));
     float fallL = nz >= 0.0 ? min(qHemL.x + qHemL.y, 0.02) : min(qHemL.x + qHemL.y, 0.3);
     float fallR = nz >= 0.0 ? min(qHemR.x + qHemR.y, 0.02) : min(qHemR.x + qHemR.y, 0.3);
     vec3 aL = qLapAt(s, 1.0, wide, qHemL.x, fallL, qHemL.z, qHemL.w);
@@ -206,7 +206,8 @@ vec3 qHem(float px, float py, float pz, float x, float y, float z, float wide, f
     // The knee stands a little proud of a cloth that goes round it.
     float cap = (s - ${f(HEM.thigh)}) / 0.02;
     float high = r + room + (nz > 0.0 ? (skirt > 0.5 ? 0.01 : 0.004) * exp(-cap * cap) * smoothstep(-0.2, 0.6, nz) : -0.6 * room);
-    float broad = r + room + 0.005 * smoothstep(0.0, 0.05, s) * abs(nx);
+    float fold1 = (deep - 0.011) / 0.011;
+    float broad = r + room + (0.005 * smoothstep(0.0, 0.05, s) + 0.005 * exp(-fold1 * fold1)) * abs(nx);
     float t = smoothstep(-0.42, 0.42, nx);
     float sag = 0.0022 * (1.0 - (2.0 * t - 1.0) * (2.0 * t - 1.0)) * max(nz, 0.0);
     float lx = mix(aR.x + oR.x * high * nz, aL.x + oL.x * high * nz, t) + broad * nx;

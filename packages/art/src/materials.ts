@@ -1460,8 +1460,11 @@ void qRigSetup() {
     qHemUp.y = qShift.y;
   }
   // What lies over the shoulders goes with the arms under it, the more the further out it is, and hangs free below them.
-  float qOver = rig > 0.25 && rig < 0.45 ? smoothstep(0.016, 0.036, abs(position.x)) * smoothstep(0.178, 0.194, position.y) * (1.0 - smoothstep(0.2168, 0.2196, position.y)) : 0.0;
+  // (A shawl to its fringe; a cloak ever less on the way down.)
+  float qOver = rig > 0.25 && rig < 0.45 ? smoothstep(0.016, 0.036, abs(position.x)) * (rig > 0.35 ? smoothstep(0.17, 0.182, position.y) : smoothstep(0.13, 0.196, position.y)) * (1.0 - smoothstep(0.2168, 0.2196, position.y)) : 0.0;
   qRigSetAs(qOver > 0.02 ? (position.x > 0.0 ? 1.0 : 2.0) - ${gl(LIMB_SPAN)} * (1.0 - 0.85 * qOver) : rig);
+  // (But what lies on the back is not drawn through her by an arm that comes forward, nor the breast's by one that goes back.)
+  if (qOver > 0.02) qAx *= 1.0 - 0.9 * smoothstep(0.0, 0.013, qAx < 0.0 ? -position.z : position.z);
 }
 // A child's face on the grown-up's head. A child's head is the same mesh scaled up
 // about its neck (the scale in iFur.z says who is one), so its face is reshaped here instead of in a
