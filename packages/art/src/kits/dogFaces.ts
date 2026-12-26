@@ -4,6 +4,7 @@
 // round its face. A face's own markings are read in its own measures (head lengths: along, up, out).
 import type { BufferGeometry } from 'three';
 import type { V3 } from '../geometry';
+import type { Steps } from '../making';
 import type { AnimalLevel } from './animals';
 import { add, blots, bump, norm, step, sub, tone, type Mark, type Paint } from './coat';
 import { COLLIE, coatOf, HOUND, SPANIEL, strew, TERRIER, WOLF, type Coat } from './dogCoat';
@@ -32,12 +33,12 @@ const faceForm = (fr: CanineFrame): Section[] =>
   });
 
 /** The neck and the head, with whatever hair a breed wears round its face (and its ears, at the far make). */
-export function canineHead(fr: CanineFrame, level: AnimalLevel, withEars: boolean): BufferGeometry {
+export function* canineHead(fr: CanineFrame, level: AnimalLevel, withEars: boolean): Steps<BufferGeometry> {
   const { br, breed, hl } = fr;
   const near = level === 'near';
   const c = coatOf(fr);
   const h = new Pelt(br.H * 1.3);
-  neck(h, fr, c, near);
+  yield* neck(h, fr, c, near);
   const face = (p: V3): V3 => {
     const q = sub(p, fr.o);
     return [
@@ -47,7 +48,8 @@ export function canineHead(fr: CanineFrame, level: AnimalLevel, withEars: boolea
     ];
   };
   h.wear(breed === TERRIER ? 'fur' : 'hide');
-  h.form(faceForm(fr), {
+  yield;
+  yield* h.forming(faceForm(fr), {
     // (Far off, cut only where its line turns: the occiput, the crown, the brow, the stop, the bridge, the lip.)
     rings: near ? 12 : [0, 1.7, 3.2, 4.9, br.face.length - 1],
     seg: near ? 14 : 7,
@@ -58,15 +60,20 @@ export function canineHead(fr: CanineFrame, level: AnimalLevel, withEars: boolea
     marks: faceMarks(fr, c, face).slice(0, near ? 3 : 2),
     warp: near ? (p) => brow(fr, p, face(p)) : undefined,
   });
-  muzzle(h, fr, near);
+  yield;
+  yield* muzzle(h, fr, near);
+  yield;
   eyes(h, fr, near, c);
-  if (near) whiskers(h, fr, c);
-  if (withEars) ears(h, fr, near);
+  yield;
+  if (near) yield* whiskers(h, fr, c);
+  yield;
+  if (withEars) yield* ears(h, fr, near);
+  yield;
   return h.build();
 }
 
 /** The neck from inside the chest to the skull, and on it a collar, or a ruff of long hair. */
-function neck(h: Pelt, fr: CanineFrame, c: Coat, near: boolean): void {
+function* neck(h: Pelt, fr: CanineFrame, c: Coat, near: boolean): Steps<void> {
   const { br, breed, coat, neckBase, neckTop, hl } = fr;
   const { H } = br;
   const run = norm(sub(neckTop, neckBase));
@@ -108,7 +115,7 @@ function neck(h: Pelt, fr: CanineFrame, c: Coat, near: boolean): void {
   });
   h.wear(breed === HOUND ? 'hair' : 'fur');
   const worn = near ? { ground: paint, marks } : washed({ ground: paint, marks });
-  h.form(form, {
+  yield* h.forming(form, {
     rings: near ? 7 : 3,
     seg: near ? 14 : 7,
     ends: [0, 0.03 * H],
@@ -245,7 +252,7 @@ function faceMarks(fr: CanineFrame, c: Coat, face: (p: V3) => V3): Mark[] {
 }
 
 /** The nose leather, square at the front, and the mouth's line with its corner turned up. */
-function muzzle(h: Pelt, fr: CanineFrame, near: boolean): void {
+function* muzzle(h: Pelt, fr: CanineFrame, near: boolean): Steps<void> {
   const { br, breed, hl } = fr;
   const P = (s: number, up: number, x = 0): V3 => headPoint(fr, s, up, x);
   const [s1, top, low, , w] = br.face[br.face.length - 1]!;
@@ -255,7 +262,7 @@ function muzzle(h: Pelt, fr: CanineFrame, near: boolean): void {
     return;
   }
   const k = Math.max(0.9, w / 0.07) * hl;
-  h.form(
+  yield* h.forming(
     (
       [
         [-0.028, 0.032, 0.016, 0.03],
@@ -337,7 +344,7 @@ function eyes(h: Pelt, fr: CanineFrame, near: boolean, c: Coat): void {
 }
 
 /** The hair of a face: a terrier's brows and beard, a collie's and a wolf's cheeks, a spaniel's topknot and freckles, the skin under a hound's jaw. */
-function whiskers(h: Pelt, fr: CanineFrame, c: Coat): void {
+function* whiskers(h: Pelt, fr: CanineFrame, c: Coat): Steps<void> {
   const { breed, coat, hl, br } = fr;
   const P = (s: number, up: number, x = 0): V3 => headPoint(fr, s, up, x);
   /** Which way hair lies on the head: along it, up, and out (head lengths). */
@@ -437,7 +444,7 @@ function whiskers(h: Pelt, fr: CanineFrame, c: Coat): void {
   }
   // The loose skin under a hound's jaw.
   h.wear('hair');
-  h.form(
+  yield* h.forming(
     (
       [
         [0.6, -0.13, 0.018, 0.02],
@@ -457,12 +464,13 @@ function whiskers(h: Pelt, fr: CanineFrame, c: Coat): void {
 const CUP = [1.25, 1.05, 0.7, 0.35, 0.15] as const;
 
 /** The ears, in the head's frame: tipped, a button, hanging in waves, hanging and thin, or a wolf's. */
-function ears(h: Pelt, fr: CanineFrame, near: boolean): void {
+function* ears(h: Pelt, fr: CanineFrame, near: boolean): Steps<void> {
   const { br, breed, coat, hl } = fr;
   const c = coatOf(fr);
   const P = (s: number, up: number, x = 0): V3 => headPoint(fr, s, up, x);
   const k = (list: readonly number[]): number[] => list.map((v) => v * hl);
   for (const s of [-1, 1]) {
+    yield;
     const line = (list: readonly (readonly [number, number, number])[]): V3[] =>
       list.map(([a, b, d]) => P(a, b, s * d));
     h.wear(breed === HOUND ? 'hair' : 'fur');
@@ -604,8 +612,8 @@ function ears(h: Pelt, fr: CanineFrame, near: boolean): void {
   }
 }
 
-export function canineEars(fr: CanineFrame): BufferGeometry {
+export function* canineEars(fr: CanineFrame): Steps<BufferGeometry> {
   const h = new Pelt(fr.br.H * 1.3);
-  ears(h, fr, true);
+  yield* ears(h, fr, true);
   return h.build();
 }

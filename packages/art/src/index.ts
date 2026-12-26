@@ -21,6 +21,7 @@ export {
   type Herb,
   type HerbId,
 } from './herbs';
+export { Making, type Steps } from './making';
 export { PLANTINGS, POT_LOOKS } from './kits/beds';
 export { CLIMB, CLIMB_SHAPES, IVY } from './kits/climbers';
 export { CLIPPED, CLIPPED_SHAPES } from './kits/clippedBox';
@@ -124,6 +125,7 @@ export type { AnchorPoint, AnchorRect, AnchorRun } from './kits/types';
 export type { AnimalKind } from './kits/types';
 export {
   animalArt,
+  animalMaking,
   standingAnimal,
   type AnimalArt,
   type AnimalGuise,
@@ -131,6 +133,8 @@ export {
 } from './kits/animals';
 export {
   fowlArt,
+  fowlMaking,
+  HEN_STRIDE,
   HEN_COATS,
   newFowlMatrices,
   newFowlPose,
@@ -143,12 +147,14 @@ export {
 export {
   DOG_VARIANTS,
   dogArt,
+  dogMaking,
   dogScale,
   dogTrunk,
   newDogMatrices,
   poseDog,
   standingDog,
   wolfArt,
+  wolfMaking,
   wolfBody,
   wolfGeometry,
   WOLF_SCALE,
@@ -275,11 +281,13 @@ export { ICICLE_GLOW, ICICLE_MAX, ICICLE_RANKS } from './kits/roofs';
 export {
   clockHandArt,
   flierArt,
+  flierMaking,
   KITE_COLORS,
   kiteArt,
   NEST_HEIGHT,
   NEST_RADIUS,
   storkArt,
+  storkMaking,
   storkNest,
   vaneArt,
   vanePost,
@@ -289,7 +297,7 @@ export {
 } from './kits/birds';
 export { SPADE_TOP, spadeArt, WATERFOWL, waterfowlArt, type Waterfowl } from './kits/birdPaint';
 export { beatWings, WING_STYLES, type Winged, type WingStyle } from './birdMotion';
-export { catArt, catCoat, catNear, catPose, type CatArt, type CatPose } from './kits/cats';
+export { catArt, catCoat, catMaking, catNear, catPose, type CatArt, type CatPose } from './kits/cats';
 export { FLYERS, flyerParts, swimmerParts, SWIMMERS } from './kits/smallOnes';
 export {
   DEER,
@@ -299,6 +307,7 @@ export {
   RABBIT_COATS,
   WILD_KINDS,
   wildArt,
+  wildMaking,
   wildStick,
   type WildArt,
   type WildKind,

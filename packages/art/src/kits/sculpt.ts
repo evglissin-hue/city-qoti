@@ -11,6 +11,7 @@
 // first slice toward the top (for a spine that runs along +z that is +y; down a leg, +z, its front).
 import { Vector3, type Matrix4 } from 'three';
 import type { V3 } from '../geometry';
+import { finish, type Steps } from '../making';
 import type { CoatKind } from '../surface';
 import { add, cross, norm, step, type Hide, type Mark, type Paint } from './coat';
 
@@ -33,62 +34,81 @@ export interface Mass {
   cut?: boolean;
 }
 
+/** A mass with everything about it that does not turn on the point it is asked of worked out once. */
 interface Shape {
-  m: Mass;
-  s: number;
-  c: number;
   soft: number;
+  pair: boolean;
+  cut: boolean;
   /** A ball round it: its middle and its reach. */
-  ball: V3;
+  bx: number;
+  by: number;
+  bz: number;
   reach: number;
+  far: (x: number, y: number, z: number) => number;
 }
 
 /** The smaller of two, rounded where they are within `k` of each other. */
 function join(a: number, b: number, k: number): number {
-  const h = Math.max(k - Math.abs(a - b), 0);
-  return Math.min(a, b) - (k > 0 ? (h * h) / (4 * k) : 0);
+  const h = k - (a > b ? a - b : b - a);
+  return (a < b ? a : b) - (h > 0 && k > 0 ? (h * h) / (4 * k) : 0);
 }
 
-function egg(o: Shape, x: number, y: number, z: number): number {
-  const [cx, cy, cz] = o.m.at;
-  const [rx, ry, rz] = o.m.r as V3;
-  const dx = (x - cx) / rx;
-  const py = y - cy;
-  const pz = z - cz;
-  // Into the egg's own frame: turned back by its tilt.
-  const dy = (py * o.c + pz * o.s) / ry;
-  const dz = (-py * o.s + pz * o.c) / rz;
-  const k0 = Math.sqrt(dx * dx + dy * dy + dz * dz);
-  if (k0 < 1e-6) return -Math.min(rx, ry, rz);
-  const [ex, ey, ez] = [dx / rx, dy / ry, dz / rz];
-  return (k0 * (k0 - 1)) / Math.sqrt(ex * ex + ey * ey + ez * ez);
+function egg(m: Mass): Shape['far'] {
+  const [cx, cy, cz] = m.at;
+  const [rx, ry, rz] = m.r as V3;
+  const [s, c] = [Math.sin(m.tilt ?? 0), Math.cos(m.tilt ?? 0)];
+  const least = Math.min(rx, ry, rz);
+  return (x, y, z) => {
+    const dx = (x - cx) / rx;
+    const py = y - cy;
+    const pz = z - cz;
+    // Into the egg's own frame: turned back by its tilt.
+    const dy = (py * c + pz * s) / ry;
+    const dz = (-py * s + pz * c) / rz;
+    const k0 = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (k0 < 1e-6) return -least;
+    const ex = dx / rx;
+    const ey = dy / ry;
+    const ez = dz / rz;
+    return (k0 * (k0 - 1)) / Math.sqrt(ex * ex + ey * ey + ez * ez);
+  };
 }
 
-function limb(m: Mass, x: number, y: number, z: number): number {
+function limb(m: Mass): Shape['far'] {
   const flat = m.flat ?? 1;
   const [ax, ay, az] = m.at;
-  const [bx, by, bz] = m.to!;
+  const to = m.to!;
   const [r1, r2] = m.r as [number, number];
-  const bax = (bx - ax) / flat;
-  const bay = by - ay;
-  const baz = bz - az;
-  const pax = (x - ax) / flat;
-  const pay = y - ay;
-  const paz = z - az;
-  const l2 = bax * bax + bay * bay + baz * baz;
-  const h = Math.min(1, Math.max(0, (pax * bax + pay * bay + paz * baz) / (l2 || 1)));
-  const [qx, qy, qz] = [pax - bax * h, pay - bay * h, paz - baz * h];
-  // (A taper this gentle needs no more care than the radius read along it.)
-  return Math.sqrt(qx * qx + qy * qy + qz * qz) - (r1 + (r2 - r1) * h * h * (3 - 2 * h));
+  const bax = (to[0] - ax) / flat;
+  const bay = to[1] - ay;
+  const baz = to[2] - az;
+  const l2 = bax * bax + bay * bay + baz * baz || 1;
+  return (x, y, z) => {
+    const pax = (x - ax) / flat;
+    const pay = y - ay;
+    const paz = z - az;
+    const t = (pax * bax + pay * bay + paz * baz) / l2;
+    const h = t < 0 ? 0 : t > 1 ? 1 : t;
+    const qx = pax - bax * h;
+    const qy = pay - bay * h;
+    const qz = paz - baz * h;
+    // (A taper this gentle needs no more care than the radius read along it.)
+    return Math.sqrt(qx * qx + qy * qy + qz * qz) - (r1 + (r2 - r1) * h * h * (3 - 2 * h));
+  };
 }
 
-function ballOf(m: Mass): { ball: V3; reach: number } {
-  if (!m.to) return { ball: m.at, reach: Math.max(...m.r) };
-  const [a, b] = [m.at, m.to];
+function shapeOf(m: Mass, soft: number): Shape {
+  const [a, b] = [m.at, m.to ?? m.at];
   const half = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 2;
   return {
-    ball: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2],
-    reach: half + Math.max(...m.r) * Math.max(1, m.flat ?? 1),
+    soft: m.soft ?? soft,
+    pair: !!m.pair,
+    cut: !!m.cut,
+    bx: (a[0] + b[0]) / 2,
+    by: (a[1] + b[1]) / 2,
+    bz: (a[2] + b[2]) / 2,
+    reach: m.to ? half + Math.max(...m.r) * Math.max(1, m.flat ?? 1) : Math.max(...m.r),
+    far: m.to ? limb(m) : egg(m),
   };
 }
 
@@ -121,39 +141,38 @@ export class Form {
   private readonly shapes: Shape[];
 
   constructor(masses: readonly Mass[], soft = 0.01) {
-    this.shapes = masses.map((m) => ({
-      m,
-      s: Math.sin(m.tilt ?? 0),
-      c: Math.cos(m.tilt ?? 0),
-      soft: m.soft ?? soft,
-      ...ballOf(m),
-    }));
+    this.shapes = masses.map((m) => shapeOf(m, soft));
   }
 
   /** How far a point is outside the form (below 0 inside it). */
   far(x: number, y: number, z: number): number {
     let d = 1e3;
-    for (const o of this.shapes) {
-      const { m, ball } = o;
+    const { shapes } = this;
+    for (let i = 0; i < shapes.length; i++) {
+      const o = shapes[i]!;
       // Too far off to have a say: past the surface there is already, and past where it would join it.
       const near = d + o.soft + o.reach;
-      if (!m.cut && near > 0) {
-        const [dx, dy, dz] = [(m.pair ? Math.abs(x) : x) - ball[0], y - ball[1], z - ball[2]];
+      if (!o.cut && near > 0) {
+        const dx = (o.pair && x < 0 ? -x : x) - o.bx;
+        const dy = y - o.by;
+        const dz = z - o.bz;
         if (dx * dx + dy * dy + dz * dz > near * near) continue;
       }
-      let e = m.to ? limb(m, x, y, z) : egg(o, x, y, z);
-      if (m.pair) {
-        const other = m.to ? limb(m, -x, y, z) : egg(o, -x, y, z);
-        e = m.cut ? Math.min(e, other) : join(e, other, o.soft);
+      let e = o.far(x, y, z);
+      if (o.pair) {
+        const other = o.far(-x, y, z);
+        e = o.cut ? Math.min(e, other) : join(e, other, o.soft);
       }
-      d = m.cut ? -join(-d, e, o.soft) : join(d, e, o.soft);
+      d = o.cut ? -join(-d, e, o.soft) : join(d, e, o.soft);
     }
     return d;
   }
 
   /** The way the surface faces at a point on it. */
   normal(p: V3, e = 4e-4): V3 {
-    const [x, y, z] = p;
+    const x = p[0];
+    const y = p[1];
+    const z = p[2];
     return norm([
       this.far(x + e, y, z) - this.far(x - e, y, z),
       this.far(x, y + e, z) - this.far(x, y - e, z),
@@ -167,18 +186,24 @@ export class Form {
     let last = reach;
     // In from outside until the surface is under the point, then between the two.
     for (let k = 0; k < 64 && t > 0; k++) {
-      const p = add(from, way, t);
-      const d = this.far(p[0], p[1], p[2]);
+      const d = this.along(from, way, t);
       if (d < 2e-5) break;
       last = t;
       t -= Math.max(d * 0.8, 2e-4);
     }
     if (t <= 0) return [...from];
-    let [a, b] = [t, last];
+    return this.between(from, way, t, last);
+  }
+
+  private along(from: V3, way: V3, t: number): number {
+    return this.far(from[0] + way[0] * t, from[1] + way[1] * t, from[2] + way[2] * t);
+  }
+
+  /** The surface on a line between a place inside (or on it) and one outside, halving what lies between. */
+  private between(from: V3, way: V3, a: number, b: number): V3 {
     for (let k = 0; k < 12; k++) {
       const m = (a + b) / 2;
-      const p = add(from, way, m);
-      if (this.far(p[0], p[1], p[2]) < 0) a = m;
+      if (this.along(from, way, m) < 0) a = m;
       else b = m;
     }
     return add(from, way, (a + b) / 2);
@@ -188,19 +213,12 @@ export class Form {
   exit(from: V3, way: V3, reach = 0.2): V3 {
     let [a, b] = [0, 0];
     for (let k = 0; k < 200 && b < reach; k++) {
-      const p = add(from, way, b);
-      const d = this.far(p[0], p[1], p[2]);
+      const d = this.along(from, way, b);
       if (d >= 0) break;
       a = b;
       b += Math.max(-d * 0.7, 1.5e-4);
     }
-    for (let k = 0; k < 12; k++) {
-      const m = (a + b) / 2;
-      const p = add(from, way, m);
-      if (this.far(p[0], p[1], p[2]) < 0) a = m;
-      else b = m;
-    }
-    return add(from, way, (a + b) / 2);
+    return this.between(from, way, a, b);
   }
 
   /** How shut in a point of the surface is: 0 in the open, toward 1 deep in a fold. */
@@ -216,6 +234,11 @@ export class Form {
 
   /** Lays the skin along a spine into a `Hide`. */
   skin(h: Hide, o: SkinPlan): Hide {
+    return finish(this.skinning(h, o));
+  }
+
+  /** The same a few rings at a time (making.ts). */
+  *skinning(h: Hide, o: SkinPlan): Steps<Hide> {
     const spine = o.spine;
     const reach = o.reach ?? 0.2;
     const out = (from: V3, way: V3): V3 =>
@@ -271,7 +294,13 @@ export class Form {
     };
     const rows: { p: V3; n: V3 }[][] = [];
     const turn = o.turn ?? 0;
+    let corners = 0;
     for (let i = 0; i <= o.rings; i++) {
+      // (Some forty of them are a millisecond's work.)
+      if ((corners += o.seg) > 30) {
+        corners = 0;
+        yield;
+      }
       if (i === 0 && o.open !== 'first') {
         rows.push([{ p: first, n: this.normal(first) }]);
         continue;
@@ -294,25 +323,25 @@ export class Form {
     }
     const dark = o.shade ?? 0.5;
     const wide = o.fold ?? 0.02;
-    // (A corner is asked for its color by every face round it.)
-    const seen = new Map<V3, number>();
-    const paint: Paint = (p, n) => {
-      let hex = seen.get(p);
-      if (hex === undefined) {
-        hex = typeof o.paint === 'number' ? o.paint : o.paint(p, n);
-        if (dark) hex = shadeOf(hex, dark * this.fold(p, n, wide));
-        seen.set(p, hex);
-      }
-      return hex;
-    };
-    const marks = o.marks?.map((m) => ({
-      at: m.at,
-      paint: ((p, n) => {
-        const hex = typeof m.paint === 'number' ? m.paint : m.paint(p, n);
+    const shaded =
+      (own: Paint): Paint =>
+      (p, n) => {
+        const hex = typeof own === 'number' ? own : own(p, n);
         return dark ? shadeOf(hex, dark * this.fold(p, n, wide)) : hex;
-      }) as Paint,
-    }));
-    return h.grid(rows, paint, marks);
+      };
+    const paint = shaded(o.paint);
+    const marks = o.marks?.map((m) => ({ at: m.at, paint: shaded(m.paint) }));
+    yield;
+    let faces = 0;
+    for (let i = 0; i < rows.length - 1; i++) {
+      if (faces > 60) {
+        faces = 0;
+        yield;
+      }
+      h.grid([rows[i]!, rows[i + 1]!], paint, marks);
+      faces += rows[i]!.length + rows[i + 1]!.length;
+    }
+    return h;
   }
 }
 

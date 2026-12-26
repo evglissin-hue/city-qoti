@@ -7,6 +7,7 @@
 // arms and thighs, a heron's legs and toes, a roe buck's antlers and a fawn's spots.
 import type { BufferGeometry } from 'three';
 import { ShapeBuilder, type V3 } from '../geometry';
+import { Makings, type Making, type Steps } from '../making';
 import type { QuadLegs } from '../quadGait';
 import type { AnimalLevel } from './animals';
 import { Hide } from './coat';
@@ -108,7 +109,8 @@ export function wildStick(): BufferGeometry {
   return bone;
 }
 
-function starling(): WildArt {
+// eslint-disable-next-line require-yield -- (A few triangles: there is nothing to stop for.)
+function* starling(): Steps<WildArt> {
   const s = new ShapeBuilder();
   const hex = 0x26262c;
   // A dart: swept wings and a short body, seen from below or afar.
@@ -122,7 +124,14 @@ function starling(): WildArt {
 }
 
 /** One drawn whole, in two shapes. */
-function whole(body: BufferGeometry, other: BufferGeometry, shadow: number, level: AnimalLevel): WildArt {
+function* whole(
+  piece: (level: AnimalLevel, other: boolean) => Steps<BufferGeometry>,
+  shadow: number,
+  level: AnimalLevel,
+): Steps<WildArt> {
+  const body = yield* piece(level, false);
+  yield;
+  const other = yield* piece(level, true);
   return {
     body,
     hips: [],
@@ -135,7 +144,7 @@ function whole(body: BufferGeometry, other: BufferGeometry, shadow: number, leve
   };
 }
 
-const BUILD: Record<WildKind, (level: AnimalLevel, coat: DeerCoat) => WildArt> = {
+const BUILD: Record<WildKind, (level: AnimalLevel, coat: DeerCoat) => Steps<WildArt>> = {
   deer: (level, coat) => deerArt(level, wildStick(), coat),
   rabbit: (level) => rabbitArt(level, wildStick()),
   hare: (level) => rabbitArt(level, wildStick(), true),
@@ -143,22 +152,27 @@ const BUILD: Record<WildKind, (level: AnimalLevel, coat: DeerCoat) => WildArt> =
   heron: (level) => heronArt(level, wildStick()),
   starling,
   badger: (level) => badgerArt(level),
-  hedgehog: (level) => whole(hedgehogPiece(level, false), hedgehogPiece(level, true), 0.035, level),
-  otter: (level) => whole(otterPiece(level, false), otterPiece(level, true), 0, level),
-  squirrel: (level) => whole(squirrelPiece(level, false), squirrelPiece(level, true), 0.03, level),
+  hedgehog: (level) => whole(hedgehogPiece, 0.035, level),
+  otter: (level) => whole(otterPiece, 0, level),
+  squirrel: (level) => whole(squirrelPiece, 0.03, level),
 };
-const built = new Map<string, WildArt>();
+const WILD = new Makings(
+  (kind: WildKind, level: AnimalLevel, coat: DeerCoat) =>
+    `${kind}:${kind === 'starling' ? 'far' : level}:${kind === 'deer' ? coat : ''}`,
+  (kind, level, coat) => BUILD[kind](level, coat),
+);
+
+/** The making of what `wildArt` gives, for whoever has a moment to spare for it. */
+export const wildMaking = (
+  kind: WildKind,
+  level: AnimalLevel = 'far',
+  coat: DeerCoat = 'summer',
+): Making<WildArt> => WILD.of(kind, level, coat);
 
 /**
  * The parts of one wild animal at a make (`far`, or `near` up close; the starling has one), a roe in
  * the coat of the season, built once; the layer clones what it instances.
  */
 export function wildArt(kind: WildKind, level: AnimalLevel = 'far', coat: DeerCoat = 'summer'): WildArt {
-  const key = `${kind}:${kind === 'starling' ? 'far' : level}:${kind === 'deer' ? coat : ''}`;
-  let a = built.get(key);
-  if (!a) {
-    a = BUILD[kind](level, coat);
-    built.set(key, a);
-  }
-  return a;
+  return wildMaking(kind, level, coat).get();
 }

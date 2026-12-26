@@ -5,6 +5,7 @@
 // in two (`catArt`), so that it can turn its head and flick the end of its tail (flex.ts), and in its fur.
 import { Uint8BufferAttribute, type BufferGeometry } from 'three';
 import type { V3 } from '../geometry';
+import { Makings, type Making, type Steps } from '../making';
 import { neckRows } from './birdForm';
 import { add, blots, norm, step, tone, type Mark, type Ring } from './coat';
 import { join } from './dogs';
@@ -48,8 +49,8 @@ export function catCoat(seed: number): number {
 /** How large a cat's head is over the measures its face is written in. */
 const HEAD = 1.17;
 /** A cat's head, its middle at `at` and turned by `turn`. */
-const face = (h: Pelt, c: CatCoat, at: V3, turn: number, nod: number, asleep: boolean): Pelt =>
-  h.within(HEAD, at, at, () => features(h, c, at, turn, nod, asleep));
+const face = (h: Pelt, c: CatCoat, at: V3, turn: number, nod: number, asleep: boolean): Steps<void> =>
+  h.placing(HEAD, at, at, features(h, c, at, turn, nod, asleep));
 
 /** The head from the back of the skull to the muzzle's end: how far along, the height of its middle, half its width and half its height. */
 const SKULL: readonly (readonly [z: number, y: number, rx: number, ry: number])[] = [
@@ -82,7 +83,7 @@ const faceAt = (x: number, y: number): number => {
 };
 
 /** A face: broad cheeks, a short muzzle, ears, whiskers, eyes open or shut. */
-function features(h: Pelt, c: CatCoat, at: V3, turn: number, nod: number, asleep: boolean): void {
+function* features(h: Pelt, c: CatCoat, at: V3, turn: number, nod: number, asleep: boolean): Steps<void> {
   const [s, k] = [Math.sin(turn), Math.cos(turn)];
   const [sn, cn] = [Math.sin(nod), Math.cos(nod)];
   // The head's own frame: x to its side, y up, z the way it looks.
@@ -140,6 +141,7 @@ function features(h: Pelt, c: CatCoat, at: V3, turn: number, nod: number, asleep
     paint: c.fur,
     marks: c.fur === CAT_COATS[3]!.fur ? [mask] : [muzzle],
   });
+  yield;
   h.wear('warm');
   const nose = on(0, -0.0002, 0.0002);
   h.spot(nose.p, nose.n, 0.0028, 0.001, 5, NOSE, 1.35, Math.PI / 10);
@@ -287,7 +289,7 @@ interface Drawn {
 }
 const paws = (c: CatCoat): number => (c.bib ? c.light : tone(c.fur, c.light, 0.35));
 
-function sit(c: CatCoat): Drawn {
+function* sit(c: CatCoat): Steps<Drawn> {
   const h = new Pelt(0.16);
   // One line from the rump up the back to the neck: the spine leans, the haunch is part of it.
   const edge = blots(5, 70);
@@ -308,7 +310,7 @@ function sit(c: CatCoat): Drawn {
     ? striped(6, 8, [1.35, 1.95, 2.6, 3.2, 3.8, 4.4])
     : { rings: Array.from({ length: 9 }, (_, i) => i * 0.75), dark: new Set<number>() };
   h.wear('fur');
-  h.form(line, {
+  yield* h.forming(line, {
     rings,
     seg: 11,
     ends: [0.006, 0.01],
@@ -320,6 +322,7 @@ function sit(c: CatCoat): Drawn {
     band: (i) => (dark.has(i) ? c.dark : undefined),
     marks: c.bib ? [bib] : undefined,
   });
+  yield;
   for (const x of [-1, 1]) {
     // The haunches either side, folded, with the hind paws out in front of them.
     h.wear('fur');
@@ -357,8 +360,10 @@ function sit(c: CatCoat): Drawn {
           c.dark,
         );
   }
-  face(h, c, [0, 0.1245, 0.0205], 0.12, 0.08, false);
+  yield;
+  yield* face(h, c, [0, 0.1245, 0.0205], 0.12, 0.08, false);
   const t = new Pelt(0.16);
+  yield;
   tail(
     t,
     c,
@@ -372,6 +377,7 @@ function sit(c: CatCoat): Drawn {
     ],
     0.0088,
   );
+  yield;
   return {
     body: h,
     tail: t,
@@ -380,7 +386,7 @@ function sit(c: CatCoat): Drawn {
   };
 }
 
-function loaf(c: CatCoat): Drawn {
+function* loaf(c: CatCoat): Steps<Drawn> {
   const h = new Pelt(0.16);
   const edge = blots(9, 60);
   const flat = (y: number): number => Math.max(0, y);
@@ -398,7 +404,7 @@ function loaf(c: CatCoat): Drawn {
     ? striped(5, 7, [0.75, 1.3, 1.9, 2.5, 3.1, 3.7])
     : { rings: Array.from({ length: 8 }, (_, i) => (i * 5) / 7), dark: new Set<number>() };
   h.wear('fur');
-  h.form(line, {
+  yield* h.forming(line, {
     rings,
     seg: 11,
     ends: [0.01, 0.0105],
@@ -412,8 +418,9 @@ function loaf(c: CatCoat): Drawn {
       ? [{ at: (p, n) => Math.min(n[2] - 0.25 + 0.1 * edge(p), 0.019 - Math.abs(p[0])) * 20, paint: c.light }]
       : undefined,
   });
+  yield;
   // The neck short out of the shoulders, the haunches' round behind, the folded forepaws just showing under the chest.
-  h.form(
+  yield* h.forming(
     neckRows([
       [0.04, 0.034, 0.0262, 0.021, 0.027],
       [0.054, 0.0415, 0.0232, 0.019, 0.0238],
@@ -421,14 +428,17 @@ function loaf(c: CatCoat): Drawn {
     ]),
     { rings: [0, 1, 2], seg: 11, ends: [0, 0.006], bands: 1, paint: c.fur },
   );
+  yield;
   for (const x of [-1, 1]) {
     h.wear('fur');
     h.ball([x * 0.0232, 0.0262, -0.031], [0.02, 0.0252, 0.0268], 9, 5, c.fur);
     h.wear('hide');
     h.ball([x * 0.0128, 0.006, 0.0505], [0.0108, 0.006, 0.0128], 8, 4, paws(c));
   }
-  face(h, c, [0, 0.0715, 0.0505], 0.16, 0.12, true);
+  yield;
+  yield* face(h, c, [0, 0.0715, 0.0505], 0.16, 0.12, true);
   const t = new Pelt(0.16);
+  yield;
   tail(
     t,
     c,
@@ -442,6 +452,7 @@ function loaf(c: CatCoat): Drawn {
     ],
     0.0088,
   );
+  yield;
   return {
     body: h,
     tail: t,
@@ -450,7 +461,7 @@ function loaf(c: CatCoat): Drawn {
   };
 }
 
-function curl(c: CatCoat): Drawn {
+function* curl(c: CatCoat): Steps<Drawn> {
   const h = new Pelt(0.16);
   // A round of cat: the back a ring, the head laid on the hind paws, the tail over the nose.
   const R = 0.032;
@@ -485,16 +496,20 @@ function curl(c: CatCoat): Drawn {
         ]
       : undefined,
   });
+  yield;
   // Filled in the middle, so no grass shows through a sleeping cat.
   h.ball([0.002, 0.019, 0.002], [0.023, 0.02, 0.023], 9, 5, tone(c.fur, c.dark, 0.18));
   h.wear('hide');
+  yield;
   for (const [x, z] of [
     [0.004, 0.047],
     [-0.012, 0.049],
   ] as const)
     h.ball([x, 0.006, z], [0.0085, 0.006, 0.0105], 8, 4, paws(c));
-  face(h, c, [0.021, 0.0295, 0.0395], 0.72, 0.32, true);
+  yield;
+  yield* face(h, c, [0.021, 0.0295, 0.0395], 0.72, 0.32, true);
   const t = new Pelt(0.16);
+  yield;
   tail(
     t,
     c,
@@ -508,6 +523,7 @@ function curl(c: CatCoat): Drawn {
     ],
     0.0088,
   );
+  yield;
   return {
     body: h,
     tail: t,
@@ -526,22 +542,21 @@ export interface CatArt {
   flick: { y: number; z: number; way: number };
   pose: CatPose;
 }
-const DRAW: Record<CatPose, (c: CatCoat) => Drawn> = { sit, loaf, curl };
-const parts = new Map<number, CatArt>();
+const DRAW: Record<CatPose, (c: CatCoat) => Steps<Drawn>> = { sit, loaf, curl };
+const CATS = new Makings(
+  (pose: CatPose, coat: number) => `${pose}:${coat}`,
+  function* (pose, coat): Steps<CatArt> {
+    const { body, tail: t, neck, flick } = yield* DRAW[pose](CAT_COATS[coat]!);
+    yield;
+    return { body: body.build(), tail: t.build(), neck, flick, pose };
+  },
+);
+
+/** The making of what `catArt` gives, for whoever has a moment to spare for it. */
+export const catMaking = (seed: number): Making<CatArt> => CATS.of(catPose(seed), catCoat(seed));
 
 /** The living cat for a seed (pose and coat as `catPose` and `catCoat`), built once. */
-export function catArt(seed: number): CatArt {
-  const pose = catPose(seed);
-  const c = catCoat(seed);
-  const key = c * 10 + ['sit', 'loaf', 'curl'].indexOf(pose);
-  let a = parts.get(key);
-  if (!a) {
-    const { body, tail: t, neck, flick } = DRAW[pose](CAT_COATS[c]!);
-    a = { body: body.build(), tail: t.build(), neck, flick, pose };
-    parts.set(key, a);
-  }
-  return a;
-}
+export const catArt = (seed: number): CatArt => catMaking(seed).get();
 
 const cats = new Map<number, BufferGeometry>();
 

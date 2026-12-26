@@ -12,6 +12,7 @@
 import { Color, Matrix4, Vector3, type BufferGeometry } from 'three';
 import { newFlex, setJoint, setWhip } from '../flex';
 import type { V3 } from '../geometry';
+import type { Steps } from '../making';
 import type { QV } from '../quadGait';
 import type { AnimalLevel } from './animals';
 import { add, Hide, norm, step, tone, type Paint } from './coat';
@@ -100,7 +101,7 @@ const WING = new Form(
   0.012,
 );
 
-function bodyPart(level: AnimalLevel): BufferGeometry {
+function* bodyPart(level: AnimalLevel): Steps<BufferGeometry> {
   const near = level === 'near';
   const h = new Hide(0.55).wear('feather');
   const paint: Paint = (p, n) => {
@@ -110,7 +111,7 @@ function bodyPart(level: AnimalLevel): BufferGeometry {
     // The neck is pale, and white before.
     return tone(trunk, tone(0xcfd1d2, PALE, step(0.1, 0.9, n[2] * 0.3 - n[1] * 0.95)), neck);
   };
-  TRUNK.skin(h, {
+  yield* TRUNK.skinning(h, {
     spine: [
       [0, 0.268, -0.19],
       [0, 0.284, -0.13],
@@ -127,9 +128,10 @@ function bodyPart(level: AnimalLevel): BufferGeometry {
     crowd: near ? [[0.82, 0.35]] : undefined,
   });
   for (const s of [-1, 1]) {
+    yield;
     // The mantle in long gray feathers over the slate of the flights, the black at the wrist.
     const wing = new Hide(0.55).wear('feather');
-    WING.skin(wing, {
+    yield* WING.skinning(wing, {
       spine: [
         [0.033, 0.33, 0.034],
         [0.0325, 0.322, -0.01],
@@ -178,6 +180,7 @@ function bodyPart(level: AnimalLevel): BufferGeometry {
     }
   }
   if (near) streaks(h, TRUNK, (u) => nape(lerp(0.12, 0.95, u)), [0, -Math.cos(N.way), Math.sin(N.way)], 4);
+  yield;
   return fineCoat(h.build(), GRAIN);
 }
 
@@ -211,11 +214,11 @@ function mirror(g: BufferGeometry): void {
   }
 }
 
-function headPart(level: AnimalLevel): BufferGeometry {
+function* headPart(level: AnimalLevel): Steps<BufferGeometry> {
   const near = level === 'near';
   const h = new Hide(0.55, 0.42).wear('feather');
   const top = N.high;
-  HEAD.skin(h, {
+  yield* HEAD.skinning(h, {
     spine: [
       [0, -0.006, 0],
       [0, 0.05, -0.0042],
@@ -285,6 +288,7 @@ function headPart(level: AnimalLevel): BufferGeometry {
       h.spot(add(at, [s, 0, 0.2], -0.0004), norm([s, 0.08, 0.3]), 0.0038, 0.0014, 9, 0xe7c03a);
       h.spot(add(at, [s, 0, 0.2], 0.0009), norm([s, 0.08, 0.3]), 0.0021, 0.0006, 8, 0x15110f);
     }
+  yield;
   return fineCoat(h.build(), GRAIN);
 }
 
@@ -293,7 +297,7 @@ function headPart(level: AnimalLevel): BufferGeometry {
  * the flights behind them a feather at a time, the last five standing apart. Both its faces are the same, so the one
  * serves either side, turned over.
  */
-function wingPart(level: AnimalLevel): BufferGeometry {
+function* wingPart(level: AnimalLevel): Steps<BufferGeometry> {
   const near = level === 'near';
   const h = new Hide(0.55, 0.34).wear('warm');
   const W = HERON.span;
@@ -325,6 +329,7 @@ function wingPart(level: AnimalLevel): BufferGeometry {
   const thick = (u: number): number => 0.0035 * (1 - 0.7 * u);
   const [cols, rows] = near ? [12, 3] : [4, 1];
   for (const side of [1, -1]) {
+    yield;
     // The coverts, rounded over the bones of the leading edge.
     const p = (u: number, v: number): V3 => {
       const a = lead(u);
@@ -389,11 +394,14 @@ interface Dot {
   hex: number;
 }
 
-export function heronArt(level: AnimalLevel, stick: BufferGeometry): WildArt {
+export function* heronArt(level: AnimalLevel, stick: BufferGeometry): Steps<WildArt> {
   const H = HERON;
-  const body = bodyPart(level);
-  const head = headPart(level);
-  const wing = wingPart(level);
+  const body = yield* bodyPart(level);
+  yield;
+  const head = yield* headPart(level);
+  yield;
+  const wing = yield* wingPart(level);
+  yield;
   return {
     body,
     head,

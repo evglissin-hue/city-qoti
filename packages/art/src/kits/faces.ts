@@ -2,6 +2,7 @@
 // hollow in it, and what is drawn on the skin with a fine brush (the line of a mouth, a strap). Laid on a part with
 // kits/coat.ts' brushes, on the skin a form has (kits/form.ts).
 import type { V3 } from '../geometry';
+import type { Steps } from '../making';
 import { add, cross, dot, lerp3, norm, step, sub, tone, type Hide, type Paint } from './coat';
 
 const at3 = (o: V3, a: V3, x: number, b: V3, y: number, c: V3, z: number): V3 => [
@@ -281,12 +282,12 @@ type OnFace = readonly [y: number, z: number];
  * Draws a head's skin so that its jaw can work (kits/coat.ts, `moving`): what lies under a line from the lip back to
  * the hinge goes with it, all the way at the chin and not at all at the hinge.
  */
-export function jawed(h: Hide, lip: OnFace, hinge: OnFace, draw: () => void): void {
+export const jawed = (h: Hide, lip: OnFace, hinge: OnFace, draw: Steps<unknown>): Steps<void> => {
   const [dy, dz] = [lip[0] - hinge[0], lip[1] - hinge[1]];
   const long = Math.hypot(dy, dz);
-  h.moving((p) => {
+  return h.stirring((p) => {
     const [y, z] = [p[1] - hinge[0], p[2] - hinge[1]];
     const under = (z * dy - y * dz) / long;
     return step(0.05, 0.6, (y * dy + z * dz) / (long * long)) * step(-0.02, 0.05, under / long);
   }, draw);
-}
+};

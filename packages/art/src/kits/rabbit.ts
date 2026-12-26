@@ -13,6 +13,7 @@
 import { Color, Matrix4, Vector3, type BufferGeometry } from 'three';
 import { flexMatrix, flexPoint, newFlex, setBack, setJoint, setWhip } from '../flex';
 import type { V3 } from '../geometry';
+import { Makings, type Steps } from '../making';
 import type { QV } from '../quadGait';
 import type { AnimalLevel } from './animals';
 import { add, Hide, norm, step, tone, type Paint } from './coat';
@@ -209,7 +210,7 @@ const FORE = new Form(
   0.005,
 );
 
-function bodyPart(level: AnimalLevel, hare: boolean): BufferGeometry {
+function* bodyPart(level: AnimalLevel, hare: boolean): Steps<BufferGeometry> {
   const near = level === 'near';
   const c = hare ? LAGOMORPHS.hare : LAGOMORPHS.rabbit;
   const h = new Hide(0.13).wear('hair');
@@ -220,7 +221,7 @@ function bodyPart(level: AnimalLevel, hare: boolean): BufferGeometry {
     const nape = step(0.012, 0.034, p[2]) * step(0.064, 0.08, p[1]);
     return tone(tone(side, c.nape, 0.35 * nape), c.belly, step(-0.3, -0.8, n[1]));
   };
-  TRUNK(hare).skin(h, {
+  yield* TRUNK(hare).skinning(h, {
     spine: [
       [0, 0.05, -0.05],
       [0, 0.054, -0.018],
@@ -231,10 +232,11 @@ function bodyPart(level: AnimalLevel, hare: boolean): BufferGeometry {
     seg: near ? 22 : 12,
     paint,
   });
+  yield;
   return fineCoat(h.build(), GRAIN);
 }
 
-function headPart(level: AnimalLevel, hare: boolean): BufferGeometry {
+function* headPart(level: AnimalLevel, hare: boolean): Steps<BufferGeometry> {
   const near = level === 'near';
   const c = hare ? LAGOMORPHS.hare : LAGOMORPHS.rabbit;
   const h = new Hide(0.13).wear('hair');
@@ -256,7 +258,7 @@ function headPart(level: AnimalLevel, hare: boolean): BufferGeometry {
     hex = tone(hex, c.belly, 0.75 * step(0.078 + l, 0.0895 + l, p[2]) * step(0.078, 0.0725, p[1]));
     return tone(hex, c.belly, step(-0.3, -0.75, n[1]) * step(0.046, 0.058, p[2]));
   };
-  form.skin(h, {
+  yield* form.skinning(h, {
     spine: [
       [0, 0.058, 0.026],
       [0, 0.0755, 0.0425],
@@ -269,6 +271,7 @@ function headPart(level: AnimalLevel, hare: boolean): BufferGeometry {
     round: 0.4,
     paint,
   });
+  yield;
   // The nose: a small soft wedge, more a color than a thing.
   h.wear('warm');
   const nose = form.out([0, 0.0728, 0.0805 + l], norm([0, 0.12, 1]));
@@ -302,11 +305,12 @@ function headPart(level: AnimalLevel, hare: boolean): BufferGeometry {
       0xfdf8ec,
     );
   }
+  yield;
   return fineCoat(h.build(), GRAIN);
 }
 
 /** An ear, up +y from its root. */
-function earPart(level: AnimalLevel, hare: boolean): BufferGeometry {
+function* earPart(level: AnimalLevel, hare: boolean): Steps<BufferGeometry> {
   const near = level === 'near';
   const c = hare ? LAGOMORPHS.hare : LAGOMORPHS.rabbit;
   const h = new Hide(0.13, 0.09);
@@ -335,6 +339,7 @@ function earPart(level: AnimalLevel, hare: boolean): BufferGeometry {
       return tone(tone(skin, c.belly, 0.5 * rim), c.tip, step(dark, 1, u) * (hare ? 1 : 0.6));
     },
   });
+  yield;
   return fineCoat(h.build(), GRAIN);
 }
 
@@ -349,91 +354,95 @@ const hipOf = (c: LagomorphCoat): number => tone(c.fur, c.flank, 0.4);
 const LEG = under(hipOf(LAGOMORPHS.rabbit), LAGOMORPHS.rabbit.foot);
 const HIP = under(LAGOMORPHS.rabbit.fur, hipOf(LAGOMORPHS.rabbit));
 
-const shared = new Map<string, BufferGeometry>();
-function once(key: string, make: () => BufferGeometry): BufferGeometry {
-  let g = shared.get(key);
-  if (!g) shared.set(key, (g = make()));
-  return g;
-}
+/** What a hare and a rabbit have in common, one of each. */
+const SHARED = new Makings(
+  (part: 'fore' | 'haunch' | 'hind', level: AnimalLevel) => `${part}:${level}`,
+  (part, level) =>
+    part === 'fore' ? forePart(level) : part === 'hind' ? hindPart(level) : haunchPart(level),
+);
 
 /** The haunch at a make (the hare's and the rabbit's, tinted), and small and white the scut. */
-function haunchPart(level: AnimalLevel): BufferGeometry {
+function* haunchPart(level: AnimalLevel): Steps<BufferGeometry> {
   const near = level === 'near';
-  return once(`haunch:${level}`, () => {
-    const h = new Hide(0.13, 0.055).wear('hair');
-    HAUNCH.skin(h, {
-      spine: [
-        [0, -0.001, 0],
-        [0, -0.001, 0.0185],
-        [0, 0, 0.038],
-      ],
-      rings: near ? 12 : 5,
-      seg: near ? 14 : 7,
-      paint: (p) => tone(0xffffff, HIP, step(-0.012, 0.012, p[1])),
-      shade: 0,
-    });
-    return fineCoat(h.build(), GRAIN);
+  const h = new Hide(0.13, 0.055).wear('hair');
+  yield* HAUNCH.skinning(h, {
+    spine: [
+      [0, -0.001, 0],
+      [0, -0.001, 0.0185],
+      [0, 0, 0.038],
+    ],
+    rings: near ? 12 : 5,
+    seg: near ? 14 : 7,
+    paint: (p) => tone(0xffffff, HIP, step(-0.012, 0.012, p[1])),
+    shade: 0,
   });
+  yield;
+  return fineCoat(h.build(), GRAIN);
 }
 
-function hindPart(level: AnimalLevel): BufferGeometry {
+function* hindPart(level: AnimalLevel): Steps<BufferGeometry> {
   const near = level === 'near';
-  return once(`hind:${level}`, () => {
-    const h = new Hide(0.05, 0.056).wear('hair');
-    // (The foot's paler than the shank.)
-    const paint: Paint = (p) => tone(LEG, 0xffffff, step(-0.036, -0.048, p[1]));
-    SHANK.skin(h, {
-      spine: [
-        [0, -0.004, 0],
-        [0, -0.024, -0.0005],
-        [0, -0.0485, 0],
-      ],
-      rings: near ? 10 : 4,
-      seg: near ? 9 : 5,
-      round: near ? 0.6 : 1,
-      paint,
-      shade: 0,
-    });
-    FOOT.skin(h, {
-      spine: [sole(0, 0.001), sole(0, 0.018), sole(-0.0004, 0.039)],
-      rings: near ? 10 : 4,
-      seg: near ? 9 : 5,
-      round: near ? 0.6 : 1,
-      paint,
-      shade: 0,
-    });
-    return fineCoat(h.build(), GRAIN);
+  const h = new Hide(0.05, 0.056).wear('hair');
+  // (The foot's paler than the shank.)
+  const paint: Paint = (p) => tone(LEG, 0xffffff, step(-0.036, -0.048, p[1]));
+  yield* SHANK.skinning(h, {
+    spine: [
+      [0, -0.004, 0],
+      [0, -0.024, -0.0005],
+      [0, -0.0485, 0],
+    ],
+    rings: near ? 10 : 4,
+    seg: near ? 9 : 5,
+    round: near ? 0.6 : 1,
+    paint,
+    shade: 0,
   });
+  yield* FOOT.skinning(h, {
+    spine: [sole(0, 0.001), sole(0, 0.018), sole(-0.0004, 0.039)],
+    rings: near ? 10 : 4,
+    seg: near ? 9 : 5,
+    round: near ? 0.6 : 1,
+    paint,
+    shade: 0,
+  });
+  yield;
+  return fineCoat(h.build(), GRAIN);
 }
 
-function forePart(level: AnimalLevel): BufferGeometry {
+function* forePart(level: AnimalLevel): Steps<BufferGeometry> {
   const near = level === 'near';
-  return once(`fore:${level}`, () => {
-    const h = new Hide(0.05, 0.035).wear('hair');
-    FORE.skin(h, {
-      spine: [
-        [0, -0.002, 0],
-        [0, -0.014, 0],
-        [0, -0.0255, 0.0002],
-        [0, -0.0296, 0.0022],
-        [0, -0.031, 0.0085],
-      ],
-      rings: near ? 13 : 5,
-      seg: near ? 9 : 5,
-      round: 0.35,
-      paint: (p) => tone(0xffffff, LEG, step(-0.027, -0.012, p[1])),
-      shade: 0.3,
-    });
-    return fineCoat(h.build(), GRAIN);
+  const h = new Hide(0.05, 0.035).wear('hair');
+  yield* FORE.skinning(h, {
+    spine: [
+      [0, -0.002, 0],
+      [0, -0.014, 0],
+      [0, -0.0255, 0.0002],
+      [0, -0.0296, 0.0022],
+      [0, -0.031, 0.0085],
+    ],
+    rings: near ? 13 : 5,
+    seg: near ? 9 : 5,
+    round: 0.35,
+    paint: (p) => tone(0xffffff, LEG, step(-0.027, -0.012, p[1])),
+    shade: 0.3,
   });
+  yield;
+  return fineCoat(h.build(), GRAIN);
 }
 
 /** The rabbit's (or, leaner, the hare's) parts at a make. `stick` is the kinds' shared one (wildlife.ts). */
-export function rabbitArt(level: AnimalLevel, stick: BufferGeometry, hare = false): WildArt {
+export function* rabbitArt(level: AnimalLevel, stick: BufferGeometry, hare = false): Steps<WildArt> {
   const R = RABBIT;
   const own = hare ? LAGOMORPHS.hare : LAGOMORPHS.rabbit;
-  const body = bodyPart(level, hare);
-  const head = headPart(level, hare);
+  const body = yield* bodyPart(level, hare);
+  yield;
+  const head = yield* headPart(level, hare);
+  yield;
+  const ear = yield* earPart(level, hare);
+  yield;
+  const haunch = yield* SHARED.of('haunch', level).wait();
+  const hind = yield* SHARED.of('hind', level).wait();
+  const fore = yield* SHARED.of('fore', level).wait();
   return {
     body,
     head,
@@ -450,10 +459,10 @@ export function rabbitArt(level: AnimalLevel, stick: BufferGeometry, hare = fals
     parts: {
       body,
       head,
-      ear: earPart(level, hare),
-      haunch: haunchPart(level),
-      hind: hindPart(level),
-      fore: forePart(level),
+      ear,
+      haunch,
+      hind,
+      fore,
       stick,
     },
     fur: hipOf(own),

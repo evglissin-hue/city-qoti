@@ -4,6 +4,7 @@
 // own shader lays on them (coatPaint.ts), so no two that graze together are alike; and the fawn, dark at her ends with
 // a pale ring round the nose. Calves in spring: all legs, knees and ears. Tile units, facing +z on y 0.
 import type { V3 } from '../geometry';
+import type { Steps } from '../making';
 import { quadLeg, type QuadLegs } from '../quadGait';
 import type { AnimalArt, AnimalLevel } from './animals';
 import { add, bump, Hide, norm, step, tone, type Mark, type Paint } from './coat';
@@ -15,6 +16,7 @@ import {
   egg,
   form,
   lay,
+  laying,
   limb,
   softly,
   spine,
@@ -426,7 +428,7 @@ const CALF: Build = {
 };
 
 /** The face: a blaze widening over a wet nose, mild eyes with lashes, ears that hang out level, short horns. */
-function paintFace(h: Hide, br: Breed, near: boolean, young: boolean, f: Field, skin: Skin): void {
+function* paintFace(h: Hide, br: Breed, near: boolean, young: boolean, f: Field, skin: Skin): Steps<void> {
   const along = alongFace(young);
   const pale = tone(br.blaze, br.under, 0.25);
   const mask = (v: number, soft: number): number => step(-soft, soft, v);
@@ -469,12 +471,21 @@ function paintFace(h: Hide, br: Breed, near: boolean, young: boolean, f: Field, 
       const down = [0.02, 0.35, 0.68, 0.94].map((u) => touch(f, at(u), [0, 0.87, 0.5], 0.0052));
       brushLine(h, down, (t) => 0.024 + 0.026 * t, br.blaze);
     }
-  } else
-    jawed(h, young ? [0.36, 0.46] : [0.349, 0.484], young ? [0.398, 0.352] : [0.392, 0.354], () =>
-      lay(h, skin, paint, marks),
-    );
+  } else {
+    const [lip, hinge] = young
+      ? ([
+          [0.36, 0.46],
+          [0.398, 0.352],
+        ] as const)
+      : ([
+          [0.349, 0.484],
+          [0.392, 0.354],
+        ] as const);
+    yield* jawed(h, lip, hinge, laying(h, skin, paint, marks));
+  }
   const inner = 0xd99a8e;
   for (const s of [-1, 1]) {
+    yield;
     const root: V3 = [s * 0.044, 0.447, 0.318];
     const tip: V3 = young ? [s * 0.142, 0.418, 0.312] : [s * 0.136, 0.427, 0.306];
     if (!near) {
@@ -543,6 +554,7 @@ function paintFace(h: Hide, br: Breed, near: boolean, young: boolean, f: Field, 
     else h.bar([pts[0]!, pts[2]!, pts[3]!], [0.013, 0.009, 0], 3, horn);
   }
   if (!near) return;
+  yield;
   // The hair of the poll, fallen forward between the horns.
   h.wear('fur');
   const hair = br.pied ? tone(br.face, br.blaze, 0.8) : tone(br.patch, br.face, 0.4);
@@ -570,19 +582,20 @@ function paintFace(h: Hide, br: Breed, near: boolean, young: boolean, f: Field, 
 }
 
 /** The neck with its strap and bell. */
-function paintNeck(
+function* paintNeck(
   h: Hide,
   br: Breed,
   near: boolean,
   young: boolean,
   { neckField: f, neck: skin, headThere }: Forms,
-): void {
+): Steps<void> {
   const own = br.pied ? br.patch : br.face;
   const paint: Paint = (_p, n) =>
     tone(own, br.pied ? 0x5a3440 : br.under, (br.pied ? 0.3 : 0.6) * step(0, -0.9, n[1]));
   h.wear('hair');
-  lay(h, skin, paint, undefined, (p) => headThere(p[0], p[1], p[2]) < -0.006);
+  yield* laying(h, skin, paint, undefined, (p) => headThere(p[0], p[1], p[2]) < -0.006);
   if (!near || young) return;
+  yield;
   h.wear('warm');
   const strap = 0x7b4a2d;
   const round = (y: number, z: number, lift: number): (readonly [V3, V3])[] =>
@@ -723,11 +736,12 @@ function udder(h: Hide, br: Breed, near: boolean, { light, bodyField }: Forms): 
 }
 
 /** A cow of a breed at a make, or her calf. */
-export function cowArt(breed: number, level: AnimalLevel, young = false): AnimalArt {
+export function* cowArt(breed: number, level: AnimalLevel, young = false): Steps<AnimalArt> {
   const br = BREEDS[breed % BREEDS.length]!;
   const near = level === 'near';
   const b = young ? CALF : COW;
-  const f = stockForms(b, near);
+  const f = yield* stockForms(b, near);
+  yield;
   const tall = young ? 0.31 : 0.5;
   const [body, head, tail] = [new Hide(tall), new Hide(tall), new Hide(tall)];
   const s = young ? 0.62 : 1;
@@ -742,18 +756,23 @@ export function cowArt(breed: number, level: AnimalLevel, young = false): Animal
   body.wear('hair', br.pied);
   // (What lies deep in the neck's root is never seen, wherever the neck goes.)
   const { neckField } = f;
-  lay(
+  yield* laying(
     body,
     f.trunk,
     coat,
     undefined,
     (p) => p[2] > b.root[2] - 0.03 && neckField(p[0], p[1], p[2]) < -0.02 * s,
   );
+  yield;
   if (!young) udder(body, br, near, f);
-  paintNeck(head, br, near, young, f);
-  onHead(head, b, () => paintFace(head, br, near, young, f.headField, f.head));
+  yield;
+  yield* paintNeck(head, br, near, young, f);
+  yield;
+  yield* onHead(head, b, paintFace(head, br, near, young, f.headField, f.head));
+  yield;
   tailOf(tail, br, near, b);
-  const limbs = formedLimbs(level, b.legs, {
+  yield;
+  const limbs = yield* formedLimbs(level, b.legs, {
     measures: b.measures,
     thigh: b.thigh,
     shoulder: b.shoulder,
@@ -769,5 +788,5 @@ export function cowArt(breed: number, level: AnimalLevel, young = false): Animal
     hoofPaint: br.hoof,
     pied: br.pied,
   });
-  return stockArt(b, { body, head, tail }, limbs, br.pied ? BREEDS.indexOf(br) : undefined);
+  return yield* stockArt(b, { body, head, tail }, limbs, br.pied ? BREEDS.indexOf(br) : undefined);
 }

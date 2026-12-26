@@ -5,11 +5,12 @@
 // Bay, dapple gray and black. Tile units, facing +z on y 0; nothing stands out past 0.118 to
 // the side, for the shafts run there (kits/vehicles.ts).
 import type { V3 } from '../geometry';
+import type { Steps } from '../making';
 import { quadLeg, type QuadLegs } from '../quadGait';
 import type { AnimalArt, AnimalLevel } from './animals';
 import { add, bump, cross, Hide, lerp3, norm, step, sub, tone, type Paint } from './coat';
 import { brushLine, hollowEar, jawed, mildEye } from './faces';
-import { both, carve, egg, lay, limb, softly, touch, type Field, type Mass } from './form';
+import { both, carve, egg, lay, laying, limb, softly, touch, type Field, type Mass } from './form';
 import { formedLimbs } from './limbs';
 import { stockArt, stockForms, type Forms, type StockBuild } from './stock';
 
@@ -222,13 +223,14 @@ const coatOf =
     return tone(low, 0xffe2b8, 0.07 * bump(p[1], 0.33, 0.07) * Math.abs(n[0]));
   };
 
-function bodyOf(h: Hide, c: Coat, near: boolean, f: Forms): void {
+function* bodyOf(h: Hide, c: Coat, near: boolean, f: Forms): Steps<void> {
   const paint = coatOf(c);
   h.wear('hair');
-  lay(h, f.trunk, paint, undefined, (p) => p[2] > 0.13 && f.neckField(p[0], p[1], p[2]) < -0.02);
+  yield* laying(h, f.trunk, paint, undefined, (p) => p[2] > 0.13 && f.neckField(p[0], p[1], p[2]) < -0.02);
   if (!near || c.dapple === undefined) return;
   // Dapples, as a gray wears them: soft rounds of paler hair over the ribs and quarters.
   const all = f.light;
+  let done = 0;
   for (const s of [-1, 1])
     for (const [z, a, r] of [
       [-0.19, 0.72, 0.017],
@@ -244,6 +246,7 @@ function bodyOf(h: Hide, c: Coat, near: boolean, f: Forms): void {
       [0.05, 1.45, 0.0175],
       [0.088, 1.25, 0.0155],
     ] as const) {
+      if (done++ % 6 === 0) yield;
       const from: V3 = [0, z < -0.12 ? 0.35 : 0.325, z];
       const [m, n] = touch(all, from, [Math.sin(a) * s, Math.cos(a), 0], 0.0012);
       const u = norm(cross([0, 1, 0], n));
@@ -261,7 +264,7 @@ function bodyOf(h: Hide, c: Coat, near: boolean, f: Forms): void {
     }
 }
 
-function harness(h: Hide, c: Coat, near: boolean, f: Forms): void {
+function* harness(h: Hide, c: Coat, near: boolean, f: Forms): Steps<void> {
   h.wear('warm');
   // The collar: stuffed leather round the root of the neck, square to it.
   const [low, high]: [V3, V3] = [
@@ -290,6 +293,7 @@ function harness(h: Hide, c: Coat, near: boolean, f: Forms): void {
     side: axis,
     paint: (p) => tone(LEATHER, 0x3f2a22, 0.35 + 0.35 * step(0.42, 0.36, p[1])),
   });
+  yield;
   // The pad on its cloth, the girth under it.
   const at = -0.007;
   const wide: V3 = [0, 0, 1];
@@ -363,10 +367,11 @@ function harness(h: Hide, c: Coat, near: boolean, f: Forms): void {
 }
 
 /** The neck, its mane in locks from the crest, long to the off side and short to the near one, and the head in its bridle. */
-function headOf(h: Hide, c: Coat, near: boolean, f: Forms): void {
+function* headOf(h: Hide, c: Coat, near: boolean, f: Forms): Steps<void> {
   const coat: Paint = (_p, n) => tone(c.coat, c.under, 0.55 * step(0.1, -0.85, n[1]));
   h.wear('hair');
-  lay(h, f.neck, coat, undefined, (p) => f.headField(p[0], p[1], p[2]) < -0.007);
+  yield* laying(h, f.neck, coat, undefined, (p) => f.headField(p[0], p[1], p[2]) < -0.007);
+  yield;
   const mask = (v: number, soft: number): number => step(-soft, soft, v);
   const blaze = (p: V3, n: V3): number => {
     const u = along(p);
@@ -389,7 +394,7 @@ function headOf(h: Hide, c: Coat, near: boolean, f: Forms): void {
   const field = f.headField;
   h.wear('hide');
   if (near)
-    jawed(h, [0.456, 0.458], [0.512, 0.372], () => lay(h, f.head, paint, softly(blaze, 0.0022, paint)));
+    yield* jawed(h, [0.456, 0.458], [0.512, 0.372], laying(h, f.head, paint, softly(blaze, 0.0022, paint)));
   else {
     // Far, the blaze is one stroke of white down the face.
     lay(h, f.head, (p, n) => (n[1] + n[2] > 1 ? tone(c.coat, c.under, 0.05) : paint([0.05, p[1], p[2]], n)));
@@ -397,6 +402,7 @@ function headOf(h: Hide, c: Coat, near: boolean, f: Forms): void {
     brushLine(h, down, (t) => 0.02 + 0.014 * t, WHITE);
   }
   for (const s of [-1, 1]) {
+    yield;
     // Ears up, a little forward, their insides pale.
     const ear: V3[] = [
       [s * 0.021, 0.59, 0.298],
@@ -449,6 +455,7 @@ function headOf(h: Hide, c: Coat, near: boolean, f: Forms): void {
     );
     brushLine(h, lip, (t) => 0.0021 * (1 - 0.45 * t), tone(c.muzzle, 0x171012, 0.75));
   }
+  yield;
   // The crest at a share of the neck, and the skin beside it.
   const spineAt = (u: number): V3 => [0, 0.392 + 0.176 * u, 0.13 + 0.158 * u];
   const over: V3 = [0, 0.69, -0.72];
@@ -484,7 +491,9 @@ function headOf(h: Hide, c: Coat, near: boolean, f: Forms): void {
       h.tri3(p[0], p[1], q[0], q[1], t[0], t[1], c.mane);
       h.tri3(p[0], p[1], t[0], t[1], r[0], r[1], c.mane);
     }
+  yield;
   for (let i = 0; i < 22; i++) {
+    if (i === 12) yield;
     // Two layers of locks fallen to the off side, the under one longer.
     const upper = i % 2 === 1;
     const u = 0.985 - (i / 21) * 0.95;
@@ -521,6 +530,7 @@ function headOf(h: Hide, c: Coat, near: boolean, f: Forms): void {
       round: 0.35,
     });
   }
+  yield;
   // The forelock, down between the eyes.
   for (const [x, d, len] of [
     [-0.012, -0.012, 0.85],
@@ -625,18 +635,23 @@ function tailOf(h: Hide, c: Coat, near: boolean): void {
 }
 
 /** The carter's cob in one of three coats at a make. */
-export function cobArt(coat: number, level: AnimalLevel): AnimalArt {
+export function* cobArt(coat: number, level: AnimalLevel): Steps<AnimalArt> {
   const c = COATS[coat % COATS.length]!;
   const near = level === 'near';
   const [body, head, tail] = [new Hide(0.5), new Hide(0.5), new Hide(0.5)];
-  const f = stockForms(COB, near);
-  bodyOf(body, c, near, f);
-  harness(body, c, near, f);
-  headOf(head, c, near, f);
+  const f = yield* stockForms(COB, near);
+  yield;
+  yield* bodyOf(body, c, near, f);
+  yield;
+  yield* harness(body, c, near, f);
+  yield;
+  yield* headOf(head, c, near, f);
+  yield;
   tailOf(tail, c, near);
+  yield;
   const own = coatOf(c);
   const { shank, hoof } = COB.measures;
-  const limbs = formedLimbs(level, COB.legs, {
+  const limbs = yield* formedLimbs(level, COB.legs, {
     measures: COB.measures,
     thigh: COB.thigh,
     shoulder: COB.shoulder,
@@ -702,5 +717,5 @@ export function cobArt(coat: number, level: AnimalLevel): AnimalArt {
       }
     },
   });
-  return stockArt(COB, { body, head, tail }, limbs);
+  return yield* stockArt(COB, { body, head, tail }, limbs);
 }

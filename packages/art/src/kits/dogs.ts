@@ -19,6 +19,7 @@
 import { BufferGeometry, Float32BufferAttribute, Matrix4, Quaternion, Uint8BufferAttribute } from 'three';
 import { flexMatrix, flexPoint, newFlex, setJoint, setNape, setWhip, type Flex } from '../flex';
 import type { V3 } from '../geometry';
+import { Makings, type Making, type Steps } from '../making';
 import { quadCenter, quadPivot, restFoot, type QV } from '../quadGait';
 import {
   dogLeg,
@@ -502,7 +503,7 @@ const TAILS: Record<Tail, number> = {
   wolf: Math.PI + 1.12,
 };
 
-function canine(breed: number, coat: number, level: AnimalLevel): DogArt {
+function* canine(breed: number, coat: number, level: AnimalLevel): Steps<DogArt> {
   const fr = frameOf(breed, coat);
   const { br, hl } = fr;
   const { H } = br;
@@ -519,7 +520,16 @@ function canine(breed: number, coat: number, level: AnimalLevel): DogArt {
     });
   const [fx, hx] = br.stance;
   const legs: DogLegs = [leg(fx, false), leg(-fx, false), leg(hx, true), leg(-hx, true)];
-  const limbs = canineLimbs(fr, level, legs);
+  const limbs = yield* canineLimbs(fr, level, legs);
+  yield;
+  const body = yield* canineBody(fr, level);
+  yield;
+  const head = yield* canineHead(fr, level, !near);
+  yield;
+  const ears = near ? yield* canineEars(fr) : null;
+  yield;
+  const tail = yield* canineTail(fr, level);
+  yield;
   const ear = EARS[br.ears];
   const line: V3 = [0, fr.neckTop[1] - fr.neckBase[1], fr.neckTop[2] - fr.neckBase[2]];
   const earRoot: V3 = [
@@ -528,10 +538,10 @@ function canine(breed: number, coat: number, level: AnimalLevel): DogArt {
     fr.o[2] + (fr.f[2] * ear.at[0] + fr.u[2] * ear.at[1]) * hl,
   ];
   return {
-    body: canineBody(fr, level),
-    head: canineHead(fr, level, !near),
-    ears: near ? canineEars(fr) : null,
-    tail: canineTail(fr, level),
+    body,
+    head,
+    ears,
+    tail,
     leg: limbs.whole,
     hips: legs.map((l) => [...l.pivot] as V3),
     neck: [...fr.neckBase],
@@ -563,34 +573,31 @@ export function dogScale(variant: number): number {
   return BREED_SCALE[Math.floor(v / 2)]!;
 }
 
-const dogs = new Map<string, DogArt>();
+const CANINES = new Makings(
+  (breed: number, coat: number, level: AnimalLevel) => `${breed}:${coat}:${level}`,
+  canine,
+);
+
+/** The making of what `dogArt` gives, for whoever has a moment to spare for it. */
+export function dogMaking(variant: number, level: AnimalLevel = 'far'): Making<DogArt> {
+  const v = ((Math.floor(variant) % DOG_VARIANTS) + DOG_VARIANTS) % DOG_VARIANTS;
+  return CANINES.of(Math.floor(v / 2), v % 2, level);
+}
 
 /** A dog's parts in one of its looks (0 to DOG_VARIANTS - 1) at a level, cached. */
-export function dogArt(variant: number, level: AnimalLevel = 'far'): DogArt {
-  const v = ((Math.floor(variant) % DOG_VARIANTS) + DOG_VARIANTS) % DOG_VARIANTS;
-  const key = `${v}:${level}`;
-  let a = dogs.get(key);
-  if (!a) {
-    a = canine(Math.floor(v / 2), v % 2, level);
-    dogs.set(key, a);
-  }
-  return a;
-}
+export const dogArt = (variant: number, level: AnimalLevel = 'far'): DogArt =>
+  dogMaking(variant, level).get();
 
 /** The number of wolf coats. */
 export const WOLF_VARIANTS = 3;
 
+/** The making of what `wolfArt` gives. */
+export const wolfMaking = (variant: number, level: AnimalLevel = 'far'): Making<DogArt> =>
+  CANINES.of(WOLF, ((Math.floor(variant) % WOLF_VARIANTS) + WOLF_VARIANTS) % WOLF_VARIANTS, level);
+
 /** A wolf's parts (the dog's build, leaner and longer in the leg), cached. */
-export function wolfArt(variant: number, level: AnimalLevel = 'far'): DogArt {
-  const v = ((Math.floor(variant) % WOLF_VARIANTS) + WOLF_VARIANTS) % WOLF_VARIANTS;
-  const key = `wolf${v}:${level}`;
-  let a = dogs.get(key);
-  if (!a) {
-    a = canine(WOLF, v, level);
-    dogs.set(key, a);
-  }
-  return a;
-}
+export const wolfArt = (variant: number, level: AnimalLevel = 'far'): DogArt =>
+  wolfMaking(variant, level).get();
 
 /** A posed dog's matrices and how each part bends: the legs' (as any jointed animal's), the body, the head, the ears and the tail. */
 export interface DogMatrices extends QuadMatrices {

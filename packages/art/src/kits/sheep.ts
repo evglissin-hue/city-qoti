@@ -3,17 +3,20 @@
 // a blaze. Each stands in its fleece, one deep soft mass in puffs with the curls painted on it; shorn, thin and faintly
 // combed, with its hips showing, for the summer; and there are lambs, all legs and ears. Tile units, facing +z on y 0.
 import type { V3 } from '../geometry';
+import type { Steps } from '../making';
 import { quadLeg, type QuadLegs } from '../quadGait';
-import { animalArt, type AnimalArt, type AnimalLevel } from './animals';
+import { animalMaking, type AnimalArt, type AnimalLevel } from './animals';
 import { add, bump, Hide, lerp3, norm, step, tone, type Mark, type Paint } from './coat';
 import { brushLine, curved, hollowEar, jawed, mildEye } from './faces';
 import {
   both,
   carve,
   cast,
+  casting,
   egg,
   form,
   lay,
+  laying,
   limb,
   softly,
   spine,
@@ -420,13 +423,13 @@ const woolOf =
     tone(wool, br.deep, 0.5 * step(0.15, -0.85, n[1]));
 
 /** The face: a long nose, the eyes out at the sides of a flat brow, ears that hang out level, and a mouth that is nearly a smile. */
-function paintFace(
+function* paintFace(
   h: Hide,
   br: Breed,
   near: boolean,
   { headField: f, head: skin }: Forms,
   young: boolean,
-): void {
+): Steps<void> {
   const along = alongFace(young);
   const mask = (v: number, soft: number): number => step(-soft, soft, v);
   const blaze = (p: V3, n: V3): number =>
@@ -447,10 +450,11 @@ function paintFace(
   h.wear('hide');
   // (The corner of the mouth: a lamb's face is shorter, and so is what hangs under it.)
   const [my, mz] = young ? [0.2815, 0.288] : [0.27, 0.316];
-  if (near) jawed(h, [my - 0.0095, mz + 0.006], [0.296, 0.252], () => lay(h, skin, paint, marks));
+  if (near) yield* jawed(h, [my - 0.0095, mz + 0.006], [0.296, 0.252], laying(h, skin, paint, marks));
   else lay(h, skin, paint);
   const k = young ? 1.16 : 1;
   for (const s of [-1, 1]) {
+    yield;
     const root: V3 = [s * 0.0262, 0.3305, 0.215];
     const tip: V3 = [s * 0.094 * k, young ? 0.322 : 0.313, 0.206];
     h.wear('hide');
@@ -511,16 +515,16 @@ function paintFace(
 }
 
 /** A topknot falling over the brow. */
-function topknot(h: Hide, br: Breed, near: boolean, wool: number, young: boolean): void {
+function* topknot(h: Hide, br: Breed, near: boolean, wool: number, young: boolean): Steps<void> {
   const cap = form([
     egg([0, 0.345, 0.208], young ? [0.0235, 0.0165, 0.022] : [0.0265, 0.0185, 0.0265], 0),
     egg([0, young ? 0.349 : 0.339, 0.226], [0.018, 0.012, 0.0155], 0.016),
   ]);
   const f: Field = near ? woolly(cap, 0.0155, 0.0062, 5) : cap;
   h.wear('fleece');
-  lay(
+  yield* laying(
     h,
-    cast(
+    yield* casting(
       f,
       spine(
         near
@@ -543,7 +547,7 @@ function topknot(h: Hide, br: Breed, near: boolean, wool: number, young: boolean
 }
 
 /** A ram's horn: out from the poll, back, down and forward again under the ear, ringed as it grew. */
-function horn(h: Hide, br: Breed, near: boolean): void {
+function* horn(h: Hide, br: Breed, near: boolean): Steps<void> {
   const turns: [number, number, number, number][] = [
     // side, up, forward (from the poll), radius
     [0.011, 0.012, 0.012, 0.0172],
@@ -557,6 +561,7 @@ function horn(h: Hide, br: Breed, near: boolean): void {
   ];
   h.wear('warm');
   for (const s of [-1, 1]) {
+    yield;
     const pts = turns.map(([x, y, z, r]) => [[s * x, 0.33 + y, 0.215 + z] as V3, r] as const);
     const ringed: Paint = (p) =>
       tone(br.horn, 0x86694f, 0.3 + 0.34 * Math.sin((p[1] + p[2] * 0.6 + Math.abs(p[0]) * 0.4) * 330));
@@ -621,40 +626,52 @@ function tailOf(h: Hide, br: Breed, near: boolean, b: StockBuild, guise: 'fleece
 }
 
 /** A sheep of a breed in a guise, at a make. */
-export function sheepArt(breed: number, level: AnimalLevel, guise: SheepGuise = 'fleece'): AnimalArt {
+export function* sheepArt(breed: number, level: AnimalLevel, guise: SheepGuise = 'fleece'): Steps<AnimalArt> {
   const br = BREEDS[breed % BREEDS.length]!;
   const near = level === 'near';
   const ram = guise === 'ram' || guise === 'ramShorn';
   const kind = guise === 'ram' ? 'fleece' : guise === 'ramShorn' ? 'shorn' : guise;
   const b = kind === 'fleece' ? FLEECE : kind === 'shorn' ? SHORN : LAMB;
   const young = kind === 'lamb';
-  const f = stockForms(b, near);
+  const f = yield* stockForms(b, near);
+  yield;
   const tall = young ? 0.25 : 0.36;
   // Tight new wool is whiter than its mother's.
   const wool = young ? tone(br.wool, 0xffffff, 0.35) : br.wool;
   const paint = kind === 'shorn' ? clipped(br) : woolOf(br, wool);
   const dress = (h: Hide): Hide => h.wear(kind === 'shorn' ? 'hair' : 'fleece');
-  const makeHead = (): Hide => {
+  const makeHead = function* (): Steps<Hide> {
     const h = dress(new Hide(tall));
-    lay(h, f.neck, paint, undefined, (p) => f.headThere(p[0], p[1], p[2]) < -0.008);
-    onHead(h, b, () => {
-      topknot(h, br, near, kind === 'shorn' ? tone(br.clip, br.wool, 0.6) : wool, young);
-      paintFace(h, br, near, f, young);
-      if (ram) horn(h, br, near);
-    });
+    yield* laying(h, f.neck, paint, undefined, (p) => f.headThere(p[0], p[1], p[2]) < -0.008);
+    yield;
+    yield* onHead(h, b, topknot(h, br, near, kind === 'shorn' ? tone(br.clip, br.wool, 0.6) : wool, young));
+    yield;
+    yield* onHead(h, b, paintFace(h, br, near, f, young));
+    yield;
+    if (ram) yield* onHead(h, b, horn(h, br, near));
     return h;
   };
   if (ram) {
     // A ram is a ewe with another head on, so a flock's bodies and legs stay in the batches they are in.
-    return { ...animalArt('sheep', breed, level, kind), head: makeHead().build() };
+    const ewe = yield* animalMaking('sheep', breed, level, kind).wait();
+    const own = yield* makeHead();
+    return { ...ewe, head: own.build() };
   }
   const [body, tail] = [dress(new Hide(tall)), new Hide(tall)];
   const s = young ? 0.62 : 1;
-  lay(body, f.trunk, paint, undefined, (p) => p[2] > b.root[2] && f.neckField(p[0], p[1], p[2]) < -0.022 * s);
+  yield* laying(
+    body,
+    f.trunk,
+    paint,
+    undefined,
+    (p) => p[2] > b.root[2] && f.neckField(p[0], p[1], p[2]) < -0.022 * s,
+  );
+  yield;
   tailOf(tail, br, near, b, kind);
+  yield;
   const bare = kind === 'shorn';
   const [wooled, legged] = young ? [0.142, 0.096] : bare ? [0.196, 0.15] : [0.17, 0.15];
-  const limbs = formedLimbs(level, b.legs, {
+  const limbs = yield* formedLimbs(level, b.legs, {
     measures: b.measures,
     thigh: bare ? SHORN_THIGH : young ? LAMB_THIGH : undefined,
     shoulder: bare ? [egg([0.048, 0.216, 0.086], [0.0075, 0.03, 0.024], 0.03)] : undefined,
@@ -667,5 +684,6 @@ export function sheepArt(breed: number, level: AnimalLevel, guise: SheepGuise = 
     lower: br.leg,
     hoofPaint: tone(br.leg, 0x1c1716, 0.7),
   });
-  return stockArt(b, { body, head: makeHead(), tail }, limbs);
+  const head = yield* makeHead();
+  return yield* stockArt(b, { body, head, tail }, limbs);
 }

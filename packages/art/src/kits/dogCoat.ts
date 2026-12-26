@@ -11,6 +11,7 @@
 //   wolf     lean: a dark cape with a ragged hem, a pale throat and cheeks, a brush that hangs
 import type { BufferGeometry } from 'three';
 import type { V3 } from '../geometry';
+import type { Steps } from '../making';
 import type { AnimalLevel } from './animals';
 import { blots, bump, norm, tone, type Mark } from './coat';
 import type { CanineFrame } from './dogs';
@@ -129,7 +130,7 @@ export function strew(n: number, salt: number, at: (u: number, slip: number) => 
   );
 }
 
-export function canineBody(fr: CanineFrame, level: AnimalLevel): BufferGeometry {
+export function* canineBody(fr: CanineFrame, level: AnimalLevel): Steps<BufferGeometry> {
   const { br, breed } = fr;
   const { H } = br;
   const near = level === 'near';
@@ -139,7 +140,7 @@ export function canineBody(fr: CanineFrame, level: AnimalLevel): BufferGeometry 
   const drawn = trunkPaint(fr, c);
   const coat = near ? drawn : washed(drawn, drawn.marks.length - 1);
   h.wear(breed === HOUND ? 'hair' : 'fur');
-  h.form(form, {
+  yield* h.forming(form, {
     rings: near ? 13 : 6,
     seg: near ? 16 : 8,
     ends: [0.05 * H, 0.045 * H],
@@ -203,6 +204,7 @@ export function canineBody(fr: CanineFrame, level: AnimalLevel): BufferGeometry 
         },
       );
   }
+  yield;
   if (!near) return h.build();
   if (breed === TERRIER) {
     // Wire: the coat broken all along the back, the flanks and the breast, no two locks lined up.
@@ -250,11 +252,12 @@ export function canineBody(fr: CanineFrame, level: AnimalLevel): BufferGeometry 
           },
         );
   }
+  yield;
   return h.build();
 }
 
 /** The tail from its root at the origin: a brush, a carrot, a flag, a sabre, a wolf's brush. */
-export function canineTail(fr: CanineFrame, level: AnimalLevel): BufferGeometry {
+export function* canineTail(fr: CanineFrame, level: AnimalLevel): Steps<BufferGeometry> {
   const { br, breed, coat } = fr;
   const near = level === 'near';
   const T = br.tailLen * br.H;
@@ -331,7 +334,7 @@ export function canineTail(fr: CanineFrame, level: AnimalLevel): BufferGeometry 
   };
   const at = painted(coatOn);
   h.wear(breed === HOUND ? 'hair' : 'fur');
-  h.form(form, {
+  yield* h.forming(form, {
     rings: near ? 9 : 4,
     seg: near ? 9 : 5,
     // (Far off, the end of it is as long as the hair at the end of the near one.)
@@ -379,5 +382,6 @@ export function canineTail(fr: CanineFrame, level: AnimalLevel): BufferGeometry 
       },
     );
   }
+  yield;
   return h.build();
 }
