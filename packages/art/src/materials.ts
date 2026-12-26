@@ -389,6 +389,10 @@ const figureEdge = (lift: number): string => /* glsl */ `
 #ifdef Q_COATS
   qInk *= qCoatInk;
 #endif
+#ifdef Q_RESIDENT_NEAR
+  // A face some steps off keeps its outline, without a line under every rise of it (facePaint.ts).
+  qInk *= qFaceInk;
+#endif
   outgoingLight = mix(outgoingLight, outgoingLight * vec3(0.16, 0.12, 0.2), qInk);
 }`;
 
