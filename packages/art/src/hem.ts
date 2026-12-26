@@ -252,7 +252,7 @@ vec3 qHem(float px, float py, float pz, float x, float y, float z, float wide, f
   hz = hz + 0.32 * deep * qHemWay.w * nz * u;
   // Round the two legs. A coat is open before and behind: there each side of it knows its own leg alone.
   float gone = abs(legL.y - legR.y);
-  float apart = kind > 0.15 && kind < 0.25 ? 0.05 * smoothstep(${f(HEM.vent)}, ${f(HEM.vent + 0.012)}, deep) * smoothstep(0.75, 0.3, abs(nx)) * smoothstep(0.002, 0.016, gone) : 0.0;
+  float apart = kind > 0.15 && kind < 0.25 ? 0.05 * smoothstep(${f(HEM.vent)}, ${f(HEM.vent + 0.012)}, deep) * smoothstep(0.98, 0.82, abs(nx)) * smoothstep(0.002, 0.016, gone) : 0.0;
   float eL = sqrt(legL.z * legL.z * nx * nx + legL.w * legL.w * nz * nz) + 0.000001;
   float eR = sqrt(legR.z * legR.z * nx * nx + legR.w * legR.w * nz * nz) + 0.000001;
   float hH = hx * nx + hz * nz;
@@ -270,7 +270,7 @@ vec3 qHem(float px, float py, float pz, float x, float y, float z, float wide, f
   qx = qx + nx * push;
   qz = qz + nz * push;
   // (An open edge is not carried off to the middle of its leg: it goes out and in with it, and stays where it hangs.)
-  float open1 = kind > 0.15 && kind < 0.25 ? smoothstep(0.75, 0.25, abs(nx)) * smoothstep(${f(HEM.vent)}, ${f(HEM.vent + 0.012)}, deep) : 0.0;
+  float open1 = kind > 0.15 && kind < 0.25 ? smoothstep(0.75, 0.25, abs(nx)) * smoothstep(${f(HEM.vent - 0.012)}, ${f(HEM.vent - 0.002)}, deep) : 0.0;
   qx = mix(qx, hx, open1);
   // A coat's two sides part at the vent as the legs do.
   float part = apart * 20.0 * smoothstep(0.5, 0.0, abs(nx)) * u;
