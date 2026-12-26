@@ -29,6 +29,8 @@ import {
   poseFox,
   poseHeron,
   poseRabbit,
+  poseStock,
+  poseWhole,
   quadGait,
   quadRest,
   quadStride,
@@ -45,6 +47,7 @@ import {
 import {
   CanvasTexture,
   DynamicDrawUsage,
+  Euler,
   Group,
   InstancedBufferAttribute,
   InstancedMesh,
@@ -89,21 +92,47 @@ const heron = newHeronPose();
 const rab = newRabbitPose();
 const m = new Matrix4();
 
-const rabbitStill = (what: RabbitDo, seconds = 4): WildClip => ({
+const rabbitStill = (what: RabbitDo, seconds = 4, kind: 'rabbit' | 'hare' = 'rabbit'): WildClip => ({
   name: what,
   travel: 0,
   seconds,
   pose: (level, at, base, out) =>
-    poseRabbit(wildArt('rabbit', level), rabbitRest(what, at * seconds, 1, rab), base, RABBIT_COATS[0]!, out),
+    poseRabbit(wildArt(kind, level), rabbitRest(what, at * seconds, 1, rab), base, RABBIT_COATS[0]!, out),
 });
 
-const rabbitMove = (name: string, len: number, bolt: boolean, seconds: number): WildClip => ({
+const rabbitMove = (
+  name: string,
+  len: number,
+  bolt: boolean,
+  seconds: number,
+  kind: 'rabbit' | 'hare' = 'rabbit',
+): WildClip => ({
   name,
   travel: len,
   seconds,
   pose: (level, at, base, out) =>
-    poseRabbit(wildArt('rabbit', level), rabbitHop(at, len, bolt, rab), base, RABBIT_COATS[0]!, out),
+    poseRabbit(wildArt(kind, level), rabbitHop(at, len, bolt, rab), base, RABBIT_COATS[0]!, out),
 });
+
+/** One drawn whole (a hedgehog, a squirrel, an otter): which of its two shapes, and how it is moved. */
+const whole = (
+  kind: WildKind,
+  name: string,
+  other: boolean,
+  seconds: number,
+  travel: number,
+  move: (at: number, out: Matrix4) => void,
+): WildClip => ({
+  name,
+  travel,
+  seconds,
+  pose(level, at, base, out) {
+    move(at, m);
+    poseWhole(wildArt(kind, level), other, new Matrix4().multiplyMatrices(base, m), out);
+  },
+});
+const turned = (x: number, y: number, z: number, up = 0) => (out: Matrix4) =>
+  out.makeRotationFromEuler(new Euler(x, y, z, 'YXZ')).setPosition(0, up, 0);
 
 function deerGait(gait: QuadGaitName, speed: number): WildClip {
   const legs = wildArt('deer', 'near').legs!;
@@ -150,7 +179,99 @@ function foxGait(gait: QuadGaitName, speed: number): WildClip {
 }
 
 /** The wild ones, by name (BEASTS lists them). */
-export const WILD_BEASTS: Record<'deer' | 'fox' | 'heron' | 'rabbit', WildBeast> = {
+export const WILD_BEASTS: Record<Exclude<WildKind, 'starling'>, WildBeast> = {
+  badger: {
+    wild: 'badger',
+    size: [0.4, 0.17],
+    moves: [
+      {
+        name: 'walk',
+        travel: 0.15,
+        seconds: 0.75,
+        pose(level, at, base, out) {
+          const a = wildArt('badger', level);
+          poseStock(a, quadGait(a.legs!, 'walk', at, 0.15, pose0), base, 0.18, 0, 0, out);
+        },
+      },
+      {
+        name: 'dig',
+        travel: 0,
+        seconds: 4,
+        pose(level, at, base, out) {
+          const a = wildArt('badger', level);
+          const t = at * 4;
+          poseStock(
+            a,
+            quadRest(a.legs!, 'stand', at, pose0),
+            base,
+            0.6 + 0.06 * Math.sin(t * 9),
+            Math.sin(t * 2.3) * 0.35,
+            Math.sin(t * 3) * 0.12,
+            out,
+          );
+        },
+      },
+    ],
+    stills: [
+      {
+        name: 'stand',
+        travel: 0,
+        seconds: 3,
+        pose(level, at, base, out) {
+          const a = wildArt('badger', level);
+          poseStock(a, quadRest(a.legs!, 'stand', at, pose0), base, 0.12, 0, 0, out);
+        },
+      },
+    ],
+  },
+  hare: {
+    wild: 'hare',
+    size: [0.2, 0.15],
+    moves: [rabbitMove('hop', 0.28, false, 0.42, 'hare'), rabbitMove('bolt', 0.6, true, 0.2, 'hare')],
+    stills: (['sit', 'nibble', 'up', 'freeze'] as RabbitDo[]).map((d) => rabbitStill(d, 4, 'hare')),
+  },
+  hedgehog: {
+    wild: 'hedgehog',
+    size: [0.13, 0.08],
+    moves: [
+      whole('hedgehog', 'potter', false, 0.57, 0.04, (at, o) =>
+        turned(0.04 + Math.sin(at * Math.PI * 2) * 0.03, 0, Math.sin(at * Math.PI) * 0.07)(o),
+      ),
+    ],
+    stills: [
+      whole('hedgehog', 'stand', false, 3, 0, (_at, o) => turned(0.04, 0, 0)(o)),
+      whole('hedgehog', 'ball', true, 3, 0, (_at, o) => turned(0, 0, 0)(o)),
+    ],
+  },
+  otter: {
+    wild: 'otter',
+    size: [0.36, 0.1],
+    moves: [
+      whole('otter', 'swim', false, 1.26, 0.2, (at, o) =>
+        turned(Math.sin(at * Math.PI * 2) * 0.02, Math.sin(at * Math.PI * 2) * 0.05, 0)(o),
+      ),
+    ],
+    stills: [
+      whole('otter', 'float', true, 4.8, 0, (at, o) => turned(0, 0, Math.sin(at * Math.PI * 2) * 0.12)(o)),
+    ],
+  },
+  squirrel: {
+    wild: 'squirrel',
+    size: [0.17, 0.12],
+    moves: [
+      whole('squirrel', 'run', true, 0.24, 0.23, (at, o) =>
+        turned(
+          Math.cos(at * Math.PI * 2) * -0.22,
+          0,
+          0,
+          Math.abs(Math.sin(at * Math.PI)) * 0.04,
+        )(o),
+      ),
+    ],
+    stills: [
+      whole('squirrel', 'sit', false, 0.57, 0, (at, o) => turned(Math.sin(at * Math.PI * 2) * 0.02, 0, 0)(o)),
+    ],
+  },
   rabbit: {
     wild: 'rabbit',
     size: [0.2, 0.13],
