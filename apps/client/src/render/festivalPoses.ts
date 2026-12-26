@@ -73,7 +73,7 @@ function freshSizes(m: Mirror): void {
 
 /**
  * These residents as guests. Babies are not among them: somebody of the house who has come has each of them, a grown-up
- * in a sling before an old one by the hand, and watches (`babies`: who has whom).
+ * in a sling before an old one by the hand, and watches (`babies`: who has whom, 0 for nobody yet).
  */
 function guestsOf(
   m: Mirror,
@@ -106,10 +106,7 @@ function guestsOf(
       const g = out.get(minders.get(r.householdId)?.id ?? 0);
       if (g) g.minds = true;
     }
-  for (const r of residents) {
-    const minder = isBaby(r, today) && minders.get(r.householdId);
-    if (minder) babies.set(r.id, minder.id);
-  }
+  for (const r of residents) if (isBaby(r, today)) babies.set(r.id, minders.get(r.householdId)?.id ?? 0);
   return out;
 }
 

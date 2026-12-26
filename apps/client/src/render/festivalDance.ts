@@ -186,8 +186,9 @@ const THERE = 0.12;
 const TAKEN = 0.24;
 /** Outside the hands of a ring, where one waits to be let in. */
 const RIM = 0.3;
-/** Somebody this near the crowd has come to the festival (tiles). */
+/** Somebody this near the crowd has come to the festival, and is shown to a place from a little nearer (tiles). */
 const COME = 0.8;
+const AT_THE_EDGE = 0.72;
 /** Nobody walks nearer to anybody than this (tiles). */
 const SKIRT = 0.2;
 
@@ -223,7 +224,7 @@ export interface Coming {
   speed?: number;
   /** The valley has only just been opened: whoever is there has been there a while. */
   settled?: boolean;
-  /** The babies there, and who has each of them. */
+  /** The babies there, and who has each of them (0 while nobody of theirs has come). */
   babies?: ReadonlyMap<number, number>;
   /** Everybody who lives near enough to come tonight, and about how many of them do (a share). */
   may?: readonly Guest[];
@@ -754,7 +755,7 @@ export function ribbonTurn(k: number, n: number): { tied: number; round: number;
 export function festivalNear(id: number, x: number, z: number): boolean {
   if (!company?.places.has(id) || !guests) return false;
   return (
-    Math.hypot(x - centre.x, z - centre.z) < company.edge + COME * 0.9 &&
+    Math.hypot(x - centre.x, z - centre.z) < company.edge + AT_THE_EDGE &&
     ground?.between?.(x, z, centre.x, centre.z) !== false
   );
 }
@@ -768,8 +769,8 @@ const BY_THE_HAND = 0.17;
 /**
  * Where a guest is at the festival who is not to go on to the spot the sim has them on: where the dance has them now (a
  * baby where it has whoever has the baby); or, when there is no room for them, right where they are, once they are near
- * enough to hear the band (they stand about in the street there and talk, like anybody). Null for one who is still on
- * the way.
+ * enough to hear the band (they stand about in the street there and talk, like anybody). A baby whose people are not
+ * there yet waits for them at the edge of the crowd. Null for one who is still on the way.
  */
 export function festivalHolds(
   id: number,
@@ -782,7 +783,7 @@ export function festivalHolds(
     if (minder === undefined || !guests?.get(minder)?.old) return f;
     return { x: f.x + Math.cos(f.heading) * BY_THE_HAND, z: f.z - Math.sin(f.heading) * BY_THE_HAND };
   }
-  if (!guests?.has(id) || !company || company.places.has(id)) return null;
-  const stop = company.edge + SHORT + BACK * hash2(id, 41, 1427);
+  if (!company || (minder === undefined && (!guests?.has(id) || company.places.has(id)))) return null;
+  const stop = company.edge + (minder === undefined ? SHORT + BACK * hash2(id, 41, 1427) : AT_THE_EDGE);
   return Math.hypot(x - centre.x, z - centre.z) < stop ? { x, z } : null;
 }

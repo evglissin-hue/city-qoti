@@ -428,4 +428,24 @@ describe('a guest at a festival', () => {
     expect(at.motion).not.toBe('ring');
     expect(Math.hypot(was!.x - at.x, was!.z - at.z)).toBeLessThan(0.01);
   });
+
+  it('has a baby whose people are not there yet wait at the edge of the crowd', () => {
+    const ground = green(8);
+    setFestivalGround(ground);
+    const folk = new Map(guests(30).map((p) => [p.id, p]));
+    const s = new Street();
+    let now = 50;
+    const { x, z } = ground.centre;
+    const step = (row: Row): void => {
+      setFestivalGuests(folk, { settled: true, babies: new Map([[7, 0]]) });
+      festivalFrame((now += FRAME), f);
+      for (const id of folk.keys()) festivalPose(id, x, z, now, f);
+      s.step([row]);
+    };
+    const flags = AgentFlags.festival;
+    for (let at = z + 9; at > z; at -= ROAD * FRAME) step({ id: 7, x, z: at, flags });
+    for (let k = 0; k < 20 / FRAME; k++) step({ id: 7, x, z, anim: AgentAnim.idle, flags });
+    expect(s.row(7)!.z - z).toBeGreaterThan(2);
+    expect(s.row(7)!.z - z).toBeLessThan(6);
+  });
 });
