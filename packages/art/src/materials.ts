@@ -274,7 +274,10 @@ export interface Gait {
   settled?: number;
   /** The way they walk (`WAY` in ways.ts), theirs for life; the plain walk when left out. */
   way?: number;
-  /** Waving or greeting on the walk: how far the hand is on its way up to it (0 to 1). All the way when left out. */
+  /**
+   * Waving or greeting on the walk, how far the hand is on its way up to it; carrying, how far the arms are round the load
+   * (0 to 1). All the way when left out.
+   */
   raised?: number;
   /**
    * On the way into a motion that is not the gait's, or out of it (`damp`): the leg they stand on beside it, 1 the left
@@ -884,7 +887,7 @@ void qRigSetup() {
   float gHead = iGait.w - gArm * 4.0;
   float gManner = floor((gArm + 16.0) / 32.0);
   gArm = 1.0 + (gArm - gManner * 32.0) * 0.125;
-  // (And how far a hand is up to a wave on the walk, in fifteenths; nobody having said, all the way.)
+  // (And how far a hand is up to a wave on the walk, or both round a load, in fifteenths; nobody having said, all the way.)
   float gRaised = floor(gManner / 16.0);
   gManner -= gRaised * 16.0;
   gRaised = gRaised < 0.5 ? 1.0 : smoothstep(0.0, 1.0, gRaised / 15.0);
@@ -1036,10 +1039,10 @@ void qRigSetup() {
     // the legs slant back under them). A run bows forward, a load leans the back against it, and full arms keep the
     // trunk quiet; all of it fades with the walk's damp.
     float wa = min(gAmp, 1.3);
-    float calm = carry ? 0.3 : heldArm > 0.5 ? 0.6 : 1.0;
+    float calm = carry ? mix(1.0, 0.3, gRaised) : heldArm > 0.5 ? 0.6 : 1.0;
     chestLean = way0.w * cos(ph - ${gl(WALK.overLag)}) * wa + weight * ${gl(STAND_HIP.shoulders)};
     qSpine = vec3(
-      stoop + way3.z * (0.45 + 0.55 * gLive) + ${gl(WALK.bowRun)} * gRun * gLive - (carry ? ${gl(WALK.carry)} : 0.0) + ${gl(WALK.chestNod)} * cos(ph * 2.0 - 4.64) * wa,
+      stoop + way3.z * (0.45 + 0.55 * gLive) + ${gl(WALK.bowRun)} * gRun * gLive - (carry ? ${gl(WALK.carry)} * gRaised : 0.0) + ${gl(WALK.chestNod)} * cos(ph * 2.0 - 4.64) * wa,
       hips.y + weight * ${gl(STAND_HIP.tilt)} + chestLean,
       weight * -0.05 - hips.x - (way0.z * sin(ph - ${gl(WALK.chestLag)}) + ${gl(WALK.twistRun)} * gRun * sin(ph)) * wa * calm);
     qBody.x = ${gl(WALK.hipsOver)} * cos(ph - ${gl(WALK.overLag)}) * wa + hips.y * Q_HIP + weight * ${gl(STAND_HIP.shift)};
@@ -1134,7 +1137,7 @@ void qRigSetup() {
     if (walk) {
       float up = qLookTo(t, seed, 5.0);
       float aside = qLookTo(t, seed, 0.0);
-      qHx = mix(sin(t * 0.8 + seed) * 0.015 + up * 0.16 + way3.w * 0.6 - way3.z * 0.35 - stoop * 0.5, -qSpine.x - 0.1 * gRun + stoop * 0.45 + way3.w + up * 0.1 * wayLook, gLive);
+      qHx = mix(sin(t * 0.8 + seed) * 0.015 + up * 0.16 + way3.w * 0.6 - way3.z * 0.35 - stoop * 0.5, -qSpine.x - 0.1 * gRun + stoop * 0.3 + way3.w + up * 0.1 * wayLook, gLive);
       qHx += sin(ph * 2.0) * 0.012 * gAmp + gNod * (greet > 1.5 ? 0.24 : 0.1);
       qHy = mix(aside * 0.55 - qSpine.z * 0.7, -hips.x - qSpine.z + aside * (0.08 + 0.5 * wayLook), gLive);
       qHz = mix(-chestLean * 1.4 + qLookTo(t, seed, 9.0) * 0.06, -chestLean * 0.8, gLive);
@@ -1315,15 +1318,6 @@ void qRigSetup() {
       qAy = -side * 0.07;
       elbow = 0.71;
       qGrip = 0.15; qWrist = vec2(0.0); qTurnIn = -1.2;
-    } else if (carry) {
-      // The bundle held against the chest, both hands in to the middle.
-      // Solved for the new arm: the hands under the bundle's foot either side of the middle
-      // (CARRY_AT), the elbows out a little from the ribs; they no longer cross.
-      qAx = ${CARRY.ax} + sin(ph * 2.0) * 0.03;
-      qAy = side * ${CARRY.ay};
-      qAz = side * ${CARRY.az};
-      elbow = ${CARRY.elbow};
-      qGrip = 0.3; qWrist = vec2(0.0); qTurnIn = -0.8;
     } else if (walk) {
       // Opposite to the same side's leg, from the shoulder, and a beat behind the chest that carries it; the forearm
       // follows the arm (it closes as it comes forward, opens behind) and the hand the forearm, so the swing runs down
@@ -1333,7 +1327,7 @@ void qRigSetup() {
       // small swing at the shoulder that the elbow takes back, so a staff stays upright.
       float fw = sin(ph) * side;
       float sway = sin(t * 1.7 + seed) * gDamp;
-      float full = side > 0.0 ? mod(heldArm, 2.0) : floor(heldArm * 0.5 + 0.01);
+      float full = carry ? 0.0 : side > 0.0 ? mod(heldArm, 2.0) : floor(heldArm * 0.5 + 0.01);
       if (full > 0.5) {
         // The hand stays at the place a pole is held (POLE_GRIP; ARM_FULL in walk.ts), whatever the
         // walker's posture.
@@ -1538,6 +1532,15 @@ void qRigSetup() {
         qTurnIn = mix(qTurnIn, h.w, on);
         // A shrug is in the shoulders.
         if (say > 4.5 && say < 5.5) qShift.y += 0.0035 * ge;
+      }
+      // The bundle held against the chest, both hands in to the middle: under the bundle's foot either side of it
+      // (CARRY_AT), the elbows out a little from the ribs.
+      if (carry) {
+        qAx = mix(qAx, ${CARRY.ax} + sin(ph * 2.0) * 0.03, gRaised);
+        qAy = mix(qAy, side * ${CARRY.ay}, gRaised);
+        qAz = mix(qAz, side * ${CARRY.az}, gRaised);
+        elbow = mix(elbow, ${CARRY.elbow}, gRaised);
+        qGrip = mix(qGrip, 0.3, gRaised); qWrist *= 1.0 - gRaised; qTurnIn = mix(qTurnIn, -0.8, gRaised);
       }
       // A greeting's right hand, laid over whatever the arm is about, by how far up it is (wv).
       if (waving && side < 0.0 && wv > 0.0) {

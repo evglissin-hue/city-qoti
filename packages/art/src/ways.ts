@@ -119,7 +119,7 @@ export const WAYS: Readonly<Record<Way, WayShape>> = {
     look: 0.12,
     bend: 0.17,
     bow: 0.1,
-    nod: 0.12,
+    nod: 0.08,
   },
   [WAY.light]: {
     hips: [0.092, 0.038],
@@ -199,7 +199,7 @@ export const WAYS: Readonly<Record<Way, WayShape>> = {
     look: 0.28,
     bend: 0.2,
     bow: 0.09,
-    nod: 0.06,
+    nod: 0.03,
   },
   [WAY.child]: {
     hips: [0.1, 0.05],

@@ -434,7 +434,7 @@ export function strollersLayer(): StrollersLayer {
     let kind: number;
     let gait: Readonly<Gait> = gf.gait;
     if (gin.free) {
-      gaitMotion(gf, false, false, b.lit ? WALK_HELD.right : 0, rig);
+      gaitMotion(gf, false, b.lit ? WALK_HELD.right : 0, rig);
       motion = rig.motion;
       phase = rig.phase;
       kind = rig.kind;

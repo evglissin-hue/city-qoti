@@ -376,7 +376,7 @@ function play(who: number, a: Actor, path: Path, o: PlayOptions, seconds: number
       gin.act = { ...HANDS, busy: true };
     }
     gaitStep(g, gin, DT, gf);
-    gaitMotion(gf, !!o.carrying, o.with !== undefined && chat.speaks, o.held ?? WALK_HELD.none, rm);
+    gaitMotion(gf, o.with !== undefined && chat.speaks, o.held ?? WALK_HELD.none, rm);
     if (o.with !== undefined && !gf.walking) sayMotion(chat, rm, gf.gait);
     frames.push({
       who,

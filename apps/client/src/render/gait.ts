@@ -87,6 +87,8 @@ const HEAD_MAX = 0.62;
 const HEAD_LEAD = 0.85;
 /** How much of a walker's facing is the way it travels (the rest is where the sim is heading). */
 const TRAVEL_FACE = 0.85;
+/** How briskly somebody who is told how to face (in a scene, on a seat, at work) comes round to it (1/s). */
+const TOLD_TURN = 16;
 /** The body's roll into a turn: radians a radian a second of turning, and its limit. */
 const TURN_ROLL = 0.035;
 const TURN_ROLL_MAX = 0.11;
@@ -494,6 +496,8 @@ export interface GaitState {
   /** Greeting on the walk: how far the hand is up (0 to 1), and what it does there (`GREET`). */
   raised: number;
   greet: number;
+  /** How far the arms are round a load (0 to 1). */
+  loaded: number;
 }
 
 export function newGaitState(x: number, z: number, heading: number): GaitState {
@@ -525,6 +529,7 @@ export function newGaitState(x: number, z: number, heading: number): GaitState {
     stood: 0,
     raised: 0,
     greet: GREET.wave,
+    loaded: 0,
   };
 }
 
@@ -589,6 +594,35 @@ export function followStep(g: GaitState, tx: number, tz: number, dt: number, sna
   }
   g.x = nx;
   g.z = nz;
+}
+
+/** How fast somebody steps aside from the way they go (tiles a second at 1x). */
+const STEP_ASIDE = 0.55;
+
+/**
+ * Where a figure is drawn beside its way (`at`: its lane, how far it hangs back, a partner's side), on toward where it
+ * ought to be (`x`, `z`) no faster than a person steps aside: all of that turns with the way it faces, and a turn on the
+ * heel, or a hand taken, is no leap of half a tile. Returns how far there still is to go (tiles).
+ */
+export function stepAside(
+  at: { ax: number; az: number },
+  x: number,
+  z: number,
+  dt: number,
+  snap = false,
+): number {
+  const dx = x - at.ax;
+  const dz = z - at.az;
+  const far = Math.hypot(dx, dz);
+  const most = STEP_ASIDE * dt;
+  if (snap || far <= most) {
+    at.ax = x;
+    at.az = z;
+    return 0;
+  }
+  at.ax += (dx * most) / far;
+  at.az += (dz * most) / far;
+  return far - most;
 }
 
 /**
@@ -815,6 +849,8 @@ export interface GaitFrame {
   /** Walking: a hand is up to a greeting, or on its way there or back (`Gait.raised`), and which it is (`GREET`). */
   greets: boolean;
   greet: number;
+  /** A load in the arms, or the arms on their way to it or from it (`Gait.raised` too). */
+  loads: boolean;
   /** The rig's gait: the damp, stride, posture, head and arms. Standing, `damp` is the act's progress. */
   gait: Gait;
   /** Standing: the weight and the act. */
@@ -835,6 +871,7 @@ export function newGaitFrame(): GaitFrame {
     phase: 0,
     greets: false,
     greet: GREET.wave,
+    loads: false,
     gait: {
       damp: 0,
       stride: 0,
@@ -962,9 +999,15 @@ export function gaitStep(
     const w = smoothstep(0.12, 0.45, g.speed) * g.amp * TRAVEL_FACE;
     face += angleDelta(face, Math.atan2(g.dvx, g.dvz)) * w;
   }
-  if (!i.free || i.fresh || step <= 0) {
+  if (i.fresh || step <= 0) {
     g.yaw = i.heading;
     g.yawV = 0;
+    g.head += (0 - g.head) * (1 - Math.exp(-step / 0.12));
+  } else if (!i.free) {
+    // In a scene, on a seat, at work: they face as they are told, and turn to it as quickly as quick feet do.
+    damped(0, g.yawV, angleDelta(g.yaw, i.heading), TOLD_TURN, step, PAIR);
+    g.yaw += PAIR[0];
+    g.yawV = PAIR[1];
     g.head += (0 - g.head) * (1 - Math.exp(-step / 0.12));
   } else {
     const gap = angleDelta(g.yaw, face);
@@ -1037,14 +1080,25 @@ export function gaitStep(
   gait.settled = g.settled;
   // A greeting on the walk: the hand goes up from wherever it is and comes down again by the same road, whatever the
   // other one does.
-  const hails = i.waveU >= 0 && i.waveU < 1;
-  if (hails) g.greet = GREET.wave;
-  else if (i.greets) g.greet = i.greets;
-  const up = hails ? i.waveU < WAVE_UNTIL : i.greets !== undefined;
+  // (One greeting is over before the next, and before the arms go round a load.)
+  const greets = i.waveU >= 0 && i.waveU < 1 ? GREET.wave : i.greets;
+  if (g.raised === 0 && greets !== undefined) g.greet = greets;
+  const up =
+    greets === g.greet && !i.carrying && g.loaded === 0 && (greets !== GREET.wave || i.waveU < WAVE_UNTIL);
   g.raised = !walking ? 0 : i.fresh ? (up ? 1 : 0) : clamp(g.raised + (up ? step : -step) / RAISE, 0, 1);
-  gait.raised = g.raised;
-  out.greets = g.raised > 0;
+  // A load is taken hold of, and let go of, as quickly.
+  const holds = i.carrying && g.raised === 0;
+  g.loaded = !i.free
+    ? 0
+    : i.fresh
+      ? i.carrying
+        ? 1
+        : 0
+      : clamp(g.loaded + (holds ? step : -step) / RAISE, 0, 1);
+  out.loads = g.loaded > 0;
+  out.greets = g.raised > 0 && !out.loads;
   out.greet = g.greet;
+  gait.raised = out.loads ? g.loaded : g.raised;
   gait.arms = clamp(t.arms - (i.unhappy ? 0.25 : 0) - (i.sleepy ? 0.25 : 0), -0.5, 0.5);
   out.weight = 0;
   out.act = STAND.still;
@@ -1264,16 +1318,15 @@ export interface RigMotion {
  */
 export function gaitMotion(
   f: GaitFrame,
-  carrying: boolean,
   talking: boolean,
   held: number,
   out: RigMotion = { motion: 0, phase: 0, kind: 0 },
 ): RigMotion {
   if (f.walking) {
-    out.motion = carrying ? AgentAnim.carry : f.greets ? MOTION.wave : AgentAnim.walk;
+    out.motion = f.loads ? AgentAnim.carry : f.greets ? MOTION.wave : AgentAnim.walk;
     out.phase = f.phase;
-    out.kind = held + (f.greets && !carrying ? 4 * f.greet : 0);
-  } else if (carrying) {
+    out.kind = held + (f.greets ? 4 * f.greet : 0);
+  } else if (f.loads) {
     // (Both feet down, on the leg they stand on: the rig has it from the walk's phase.)
     out.motion = AgentAnim.carry;
     out.phase = Math.acos(clamp(f.weight, -1, 1));

@@ -55,6 +55,7 @@ import {
   seatedAs,
   STAGED_STRIDE,
   stagedPhase,
+  stepAside,
   TRAITS_PLAIN,
   WALK_IN,
   WALK_OUT,
@@ -225,6 +226,28 @@ function walk(
   return at;
 }
 
+describe('beside the way', () => {
+  it("steps aside at a person's pace, however far, and stays where it ought to be once there", () => {
+    const at = { ax: 0.18, az: 0 };
+    let [x, z] = [at.ax, at.az];
+    let took = 0;
+    // The way turned right about: the lane is on the other side.
+    while (stepAside(at, -0.18, 0.02, 1 / 60) > 0 && took < 200) {
+      expect(Math.hypot(at.ax - x, at.az - z)).toBeLessThan(0.011);
+      [x, z] = [at.ax, at.az];
+      took++;
+    }
+    expect(took / 60).toBeGreaterThan(0.4);
+    expect(took / 60).toBeLessThan(0.9);
+    expect(at).toEqual({ ax: -0.18, az: 0.02 });
+    // A little at a time goes straight through, and somebody first seen is where they ought to be.
+    expect(stepAside(at, -0.182, 0.021, 1 / 60)).toBe(0);
+    expect(at.ax).toBe(-0.182);
+    stepAside(at, 0.4, 0.4, 1 / 60, true);
+    expect(at).toEqual({ ax: 0.4, az: 0.4 });
+  });
+});
+
 describe('starts and stops (P9D)', () => {
   it('brings the walk in over about a quarter second and eases it out as the figure stops', () => {
     const g = newGaitState(0, 0, 0);
@@ -306,7 +329,8 @@ describe('starts and stops (P9D)', () => {
     walk(g, 1, 0.6, 1 / 60, { free: false, heading: 1.2 }, (f) => (frame = f), at);
     expect(frame.walking).toBe(false);
     expect(g.amp).toBe(0);
-    expect(frame.yaw).toBe(1.2);
+    // (Turned to, not flipped to.)
+    expect(frame.yaw).toBeCloseTo(1.2, 2);
     expect(frame.act).toBe(STAND.still);
     expect(frame.weight).toBe(0);
   });
@@ -327,8 +351,8 @@ describe('starts and stops (P9D)', () => {
         { free: false, led: true, simMoving: true, heading: 0.4, act: null },
         (f, clock) => {
           expect(f.walking).toBe(true);
-          facing = Math.max(facing, Math.abs(f.yaw - 0.4));
           if (clock < 1.2) return;
+          facing = Math.max(facing, Math.abs(f.yaw - 0.4));
           const live = 1 - f.gait.damp;
           const swing = walkSwing(f.gait.stride, legs) * live;
           [1, -1].forEach((side, k) => {
@@ -348,7 +372,7 @@ describe('starts and stops (P9D)', () => {
       );
       expect(steps).toBeGreaterThan(2);
       expect(worst / ((walkCycle(g.stride, 1, legs) * SCALE) / 2), `speed ${speed}`).toBeLessThan(0.085);
-      // The provider's heading, give or take the shoulders' turn with each step.
+      // Once round to it, the provider's heading, give or take the hips' turn with each step.
       expect(facing).toBeLessThan(TRAITS_PLAIN.twist + 1e-9);
     }
     // Led but not moving: still the walk's motion, with the legs at rest.
@@ -816,7 +840,7 @@ describe('ways of walking and of carrying the arms', () => {
         expect(Math.abs(s - last)).toBeLessThan(0.06);
         expect(f.greets).toBe(s > 0);
         // The rig is told of a wave for as long as the hand is on its way.
-        expect(gaitMotion(f, false, false, 0).motion).toBe(s > 0 ? MOTION.wave : AgentAnim.walk);
+        expect(gaitMotion(f, false, 0).motion).toBe(s > 0 ? MOTION.wave : AgentAnim.walk);
         expect(f.gait.manner).toBe(MANNER.pockets);
         last = s;
         top = Math.max(top, s);
@@ -831,7 +855,7 @@ describe('ways of walking and of carrying the arms', () => {
     const met = walk(h, 1, 1, 1 / 60, { greets: GREET.hat }, undefined, from);
     expect(h.raised).toBe(1);
     let kind = -1;
-    walk(h, 1, 0.1, 1 / 60, {}, (f) => (kind = gaitMotion(f, false, false, 0).kind), met);
+    walk(h, 1, 0.1, 1 / 60, {}, (f) => (kind = gaitMotion(f, false, 0).kind), met);
     expect(kind).toBe(4 * GREET.hat);
   });
 
@@ -1046,14 +1070,13 @@ describe('what the rig is told (P9D)', () => {
     const f = newGaitFrame();
     f.walking = true;
     f.phase = 2.5;
-    expect(gaitMotion(f, false, false, WALK_HELD.left)).toEqual({ motion: 1, phase: 2.5, kind: 1 });
+    expect(gaitMotion(f, false, WALK_HELD.left)).toEqual({ motion: 1, phase: 2.5, kind: 1 });
     // A word with a neighbor waits for the last step: walking wins over talking.
-    expect(gaitMotion(f, false, true, 0).motion).toBe(1);
+    expect(gaitMotion(f, true, 0).motion).toBe(1);
     f.greets = true;
-    expect(gaitMotion(f, true, false, 0)).toEqual({ motion: 2, phase: 2.5, kind: 0 });
-    expect(gaitMotion(f, false, false, WALK_HELD.left)).toEqual({ motion: MOTION.wave, phase: 2.5, kind: 1 });
+    expect(gaitMotion(f, false, WALK_HELD.left)).toEqual({ motion: MOTION.wave, phase: 2.5, kind: 1 });
     f.greet = GREET.nod;
-    expect(gaitMotion(f, false, false, 0)).toEqual({ motion: MOTION.wave, phase: 2.5, kind: 4 * GREET.nod });
+    expect(gaitMotion(f, false, 0)).toEqual({ motion: MOTION.wave, phase: 2.5, kind: 4 * GREET.nod });
   });
 
   it('stands at ease on the weight, with the act as the kind; a carrier stands with the legs at rest', () => {
@@ -1061,15 +1084,16 @@ describe('what the rig is told (P9D)', () => {
     f.weight = -0.8;
     f.act = STAND.hips;
     f.gait.damp = 0.3;
-    expect(gaitMotion(f, false, false, 3)).toEqual({
+    expect(gaitMotion(f, false, 3)).toEqual({
       motion: MOTION.stand,
       phase: -0.8,
       kind: STAND.hips,
     });
     expect(f.gait.damp).toBe(0.3);
-    expect(gaitMotion(f, false, true, 3)).toEqual({ motion: MOTION.talk, phase: -0.8, kind: 0 });
+    expect(gaitMotion(f, true, 3)).toEqual({ motion: MOTION.talk, phase: -0.8, kind: 0 });
     // (A carrier's weight is where the walk's phase has it.)
-    const carries = gaitMotion(f, true, false, 0);
+    f.loads = true;
+    const carries = gaitMotion(f, false, 0);
     expect(carries.motion).toBe(2);
     expect(Math.cos(carries.phase)).toBeCloseTo(-0.8, 9);
     expect(f.gait.damp).toBe(1);
