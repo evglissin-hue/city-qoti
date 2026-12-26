@@ -473,7 +473,7 @@ interface Wound {
 function wound(b: RigBuilder, w: Wound, face: (a: number, v: number) => Channel): void {
   const near = b.fine > 1;
   const far = b.segScale < 1;
-  const n = near ? 20 : far ? 6 : 10;
+  const n = near ? 18 : far ? 6 : 10;
   const neck = formAt(TORSO, 0.2225);
   const wave = (a: number, v: number): number =>
     Math.cos(Math.PI * 2 * w.turns * v + 1.7 * Math.sin(a + 0.5) + 0.8 * Math.sin(2 * a));
@@ -602,11 +602,11 @@ function scarfEnd(
   const end = onRig(cloth, RIG.tail);
   const top = NECK_FOOT - 0.0008;
   const n = near ? 8 : 3;
-  const at = (t: number, k: number): V3 => {
+  const at = (t: number, k: number, lift = o.lift): V3 => {
     const x = o.x0 + (o.x1 - o.x0) * ease(0, 0.7, t);
     const w = (o.wide / 2) * (0.82 + 0.18 * ease(0, 0.3, t));
     const wave = near ? 0.0007 * Math.sin(t * 9 + k) : 0;
-    return onChest(x + k * w, top + (o.foot - top) * t, o.lift + wave + (k === 0 ? 0.0006 : 0), o.back);
+    return onChest(x + k * w, top + (o.foot - top) * t, lift + wave + (k === 0 ? 0.0006 : 0), o.back);
   };
   const out: V3 = [0, 0.1, o.back ? -1 : 1];
   b.shadeAs(bodyNormal);
@@ -615,6 +615,11 @@ function scarfEnd(
     const ch = o.stripe && (i === n - 1 || i === n - 3) ? o.stripe : shaded(end, i === n - 1 ? 0.94 : 1);
     for (const k of [-1, 0])
       b.quad(at(t0, k), at(t0, k + 1), at(t1, k + 1), at(t1, k), k < 0 ? ch : shaded(ch, 0.95), out);
+    // It is thick, from either edge in to what it lies on: high enough to go over an apron's bib, it stood in the air
+    // before a chest that has none.
+    if (near)
+      for (const k of [-1, 1])
+        b.quad(at(t0, k), at(t1, k), at(t1, k, 0.0008), at(t0, k, 0.0008), shaded(ch, 0.72), [k, 0, 0]);
   }
   if (b.segScale >= 1) {
     const m = near ? 5 : 3;
@@ -1823,16 +1828,17 @@ function coat(b: RigBuilder): void {
   // The shirt in the opening, the two fronts over it, and the lapels rolled back from it on them.
   const roll = (y: number): number => 0.045 + 0.37 * ease(COAT_FRONT, 0.2165, y);
   const across = near ? SIDE - 0.02 : 0.74;
+  // (They lie as high as at their edge to past where an apron's straps go up under them.)
   const front = (side: number, a: number): number =>
-    (side > 0 ? 0.0023 : 0.002) * (1 - ease(0.4, 0.95, a)) + 0.0003;
+    (side > 0 ? 0.0023 : 0.002) * (1 - ease(1, 1.5, a)) + 0.0003;
   if (!far)
     laid(
       b,
       near ? [0.2195, 0.2185, 0.2161, 0.208, 0.1985, COAT_FRONT] : [0.2192, 0.2162, 0.203, COAT_FRONT],
-      near ? [0, 0.5, 1] : [0, 1],
+      near ? [0, 0.25, 0.5, 0.75, 1] : [0, 1],
       (t, y) => [
         (2 * t - 1) * (roll(y) + 0.035 * ease(0.19, 0.2, y)),
-        near ? 0.0008 + 0.0011 * ease(0.207, 0.2155, y) : 0.0014,
+        near ? 0.0008 + 0.0004 * ease(0.207, 0.2155, y) : 0.0014,
       ],
       () => ({ ...fixed(0xf0e7d6), surface: SURFACE.cloth }),
     );
@@ -1893,7 +1899,7 @@ function coat(b: RigBuilder): void {
         const y = low + (top - low) * v;
         // (Behind it lies over the coat's back, before on the lapels. Under its edge, the last of it, it turns in and down
         // to the coat: a line of shade there, and no air.)
-        const lift = 0.0016 * ease(2, 2.5, from) + 0.0018 * ease(1, 0.6, from) * ease(0.2212, 0.217, y);
+        const lift = 0.0016 * ease(2, 2.5, from) + 0.0018 * ease(1.3, 1, from) * ease(0.2212, 0.217, y);
         if (v < 0) return onBody(a, y - 0.0007, 0.0013 + lift);
         const p = ringPoint(formAt(COLLAR, y), a, 1, lift);
         p[1] = y;
