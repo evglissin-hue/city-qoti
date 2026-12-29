@@ -133,7 +133,15 @@ Every track looked at sheets and clips at the three distances, wrote down what w
 
 **The festival** is in `docs/spec/17-presentation.md`, At a person's pace. **The one who vanished**: the sim has its people indoors from the tile before the door, seats were dealt out afresh whenever a sitter got up, and scenes swapped people between places, so figures were gone in plain sight. In a day of the grown village 392 of the 412 who went indoors vanished in the open; now none does (0 of 402), and in the Town 11 of 1,181 (751 of 1,194). They walk in at the door, sitters keep their seats, and a test holds the whole class.
 
-**What it costs** (Medium, 1600 by 900, the least and the most of ten frames, against `main` at a7e726c1): COST_TABLE
+**What it costs** (Medium, 1600 by 900, the least and the most of twelve frames, for the shadows are drawn anew in some of them only; `main` at a7e726c1; the limits are 300 draws and 3 million triangles):
+
+| | `main` | Now |
+|---|---|---|
+| The grown village from the play camera | 139 to 188 draws, 1.08 to 1.97 million triangles | 135 to 184, 1.09 to 1.98 million |
+| The paddock and the fold, close | 135 to 183, 0.93 to 1.66 million | 139 to 186, 0.94 to 1.67 million |
+| The Blossom Fair with some 170 at it | 173 to 228, 0.96 to 1.62 million | 176 to 226, 0.97 to 1.62 million |
+
+The near beasts are made in idle moments, about 350 ms of them in all and 32 ms at the most at once. The first picture of the grown village comes after 7.8 seconds here (7.6 to 7.8 on `main`), and the scripts are 133 KB larger on the wire (3,283, from 3,150).
 
 **Decided along the way.** The town at work and the evening walk keep the sim's places; only how they are drawn changes. Nobody's skirt, build or way of walking is stored: each is worked out from who they are, so both players see the same.
 
