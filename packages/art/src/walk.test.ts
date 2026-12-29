@@ -409,7 +409,7 @@ describe('the walk (P9D)', () => {
     const drift = STAND_HIP.shift - hip * Math.sin(Number(turn![1]));
     expect(Math.abs(drift)).toBeLessThan(0.002);
   });
-  it('opens a hem with the stride: its front with the leg ahead, its back with the leg behind', () => {
+  it('tells a hem where both legs are before it lays it: the rig asks for each of them, then for the hem', () => {
     const shader = {
       uniforms: {},
       vertexShader: ShaderLib.lambert.vertexShader,
@@ -417,12 +417,15 @@ describe('the walk (P9D)', () => {
     } as unknown as Parameters<NonNullable<ReturnType<typeof createResidentMaterial>['onBeforeCompile']>>[0];
     createResidentMaterial().onBeforeCompile(shader, null as never);
     const v = shader.vertexShader;
-    expect(v).toContain(`qAx += mix(max(aR, aL), min(aR, aL), front) * ${WALK.hemShare}`);
-    // About half the legs' spread at a walk, less at a run, and the old rigid trail kept small.
-    expect(WALK.hemShare).toBeGreaterThan(0.35);
-    expect(WALK.hemShare).toBeLessThan(0.65);
-    expect(WALK.hemRun).toBeGreaterThan(0);
-    expect(WALK.hemRun).toBeLessThan(1);
-    expect(v).toContain('qAx = (0.01 + 0.02 * gRun) * gLive');
+    // Whatever the legs do in a motion, the cloth is told: the same code turns a leg and is asked for it (hem.ts and its
+    // test have what is done with it).
+    const [left, right, own] = ['qRigSetAs(3.0);', 'qRigSetAs(4.0);', 'qRigSetAs(qOver'].map((x) =>
+      v.indexOf(x),
+    );
+    expect(left).toBeGreaterThan(0);
+    expect(right).toBeGreaterThan(left!);
+    expect(own).toBeGreaterThan(right!);
+    expect(v).toContain('qHemL = vec4(qAx, qKneeL, qAz, qAy);');
+    expect(v).toContain('qHemR = vec4(qAx, qKneeR, qAz, qAy);');
   });
 });

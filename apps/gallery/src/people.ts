@@ -134,7 +134,9 @@ export function makePerson(
   const headPack = packScale(look.headScale);
   const hatPack = packScale(look.hatScale);
   // Everything else is told their build (`&shape=0`: everybody the same body).
-  const shape = plainShapes ? 0 : packShape(look.shape);
+  // (`&wear=skirt` puts one on anybody: they are in stockings under it, as whoever has one of her own is.)
+  const worn = look.extras.some((e) => e.kind === 'skirt') ? { skirt: 2, ...look.shape } : look.shape;
+  const shape = plainShapes ? 0 : packShape(worn);
   if (detail === 'simple' || detail === 'dot') {
     const long = longHair(look.hairStyle);
     const g = geometry(`far:${detail}:${long}:${look.child}`, () => bodyGeometry(detail, long, look.child));

@@ -32,7 +32,6 @@ import {
   HAT_SEAT_AT,
   HEAD_CZ,
   HEAD_FOLD,
-  HEM_FOLD,
   HEM_LINE,
   RIG,
   RIG_PIVOTS,
@@ -41,11 +40,12 @@ import {
   SPINE_PIVOT,
 } from './rig';
 import { HELD } from './armPoses';
-import { shapeGlsl } from './figureShape';
+import { FIGURE_SHAPE, shapeGlsl } from './figureShape';
+import { HEM, hemGlsl, SKIRT_BAND } from './hem';
 import { handGlsl } from './hands';
 import { expressionGlsl } from './expressions';
 import { FACE_MOVE, HATTED } from './facePaint';
-import { sleepHemGlsl, sleepLegsGlsl, taskBeatGlsl, taskGlsl, TURN_HIPS } from './tasks';
+import { sleepLegsGlsl, taskBeatGlsl, taskGlsl, TURN_HIPS } from './tasks';
 import {
   ARM_FULL,
   ARM_UP,
@@ -760,7 +760,11 @@ ${handGlsl()}
 ${walkGlslConsts()}${walkGlsl()}${walkFootGlsl()}${taskBeatGlsl()}
 // The beat of what is being done, for the face (expressions.ts): a stroke of work, a task's, the draw at a pipe.
 float qBeat;
-void qRigSetup() {
+// Cloth that hangs from the waist: whether this vertex is of it, and where it has been laid (hem.ts).
+float qHemOn;
+${hemGlsl()}// What a figure's motion does to a vertex of a rig group. (A vertex of a hem asks for both legs first, so it is told the
+// group instead of reading its own: \`qRigSetup\`, below.)
+void qRigSetAs(float rig) {
   qPivot = vec3(0.0); qShift = vec3(0.0); qBody = vec3(0.0); qAx = 0.0; qAy = 0.0; qAz = 0.0; qHx = 0.0; qHy = 0.0; qHb = 0.0;
   qElbowL = 0.0; qElbowR = 0.0; qKneeL = 0.0; qKneeR = 0.0; qJoint = vec3(0.0); qJw = 0.0; qBend = 0.0;
   qAnkleL = 0.0; qAnkleR = 0.0; qFoot = 0.0; qFootBend = 0.0; qAnkleP = vec3(0.0);
@@ -881,7 +885,6 @@ void qRigSetup() {
   float wLean = 0.0;
   float wHip = 0.0;
   float wBeat = 0.0;
-  float hemFold = 0.0;
   if (work) {
     ${workGlsl()}
     wHip = wLean * ${gl(BOW_HIPS)};
@@ -1402,38 +1405,50 @@ void qRigSetup() {
     else if (talk) qAx = still + 0.01 + sin(t * 3.0 + seed) * 0.012;
     else qAx = still;
   } else if (qg > 5.5 && qg < 6.5) {
-    // Cloth that hangs from the waist (coat tails, a hem, the ends of a scarf). A small
-    // sway, not a wag: it follows the hips on a walk and trails a little behind (more at a run),
-    // flaps with a hop or a dance step, and otherwise only stirs as if in a light wind.
-    qPivot = ${glv(RIG_PIVOTS[RIG.tail])};
+    // Cloth. What hangs from the waist (a skirt, an apron, a coat's skirts, a cloak's fall: HEM_Y in the wardrobe) is
+    // laid round the legs (hem.ts), which qRigSetup has asked for; here it is told how it swings, by the motion.
     float wind = sin(t * 0.9 + seed) * 0.02 + sin(t * 2.3 + seed * 1.7) * 0.008;
-    // What hangs below the hips (a skirt's, an apron's or a coat's hem, a cloak's fall: HEM_Y in the
-    // wardrobe) and not a scarf's end on the chest, which only stirs.
-    float hem = position.y < ${gl(HEM_LINE)} ? 1.0 : 0.0;
-    if (walk) {
-      qAy = wind + sin(ph) * 0.05 * gAmp;
-      qAx = (0.01 + 0.02 * gRun) * gLive + sin(ph * 2.0) * 0.008 * gAmp;
-      // A hem is not one rigid bell. It takes about half the legs' spread: its front
-      // goes with the leg that is ahead and its back with the leg behind (each the thighs' own angle
-      // through the cycle, qLeg), so a long skirt widens with the stride instead of tipping back.
-      if (hem > 0.5) {
-        float aR = qLeg(fract(ph * 0.15915494 + 0.25), gSwing, gLive, gRun).x;
-        float aL = qLeg(fract(ph * 0.15915494 + 0.75), gSwing, gLive, gRun).x;
-        float front = smoothstep(-0.012, 0.012, position.z);
-        qAx += mix(max(aR, aL), min(aR, aL), front) * ${gl(WALK.hemShare)} * (1.0 - ${gl(WALK.hemRun)} * gRun);
+    if (position.y < ${gl(HEM_LINE)}) {
+      qHemOn = 1.0;
+      qHemSkirt = qShSkirt;
+      qHemThick = (1.0 + ${gl(FIGURE_SHAPE.legThick)} * qSh.w + 0.06 * qSh.z) * (qShSkirt > 0.5 ? ${gl(HEM.stocking)} : 1.0);
+      if (!qShOn) qHemThick = 1.0;
+      qHemFull = qShSkirt > 0.5 ? 0.24 * (fract(seed * 0.618) - 0.42) : 0.0;
+      qHemSway = vec4(wind * 0.06, 0.0, wind * 0.7, 0.0);
+      qHemWay = vec4(0.0, 0.0, -1.0, 0.0);
+      if (walk) {
+        qHemSway += qHemWalk(ph, gAmp, gRun, gDamp);
+        qHemWay.w = gSwing * abs(sin(ph - 0.75));
+      } else if (sit) qHemWay = vec4(1.0, 0.0, sitLow ? ${gl(HEM.ground)} - qBody.y : -1.0, 0.0);
+      else if (sleep) qHemWay.x = 2.0;
+      else if (work || task) {
+        // Bowed, it hangs from the hips and not from the back; the stroke stirs it.
+        qHemWay.y = -wHip;
+        qHemSway.xz += vec2(0.002, 0.05) * (work ? wBeat : 2.0 * tBeat - 1.0);
+      } else if (hop || skip) {
+        // Going up it is drawn in; coming down it fills.
+        float up = hop ? sin(t * 11.0 + seed * 2.0) : cos(ph) * step(0.0, sin(ph));
+        qHemSway.w += 0.05 - 0.2 * up;
+        qHemSway.z += sin(ph + seed) * 0.05;
+      } else if (dance) {
+        // A jig has the hips in it, and the skirt goes round after them and out.
+        float jig = kind < 0.5 ? 1.0 : 0.45;
+        qHemSway += vec4(0.013 * sin(ph - 0.9), 0.0, -0.42 * sin(ph - 1.1), 0.17 + 0.12 * cos(2.0 * ph - 1.2)) * jig;
+      } else if (clap || play) qHemSway.xz += vec2(0.003, 0.07) * sin(ph - 0.7);
+    } else {
+      // The ends of a scarf hang from the neck: they swing off the chest and to the side with the step, a beat late.
+      float off = position.z < 0.0 ? 1.0 : -1.0;
+      qPivot = vec3(0.0, ${gl(FIGURE.neck)}, 0.0);
+      qAz = wind * 1.6;
+      qAx = off * (0.02 + abs(wind));
+      if (walk) {
+        qAz += (0.1 + 0.05 * gRun) * gAmp * sin(ph - 0.8);
+        qAx += off * (0.05 + 0.05 * sin(2.0 * ph - 0.9) + 0.22 * gRun) * gAmp;
+      } else if (hop || skip || dance) {
+        qAz += 0.12 * sin(ph - 0.8);
+        qAx += off * (0.1 + 0.08 * sin(hop ? t * 11.0 + seed * 2.0 : 2.0 * ph - 0.9));
       }
-    } else if (sit) {
-      // Seated, a hem lies forward over the lap and folds down past the knees (hemFold, below)
-      // instead of hanging through the seat; on the ground it goes up over the raised knees.
-      qAy = wind * 0.5 * (1.0 - hem);
-      qAx = -(sitLow ? 1.6 : 1.0) * hem;
-      hemFold = (sitLow ? 1.3 : 0.85) * hem;
-    } else if (work || task) { qAy = wind; qAx = -wHip * hem; }
-    // Asleep, a hem lies along the legs.
-    else if (sleep) { qAy = wind * 0.3; qAx = -${sleepHemGlsl()} * hem; }
-    else if (hop) { qAy = wind; qAx = sin(t * 11.0 + seed) * 0.04; }
-    else if (dance) { qAy = sin(ph) * 0.1; qAx = sin(ph * 2.0) * 0.03; }
-    else qAy = wind;
+    }
   }
   // P9E0: the vertex's own joint (the pivots are RIG_PIVOTS 9 to 12 in rig.ts): an elbow turns the
   // forearm forward (a negative turn about x), a knee the shin backward.
@@ -1445,13 +1460,23 @@ void qRigSetup() {
     qJoint.x += sign(qJoint.x) * (qArmy > 0.5 ? qShapeArm() : qShapeLeg());
     qBend *= qJw;
   }
-  // A seated hem's fold at the knees: below the knee line the cloth turns back down, by the
-  // vertex's own height (the hem's rings are level, so a ring folds whole).
-  if (hemFold > 0.0) {
-    qJoint = vec3(0.0, sitLow ? ${gl(HEM_FOLD.ground)} : ${gl(HEM_FOLD.bench)}, 0.0);
-    qJw = 1.0 - smoothstep(qJoint.y - ${gl(HEM_FOLD.below)}, qJoint.y + ${gl(HEM_FOLD.above)}, position.y);
-    qBend = hemFold * qJw;
+}
+void qRigSetup() {
+  qHemOn = 0.0;
+  if (rig > 5.5 && rig < 6.5 && position.y < ${gl(HEM_LINE)}) {
+    qRigSetAs(3.0);
+    qHemL = vec4(qAx, qKneeL, qAz, qAy);
+    qHemUp.x = qShift.y;
+    qRigSetAs(4.0);
+    qHemR = vec4(qAx, qKneeR, qAz, qAy);
+    qHemUp.y = qShift.y;
   }
+  // What lies over the shoulders goes with the arms under it, the more the further out it is, and hangs free below them.
+  // (A shawl all of it, to its fringe; a cloak ever less on the way down.)
+  float qOver = rig > 0.25 && rig < 0.45 ? smoothstep(0.016, 0.036, abs(position.x)) * (rig > 0.35 ? 1.0 : smoothstep(0.13, 0.196, position.y)) * (1.0 - smoothstep(0.2168, 0.2196, position.y)) : 0.0;
+  qRigSetAs(qOver > 0.02 ? (position.x > 0.0 ? 1.0 : 2.0) - ${gl(LIMB_SPAN)} * (1.0 - 0.85 * qOver) : rig);
+  // (But what lies on the back is not drawn through her by an arm that comes forward, nor the breast's by one that goes back.)
+  if (qOver > 0.02) qAx *= 1.0 - 0.9 * smoothstep(0.0, 0.013, qAx < 0.0 ? -position.z : position.z);
 }
 // A child's face on the grown-up's head. A child's head is the same mesh scaled up
 // about its neck (the scale in iFur.z says who is one), so its face is reshaped here instead of in a
@@ -1486,6 +1511,19 @@ vec3 qChildFace(vec3 p, float kid) {
 ${expressionGlsl()}
 #endif
 ${FACE_MOVE}
+// Where a hem's vertex is laid (\`p\` it on its wearer's build, \`rest\` it as it is made), and which way its cloth faces there.
+vec3 qHemLaid(vec3 p, vec3 rest) {
+  return qHem(p.x, p.y, p.z, rest.x, rest.y, rest.z, qShapeLeg(), rig - 6.0);
+}
+vec3 qHemN(vec3 n) {
+  vec3 t = normalize(abs(n.y) < 0.9 ? cross(n, vec3(0.0, 1.0, 0.0)) : cross(n, vec3(1.0, 0.0, 0.0)));
+  vec3 b = cross(n, t);
+  vec3 q = position + t * 0.0008;
+  vec3 r = position + b * 0.0008;
+  vec3 o = qHemLaid(qShapeAt(position, 0.0, 0.0, 1.0), position);
+  vec3 m = cross(qHemLaid(qShapeAt(q, 0.0, 0.0, 1.0), q) - o, qHemLaid(qShapeAt(r, 0.0, 0.0, 1.0), r) - o);
+  return dot(m, m) > 1e-20 ? normalize(m) : n;
+}
 vec3 qRigPoint(vec3 p) {
 #ifdef Q_RESIDENT_NEAR
   if (qHb > 0.5 && paint > 1.5 && paint < 6.5) {
@@ -1506,6 +1544,7 @@ vec3 qRigPoint(vec3 p) {
 #endif
   }
   if (qHb < 0.5) p = qShapeAt(p, qArmy, qLeggy, qLs);
+  if (qHemOn > 0.5) p = qHemLaid(p, position);
   if (qArmy > 0.5 && qJw > 0.99) p = qHand(p, position.y);
   if (qFoot > 0.5) p = qBendX(p - qAnkleP, qFootBend) + qAnkleP;
   if (qJw > 0.0) p = qBendX(p - qJoint, qBend) + qJoint;
@@ -1543,7 +1582,8 @@ vec3 qRigNormal(vec3 n) {
   // (Added here, not where the point is: the normal is asked for first.)
   qGrip += uRigHand.x; qWrist += uRigHand.yz; qTurnIn += uRigHand.w;
 #endif
-  if (qHb < 0.5) n = qShapeN(position, n, qArmy, qLeggy, qLs);
+  if (qHemOn > 0.5) n = qHemN(n);
+  else if (qHb < 0.5) n = qShapeN(position, n, qArmy, qLeggy, qLs);
   if (qArmy > 0.5 && qJw > 0.99) n = qHandN(n, position.y);
   if (qFoot > 0.5) n = qBendX(n, qFootBend);
   if (qJw > 0.0) n = qBendX(n, qBend);
@@ -1583,6 +1623,12 @@ const RESIDENT_COLOR_VERTEX = /* glsl */ `
   else if (paint > 8.5) {
     float qHair = floor(qTintB / 4096.0);
     vColor.rgb *= qFurHalf(paint < 9.5 ? qHair : qTintB - qHair * 4096.0);
+  }
+  // Some skirts have a band at the foot, dark or pale (SKIRT_BAND in hem.ts).
+  if (rig > ${gl(RIG.tail + SKIRT_BAND / 2)} && rig < ${gl(RIG.tail + SKIRT_BAND * 1.5)}) {
+    float qBand = fract(iMotion.z * 0.3771 + 0.13);
+    if (qBand < 0.24) vColor.rgb *= vec3(0.5, 0.46, 0.55);
+    else if (qBand < 0.42) vColor.rgb = mix(vColor.rgb, color.rgb * vec3(0.86, 0.78, 0.62), 0.72);
   }
 `;
 
@@ -1948,6 +1994,11 @@ vec3 qKitSurface(vec3 c) {
     gx = vec2(dot(dx.xz, t), dx.y * vk);
     gy = vec2(dot(dy.xz, t), dy.y * vk);
   }
+#ifdef Q_RESIDENT_SNOW
+  // On folk the weave is that of clothes, and faint: at the kit's scale a thread of it was as wide as a hand, and at the
+  // kit's strength it was a grid ruled on an apron.
+  if (si == ${SURFACE.cloth}) { uv *= 11.0; gx *= 11.0; gy *= 11.0; sp.z *= 0.4; }
+#endif
   vec4 p = textureGrad(uPat, vec3(uv * sp.x, float(si)), gx * sp.x, gy * sp.x);
   vec3 o;
   if (si == ${SURFACE.flowers}) {

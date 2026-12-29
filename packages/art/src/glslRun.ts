@@ -118,7 +118,7 @@ function preprocess(src: string, defines: ReadonlySet<string>): string {
 /** GLSL as JavaScript statements, and the names declared outside any function. */
 function translate(src: string): { js: string; globals: string[] } {
   const toks =
-    src.match(/\d+\.\d*(?:e[-+]?\d+)?|\.\d+|\d+|\w+|\+\+|--|[-+*/<>=!]=|&&|\|\||[-+*/<>=!?:;,.(){}[\]]/g) ??
+    src.match(/\d+(?:\.\d*)?(?:e[-+]?\d+)?|\.\d+|\w+|\+\+|--|[-+*/<>=!]=|&&|\|\||[-+*/<>=!?:;,.(){}[\]]/g) ??
     [];
   let i = 0;
   const peek = (k = 0): string => toks[i + k] ?? '';

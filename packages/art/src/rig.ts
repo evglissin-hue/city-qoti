@@ -47,7 +47,7 @@ export const RIG = {
    * of the head (the name is from the folk's first bodies).
    */
   ears: 5,
-  /** Sways about the body's own axis: a coat's tails, a skirt's hem, a scarf's ends. */
+  /** Cloth that hangs: a coat's tails, a skirt, an apron (laid round the legs, hem.ts), a scarf's ends. */
   tail: 6,
   /** The head (and what is worn on it) turns and nods about the neck. */
   head: 7,
@@ -135,14 +135,11 @@ export const SPINE_PIVOT: V3 = [0, 0.16, -0.004];
 export const SPINE_BAND: readonly [number, number] = [0.145, 0.19];
 
 /**
- * The lines the shader reads on what is worn (they were literals in it): below `HEM_LINE` the
- * waist cloth's group is a hem (the wardrobe's `HEM_Y`, a hair over it); a seated hem folds down at
- * `HEM_FOLD.bench` (and `.ground` for a seat on the ground), over `below` and `above` that line.
- * The wardrobe is cut for this figure, so these are its own heights (they were P9E's moved).
+ * Below `HEM_LINE` the cloth on the tail's group hangs from the waist and goes round the legs (hem.ts; the wardrobe's
+ * `HEM_Y` is a hair under it); above it is a scarf's end on the chest.
  */
 export const HEM_Y = 0.1497;
 export const HEM_LINE = HEM_Y + 0.0005;
-export const HEM_FOLD = { bench: 0.0992, ground: 0.1287, below: 0.024, above: 0.0144 } as const;
 
 /**
  * Where a hat sits (the middle of its band, at the top of the brow), four fifths of the way up
@@ -586,7 +583,9 @@ export class RigBuilder {
       this.paint.push(paint);
       const rig = ch.rig ?? this.baseRig;
       const at = this.rigAt ? this.rigAt(p, rig) : rig;
-      this.rig.push(this.rigidJoints ? rigidLimb(at) : at);
+      // (Of the trunk and of what hangs, the fraction says what is worn: it stays.)
+      const loose = at < RIG.armL - 0.5 || (at > RIG.tail - 0.5 && at < RIG.tail + 0.5);
+      this.rig.push(this.rigidJoints && !loose ? rigidLimb(at) : at);
       this.surfaces.push(ch.surface ?? this.surfaceValue);
     }
     return this;

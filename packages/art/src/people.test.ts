@@ -241,9 +241,17 @@ describe('what a villager wears (residentLook)', () => {
     expect(shawled.extras.some((e) => e.kind === 'shawl')).toBe(true);
     wearCoat(shawled, 0x45424c);
     expect(shawled.extras.some((e) => e.kind === 'coat')).toBe(false);
+    // The bib and the straps of overalls are out of sight under a coat; their legs are not.
+    const denim = looks.find((o) => o.extras.some((e) => e.kind === 'overalls'))!;
+    const wrapped = { ...denim, extras: [...denim.extras] };
+    wearCoat(wrapped, 0x45424c);
+    expect(wrapped.extras.map((e) => e.kind)).toContain('coat');
+    expect(wrapped.extras.map((e) => e.kind)).not.toContain('overalls');
+    expect(wrapped.legs).toBe(denim.legs);
   });
 
-  it("gives a skirt's wearer legs of the skirt's color, and overalls legs of their denim", () => {
+  it("puts a skirt's wearer in stockings of her own, never the skirt's color, and overalls on legs of denim", () => {
+    const stockings = new Set<number>();
     let skirts = 0;
     let overalls = 0;
     for (const l of looks) {
@@ -251,9 +259,12 @@ describe('what a villager wears (residentLook)', () => {
       const bib = l.extras.find((e) => e.kind === 'overalls');
       if (skirt) {
         skirts++;
-        expect(l.legs).toBe(skirt.color);
+        stockings.add(l.legs);
+        expect(l.legs).not.toBe(skirt.color);
+        expect(l.shape.skirt).toBeGreaterThan(0);
         expect(l.woman).toBe(true);
       }
+      expect(!!l.shape.skirt).toBe(!!skirt);
       if (bib) {
         overalls++;
         expect(l.legs).toBe(bib.color);
@@ -261,6 +272,8 @@ describe('what a villager wears (residentLook)', () => {
       expect(skirt && bib).toBeFalsy();
     }
     expect(skirts).toBeGreaterThan(100);
+    // Cream, oat, gray, dark and brown.
+    expect(stockings.size).toBeGreaterThanOrEqual(4);
     expect(overalls).toBeGreaterThan(10);
   });
 });

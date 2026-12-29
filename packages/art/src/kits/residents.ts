@@ -407,7 +407,7 @@ export interface ResidentLook {
   woman: boolean;
   /** A child (the far figure has a bigger head for one, `bodyGeometry`). */
   child: boolean;
-  /** Trousers, or a skirt's own cloth under it: the body's second tint. */
+  /** Trousers, or the stockings under a skirt (`shape.skirt` says which): the body's second tint. */
   legs: number;
   /** Sleeves to the wrist (else rolled to the elbow). */
   sleeves: boolean;
@@ -453,6 +453,9 @@ const BUILD_SCALE: Record<Build, readonly [number, number]> = {
 };
 
 const DENIMS = [0x4f7db4, 0x6a97c6, 0x94683f] as const;
+
+/** Stockings: undyed wool, oat, gray, charcoal, and a brown for the deeper skins. */
+const STOCKINGS = [0xeadfc9, 0xcdb99a, 0x918d92, 0x4a4349, 0x6b5445] as const;
 
 const BOWS = [0xe0503f, 0xec958f, 0xf0b541, 0xf7f4ec] as const;
 
@@ -586,6 +589,7 @@ export function residentLook(input: ResidentLookInput): ResidentLook {
   // Below the waist: trousers; overalls for field and yard hands; a skirt for most women and girls
   // (a dress when it is cut from the blouse's cloth).
   let legs: number = TROUSERS[Math.floor(outfit * 997) % TROUSERS.length]!;
+  let shape = person.shape;
   const fieldHand = !!input.job && OVERALLS_JOBS.has(input.job);
   const inOveralls =
     !story &&
@@ -597,9 +601,11 @@ export function residentLook(input: ResidentLookInput): ResidentLook {
     legs = DENIMS[Math.floor(outfit * 997) % DENIMS.length]!;
     extras.push({ kind: 'overalls', color: legs });
   } else if (inSkirt) {
-    // The legs take the skirt's color: on a stride a knee through the hem reads as the cloth moving.
-    legs = frac(spare * 7) < 0.35 ? cloth : second;
-    extras.push({ kind: 'skirt', color: legs });
+    // A dress when it is cut from the blouse's cloth. Under it stockings, by the person; a girl's comes to her knees,
+    // an elder's to her shoes, and the rest are between.
+    extras.push({ kind: 'skirt', color: frac(spare * 7) < 0.35 ? cloth : second });
+    legs = STOCKINGS[Math.floor(frac(spare * 41) * STOCKINGS.length)]!;
+    shape = { ...shape, skirt: child ? 1 : stage === 'elder' || frac(spare * 37) < 0.4 ? 3 : 2 };
   }
   if (person.woman && !hat && !story && accent > (child ? 0.72 : 0.88))
     extras.push({ kind: 'bow', color: BOWS[Math.floor(outfit * 97) % BOWS.length]! });
@@ -630,7 +636,7 @@ export function residentLook(input: ResidentLookInput): ResidentLook {
     furLight: person.hair,
     cloth,
     scale,
-    shape: person.shape,
+    shape,
     extras,
     work: workMotion(input.job),
     skin: person.skin,
@@ -666,14 +672,15 @@ export const HAT_ROOM: Readonly<Record<HairStyle, V3>> = {
 
 /**
  * Puts a look in a coat of a color (a merchant's, or anyone's in winter): the body takes the
- * coat's color and long sleeves, and the coat's skirts, collar and buttons go on top (`coat`).
- * Someone in a cloak or a shawl keeps that instead.
+ * coat's color and long sleeves, and the coat's skirts, collar and buttons go on top (`coat`). The bib and the straps of
+ * overalls are out of sight under it, and not drawn. Someone in a cloak or a shawl keeps that instead.
  */
 export function wearCoat(look: ResidentLook, color: number): void {
   if (look.extras.some((e) => e.kind === 'coat' || e.kind === 'cloak' || e.kind === 'shawl')) return;
   look.cloth = color;
   look.sleeves = true;
   look.vest = false;
+  look.extras = look.extras.filter((e) => e.kind !== 'overalls');
   look.extras.push({ kind: 'coat', color });
 }
 

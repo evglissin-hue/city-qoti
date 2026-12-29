@@ -283,7 +283,7 @@ describe("a person's build", () => {
       expect(Math.fround(v)).toBe(v);
       const back = unpackShape(v);
       for (const k of Object.keys(s) as (keyof FigureShape)[])
-        expect(Math.abs(back[k] - s[k])).toBeLessThan(0.0715);
+        expect(Math.abs((back[k] ?? 0) - (s[k] ?? 0))).toBeLessThan(0.0715);
     }
   });
 
