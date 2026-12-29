@@ -429,6 +429,15 @@ ${FINGERS.map((k, i) => {
     else if (above == 3.0) s += fade * smoothstep(0.7, 0.9, cos(p.y * 1500.0)) * 0.24;
     else h += fade * smoothstep(0.72, 0.9, qTNoise(turns * 2.3 + 40.0) * qTNoise(p.y * 1900.0 + 9.0) * 1.7) * 0.4;
   }
+  if ((paint == 1.0 || paint == 7.0 || paint == 8.0) && abs(p.y - 0.205) < 0.0095 && abs(ax - 0.0276) < 0.0072) {
+    // In the pit of an arm the shirt folds into itself as the arm turns: a soft shade, and no pen, which would ring
+    // each little side of each fold.
+    // (Up the front of the shoulder too, as far as the crease goes.)
+    float up = clamp(p.y, 0.202, 0.2082);
+    float pit = 1.0 - smoothstep(0.0018, 0.006, length(vec2(ax - 0.0268 - (up - 0.202) * 0.25, p.y - up)));
+    qFaceInk *= 1.0 - pit;
+    s += 0.3 * pit * smoothstep(0.2095, 0.203, p.y);
+  }
   vec3 dim = c * vec3(0.56, 0.52, 0.64);
   vec3 lit = min(c * vec3(1.42, 1.36, 1.26) + 0.012, 1.0);
   c = mix(c, lit, clamp(h, 0.0, 1.0) * close);

@@ -1515,15 +1515,23 @@ void qRigSetAs(float rig) {
     }
     if (mine) {
       // A way of carrying the arms (MANNER), eased in and out by how far into it they are, over whatever they would be
-      // doing. Behind, folded or clasped they ride on the chest; a hand in a pocket stays with the hip while the chest turns
-      // over it.
+      // doing. Behind, folded or clasped they ride on the chest; a hand in a pocket stays with the hip.
       if (gManner > 0.5 && gSettled > 0.0) {
         vec4 way = qMannerArm(gManner, side);
         if (way.w > -0.5) {
           // (An act of the right hand's leaves the left one where it is.)
           float into = smoothstep(0.0, 1.0, gSettled) * (act > 3.5 && side > 0.0 ? 1.0 : 1.0 - ae);
           float pocket = gManner > 1.5 && gManner < 4.5 ? 1.0 : 0.0;
-          way.x += (walk ? sin(ph * 2.0 + 0.6) * 0.012 * gAmp : 0.0) - pocket * side * 0.35 * qSpine.z;
+          if (walk) way.x += sin(ph * 2.0 + 0.6) * 0.012 * gAmp;
+          if (gManner > 1.5 && gManner < 4.5) {
+            // Where the pocket is from the hand of an arm that rides on the chest, out and forward: under what the chest
+            // does over the hips, and no further out for broad shoulders over narrow hips. (A hair further in than the
+            // pose has it, for the thigh swings under the cloth and would bare the fingertips.)
+            vec2 to = vec2(-side * (0.011 * qSpine.z - 0.0183 * qSpine.y), 0.0157 * side * qSpine.z + 0.0183 * qSpine.x);
+            to -= vec2(0.003 + 0.0029 * qSh.x - 0.0032 * qSh.z, 0.001);
+            // (The arm's turns that take a hand there so far and no higher: the slopes of \`IN_POCKET\`.)
+            way += vec4(14.2 * to.x - 10.8 * to.y, 0.0, 8.9 * to.x + 10.4 * to.y, 7.7 * to.x - 3.7 * to.y);
+          }
           qAx = mix(qAx, way.x, into);
           qAy = mix(qAy, side * way.y, into);
           qAz = mix(qAz, side * way.z, into);

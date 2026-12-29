@@ -321,9 +321,10 @@ function* earPart(level: AnimalLevel, hare: boolean): Steps<BufferGeometry> {
     foot: 0.58,
     widest: 0.42,
     blunt: 3.2,
-    furl: [1.8, hare ? 0.75 : 0.95],
+    // (Furled to the tip, or an ear turned edge on is a stick.)
+    furl: [1.8, hare ? 1.1 : 1.35],
     lean: 0.004,
-    thick: near ? 0.0014 : 0.0004,
+    thick: near ? 0.0022 : 0.0008,
     rows: near ? 11 : 4,
     cols: near ? 6 : 2,
     rim: near ? tone(c.ear, c.belly, 0.45) : undefined,
