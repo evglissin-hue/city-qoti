@@ -1327,6 +1327,14 @@ void qRigSetAs(float rig) {
       qAx = mix(-0.5, -1.0, draw);
       qAy = mix(0.35, 0.57, draw);
       elbow = mix(0.5, 1.69, draw);
+      if (sitMouth) {
+        // (What one eats is held higher in the hand than a pipe is, and has to come to the lips itself.)
+        vec4 bite = ${arm4(HELD.bite)};
+        qAx = mix(-0.5, bite.x, draw);
+        qAy = mix(0.35, side * bite.y, draw);
+        qAz = side * bite.z * draw;
+        elbow = mix(0.5, bite.w, draw);
+      }
       qGrip = 0.75; qWrist = vec2(0.0); qTurnIn = 0.0;
     } else if (puff) {
       // The other hand under the smoker's elbow, or by the side.
@@ -1912,6 +1920,8 @@ void qRigSetAs(float rig) {
       qHemWay = vec4(0.0, 0.0, -1.0, 0.0);
       if (walk) {
         qHemSway += qHemWalk(ph, gAmp, gRun, gDamp);
+        // (Heavy cloth goes round with the hips by half as much.)
+        if (rig > ${gl(RIG.tail + 0.15)} && rig < ${gl(RIG.tail + 0.35)}) qHemSway.z *= 0.5;
         qHemWay.w = gSwing * abs(sin(ph - 0.75));
       } else if (sit) qHemWay = vec4(sitLow && ph > 1.5 ? 3.0 : 1.0, 0.0, sitLow ? ${gl(HEM.ground)} - qBody.y : -1.0, 0.0);
       else if (sleep) qHemWay.x = 2.0;
@@ -2011,14 +2021,22 @@ vec3 qHemLaid(vec3 p, vec3 rest) {
 }
 vec3 qHemN(vec3 n) {
   vec3 t = normalize(abs(n.y) < 0.9 ? cross(n, vec3(0.0, 1.0, 0.0)) : cross(n, vec3(1.0, 0.0, 0.0)));
+  // (Felt for away from the middle: where a coat opens, the cloth across the gap goes with the other leg.)
+  float own = position.x < 0.0 ? -1.0 : 1.0;
+  if (t.x * own < 0.0) t = -t;
   vec3 b = cross(n, t);
   vec3 q = position + t * 0.0008;
   vec3 r = position + b * 0.0008;
+  if (r.x * own < 0.0) r.x = position.x;
   vec3 o = qHemLaid(qShapeAt(position, 0.0, 0.0, 1.0), position);
   vec3 m = cross(qHemLaid(qShapeAt(q, 0.0, 0.0, 1.0), q) - o, qHemLaid(qShapeAt(r, 0.0, 0.0, 1.0), r) - o);
   // (Spread on the grass its face is up, whatever a fold does there.)
   if (qHemWay.x > 2.5 && dot(m, vec3(0.3 * n.x, 1.0, 0.3 * n.z)) < 0.0) m = -m;
-  return dot(m, m) > 1e-20 ? normalize(m) : n;
+  if (dot(m, m) <= 1e-20) return n;
+  // Hanging, its light stirs less than the cloth does, a coat's least of all: low sun along a front that swings a little
+  // at every step would have half of it now lit and now not.
+  float calm = qHemWay.x > 0.5 ? 0.0 : rig > ${gl(RIG.tail + 0.15)} && rig < ${gl(RIG.tail + 0.35)} ? 0.6 : 0.25;
+  return normalize(mix(normalize(m), n, calm));
 }
 vec3 qRigPoint(vec3 p) {
 #ifdef Q_RESIDENT_NEAR

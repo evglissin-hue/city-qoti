@@ -522,7 +522,8 @@ function* paintFace(h: Hide, br: Breed, near: boolean, young: boolean, f: Field,
         low: 0x6f4427,
         lid: young ? 0.25 : 0.42,
         lidPaint: tone(br.pied ? br.face : 0x7a5138, 0x2a1a18, 0.38),
-        lashes: 5,
+        lashes: 4,
+        lash: 0.5,
         slant: 0.28,
       });
       // Nostrils, wide and wet, and the line of the lip.

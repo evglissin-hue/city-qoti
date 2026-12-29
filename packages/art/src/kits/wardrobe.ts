@@ -823,45 +823,48 @@ function cloak(b: RigBuilder): void {
 }
 
 /**
- * A hood, as a hood is cut: two sides sewn together over the crown and down the back, where the seam makes a soft point,
- * an edge turned in round the face, and the fullness of it lying in folds round the neck. It has room for a knot of hair.
+ * A hood, as a hood is cut: two sides sewn together over the crown and down the back, where the seam stands up a little, an
+ * edge turned in round the face, and the fullness of it falling in folds from the crown to the neck. It has room for a
+ * knot of hair.
  */
 function hood(b: RigBuilder): void {
   const near = b.fine > 1;
   const far = b.segScale < 1;
   // From the brow down to the throat: the edge by the face, the middle of a side, and the seam (over, behind, and down).
   const EDGE: V3[] = [
-    [0, 0.2705, 0.0166],
-    [0.0104, 0.2682, 0.0166],
-    [0.0163, 0.2608, 0.0148],
-    [0.0189, 0.2512, 0.0116],
-    [0.0186, 0.242, 0.0094],
-    [0.0162, 0.234, 0.0086],
-    [0.013, 0.227, 0.009],
-    [0.0092, 0.2205, 0.0085],
+    [0, 0.2705, 0.0148],
+    [0.0104, 0.268, 0.0148],
+    [0.0161, 0.2606, 0.013],
+    [0.0185, 0.2512, 0.01],
+    [0.0182, 0.242, 0.0082],
+    [0.016, 0.234, 0.0078],
+    [0.0134, 0.227, 0.0086],
+    [0.0116, 0.2178, 0.0098],
   ];
   const SIDE: V3[] = [
-    [0, 0.2705, 0.0166],
-    [0.0092, 0.2752, 0.006],
-    [0.0182, 0.2686, -0.003],
-    [0.0214, 0.2592, -0.0076],
-    [0.0219, 0.249, -0.0096],
-    [0.0202, 0.2395, -0.0082],
-    [0.0164, 0.23, -0.0042],
-    [0.0122, 0.2205, -0.0016],
+    [0, 0.2705, 0.0148],
+    [0.0088, 0.274, 0.005],
+    [0.0169, 0.2674, -0.0034],
+    [0.0199, 0.2586, -0.0078],
+    [0.0205, 0.249, -0.0096],
+    [0.0197, 0.2395, -0.0088],
+    [0.0187, 0.23, -0.0076],
+    [0.02, 0.2172, -0.005],
   ];
   const SEAM: V3[] = [
-    [0, 0.2705, 0.0166],
-    [0, 0.2772, 0.0064],
-    [0, 0.2794, -0.0062],
-    [0, 0.276, -0.0196],
-    [0, 0.2682, -0.0312],
-    [0, 0.2528, -0.0298],
-    [0, 0.2378, -0.0232],
-    [0, 0.2205, -0.0128],
+    [0, 0.2705, 0.0148],
+    [0, 0.2757, 0.0056],
+    [0, 0.2776, -0.0056],
+    [0, 0.2746, -0.0176],
+    [0, 0.2665, -0.0264],
+    [0, 0.2528, -0.0288],
+    [0, 0.2385, -0.0268],
+    [0, 0.2172, -0.0242],
   ];
   const rows = near ? [0, 1, 2, 3, 4, 5, 6, 7] : far ? [0, 2, 4, 7] : [0, 1, 2, 4, 5, 7];
-  const cols = near ? [0, 0.22, 0.45, 0.72, 1] : [0, 0.5, 1];
+  // (Near, its columns lie on the slopes of the folds, where the light tells one from the next.)
+  const cols = near ? [0, 0.08, 0.24, 0.4, 0.56, 0.72, 0.88, 0.95, 1] : [0, 0.5, 1];
+  const [FOLDS, WELT] = [0.0012, 0.0006];
   for (const side of [1, -1] as const) {
     const at = (u: number, k: number): V3 => {
       const row = Math.min(rows.length - 1, Math.max(0, k));
@@ -872,7 +875,15 @@ function hood(b: RigBuilder): void {
         const on = (i: number): number => e * EDGE[i]![d]! + m * SIDE[i]![d]! + c * SEAM[i]![d]!;
         return on(i0) + (on(i1) - on(i0)) * t;
       });
-      return [side * p[0]!, p[1]!, p[2]!];
+      if (!near) return [side * p[0]!, p[1]!, p[2]!];
+      // Three folds a side, deeper the lower, and the seam's own welt between two dips.
+      const low = ease(0.5, 6, i0 + (i1 - i0) * t);
+      const out =
+        low * FOLDS * Math.cos((u * Math.PI) / 0.16) +
+        WELT * (bump((u - 1) / 0.045) - 0.6 * bump((u - 0.92) / 0.05));
+      const [cx, cz] = [p[0]!, p[2]! + 0.004];
+      const l = Math.sqrt(cx * cx + cz * cz) || 1;
+      return [side * (p[0]! + (cx / l) * out), p[1]!, p[2]! + (cz / l) * out];
     };
     const grid = rows.map((_, k) => cols.map((u) => at(u, k)));
     const normals = new Map<V3, V3>();

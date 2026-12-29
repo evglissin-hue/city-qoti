@@ -21,10 +21,12 @@ export const GATHERING_POSE_PRIORITY = 16;
 export const SEAT_REACH = 1;
 /**
  * How high a seated figure's origin rides: on a stool, the bench's lift (the stool's seat is a
- * bench's height); on a blanket, low enough that they sit on the cloth with their knees up.
+ * bench's height); on a blanket, low enough that they sit on the cloth, whose folds stand so high off the grass
+ * (`picnicBlanket`, at the scale the gathering lays it).
  */
+const CLOTH = 0.018;
 export const STOOL_LIFT = SIT_LIFT + (TEA_TABLE.seat - 0.12);
-export const BLANKET_LIFT = 0.01 - (SEAT_DROP - 0.008) * 1.7;
+export const BLANKET_LIFT = 0.01 + CLOTH - (SEAT_DROP - 0.008) * 1.7;
 
 /** One guest's seat: where they sit (tiles), which way they face, how high. */
 export interface GuestSeat {

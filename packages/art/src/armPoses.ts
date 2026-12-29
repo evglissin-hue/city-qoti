@@ -34,6 +34,8 @@ export const HELD = {
   sit: held(1, { ax: -0.067, ay: -0.35, az: 0.092, elbow: 1.157 }, [0.024, 0.152, 0.05], [0.1, 0, 0]),
   /** Seated on the ground with the knees up and a hand at the mouth: the other hand on its knee. */
   ground: held(1, { ax: -0.153, ay: -0.397, az: 0.224, elbow: 2.008 }, [0.0205, 0.1965, 0.051], [0.12, 0, 0]),
+  /** A crust or a cup at the mouth, in the right hand (it is the crust that is at the lips, not the hand), the elbow by the ribs. */
+  bite: held(-1, { ax: -0.539, ay: 0.539, az: -0.688, elbow: 2.01 }, [-0.0069, 0.222, 0.0415]),
   /** The right hand to the hat's brim (a greeting, setting a hat straight): the elbow out and up. */
   hat: held(-1, { ax: -1.486, ay: -0.37, az: -0.659, elbow: 2.063 }, [-0.019, 0.25, 0.027]),
   /** The right hand over the eyes for a look at the sky, the back arched a little. */
@@ -82,16 +84,16 @@ export const HELD = {
   /** A dancer's arm up, bent, the hand over the brow's height. */
   up: held(1, { ax: -1.645, ay: 1.601, az: 0.482, elbow: 1.699 }, [0.062, 0.262, 0.018]),
   /**
-   * The ways of carrying one's arms (`MANNER` in materials.ts). Behind the back, the left hand holding the right
-   * at the small of it; the arms folded, the right forearm under the left; the hands clasped below the belt; a hand
+   * The ways of carrying one's arms (`MANNER` in materials.ts). Behind, the left hand holding the right low down, the
+   * elbows back and not out (from in front, elbows that stand out are hands on hips); the arms folded, the right forearm under the left; the hands clasped below the belt; a hand
    * on the hip. (A hand in a pocket is `IN_POCKET`: it goes into the cloth.)
    */
-  behindL: held(1, { ax: 0.367, ay: -1.601, az: -0.429, elbow: 1.303 }, [0.006, 0.1505, -0.0238]),
-  behindR: held(-1, { ax: 0.338, ay: 1.333, az: 0.448, elbow: 1.129 }, [-0.003, 0.1455, -0.0208]),
+  behindL: held(1, { ax: 0.301, ay: -1.263, az: -0.495, elbow: 0.885 }, [0.0055, 0.1405, -0.027]),
+  behindR: held(-1, { ax: 0.193, ay: 1.17, az: 0.468, elbow: 0.665 }, [-0.0035, 0.136, -0.0245]),
   foldedL: held(1, { ax: -0.129, ay: -1.328, az: 0.443, elbow: 1.678 }, [-0.0165, 0.1905, 0.0295]),
   foldedR: held(-1, { ax: -0.096, ay: 1.415, az: -0.31, elbow: 1.416 }, [0.019, 0.1745, 0.0265]),
-  claspedL: held(1, { ax: 0.142, ay: -0.879, az: 0.031, elbow: 1.33 }, [0.0045, 0.1555, 0.0315]),
-  claspedR: held(-1, { ax: 0.157, ay: 1.134, az: -0.14, elbow: 1.251 }, [-0.0025, 0.1525, 0.029]),
+  claspedL: held(1, { ax: 0.08, ay: -0.999, az: 0.114, elbow: 1.11 }, [0.0045, 0.149, 0.0325]),
+  claspedR: held(-1, { ax: 0.043, ay: 1.07, az: -0.103, elbow: 0.995 }, [-0.0025, 0.1455, 0.03]),
   onHip: held(1, { ax: 0.72, ay: -1.3, az: 0.05, elbow: 1.5 }, [0.0255, 0.1486, 0.0106]),
 } as const satisfies Record<string, HeldPose>;
 

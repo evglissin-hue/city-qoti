@@ -489,6 +489,7 @@ bool qFxOn;
 vec2 qFxNod = vec2(0.0);
 vec3 qFxPoll = vec3(0.0);
 vec3 qFxSlide = vec3(0.0);
+float qFxShown = 1.0;
 bool qFxNeck = false;
 float qFxOnward(float k, float u) { return abs(k) < 1e-3 ? u : sin(k * u) / k; }
 float qFxAside(float k, float u) { return abs(k) < 1e-3 ? 0.5 * k * u * u : (1.0 - cos(k * u)) / k; }
@@ -522,6 +523,7 @@ void qFlexSet(vec3 p) {
     float k = smoothstep(${NECK_ROOT[0].toFixed(3)}, ${NECK_ROOT[1].toFixed(3)}, along);
     float h = smoothstep(${(-NECK_POLL).toFixed(3)}, ${NECK_POLL.toFixed(3)}, dot(p.yz - qFxPoll.yz, vec2(sin(over), cos(over))) / run);
     qFxTurn = vec3(iFlex.x * k, iFlex.z * 0.55 * k, 0.0);
+    qFxShown = mix(0.25, 1.0, smoothstep(0.05, 0.75, along));
     qFxNod = vec2(iFlex.y, iFlex.z * 0.45) * h;
     return;
   }
@@ -582,7 +584,16 @@ vec3 qFlexSpin(vec3 v) {
   c = cos(qFxTurn.y); s = sin(qFxTurn.y);
   return vec3(v.x * c + v.z * s, v.y, -v.x * s + v.z * c);
 }
-vec3 qFlexTurn(vec3 v) { return qFlexSpin(qFxNeck ? qFlexNod(v) : v); }
+// (A neck's light turns after its shape does: where it leaves the shoulders the two are lit as one coat, and its shade comes on
+// along it, not at the seam.)
+vec3 qFlexTurn(vec3 v) {
+  if (!qFxNeck) return qFlexSpin(v);
+  vec3 own = qFxTurn;
+  qFxTurn *= qFxShown;
+  v = qFlexSpin(qFlexNod(v));
+  qFxTurn = own;
+  return v;
+}
 // An ear or a jaw on a neck's part goes a little way of its own first: how far is in its face's surface id.
 vec3 qFlexMove(vec3 p, float surface) {
   float far = floor(surface / ${MOVER}.0) - 1.0;

@@ -69,7 +69,43 @@ export function* canineHead(fr: CanineFrame, level: AnimalLevel, withEars: boole
   yield;
   if (withEars) yield* ears(h, fr, near);
   yield;
-  return h.build();
+  return blunt(h.build(), fr);
+}
+
+/**
+ * A dog's muzzle, for a dog no bigger than a hand: drawn in toward the stop, and a little deeper and broader for it. (At
+ * its length in life a long face is a wedge from a few steps off, and more an anteater's than a sheepdog's.) By breed, how
+ * much of its length it keeps past the stop.
+ */
+const BLUNT = { from: 0.45, keeps: [0.94, 0.8, 0.8, 0.86, 1], fuller: 0.08 } as const;
+function blunt(g: BufferGeometry, fr: CanineFrame): BufferGeometry {
+  const keeps = BLUNT.keeps[fr.breed] ?? 1;
+  if (keeps === 1) return g;
+  const { o, f, u, hl } = fr;
+  const pos = g.getAttribute('position');
+  const nor = g.getAttribute('normal');
+  for (let i = 0; i < pos.count; i++) {
+    const [y, z] = [pos.getY(i) - o[1], pos.getZ(i) - o[2]];
+    const s = (y * f[1] + z * f[2]) / hl;
+    const up = (y * u[1] + z * u[2]) / hl;
+    // (Not the ruff, which hangs under it.)
+    if (s <= BLUNT.from || up < -0.42) continue;
+    const t = step(BLUNT.from, BLUNT.from + 0.22, s) * BLUNT.fuller;
+    const along = (s - BLUNT.from) * (keeps - 1) * hl;
+    const lift = (up + 0.03) * t * hl;
+    pos.setXYZ(
+      i,
+      pos.getX(i) * (1 + t),
+      pos.getY(i) + f[1] * along + u[1] * lift,
+      pos.getZ(i) + f[2] * along + u[2] * lift,
+    );
+    // (What is drawn in along a line leans that much more along it.)
+    const [nx, ny, nz] = [nor.getX(i), nor.getY(i), nor.getZ(i)];
+    const more = (ny * f[1] + nz * f[2]) * (1 / keeps - 1);
+    const n = norm([nx, ny + f[1] * more, nz + f[2] * more]);
+    nor.setXYZ(i, n[0], n[1], n[2]);
+  }
+  return g;
 }
 
 /** The neck from inside the chest to the skull, and on it a collar, or a ruff of long hair. */
@@ -305,20 +341,25 @@ function* muzzle(h: Pelt, fr: CanineFrame, near: boolean): Steps<void> {
 /** The eyes under their brows: a dog's round, dark and brown; a wolf's narrow and amber. */
 function eyes(h: Pelt, fr: CanineFrame, near: boolean, c: Coat): void {
   const { br, breed, hl } = fr;
-  const [s0, up, x, r, ahead] = br.eye;
+  const [s0, up, x, size, ahead] = br.eye;
   const wolf = breed === WOLF;
+  const r = wolf ? size : size * 1.18;
+  // On a black face an eye needs an edge, or there is none.
+  const black = [16, 8, 0].every((k) => ((c.main >> k) & 255) < 0x48);
+  const rim = black ? tone(c.main, c.light, 0.34) : 0x15100e;
   h.wear('warm');
   for (const s of [-1, 1]) {
     const out = norm([s * (1 - ahead * 0.72), 0.12, ahead]);
     const at = headPoint(fr, s0, up, s * x);
     if (!near) {
+      if (black) h.spot(add(at, out, 0.006 * hl), out, r * 1.7 * hl, 0.004 * hl, 5, rim, 1.15);
       h.spot(add(at, out, 0.01 * hl), out, r * 1.12 * hl, 0.006 * hl, 5, wolf ? 0x6b4c1e : 0x140f0d, 1.15);
       continue;
     }
     const R = r * hl;
     // (Its outer corner a little up.)
     const lean = s * 0.22;
-    h.spot(add(at, out, -0.004 * hl), out, R * 1.22, R * 0.34, 9, 0x15100e, 1.24, lean);
+    h.spot(add(at, out, -0.004 * hl), out, R * (black ? 1.34 : 1.22), R * 0.34, 9, rim, 1.24, lean);
     h.spot(add(at, out, R * 0.12), out, R * 0.96, R * 0.34, 9, wolf ? 0xc9962f : 0x4a2a18, 1.1, lean);
     h.spot(add(at, out, R * 0.36), out, R * (wolf ? 0.42 : 0.68), R * 0.13, 8, 0x0b0807);
     h.spot(
@@ -587,8 +628,8 @@ function* ears(h: Pelt, fr: CanineFrame, near: boolean): Steps<void> {
       cup: hound ? 0.16 : 0.1,
       thick: (hound ? 0.012 : 0.024) * hl,
       cuts: near ? [4, hound ? 7 : 11] : [2, 3],
-      // (A hound's is a shade darker than the neck it hangs against, or from the side it has none.)
-      outer: hound ? tone(c.main, c.dark, 0.34) : c.main,
+      // (A hound's is a shade darker than the neck it hangs against, or from the side it has none; so is a golden spaniel's.)
+      outer: hound ? tone(c.main, c.dark, 0.34) : coat === 1 ? tone(c.main, c.dark, 0.4) : c.main,
       inner: tone(c.main, c.dark, 0.5),
     });
     if (!near || hound) continue;

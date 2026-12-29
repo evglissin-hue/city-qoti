@@ -198,7 +198,8 @@ export function* pigArt(coat: number, level: AnimalLevel, young = false): Steps<
   };
   const paint: Paint = (p, n) => (mark ? tone(skin(p, n), c.dark!, 0.95 * mask(mark(p), soft)) : skin(p, n));
   const marks: Mark[] | undefined = mark ? softly(mark, soft, paint).slice(near ? 0 : 1) : undefined;
-  body.wear('warm', pied);
+  // (Bristles, laid back along the flank and down the leg: bare as a peach it is a toy's.)
+  body.wear('hair', pied);
   yield* laying(
     body,
     f.trunk,
@@ -207,7 +208,7 @@ export function* pigArt(coat: number, level: AnimalLevel, young = false): Steps<
     (p) => p[2] > b.root[2] && f.neckField(p[0], p[1], p[2]) < -0.02 * k,
   );
   yield;
-  head.wear('warm');
+  head.wear('hair');
   yield* laying(head, f.neck, paint, marks, (p) => f.headThere(p[0], p[1], p[2]) < -0.008 * k);
   yield;
   yield* onHead(head, b, pigFace(head, c, near, young, f));
@@ -225,7 +226,7 @@ export function* pigArt(coat: number, level: AnimalLevel, young = false): Steps<
     upper: (p, n) => tone(skin(p, n), c.under, 0.12),
     lower: tone(c.skin, c.under, 0.42),
     hoofPaint: 0x7a5850,
-    coat: 'warm',
+    coat: 'hide',
   });
   return yield* stockArt(b, { body, head, tail }, limbs, pied ? 2 : undefined);
 }
@@ -251,7 +252,7 @@ function* pigFace(
     o = tone(o, c.under, 0.5 * step(0.015, 0.006, d));
     return tone(o, c.snout, 0.75 * step(0.2, 0.236, p[2]));
   };
-  h.wear('warm');
+  h.wear('hair');
   if (near)
     yield* jawed(
       h,
@@ -287,7 +288,7 @@ function* pigFace(
     yield;
     // An ear folded forward over the eye.
     const root: V3 = [s * 0.0315, 0.1965, 0.152];
-    const tip: V3 = [s * (0.0315 + 0.034 * ear), 0.1965 - 0.016 * ear, 0.152 + 0.05 * ear];
+    const tip: V3 = [s * (0.0315 + 0.036 * ear), 0.1965 - 0.0115 * ear, 0.152 + 0.043 * ear];
     if (!near) {
       // (Its under face lit from the side, not from below: a flap that lies on the head is no dark hole in it.)
       const own = tone(dark, c.under, 0.3);
@@ -323,13 +324,11 @@ function* pigFace(
     mildEye(h, {
       at: add(at, out, young ? -0.0018 : -0.001),
       out: norm([s, 0.24, 0.5]),
-      r: young ? 0.0092 : 0.007,
+      r: young ? 0.0092 : 0.0086,
       iris: 0x2b1d1c,
       low: 0x7a5140,
-      lid: young ? 0.08 : 0.24,
+      lid: young ? 0.08 : 0.12,
       lidPaint: tone(c.skin, c.under, 0.5),
-      lashes: 3,
-      lash: 0.7,
       // (The far corner the lower: with the fore one down it scowls.)
       slant: -0.16,
     });

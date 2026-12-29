@@ -4,7 +4,7 @@ import { ShaderLib, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { GESTURE, GESTURE_LEFT, HELD, IN_POCKET, SAID, SEATS, SEAT_SINK, type HeldPose } from './armPoses';
 import { rigSource, runGlsl, type GlslProgram } from './glslRun';
-import { hatMatrix, headMatrix } from './kits/residents';
+import { hatMatrix, headMatrix, propGeometry } from './kits/residents';
 import {
   createResidentMaterial,
   MANNER,
@@ -13,13 +13,14 @@ import {
   partnerHand,
   SEATED_LOW,
   SIT_GROUND,
+  SIT_MOUTH,
   SLEEP,
   STAND,
   writeGait,
   type Gait,
   type Manner,
 } from './materials';
-import { FIGURE, RIG, RIG_PIVOTS } from './rig';
+import { FACE, FIGURE, RIG, RIG_PIVOTS } from './rig';
 import { STAND_HIP } from './walk';
 import { WAY, WAY_IDS } from './ways';
 
@@ -273,6 +274,35 @@ describe('the rig itself', () => {
     expect(
       apart(hand, [SEATS.crossed.at[0], SEATS.crossed.at[1] - SEAT_SINK, SEATS.crossed.at[2]]),
     ).toBeLessThan(0.006);
+  });
+
+  it('brings what one eats or drinks to the lips, not to the eye, however one sits', () => {
+    const { G, F } = rig;
+    for (const kind of ['crust', 'cup'] as const) {
+      const g = propGeometry(kind, true);
+      const [pos, r, pt] = [g.getAttribute('position'), g.getAttribute('rig'), g.getAttribute('paint')];
+      const middle: V3 = [0, 0, 0];
+      for (let i = 0; i < pos.count; i++)
+        [pos.getX(i), pos.getY(i), pos.getZ(i)].forEach((v, k) => (middle[k]! += v / pos.count));
+      for (const low of [0, SIT_GROUND])
+        for (const phase of [0, 1, 2, 3, 4]) {
+          // (At the top of a bite: `draw` in the rig.)
+          at('nose', { motion: MOTION.sit, kind: SIT_MOUTH + low, phase, time: Math.PI / 2 / 0.42 });
+          const drawn = (group: number, p: V3, paint: number): V3 => {
+            G.position = p;
+            G.paint = paint;
+            G.rig = group;
+            F.qRigSetup!();
+            return F.qRigPoint!(p) as V3;
+          };
+          const lips = drawn(RIG.head, [0, FACE.mouthY, 0.0225], 2);
+          const bite = drawn(r.getX(0), middle, pt.getX(0));
+          const off = bite.map((v, k) => v - lips[k]!);
+          expect(Math.abs(off[1]!), `${kind} ${low} ${phase}`).toBeLessThan(0.0045);
+          expect(Math.hypot(...off), `${kind} ${low} ${phase}`).toBeLessThan(0.0145);
+          expect(off[2]!, `${kind} ${low} ${phase}`).toBeGreaterThan(0.004);
+        }
+    }
   });
 
   it('stands with folded arms or a word to say on the act and nothing else: no act, no act of the hands', () => {

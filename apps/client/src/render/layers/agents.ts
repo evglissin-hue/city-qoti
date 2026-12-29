@@ -229,7 +229,8 @@ const SEAT_KITS: ReadonlyMap<string, { top: number; places: readonly [number, nu
   ['iron-bench', { top: SEAT_TOP, places: SEAT_PLACES }],
   ['log-seat', { top: 0.15, places: [[-0.09, 0], [0.09, 0]] }],
   ['moon-bench', { top: 0.13, places: [[-0.09, -0.01], [0.09, -0.01]] }],
-  ['picnic-blanket', { top: 0.01, places: [[-0.13, 0.16], [0.16, -0.03], [0.03, -0.2]] }],
+  // (The cloth is 0.013 over the grass, and somebody on the ground sits that much less deep than on a bench.)
+  ['picnic-blanket', { top: 0.036, places: [[-0.13, 0.16], [0.16, -0.03], [0.03, -0.2]] }],
   ['reading-nook', { top: 0.19, places: [[-0.18, 0.05], [0.02, 0.05]] }],
   ['swing-seat', { top: 0.24, places: [[-0.11, 0], [0.11, 0]] }],
 ]);
@@ -2009,7 +2010,8 @@ export function agentsLayer(): AgentsLayer {
         pose.kind = motionKind;
         pose.phase = motionPhase;
         pose.hop = shown === AgentAnim.hop ? (dancing ? 2 : 1) : 0;
-        pose.lift = liftY;
+        // (A scene says how high a grown-up's origin rides on a seat: somebody smaller comes less far down to it.)
+        pose.lift = liftY + (staged && motion === MOTION.sit ? SIT_DROP * (FIGURE_SCALE - ky) : 0);
         pose.lean = staged?.lean;
         if (motion === MOTION.sit) {
           // Down onto a bench of their own by how near they are to it. On a seat too low to hang the shins from (a

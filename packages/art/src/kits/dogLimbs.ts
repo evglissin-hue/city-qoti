@@ -43,9 +43,9 @@ export function* canineLimbs(fr: CanineFrame, level: AnimalLevel, legs: DogLegs)
   const SEG = near ? 10 : 5;
   const body = trunkPaint(fr, c);
   const edge = blots(breed + 41, 12 / H);
-  /** How high each breed's socks come, fore and hind (withers' heights). */
+  /** How high each breed's socks come, fore and hind (withers' heights). A collie's fore leg is white to the top: it goes up under a white ruff. */
   const socks = (
-    { [COLLIE]: [0.6, 0.36], [HOUND]: [0.34, 0.32], [WOLF]: [0.24, 0.2] } as Record<number, Joint>
+    { [COLLIE]: [1.2, 0.36], [HOUND]: [0.34, 0.32], [WOLF]: [0.24, 0.2] } as Record<number, Joint>
   )[breed];
   const sockPaint = breed === WOLF ? tone(c.main, c.light, 0.65) : c.light;
   /** A leg's own markings, `pivot` where its part hangs in the standing dog (a leg is a leg on either side). */

@@ -19,7 +19,7 @@ import {
 import { CARRY_AT } from './kits/residents';
 import { trunkLift } from './kits/figureForm';
 import { createResidentMaterial } from './materials';
-import { ELBOW_Y, FIGURE, HEAD_CZ, PALM_R, SPINE_PIVOT } from './rig';
+import { ELBOW_Y, FIGURE, HEAD_CZ, PALM_R, RIG, RIG_PIVOTS, SPINE_PIVOT } from './rig';
 import { TASK, TASK_KINDS, TASKS } from './tasks';
 import { armGlsl, armPoint, spineTurn, type ArmPose } from './walk';
 
@@ -143,9 +143,18 @@ describe('P11C hands on what they hold', () => {
     const behind = [palmOf(HELD.behindL), palmOf(HELD.behindR)];
     for (const p of behind) {
       expect(p[2]).toBeLessThan(-0.02);
-      expect(p[1]).toBeGreaterThan(FIGURE.hipY);
+      expect(p[1]).toBeGreaterThan(FIGURE.fork);
       expect(p[1]).toBeLessThan(FIGURE.waist);
       expect(Math.abs(p[0])).toBeLessThan(0.01);
+    }
+    // With the elbows drawn back and little further out than an arm that hangs, or it is hands on hips from in front.
+    for (const [h, joint] of [
+      [HELD.behindL, RIG.forearmL],
+      [HELD.behindR, RIG.forearmR],
+    ] as const) {
+      const elbow = armPoint(h.side, { ...h.pose, elbow: 0 }, RIG_PIVOTS[joint] as V3);
+      expect(Math.abs(elbow[0])).toBeLessThan(FIGURE.elbowX + 0.006);
+      expect(elbow[2]).toBeLessThan(-0.012);
     }
     // One holds the other: a hand's length between the palms at most.
     expect(off(behind[0]!, behind[1]!)).toBeLessThan(0.014);
