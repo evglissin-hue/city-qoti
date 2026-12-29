@@ -141,7 +141,7 @@ Every track looked at sheets and clips at the three distances, wrote down what w
 | The paddock and the fold, close | 135 to 183, 0.93 to 1.66 million | 139 to 186, 0.94 to 1.67 million |
 | The Blossom Fair with some 170 at it | 173 to 228, 0.96 to 1.62 million | 176 to 226, 0.97 to 1.62 million |
 
-The near beasts are made in idle moments, about 350 ms of them in all and 32 ms at the most at once. The first picture of the grown village comes after 7.8 seconds here (7.6 to 7.8 on `main`), and the scripts are 133 KB larger on the wire (3,283, from 3,150).
+The near beasts are made in idle moments, about 350 ms of them in all and 32 ms at the most at once. The first picture of the grown village comes after 7.8 seconds here (7.6 to 7.8 on `main`), and the scripts are 133 KB larger on the wire (3,283, from 3,150). In processor time, drawn in software by turns with `main` (`tools/measure/side-by-side.mjs`, the least of eight), a frame of a street takes 0.94 of what it did, one of the meadow 0.92, and opening the village the same; the noise is about a tenth.
 
 **Decided along the way.** The town at work and the evening walk keep the sim's places; only how they are drawn changes. Nobody's skirt, build or way of walking is stored: each is worked out from who they are, so both players see the same.
 

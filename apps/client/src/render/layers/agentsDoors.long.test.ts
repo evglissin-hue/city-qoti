@@ -22,7 +22,8 @@ import { Mirror } from '../../state/mirror';
 import { createWorldEnv } from '../env';
 import { agentsLayer } from './agents';
 
-it('has folk go and come by their doors, whatever scene they are in', () => {
+// (A day of the grown village takes 27 seconds on an ordinary host.)
+it('has folk go and come by their doors, whatever scene they are in', { timeout: 120_000 }, () => {
   const bytes = readFileSync(`${process.cwd()}/apps/client/src/app/fixtures/grown.qoti`);
   const s = deserialize(base64ToBytes(readValleyFile(new Uint8Array(bytes)).snapshot.data));
   s.time.connected = [0];

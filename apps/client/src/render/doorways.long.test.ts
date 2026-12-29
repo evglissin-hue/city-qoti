@@ -24,7 +24,7 @@ import { Mirror } from '../state/mirror';
 import { doorwayAt } from './doorways';
 import { Pace } from './pace';
 
-it('lets nobody vanish in the open, or be there all of a sudden', () => {
+it('lets nobody vanish in the open, or be there all of a sudden', { timeout: 60_000 }, () => {
   const bytes = readFileSync(new URL('../app/fixtures/grown.qoti', import.meta.url));
   const s = deserialize(base64ToBytes(readValleyFile(new Uint8Array(bytes)).snapshot.data));
   s.time.connected = [0];
