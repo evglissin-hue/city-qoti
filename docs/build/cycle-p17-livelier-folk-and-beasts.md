@@ -101,3 +101,39 @@ The Painted Miniature: a painted storybook in flat warm light with pen lines. Re
 ## Checks before the pull request (the master)
 
 Typecheck, lint, both tiers of unit tests, build, end to end, bench; draws and triangles of the grown village on Medium against main (`tools/measure/`); clips and pictures at the three distances, before and after.
+
+## What the rounds found
+
+Every track looked at sheets and clips at the three distances, wrote down what was wrong as a stern art director would, mended it and looked again. The master then did the same with everything together, in the gallery and in the running game.
+
+- **The farm.** One: open hooves and knees far off, scowling pigs, muzzles short of the grass, splayed legs lying down, a goat's hair like shingles, a lamb's tail loose. Two: feet that slid in a tight turn, a seam in the ham, dark ears far off, patches cut at the neck, horns that went forward when a cow grazed. Three: hooves that sank as a cow lay down.
+- **The wild ones.** One: the rabbit's knee in the ground, a heron's neck like a hose, blunt fox ears. Two: a gathered rabbit longer than a stretched one, a heron's strike through its own breast. Three: all of them 1.5 to 1.7 times life beside a person, a black patch on the roe, a fawn's spots nobody could see.
+- **Dogs, cats and birds.** One: every dog a borzoi, tufts like leaves. Two: shards of coat on the collie, a terrier's beard that read as a bib, a smeared owl. Three: ears like wires, a wolf's shoulder in patches, a cat's face buried in its fur, a hind leg that scratched through the ribs.
+- **The festival.** One: guests who crossed the dancing floor, a hopscotch in the middle of it, a band sunk in its stage. Two: a ring that never closed, ribbons in nobody's hand. Three: an empty green in winter (a division by nought), babies dancing by themselves, watchers in the wheat and across the river.
+- **Faces.** One: narrow eyes, a serrated mouth, angry brows. Two: women with men's faces, a hairline like a saw. Three: hair through caps, a smile like a V, gray faces from afar.
+- **Together, one.** Women sat on the grass in a skirt with their legs through it, for the cloth was laid along thighs that lay to one side. Every hat's crown stayed on the trunk when its owner leaned back, so half the head came out at the front of it (it had done so on `main` too, a little). Winter had lost its knitted hats. A stocking came through its shoe. The pen drew blots in a skirt's folds, and rings round the folds in an armpit. A hood had no inside.
+- **Together, two.** An apron lay under the skirt it is worn over once its wearer sat down. Hands in pockets showed at the seam on every other step. The seat was still square from behind, for a body sat on does not spread by itself. A rabbit's ear turned edge on was a stick.
+
+## As built (2026-12-29)
+
+**One skin** (`kits/figureBody.ts`, `figureHand.ts`, `oneSkin.ts`). A sleeve grows out of the shirt and a thigh out of the seat, each ring taking its share of the limb's turn (`limbValue`, `limbShare` in `rig.ts`: a limb's `rig` value carries it as a fraction), so nothing steps, tears or parts in any pose. Hands have fingers that close by degrees (`hands.ts`: the grip, the wrist and the forearm's turn), shoes have a heel and a block and come in six leathers, and a shoe's collar goes halfway between the foot and the shin. A figure costs what it did: the body 4,176 triangles near (it was 4,256) and 940 at the ordinary level (952).
+
+**A build of one's own** (`figureShape.ts`). Shoulders, waist, hips, limbs, a bust and a belly, and what is worn below the waist, packed in the one instance number a body had to spare (`packShape`, `iFur.z` below nought). The same sums shape the body and everything on it at every level, in the shader and in TypeScript, and a test holds the one to the other. Sat on, hips spread.
+
+**Clothes that hang** (`kits/wardrobe.ts`, `hem.ts`). A skirt is laid round the two legs as they are at that moment: the tightest smooth line round the cloth as it swings and each leg with room for it, so no leg can come through at any stride; along the lap on a bench; and spread over folded legs on the grass, its folds standing up, with an apron over it. Three lengths, stockings, uneven folds, a band or a quiet pattern in some. A coat is tailored, with lapels, a waist and a vent whose sides go with their own legs; shawls, cloaks and hoods are cut anew.
+
+**Faces that mean it** (`expressions.ts`, `facePaint.ts`, `kits/headForm.ts`). Every motion has a mood with a course of its own (a talker's syllables, a listener's nod, a laugh, an effort, sleep), blinks and looks included; men, women, children and elders differ.
+
+**Ways of walking** (`ways.ts`, `walk.ts`, `armPoses.ts`, the client's `gait.ts`). Ten one can name, from a march to a shuffle, chosen by who somebody is and packed beside the posture. Hips, chest and head answer the stride, elbows and wrists follow through, and arms are carried behind the back, in the pockets, folded, clasped or on a hip for a minute at a time. A talker's hands say one of seven things. Every motion is gone into by way of an ordinary stand and come out of by the same, so nobody is one thing in one picture and another in the next; `agentsFlow.long.test.ts` watches a street of the grown village for leaps.
+
+**The beasts** (`flex.ts`, `quadGait.ts`, `coatPaint.ts`, `kits/form.ts`, `stock.ts`, `sculpt.ts`, `pelt.ts`, `birdForm.ts`). Every part is still one instanced mesh, and now one that bends: a back, a neck, a tail, a wing. All of them are modeled anew (nine farm animals, nine wild ones, four breeds of dog, the wolf, the cats, the birds), with coats painted on their own pixels in hair, wool, fur and feathers. The cow's hips sway and her head nods, and she grazes with a curved neck; a rabbit gathers to 0.121 long and 0.112 tall and stretches to 0.169 by 0.080; a dog's wag starts at the hips. Wild ones are near their true size close by and grow with distance (`wildSize.ts`: the rabbit 0.8 to 2.05). Triangles, far and near: farm 692 to 886 and 4,198 to 5,986 (they were about 270 and 1,650), the rabbit, roe, fox and heron 832 to 876 and 4,236 to 4,868, dogs 634 to 797 and 4,192 to 4,717, birds under 200 and 900.
+
+**Made ahead** (`packages/art/src/making.ts`, the client's `render/ahead.ts`). A near beast takes tens of milliseconds to make, so it is made a step at a time in the moments between frames, for the kinds the valley has; until then the far one is drawn. **No beast stands in another** (`render/herd.ts`): a tight pen stands in a row, and one that is in the way moves.
+
+**The festival** is in `docs/spec/17-presentation.md`, At a person's pace. **The one who vanished**: the sim has its people indoors from the tile before the door, seats were dealt out afresh whenever a sitter got up, and scenes swapped people between places, so figures were gone in plain sight. In a day of the grown village 392 of the 412 who went indoors vanished in the open; now none does (0 of 402), and in the Town 11 of 1,181 (751 of 1,194). They walk in at the door, sitters keep their seats, and a test holds the whole class.
+
+**What it costs** (Medium, 1600 by 900, the least and the most of ten frames, against `main` at a7e726c1): COST_TABLE
+
+**Decided along the way.** The town at work and the evening walk keep the sim's places; only how they are drawn changes. Nobody's skirt, build or way of walking is stored: each is worked out from who they are, so both players see the same.
+
+**Left for another day.** The dancers' ring is an open chain until enough have come. Figures go through a closed door. A pony's breeching strap sits a little off. Lane hens take one draw more than they did. Ducks and geese share one make. Yard cats far off are plain. The pipe's hand covers its smoker's face. No frame times on a real graphics card: this was built on a machine without one.

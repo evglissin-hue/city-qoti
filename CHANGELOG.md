@@ -4,6 +4,21 @@ What changed, newest first. A release is an iteration, dated the day its last pi
 
 Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/whatsNew.ts`) gets a few lines for anything they will notice.
 
+## 2026-12-31: P17 Livelier folk and beasts
+
+- Villagers are one body from the neck to the fingertips: shoulders run into sleeves, hips into trousers, hands have fingers, shoes have laces and heels, and everybody has a build of their own (P17).
+- Nobody walks like anybody else: there are ten ways of it, from a march to a shuffle, the chest, hips and head answer the stride, and arms are carried behind the back, in pockets, folded or on a hip (P17).
+- Skirts hang in folds and go round the legs under them, over a lap, or spread on the grass; coats have a waist, lapels and a vent; stockings, shawls, cloaks and hoods are cut anew (P17).
+- Faces change with what their owners do: they talk, listen, laugh, strain, doze and blink, and men, women, children and elders have features of their own (P17).
+- Sitting on the grass is done four ways, on a bench five, and somebody seen from behind has a seat to sit on (P17).
+- Whoever turns, stops, waves, picks something up or sits down gets there by degrees; nobody jumps from one pose into the next (P17).
+- Round the maypole there is one ring hand in hand, with ribbons that are plaited and undone, and everybody else stands round it, watches and claps, where some 170 danced inside each other (P17).
+- Villagers go in at the door: in the grown village almost all of them used to vanish a step before it, some four hundred a day (P17).
+- Every animal is modeled anew: cows with hips and hocks, sheep in fleece, ponies, goats and pigs, four breeds of dog, cats, hens, geese and songbirds in feathers, deer, foxes, herons and the small wild ones (P17).
+- Animals move from the back: a cow's hips sway and her head nods, a rabbit gathers and stretches as it hops, a dog's wag starts at the hips, necks curve down to the grass (P17).
+- A rabbit beside a person is the size of a rabbit, and is drawn larger only from the play camera, where it would not be seen; the other wild ones likewise (P17).
+- No beast stands in another in a pen, and the troughs in the fold and the paddock stand by the rail, out of their way (P17).
+
 ## 2026-12-30: P16 The first hour
 
 - New Valley is a choice one can see: three large picture cards, a fishing, farming, workshop, garden or shrine village, each with the survey map of the very valley on offer stuck on like a stamp, and marks out of five for its water, soil, woods, stone and room (P16).
