@@ -5,22 +5,22 @@
 // chimney's top; a kite is a diamond with a tail of bows.
 import type { BufferGeometry } from 'three';
 import { ShapeBuilder, type V3 } from '../geometry';
+import { Makings, type Making } from '../making';
 import { palette } from '../palette';
 import { beam, panel } from '../shapes';
 import type { AnimalLevel } from './animals';
 import { storkOf, type StorkArt } from './birdPaint';
 
-const storks = new Map<AnimalLevel, StorkArt>();
+const STORKS = new Makings(
+  (level: AnimalLevel) => level,
+  (level) => storkOf(level === 'near'),
+);
+
+/** The making of what `storkArt` gives, for whoever has a moment to spare for it. */
+export const storkMaking = (level: AnimalLevel = 'far'): Making<StorkArt> => STORKS.of(level);
 
 /** The white stork at a make (`far`, or `near` up close with eyes), built once. */
-export function storkArt(level: AnimalLevel = 'far'): StorkArt {
-  let a = storks.get(level);
-  if (!a) {
-    a = storkOf(level === 'near');
-    storks.set(level, a);
-  }
-  return a;
-}
+export const storkArt = (level: AnimalLevel = 'far'): StorkArt => storkMaking(level).get();
 
 function seeded(seed: number): () => number {
   let s = (seed * 2654435761) >>> 0 || 1;
@@ -83,7 +83,7 @@ export function storkNest(chicks = 0): BufferGeometry {
   return s.build(false);
 }
 
-export { flierArt } from './birdPaint';
+export { flierArt, flierMaking } from './birdPaint';
 export type { FlierArt, FlierKind, StorkArt } from './birdPaint';
 
 /** Kite colors, by a child's seed. */

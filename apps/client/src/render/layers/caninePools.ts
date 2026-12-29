@@ -1,8 +1,9 @@
 // The pools a dog or a wolf is drawn from (pets.ts, wolves.ts), in one coat at three makes: near, every part of it on
 // its joints; far, the same with less in each; and far off, where it is a few pixels tall, in two pieces: its trunk with
 // the head and the tail on it, and four whole legs. It always has its legs, and every part bends (packages/art/src/flex.ts).
-import type { DogArt, DogMatrices } from '@qoti/art';
+import type { DogArt, DogMatrices, Making } from '@qoti/art';
 import type { BufferGeometry, Material, Scene } from 'three';
+import type { Coming } from '../ahead';
 import { FramePool } from '../pool';
 
 export type CanineMake = 'near' | 'far' | 'distant';
@@ -28,9 +29,23 @@ export class CaninePools {
   constructor(
     private readonly scene: Scene,
     private readonly material: Material,
-    private readonly art: (level: 'near' | 'far') => DogArt,
+    private readonly making: (level: 'near' | 'far') => Making<DogArt>,
     private readonly trunk: () => BufferGeometry,
+    /** Whether a make can be drawn, for whom they are made ahead (render/ahead.ts). */
+    private readonly has: (m: Making) => boolean = () => true,
   ) {}
+
+  /** The make it can be drawn at, asked for one: the far one while the near one is being made; null while there is neither. */
+  at(make: CanineMake): CanineMake | null {
+    const level = make === 'near' ? 'near' : 'far';
+    if (this.has(this.making(level))) return make;
+    return make === 'near' ? this.at('far') : null;
+  }
+
+  /** What it will want near, and its pools made with it. */
+  coming(): Coming {
+    return { making: this.making('near'), ready: () => void this.parts('near') };
+  }
 
   private pool(g: BufferGeometry, capacity = 4): FramePool {
     // (The art is kept by its kit and shared; a pool disposes of what it was given.)
@@ -42,7 +57,7 @@ export class CaninePools {
   private parts(level: 'near' | 'far'): Jointed {
     let made = this.jointed[level];
     if (!made) {
-      const a = this.art(level);
+      const a = this.making(level).get();
       const { limbs } = a.quad;
       made = {
         body: this.pool(a.body),
@@ -65,7 +80,7 @@ export class CaninePools {
     if (make === 'distant') {
       this.distant ??= {
         trunk: this.pool(this.trunk()),
-        whole: this.pool(this.art('far').quad.limbs.whole, 16),
+        whole: this.pool(this.making('far').get().quad.limbs.whole, 16),
       };
       // (Its back is stiff at this size, but its head keeps its level.)
       this.distant.trunk.push(m.body, bend.head);

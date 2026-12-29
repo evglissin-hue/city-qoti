@@ -9,6 +9,7 @@
 import { Matrix4, type BufferGeometry } from 'three';
 import { flexPoint, newFlex, setJoint, setNape, type Flex } from '../flex';
 import type { V3 } from '../geometry';
+import { Makings, type Making, type Steps } from '../making';
 import type { AnimalLevel } from './animals';
 import {
   bead,
@@ -256,7 +257,10 @@ const COCK_BODY: readonly BirdRow[] = [
 ];
 
 /** A hen or her cock. */
-function hen(coat: number, near: boolean, cock: boolean): FowlArt {
+/** The ground a hen covers in a step of each foot (tiles). */
+export const HEN_STRIDE = 0.068;
+
+function* hen(coat: number, near: boolean, cock: boolean): Steps<FowlArt> {
   const c = cock ? COCK : HENS[coat % HENS.length]!;
   const k = cock ? 1.22 : 1;
   const h = new Pelt(0.13 * k);
@@ -277,7 +281,7 @@ function hen(coat: number, near: boolean, cock: boolean): FowlArt {
       p,
     );
   h.wear('feather');
-  h.form(body, {
+  yield* h.forming(body, {
     rings: near ? 7 : 4,
     // (His cape and his tail lie over most of him.)
     seg: near ? (cock ? 9 : 10) : 6,
@@ -286,7 +290,8 @@ function hen(coat: number, near: boolean, cock: boolean): FowlArt {
     plumb: UP,
     paint,
   });
-  foldedWings(h, body, near, {
+  yield;
+  yield* foldedWings(h, body, near, {
     from: 5.1,
     to: 1.0,
     top: [0.95, 0.7, 0.62, 0.62, 0.72],
@@ -298,6 +303,7 @@ function hen(coat: number, near: boolean, cock: boolean): FowlArt {
   });
   // The tail: a tent of feathers held up behind, and the cock's sickles arched over it.
   const root: V3 = [0, (0.074 + up) * k, -0.041 * k];
+  yield;
   for (const s of near ? [-1, 1] : [1])
     tailFan(h, near, {
       root: [near ? s * 0.0042 * k : 0, root[1], root[2]],
@@ -358,7 +364,8 @@ function hen(coat: number, near: boolean, cock: boolean): FowlArt {
     k,
   );
   const [hy, hz] = [(0.1125 + up * 2.6) * k, 0.0466 * k];
-  h.form(neck, {
+  yield;
+  yield* h.forming(neck, {
     // (Far off, the head is the end of it.)
     rings: near ? 5 : [0, 1.6, 2.6, 4],
     seg: near ? 9 : 5,
@@ -413,6 +420,7 @@ function hen(coat: number, near: boolean, cock: boolean): FowlArt {
         COMB,
       );
   }
+  yield;
   bill(
     h,
     near,
@@ -473,6 +481,7 @@ function hen(coat: number, near: boolean, cock: boolean): FowlArt {
     }
   // The down at the top of her legs is part of her, not of the leg: so one leg does for hens of every coat.
   h.wear('feather');
+  yield;
   for (const s of near ? [-1, 1] : [])
     h.ball(
       [s * 0.0142 * k, 0.0355 * k, 0.0005],
@@ -484,6 +493,7 @@ function hen(coat: number, near: boolean, cock: boolean): FowlArt {
   const length = (cock ? 0.0445 : 0.04) * k;
   const bones = birdLeg(length, length * 0.52, 0.0065 * k, 0.0015 * k);
   const leg = new Pelt(0.13 * k, length);
+  yield;
   legForm(leg, near, bones, {
     r: 0.0027 * k,
     thigh: [0, 0, 0],
@@ -495,6 +505,7 @@ function hen(coat: number, near: boolean, cock: boolean): FowlArt {
   const [py, pz] = [(0.107 + up * 2.4) * k, 0.0425 * k];
   const line = { ...at, length: Math.hypot(py - at.y, pz - at.z), way: Math.atan2(py - at.y, pz - at.z) };
   const hip: V3 = [0.0135 * k, length, 0.0005];
+  yield;
   return {
     body: h.build(),
     leg: leg.build(),
@@ -502,7 +513,7 @@ function hen(coat: number, near: boolean, cock: boolean): FowlArt {
     hip,
     length,
     bones,
-    stride: 0.068 * k,
+    stride: HEN_STRIDE * k,
     pace: 0.11,
     peck: peckOf(line, [length, hip[2]], [0, hy - 0.0042 * k, hz + 0.0225 * k], 0.86, 0.1, 0.2),
     thrust: 0.0095 * k,
@@ -511,14 +522,14 @@ function hen(coat: number, near: boolean, cock: boolean): FowlArt {
 }
 
 /** A chick or a gosling: a ball of down with a bill, on legs too fine to see from any distance. */
-function fluff(near: boolean, goose: boolean): FowlArt {
+function* fluff(near: boolean, goose: boolean): Steps<FowlArt> {
   const k = goose ? 1.35 : 1;
   const down = goose ? 0xd9cf8a : 0xf3d36a;
   const back = goose ? 0x9a9660 : 0xe3b956;
   const h = new Pelt(0.06);
   const paint: Paint = (_p, n) => tone(down, back, 0.8 * step(0.35, 0.95, n[1]));
   h.wear('fleece');
-  h.form(
+  yield* h.forming(
     birdRows(
       [
         [-0.015, 0.03, 0.0195, 0.025, 0.0062],
@@ -531,7 +542,8 @@ function fluff(near: boolean, goose: boolean): FowlArt {
     { rings: near ? 5 : 3, seg: near ? 9 : 5, ends: [0.004 * k, 0.004 * k], bands: 1, plumb: UP, paint },
   );
   const [hy, hz] = [(goose ? 0.0425 : 0.0395) * k, 0.0128 * k];
-  h.form(
+  yield;
+  yield* h.forming(
     neckRows(
       [
         [0.0265, 0.0072, 0.0086, 0.0086, 0.0086],
@@ -541,7 +553,9 @@ function fluff(near: boolean, goose: boolean): FowlArt {
     ),
     { rings: [0, 1], seg: near ? 7 : 4, ends: [0, 0.003 * k], bands: 1, paint },
   );
+  yield;
   h.ball([0, hy, hz], [0.0092 * k, 0.009 * k, 0.0102 * k], near ? 8 : 5, near ? 5 : 3, paint);
+  yield;
   bill(
     h,
     near,
@@ -559,6 +573,7 @@ function fluff(near: boolean, goose: boolean): FowlArt {
   const length = 0.0135 * k;
   const bones = birdLeg(length, length * 0.5, 0.0016 * k);
   const leg = new Pelt(0.06, length);
+  yield;
   legForm(leg, false, bones, {
     r: 0.0013 * k,
     thigh: [0, 0, 0],
@@ -569,6 +584,7 @@ function fluff(near: boolean, goose: boolean): FowlArt {
   });
   const at = { y: 0.027 * k, z: 0.006 * k };
   const line = { ...at, length: 0.0105 * k, way: 1.05 };
+  yield;
   return {
     body: h.build(),
     leg: leg.build(),
@@ -600,13 +616,13 @@ const GOOSE_BODY: readonly BirdRow[] = [
   [0.082, 0.144, 0.096, 0.121, 0.021],
 ];
 
-function goose(coat: number, near: boolean): FowlArt {
+function* goose(coat: number, near: boolean): Steps<FowlArt> {
   const c = GEESE[coat % GEESE.length]!;
   const gray = coat % GEESE.length === 1;
   const h = new Pelt(0.27);
   const body = birdRows(GOOSE_BODY);
   h.wear('feather');
-  h.form(body, {
+  yield* h.forming(body, {
     rings: near ? 8 : 4,
     seg: near ? 11 : 6,
     ends: [0.014, 0.013],
@@ -620,7 +636,8 @@ function goose(coat: number, near: boolean): FowlArt {
         0.85 * step(-0.055, -0.1, p[2]) * step(0.3, -0.4, n[1]),
       ),
   });
-  foldedWings(h, body, near, {
+  yield;
+  yield* foldedWings(h, body, near, {
     from: 5.0,
     to: 0.55,
     top: [0.95, 0.62, 0.42, 0.36, 0.42],
@@ -635,6 +652,7 @@ function goose(coat: number, near: boolean): FowlArt {
   });
   // The tail, short and square, a little up.
   h.wear('feather');
+  yield;
   tailFan(h, near, {
     root: [0, 0.128, -0.112],
     way: [0, 0.32, -0.95],
@@ -660,13 +678,15 @@ function goose(coat: number, near: boolean): FowlArt {
   ]);
   // (Its neck is velvet, not tiles.)
   h.wear('hide');
-  h.form(neck, {
+  yield;
+  yield* h.forming(neck, {
     rings: near ? 9 : [0, 1.6, 3.6, 6],
     seg: near ? 8 : 5,
     ends: [0, 0.006],
     bands: 1,
     paint: (p, n) => tone(tone(c.neck, c.edge, 0.35 * step(0, -0.9, n[1])), c.body, step(0.17, 0.12, p[1])),
   });
+  yield;
   bill(
     h,
     near,
@@ -694,6 +714,7 @@ function goose(coat: number, near: boolean): FowlArt {
   const length = 0.066;
   const bones = birdLeg(length, 0.035, 0.013, 0.002);
   const leg = new Pelt(0.27, length);
+  yield;
   legForm(leg, near, bones, {
     r: 0.0052,
     thigh: [0.021, 0.018, 0.024],
@@ -708,6 +729,7 @@ function goose(coat: number, near: boolean): FowlArt {
     length: Math.hypot(0.239 - at.y, 0.0825 - at.z),
     way: Math.atan2(0.239 - at.y, 0.0825 - at.z),
   };
+  yield;
   return {
     body: h.build(),
     leg: leg.build(),
@@ -723,22 +745,20 @@ function goose(coat: number, near: boolean): FowlArt {
   };
 }
 
-const built = new Map<string, FowlArt>();
+const FOWL = new Makings(
+  (kind: FowlKind, coat: number, level: AnimalLevel) => `${kind}:${coat}:${level}`,
+  (kind, coat, level) =>
+    kind === 'goose'
+      ? goose(coat, level === 'near')
+      : kind === 'chick' || kind === 'gosling'
+        ? fluff(level === 'near', kind === 'gosling')
+        : hen(coat, level === 'near', kind === 'cock'),
+);
+
+/** The making of what `fowlArt` gives, for whoever has a moment to spare for it. */
+export const fowlMaking = (kind: FowlKind, coat = 0, level: AnimalLevel = 'far'): Making<FowlArt> =>
+  FOWL.of(kind, kind === 'hen' ? coat % HENS.length : kind === 'goose' ? coat % GEESE.length : 0, level);
 
 /** A bird of the yard at a make, built once: `coat` picks a hen's plumage (0 to 3) or a goose's (0 white, 1 gray). */
-export function fowlArt(kind: FowlKind, coat = 0, level: AnimalLevel = 'far'): FowlArt {
-  const c = kind === 'hen' ? coat % HENS.length : kind === 'goose' ? coat % GEESE.length : 0;
-  const key = `${kind}:${c}:${level}`;
-  let a = built.get(key);
-  if (!a) {
-    const near = level === 'near';
-    a =
-      kind === 'goose'
-        ? goose(c, near)
-        : kind === 'chick' || kind === 'gosling'
-          ? fluff(near, kind === 'gosling')
-          : hen(c, near, kind === 'cock');
-    built.set(key, a);
-  }
-  return a;
-}
+export const fowlArt = (kind: FowlKind, coat = 0, level: AnimalLevel = 'far'): FowlArt =>
+  fowlMaking(kind, coat, level).get();

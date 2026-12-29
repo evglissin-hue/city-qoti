@@ -30,6 +30,8 @@ export class FramePool {
   mesh: InstancedMesh;
   n = 0;
   private bends!: [InstancedBufferAttribute, InstancedBufferAttribute];
+  /** It has been in a picture: until then it is shown with nobody in it, for the graphics card to have its shape in time. */
+  private seen = false;
   /** Whether anything in it was bent this frame, and the last: only then are the bends uploaded. */
   private bent = false;
   private wasBent = false;
@@ -70,6 +72,13 @@ export class FramePool {
     writeFlex(this.bends[0].array as Float32Array, this.bends[1].array as Float32Array, this.n, flex);
     if (flex) this.bent = true;
     this.n++;
+  }
+
+  /** Whether to show it, for a layer that hides the pools with nobody in them (asked once a frame, after `finish`). */
+  get shown(): boolean {
+    const first = !this.seen;
+    this.seen = true;
+    return this.n > 0 || first;
   }
 
   begin(): void {

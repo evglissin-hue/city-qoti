@@ -10,6 +10,7 @@
 import { Color, Matrix4, type BufferGeometry } from 'three';
 import { flexMatrix, newFlex, setWhip } from '../flex';
 import type { V3 } from '../geometry';
+import type { Steps } from '../making';
 import {
   bendBack,
   newQuadPose,
@@ -134,14 +135,14 @@ const BIB: Mark = {
   paint: CREAM,
 };
 
-function bodyPart(level: AnimalLevel): BufferGeometry {
+function* bodyPart(level: AnimalLevel): Steps<BufferGeometry> {
   const near = level === 'near';
   const h = new Hide(0.22).wear('hair');
   const paint: Paint = (_p, n) => {
     const top = tone(RED, RUST, 0.7 * step(0.3, 0.98, n[1]));
     return tone(tone(top, PALE, 0.6 * step(0.3, -0.4, n[1])), CREAM, 0.75 * step(-0.55, -0.95, n[1]));
   };
-  TRUNK.skin(h, {
+  yield* TRUNK.skinning(h, {
     spine: [
       [0, 0.157, -0.084],
       [0, 0.159, -0.03],
@@ -154,10 +155,11 @@ function bodyPart(level: AnimalLevel): BufferGeometry {
     marks: [BIB],
     fold: 0.02,
   });
+  yield;
   return fineCoat(h.build(), GRAIN);
 }
 
-function headPart(level: AnimalLevel): BufferGeometry {
+function* headPart(level: AnimalLevel): Steps<BufferGeometry> {
   const near = level === 'near';
   const h = new Hide(0.22).wear('hair');
   const paint: Paint = (p, n) => {
@@ -174,7 +176,7 @@ function headPart(level: AnimalLevel): BufferGeometry {
     );
     return tone(hex, SOOT, 0.55 * step(0.0036, 0.0012, line) * (near ? 1 : 0));
   };
-  HEAD.skin(h, {
+  yield* HEAD.skinning(h, {
     spine: [
       [0, 0.166, 0.069],
       [0, 0.1875, 0.095],
@@ -202,6 +204,7 @@ function headPart(level: AnimalLevel): BufferGeometry {
   h.wear('warm');
   h.ball([0, 0.1998, 0.181], [0.0046, 0.0038, 0.0042], near ? 8 : 4, near ? 5 : 2, 0x1f1817);
   for (const s of [-1, 1]) {
+    yield;
     // Tall ears, black velvet behind and pale within.
     leaf(h, {
       long: 0.045,
@@ -254,13 +257,14 @@ function headPart(level: AnimalLevel): BufferGeometry {
       0x6e3a22,
     );
   }
+  yield;
   return fineCoat(h.build(), GRAIN);
 }
 
-function brushPart(level: AnimalLevel): BufferGeometry {
+function* brushPart(level: AnimalLevel): Steps<BufferGeometry> {
   const near = level === 'near';
   const h = new Hide(0.22, 0.15).wear('fur');
-  BRUSH.skin(h, {
+  yield* BRUSH.skinning(h, {
     spine: [
       [0, 0, 0.004],
       [0, 0, -0.05],
@@ -285,13 +289,14 @@ function brushPart(level: AnimalLevel): BufferGeometry {
     ],
     shade: 0.2,
   });
+  yield;
   return fineCoat(h.build(), GRAIN);
 }
 
-function shankPart(level: AnimalLevel): BufferGeometry {
+function* shankPart(level: AnimalLevel): Steps<BufferGeometry> {
   const near = level === 'near';
   const h = new Hide(0.22, FORE.lower).wear('hide');
-  SHANK.skin(h, {
+  yield* SHANK.skinning(h, {
     spine: [
       [0, 0.002, 0],
       [0, -0.028, 0],
@@ -315,17 +320,21 @@ function shankPart(level: AnimalLevel): BufferGeometry {
       [0.0046, 0.0128],
     ] as const)
       h.ball([x, -0.0634, z], [0.0023, 0.0036, 0.0042], 5, 3, 0x3a2e2a);
+  yield;
   return fineCoat(h.build(), GRAIN);
 }
 
 /** The fox's parts at a make. `stick` is the kinds' shared one: the arms and thighs, and far the whole leg. */
-export function foxArt(level: AnimalLevel, stick: BufferGeometry): WildArt {
-  const body = bodyPart(level);
-  const head = headPart(level);
-  const brush = brushPart(level);
+export function* foxArt(level: AnimalLevel, stick: BufferGeometry): Steps<WildArt> {
+  const body = yield* bodyPart(level);
+  yield;
+  const head = yield* headPart(level);
+  yield;
+  const brush = yield* brushPart(level);
+  yield;
   const near = level === 'near';
   // (Far, a leg is two sticks.)
-  const lower = near ? shankPart(level) : stick;
+  const lower = near ? yield* shankPart(level) : stick;
   const limbs: QuadLimbs = {
     upperFore: stick,
     upperHind: stick,

@@ -4,9 +4,10 @@
 //
 // Everything comes out as the kit's own attributes (position, normal, color, glow, surface), plain
 // surface, so a part joins the pools the beasts were always drawn in.
-import { BufferGeometry, Color, Float32BufferAttribute, SRGBColorSpace, Uint8BufferAttribute } from 'three';
+import { Box3, BufferAttribute, BufferGeometry, Color, Sphere, SRGBColorSpace, Vector3 } from 'three';
 import { MOVER } from '../flex';
 import type { V3 } from '../geometry';
+import type { Steps } from '../making';
 import { COAT, type CoatKind } from '../surface';
 
 /** A paint at a point of a skin: one color, or one by the place and the way it faces. */
@@ -78,9 +79,28 @@ const TAU = Math.PI * 2;
 const c0 = new Color();
 /** Each of the 256 steps of a hex color as light (a beast is some fifty thousand mixed colors: this is most of them). */
 const LIGHT = Float64Array.from({ length: 256 }, (_, i) => c0.setRGB(i / 255, 0, 0, SRGBColorSpace).r);
+/** The least light that is a step of a hex color, for each of the 256; and the step a 4096th of the way up the light is at. */
+const EDGE = Float64Array.from({ length: 257 }, (_, i) => {
+  const s = (i - 0.5) / 255;
+  return i === 0
+    ? -1
+    : i === 256
+      ? Infinity
+      : s < 0.04045
+        ? s / 12.92
+        : ((s + 0.055) / 1.055) ** (1 / 0.41666);
+});
+const FROM = Uint8Array.from({ length: 4097 }, (_, i) => {
+  let h = 0;
+  while (EDGE[h + 1]! <= i / 4096) h++;
+  return h;
+});
+/** Light as a step of a hex color (a power a mixed color is a third of what painting a beast costs, so it is looked up). */
 const hexOf = (c: number): number => {
-  const s = c < 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 0.41666) - 0.055;
-  return Math.round(Math.min(1, Math.max(0, s)) * 255);
+  if (c >= 1) return 255;
+  let h = c > 0 ? FROM[(c * 4096) | 0]! : 0;
+  while (c >= EDGE[h + 1]!) h++;
+  return h;
 };
 
 export const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -91,8 +111,8 @@ export const cross = (a: V3, b: V3): V3 => [
   a[2] * b[0] - a[0] * b[2],
   a[0] * b[1] - a[1] * b[0],
 ];
-export const norm = (v: V3): V3 => {
-  const l = Math.sqrt(dot(v, v)) || 1;
+export const norm = (v: Readonly<V3>): V3 => {
+  const l = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) || 1;
   return [v[0] / l, v[1] / l, v[2] / l];
 };
 export const lerp3 = (a: V3, b: V3, t: number): V3 => [
@@ -115,12 +135,12 @@ export const bump = (x: number, at: number, w: number): number => {
 export function tone(a: number, b: number, t: number): number {
   if (t <= 0 || a === b) return a;
   if (t >= 1) return b;
-  const mix = (s: number): number => {
-    const [x, y] = [LIGHT[(a >> s) & 255]!, LIGHT[(b >> s) & 255]!];
-    return hexOf(x + (y - x) * t) << s;
-  };
-  return mix(16) | mix(8) | mix(0);
+  return (mixed(a >> 16, b >> 16, t) << 16) | (mixed(a >> 8, b >> 8, t) << 8) | mixed(a, b, t);
 }
+const mixed = (a: number, b: number, t: number): number => {
+  const x = LIGHT[a & 255]!;
+  return hexOf(x + (LIGHT[b & 255]! - x) * t);
+};
 
 /** A smooth value in space, about -1 to 1: where a patch lies on a hide. Its own by `seed`. */
 export function blots(seed: number, scale: number): (p: V3) => number {
@@ -167,11 +187,54 @@ export function ringsAt(rings: readonly Ring[], n: number): Ring[] {
   });
 }
 
-/** A corner of a skin: where it is, the way it faces, and how deep in a hollow it lies (0 in the open to 1). */
+/**
+ * A corner of a skin: where it is, the way it faces, and how deep in a hollow it lies (0 in the open to 1). It keeps the
+ * last color it was given and where it lies to the last markings, for each of the six faces round it asks the same.
+ */
 export interface Corner {
   p: V3;
   n: V3;
   s?: number;
+  /** Its way out is one long. */
+  unit?: boolean;
+  by?: Paint;
+  hex?: number;
+  marks?: readonly Mark[];
+  at?: number[];
+}
+
+/** Numbers put down one after another, as many as come. */
+class Row {
+  a = new Float32Array(1536);
+  n = 0;
+  put(x: number, y: number, z: number): void {
+    if (this.n + 3 > this.a.length) this.grow(this.n + 3);
+    this.a[this.n++] = x;
+    this.a[this.n++] = y;
+    this.a[this.n++] = z;
+  }
+  take(list: ArrayLike<number>): void {
+    if (this.n + list.length > this.a.length) this.grow(this.n + list.length);
+    this.a.set(list, this.n);
+    this.n += list.length;
+  }
+  private grow(least: number): void {
+    const was = this.a;
+    this.a = new Float32Array(Math.max(least, was.length * 2));
+    this.a.set(was);
+  }
+  attribute(): BufferAttribute {
+    return new BufferAttribute(this.a.slice(0, this.n), 3);
+  }
+}
+
+/** Where a corner lies to one of its skin's markings (above nought in it). */
+function lies(q: Corner, marks: readonly Mark[], m: number): number {
+  if (q.marks !== marks) {
+    q.marks = marks;
+    q.at = [];
+  }
+  return (q.at![m] ??= marks[m]!.at(q.p, q.n));
 }
 
 /** What a hollow does to a color: cooler and a little violet, as shade is everywhere in the valley. */
@@ -179,9 +242,9 @@ const HOLLOW: V3 = [0.52, 0.46, 0.6];
 
 /** A part of a beast while it is painted. */
 export class Hide {
-  private readonly pos: number[] = [];
-  private readonly nor: number[] = [];
-  private readonly col: number[] = [];
+  private readonly pos = new Row();
+  private readonly nor = new Row();
+  private readonly col = new Row();
   private readonly worn: number[] = [];
   private kind: number = COAT.warm;
   private far: ((p: V3) => number) | null = null;
@@ -206,6 +269,13 @@ export class Hide {
     return this;
   }
 
+  /** The same for what is laid in steps (nobody else draws on a hide while it is being made). */
+  *stirring(far: (p: V3) => number, draw: Steps<unknown>): Steps<void> {
+    this.far = far;
+    yield* draw;
+    this.far = null;
+  }
+
   /** The step of a surface id a corner of what moves has over its coat. */
   private step(p: V3): number {
     const k = this.far?.(p) ?? 0;
@@ -222,7 +292,7 @@ export class Hide {
   ) {}
 
   get triangles(): number {
-    return this.pos.length / 9;
+    return this.pos.n / 9;
   }
 
   /** Where things are drawn now: `k` times their size, with `from` on `to`. */
@@ -240,20 +310,44 @@ export class Hide {
     return this;
   }
 
+  /** The same for what is drawn in steps. */
+  *placing(k: number, from: V3, to: V3, draw: Steps<unknown>): Steps<void> {
+    const was = this.put;
+    this.put = { k, from, to };
+    yield* draw;
+    this.put = was;
+  }
+
   private corner(p: V3, way: V3, paint: Paint, s = 0): void {
     const n = norm(way);
-    const hex = typeof paint === 'number' ? paint : paint(p, n);
+    this.dot(p, n, typeof paint === 'number' ? paint : paint(p, n), s);
+  }
+
+  /** The same for a corner of a skin, whose color is asked for once. */
+  private round(q: Corner, paint: Paint): void {
+    if (!q.unit) {
+      q.n = norm(q.n);
+      q.unit = true;
+    }
+    if (typeof paint !== 'number' && q.by !== paint) {
+      q.hex = paint(q.p, q.n);
+      q.by = paint;
+    }
+    this.dot(q.p, q.n, typeof paint === 'number' ? paint : q.hex!, q.s ?? 0);
+  }
+
+  private dot(p: V3, n: V3, hex: number, s: number): void {
     const r = LIGHT[(hex >> 16) & 255]! * (1 + (HOLLOW[0] - 1) * s);
     const g = LIGHT[(hex >> 8) & 255]! * (1 + (HOLLOW[1] - 1) * s);
     const b = LIGHT[hex & 255]! * (1 + (HOLLOW[2] - 1) * s);
-    this.worn.push(this.kind + this.step(p));
+    this.worn.push(this.kind + (this.far ? this.step(p) : 0));
     if (this.put) p = add(this.put.to, sub(p, this.put.from), this.put.k);
     const y = p[1] + this.ground;
     let k = 0.84 + 0.16 * Math.min(1, Math.max(0, y / (this.height * 0.45)));
     k *= 1 + 0.035 * step(0.3, 0.9, n[1]) - 0.13 * step(-0.25, -0.9, n[1]);
-    this.pos.push(p[0], p[1], p[2]);
-    this.nor.push(n[0], n[1], n[2]);
-    this.col.push(Math.min(1, r * k), Math.min(1, g * k), Math.min(1, b * k));
+    this.pos.put(p[0], p[1], p[2]);
+    this.nor.put(n[0], n[1], n[2]);
+    this.col.put(Math.min(1, r * k), Math.min(1, g * k), Math.min(1, b * k));
   }
 
   /** One triangle of a skin made elsewhere (form.ts), a normal and a shade at each corner, `marks` cut into it. */
@@ -264,19 +358,17 @@ export class Hide {
 
   /** One triangle, wound so that it faces the way its normals point; `marks` cut it. */
   protected face(a: Corner, b: Corner, c: Corner, paint: Paint, marks?: readonly Mark[], m = 0): void {
-    if (marks && m < marks.length) {
+    for (; marks && m < marks.length; m++) {
       const mark = marks[m]!;
-      const f = [a, b, c].map((q) => mark.at(q.p, q.n));
-      const inside = f.filter((v) => v > 0).length;
-      if (inside === 3) return this.face(a, b, c, mark.paint, marks, m + 1);
-      if (inside === 0) return this.face(a, b, c, paint, marks, m + 1);
+      const ina = lies(a, marks, m) > 0;
+      const inb = lies(b, marks, m) > 0;
+      const inc = lies(c, marks, m) > 0;
+      const inside = (ina ? 1 : 0) + (inb ? 1 : 0) + (inc ? 1 : 0);
+      if (inside === 3) paint = mark.paint;
+      if (inside === 0 || inside === 3) continue;
       // The corner alone on its side of the edge, and the two edges the marking crosses.
-      const odd = f.findIndex((v) => v > 0 === (inside === 1));
-      const [p, q, r] = [
-        [a, b, c],
-        [b, c, a],
-        [c, a, b],
-      ][odd]! as [Corner, Corner, Corner];
+      const one = inside === 1;
+      const [p, q, r] = ina === one ? [a, b, c] : inb === one ? [b, c, a] : [c, a, b];
       const pq = cutAt(p, q, mark);
       const pr = cutAt(p, r, mark);
       const [own, rest] = inside === 1 ? [mark.paint, paint] : [paint, mark.paint];
@@ -285,10 +377,22 @@ export class Hide {
       this.face(pq, r, pr, rest, marks, m + 1);
       return;
     }
-    const g = cross(sub(b.p, a.p), sub(c.p, a.p));
-    if (dot(g, g) < 1e-16) return;
-    const flip = dot(g, a.n) + dot(g, b.n) + dot(g, c.n) < 0;
-    for (const q of flip ? [a, c, b] : [a, b, c]) this.corner(q.p, q.n, paint, q.s);
+    const [o, u, v] = [a.p, b.p, c.p];
+    const ux = u[0] - o[0];
+    const uy = u[1] - o[1];
+    const uz = u[2] - o[2];
+    const vx = v[0] - o[0];
+    const vy = v[1] - o[1];
+    const vz = v[2] - o[2];
+    const gx = uy * vz - uz * vy;
+    const gy = uz * vx - ux * vz;
+    const gz = ux * vy - uy * vx;
+    if (gx * gx + gy * gy + gz * gz < 1e-16) return;
+    const [i, j, k] = [a.n, b.n, c.n];
+    const flip = gx * (i[0] + j[0] + k[0]) + gy * (i[1] + j[1] + k[1]) + gz * (i[2] + j[2] + k[2]) < 0;
+    this.round(a, paint);
+    this.round(flip ? c : b, paint);
+    this.round(flip ? b : c, paint);
   }
 
   /** A flat triangle facing `out` (its own normal). */
@@ -356,10 +460,10 @@ export class Hide {
         put(i + 1, j1, f);
         put(i + 1, j, f);
       }
-    const corner = (i: number, j: number): Corner => ({
-      p: at[i]![j % seg]!,
-      n: norm(sums[i]![pole(i) ? 0 : j % seg]!),
-    });
+    const corners = at.map((row, i) =>
+      row.map((p, j): Corner => ({ p, n: norm(sums[i]![pole(i) ? 0 : j]!) })),
+    );
+    const corner = (i: number, j: number): Corner => corners[i]![j % seg]!;
     for (let i = 0; i < n - 1; i++) {
       const paint = o.band?.(i) ?? o.paint;
       for (let j = 0; j < seg; j++) {
@@ -665,30 +769,46 @@ export class Hide {
 
   /** Takes in a part built before, as it is (a fringe goes onto a leg that is already there). */
   take(g: BufferGeometry): this {
-    for (const [to, name] of [
-      [this.pos, 'position'],
-      [this.nor, 'normal'],
-      [this.col, 'color'],
-    ] as const)
-      for (const v of g.getAttribute(name).array) to.push(v);
+    this.pos.take(g.getAttribute('position').array);
+    this.nor.take(g.getAttribute('normal').array);
+    this.col.take(g.getAttribute('color').array);
     for (const v of g.getAttribute('surface').array) this.worn.push(v);
     return this;
+  }
+
+  /** The box and the ball round it, read straight off its numbers (three's own go by a vector a point: a part has nine thousand). */
+  private bound(g: BufferGeometry): void {
+    const { a, n } = this.pos;
+    const low = [Infinity, Infinity, Infinity];
+    const high = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < n; i += 3)
+      for (let k = 0; k < 3; k++) {
+        const v = a[i + k]!;
+        if (v < low[k]!) low[k] = v;
+        if (v > high[k]!) high[k] = v;
+      }
+    g.boundingBox = new Box3(new Vector3(...low), new Vector3(...high));
+    const c = g.boundingBox.getCenter(new Vector3());
+    let far = 0;
+    for (let i = 0; i < n; i += 3) {
+      const dx = a[i]! - c.x;
+      const dy = a[i + 1]! - c.y;
+      const dz = a[i + 2]! - c.z;
+      far = Math.max(far, dx * dx + dy * dy + dz * dz);
+    }
+    g.boundingSphere = new Sphere(c, Math.sqrt(far));
   }
 
   /** The part, with the kit's attributes: warm to the snow (surface.ts), or `cold` for a thing that is not alive. */
   build(cold = false): BufferGeometry {
     const g = new BufferGeometry();
-    const n = this.pos.length / 3;
-    g.setAttribute('position', new Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('normal', new Float32BufferAttribute(this.nor, 3));
-    g.setAttribute('color', new Float32BufferAttribute(this.col, 3));
-    g.setAttribute('glow', new Float32BufferAttribute(new Float32Array(n), 1));
-    g.setAttribute(
-      'surface',
-      new Uint8BufferAttribute(cold ? new Uint8Array(n) : Uint8Array.from(this.worn), 1),
-    );
-    g.computeBoundingBox();
-    g.computeBoundingSphere();
+    const n = this.pos.n / 3;
+    g.setAttribute('position', this.pos.attribute());
+    g.setAttribute('normal', this.nor.attribute());
+    g.setAttribute('color', this.col.attribute());
+    g.setAttribute('glow', new BufferAttribute(new Float32Array(n), 1));
+    g.setAttribute('surface', new BufferAttribute(cold ? new Uint8Array(n) : Uint8Array.from(this.worn), 1));
+    this.bound(g);
     return g;
   }
 }

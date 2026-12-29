@@ -5,6 +5,7 @@
 import type { BufferGeometry } from 'three';
 import type { DogLegs } from '../dogMotion';
 import type { V3 } from '../geometry';
+import type { Steps } from '../making';
 import type { AnimalLevel } from './animals';
 import { blots, step, tone, type Mark } from './coat';
 import { COLLIE, coatOf, HOUND, SPANIEL, TERRIER, trunkPaint, WOLF } from './dogCoat';
@@ -25,7 +26,7 @@ const UP: V3 = [0, 1, 0];
 
 type Joint = readonly [number, number];
 
-export function canineLimbs(fr: CanineFrame, level: AnimalLevel, legs: DogLegs): DogLimbs {
+export function* canineLimbs(fr: CanineFrame, level: AnimalLevel, legs: DogLegs): Steps<DogLimbs> {
   const { br, breed, coat } = fr;
   const { H } = br;
   const near = level === 'near';
@@ -83,17 +84,17 @@ export function canineLimbs(fr: CanineFrame, level: AnimalLevel, legs: DogLegs):
   const from = (list: readonly Joint[]): Joint[] => list.map(([y, z]) => [y - list[0]![0], z - list[0]![1]]);
 
   /** An upper part, and the hair behind it from one of its sections to another: a dog's breeches, the fringe of its forearm. */
-  const upper = (
+  const upper = function* (
     hind: boolean,
     form: readonly Section[],
     cuts: readonly number[],
     hair: Joint,
-  ): BufferGeometry => {
+  ): Steps<BufferGeometry> {
     const pivot = legs[hind ? 2 : 0].pivot;
     const h = new Pelt(H * 1.3, pivot[1]);
     const paint = near ? coatOn(pivot, hind) : washed(coatOn(pivot, hind));
     h.wear('hide');
-    h.form(form, {
+    yield* h.forming(form, {
       rings: cuts,
       seg: near ? SEG : hind ? 6 : 5,
       ends: [0, wr * 0.7 * H],
@@ -110,6 +111,7 @@ export function canineLimbs(fr: CanineFrame, level: AnimalLevel, legs: DogLegs):
     const ink =
       breed === COLLIE ? c.light : breed === SPANIEL ? tone(c.main, c.light, white ? 1 : 0.45) : c.main;
     const k = silk ? 1 : 0.55;
+    yield;
     h.wear('fur');
     h.fringe(
       [0, 0.25, 0.5, 0.75, 1].map(
@@ -133,7 +135,7 @@ export function canineLimbs(fr: CanineFrame, level: AnimalLevel, legs: DogLegs):
   const [a0, a1, a2] = legs[0].stand;
   const wristLean = (a1 + a2) / 2;
   const [, fe, fw] = from(br.fore) as [Joint, Joint, Joint, Joint];
-  const upperFore = upper(
+  const upperFore = yield* upper(
     false,
     [
       sec([0.14, -0.1], 0.014, 0.05, 0.05, a0 * 0.4),
@@ -153,7 +155,8 @@ export function canineLimbs(fr: CanineFrame, level: AnimalLevel, legs: DogLegs):
   const [b0, b1, b2] = legs[2].stand;
   const hockLean = (b1 + b2) * 0.45;
   const [, hk, hc] = from(br.hind) as [Joint, Joint, Joint, Joint];
-  const upperHind = upper(
+  yield;
+  const upperHind = yield* upper(
     true,
     [
       sec([0.05, -0.02], 0.012, 0.07, 0.07, b0 * 0.3),
@@ -170,7 +173,8 @@ export function canineLimbs(fr: CanineFrame, level: AnimalLevel, legs: DogLegs):
   );
 
   // Below the wrist and the hock: the pastern, and a paw of four toes.
-  const lowerOf = (hind: boolean): BufferGeometry => {
+  const lowerOf = function* (hind: boolean): Steps<BufferGeometry> {
+    yield;
     const leg = legs[hind ? 2 : 0];
     const M = leg.bones[2];
     const s2 = leg.stand[2];
@@ -202,7 +206,7 @@ export function canineLimbs(fr: CanineFrame, level: AnimalLevel, legs: DogLegs):
       return h.build();
     }
     const back = hind ? 1.45 : 1;
-    h.form(
+    yield* h.forming(
       [
         { y: 0, z: 0, w: a, up: a * (hind ? 1.02 : 1), down: a * back, lean: hind ? hockLean : wristLean },
         {
@@ -235,9 +239,10 @@ export function canineLimbs(fr: CanineFrame, level: AnimalLevel, legs: DogLegs):
         marks: paint.marks,
       },
     );
+    yield;
     const print = (list: readonly (readonly [number, number, number, number])[]): Section[] =>
       list.map(([z, y, w, up]) => ({ y: sole + r * y, z: tz + r * z, w: r * w, up: r * up, down: r * y }));
-    h.form(
+    yield* h.forming(
       print([
         [-0.45, 0.42, 0.55, 0.4],
         [0.1, 0.5, 0.88, 0.6],
@@ -272,7 +277,7 @@ export function canineLimbs(fr: CanineFrame, level: AnimalLevel, legs: DogLegs):
   const whole = new Pelt(H * 1.3, pivot[1]);
   const [, , , ft] = from(br.fore) as [Joint, Joint, Joint, Joint];
   whole.wear('hide');
-  whole.form(
+  yield* whole.forming(
     [
       sec([0, -0.08], 0.03, 0.06, 0.07, 0),
       sec(fe, fa, fa * 1.1, fa * 1.2, 0),
@@ -289,11 +294,15 @@ export function canineLimbs(fr: CanineFrame, level: AnimalLevel, legs: DogLegs):
       band: (i) => (socks && i >= (breed === COLLIE ? 0 : 1) ? sockPaint : undefined),
     },
   );
+  yield;
+  const lower = yield* lowerOf(false);
+  const lowerHind = near ? yield* lowerOf(true) : null;
+  yield;
   return {
     upperFore,
     upperHind,
-    lower: lowerOf(false),
-    lowerHind: near ? lowerOf(true) : null,
+    lower,
+    lowerHind,
     whole: whole.build(),
     built: { upperFore: legs[0].upper, upperHind: legs[2].upper, lower: legs[0].bones[2], whole: pivot[1] },
     joint: [0.055 * H, 0.075 * H],

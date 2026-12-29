@@ -43,7 +43,7 @@ import {
   rabbitHop,
   rabbitRest,
   WILD_KINDS,
-  wildArt,
+  wildMaking,
   type QuadGaitDef,
   type QuadGaitName,
   type QuadLegs,
@@ -855,6 +855,13 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
     return pl;
   }
 
+  /** A kind's parts, or its far ones while the near ones are being made; null while there is neither. */
+  function artFor(kind: WildKind, close: boolean, coat: ReturnType<typeof deerCoat>): WildArt | null {
+    const m = wildMaking(kind, close ? 'near' : 'far', coat);
+    if (ctx?.ahead?.has(m) ?? true) return m.get();
+    return close ? artFor(kind, false, coat) : null;
+  }
+
   /** Draws what the frame holds into the pools. */
   function flush(): void {
     for (let i = 0; i < frame.n; i++) poolFor(frame.geo[i]!)?.push(frame.m[i]!, frame.tint[i], frame.bend[i]);
@@ -1033,7 +1040,8 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
     for (const w of wilds) {
       const close = w.kind !== 'starling' && animalNear(w.x - camPos.x, w.z - camPos.z, camPos.y, figureNear);
       grown = wildSize(w.kind, Math.hypot(w.x - camPos.x, w.z - camPos.z, camPos.y));
-      const art = wildArt(w.kind, close ? 'near' : 'far', deerCoat(season, env.shown.day));
+      const art = artFor(w.kind, close, deerCoat(season, env.shown.day));
+      if (!art) continue;
       let fl = flights.get(w.seed);
       if (!fl && w.kind === 'heron' && env.shown.hour >= heronLeaves(w.seed)) {
         // Home over the roofs, the same way every evening, a long slow row of it.
@@ -1668,6 +1676,21 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
     },
     frame(dt) {
       return draw(dt);
+    },
+    coming() {
+      const env = ctx?.env;
+      if (!env || figureNear <= 0) return [];
+      const kinds = new Set(wilds.map((w) => w.kind));
+      kinds.delete('starling');
+      return [...kinds].map((k) => {
+        const making = wildMaking(k, 'near', deerCoat(season, env.shown.day));
+        return {
+          making,
+          ready: () => {
+            for (const g of new Set(Object.values(making.get().parts))) if (g) poolFor(g);
+          },
+        };
+      });
     },
     dispose() {
       offSpots?.();

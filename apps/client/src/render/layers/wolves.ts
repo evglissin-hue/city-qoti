@@ -16,6 +16,7 @@ import {
   poseDog,
   wolfArt,
   wolfBody,
+  wolfMaking,
   WOLF_SCALE,
   WOLF_VARIANTS,
   type DogGait,
@@ -75,8 +76,9 @@ export function wolfPoser(): WolfPoser {
       pl = new CaninePools(
         c.scene,
         c.figures ?? c.material,
-        (level) => wolfArt(v, level),
+        (level) => wolfMaking(v, level),
         () => wolfBody(v),
+        (m) => c.ahead?.has(m) ?? true,
       );
       pools.set(v, pl);
     }
@@ -89,9 +91,12 @@ export function wolfPoser(): WolfPoser {
       if (serial % 120 === 0) for (const [id, t] of tracks) if (serial - t.seen > 120) tracks.delete(id);
       for (const pl of pools.values()) pl.begin();
     },
-    draw(id, x, y, z, heading, step, dt, make) {
+    draw(id, x, y, z, heading, step, dt, asked) {
       if (!ctx) return;
       const v = id % WOLF_VARIANTS;
+      const own = poolsOf(ctx, v);
+      const make = own.at(asked);
+      if (!make) return;
       const art = wolfArt(v, make === 'near' ? 'near' : 'far');
       const { legs } = art.quad;
       let t = tracks.get(id);
@@ -128,7 +133,7 @@ export function wolfPoser(): WolfPoser {
       q.setFromAxisAngle(up, heading);
       base.compose(p.set(x, y, z), q, size.setScalar(WOLF_SCALE));
       poseDog(art, pose, look, base, mats);
-      poolsOf(ctx, v).push(make, mats);
+      own.push(make, mats);
     },
     finish() {
       for (const pl of pools.values()) pl.finish();

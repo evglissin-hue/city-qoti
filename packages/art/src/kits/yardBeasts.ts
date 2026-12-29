@@ -4,11 +4,12 @@
 // deep body with its hips showing and long hair hung from its flanks, a tail that stands up, and a look. Tile units,
 // facing +z on y 0.
 import type { V3 } from '../geometry';
+import type { Steps } from '../making';
 import { quadLeg, type QuadLegs } from '../quadGait';
 import type { AnimalArt, AnimalLevel } from './animals';
 import { add, blots, Hide, norm, step, tone, type Mark, type Paint } from './coat';
 import { brushLine, curved, hollowEar, jawed, mildEye } from './faces';
-import { both, carve, egg, lay, limb, softly, touch } from './form';
+import { both, carve, egg, lay, laying, limb, softly, touch } from './form';
 import { formedLimbs } from './limbs';
 import { onHead, stockArt, stockForms, youngOf, type Forms, type StockBuild } from './stock';
 
@@ -175,12 +176,13 @@ const PIGLET: StockBuild = {
 };
 
 /** A pig in one of its coats; `young` a piglet, all head. */
-export function pigArt(coat: number, level: AnimalLevel, young = false): AnimalArt {
+export function* pigArt(coat: number, level: AnimalLevel, young = false): Steps<AnimalArt> {
   const c = PIGS[coat % PIGS.length]!;
   const near = level === 'near';
   const b = young ? PIGLET : PIG;
   const k = young ? 0.42 : 1;
-  const f = stockForms(b, near);
+  const f = yield* stockForms(b, near);
+  yield;
   const tall = 0.24 * k;
   const [body, head, tail] = [new Hide(tall), new Hide(tall), new Hide(tall)];
   const saddle = (p: V3): number =>
@@ -197,12 +199,22 @@ export function pigArt(coat: number, level: AnimalLevel, young = false): AnimalA
   const paint: Paint = (p, n) => (mark ? tone(skin(p, n), c.dark!, 0.95 * mask(mark(p), soft)) : skin(p, n));
   const marks: Mark[] | undefined = mark ? softly(mark, soft, paint).slice(near ? 0 : 1) : undefined;
   body.wear('warm', pied);
-  lay(body, f.trunk, paint, marks, (p) => p[2] > b.root[2] && f.neckField(p[0], p[1], p[2]) < -0.02 * k);
+  yield* laying(
+    body,
+    f.trunk,
+    paint,
+    marks,
+    (p) => p[2] > b.root[2] && f.neckField(p[0], p[1], p[2]) < -0.02 * k,
+  );
+  yield;
   head.wear('warm');
-  lay(head, f.neck, paint, marks, (p) => f.headThere(p[0], p[1], p[2]) < -0.008 * k);
-  onHead(head, b, () => pigFace(head, c, near, young, f));
+  yield* laying(head, f.neck, paint, marks, (p) => f.headThere(p[0], p[1], p[2]) < -0.008 * k);
+  yield;
+  yield* onHead(head, b, pigFace(head, c, near, young, f));
+  yield;
   pigTail(tail, c, near, b, k);
-  const limbs = formedLimbs(level, b.legs, {
+  yield;
+  const limbs = yield* formedLimbs(level, b.legs, {
     measures: b.measures,
     thigh: b.thigh,
     shoulder: b.shoulder,
@@ -215,16 +227,16 @@ export function pigArt(coat: number, level: AnimalLevel, young = false): AnimalA
     hoofPaint: 0x7a5850,
     coat: 'warm',
   });
-  return stockArt(b, { body, head, tail }, limbs, pied ? 2 : undefined);
+  return yield* stockArt(b, { body, head, tail }, limbs, pied ? 2 : undefined);
 }
 
-function pigFace(
+function* pigFace(
   h: Hide,
   c: PigCoat,
   near: boolean,
   young: boolean,
   { headField: f, head: skin }: Forms,
-): void {
+): Steps<void> {
   const dark = c.marks === 'saddle' ? c.dark! : c.skin;
   const spots = blots(11, 62);
   const dabs = c.marks === 'dabs' ? (p: V3): number => (spots(p) - 0.5) * 0.02 : null;
@@ -241,10 +253,14 @@ function pigFace(
   };
   h.wear('warm');
   if (near)
-    jawed(h, [0.12, 0.236], [0.14, 0.176], () =>
-      lay(h, skin, paint, dabs ? softly(dabs, 0.002, paint) : undefined),
+    yield* jawed(
+      h,
+      [0.12, 0.236],
+      [0.14, 0.176],
+      laying(h, skin, paint, dabs ? softly(dabs, 0.002, paint) : undefined),
     );
   else lay(h, skin, paint);
+  yield;
   // The snout: a round plate, wet and pinker, with two holes in it.
   h.wear('warm');
   const fore = norm([0, -0.2, 1]);
@@ -268,6 +284,7 @@ function pigFace(
   });
   const ear = young ? 0.8 : 1;
   for (const s of [-1, 1]) {
+    yield;
     // An ear folded forward over the eye.
     const root: V3 = [s * 0.0315, 0.1965, 0.152];
     const tip: V3 = [s * (0.0315 + 0.034 * ear), 0.1965 - 0.016 * ear, 0.152 + 0.05 * ear];
@@ -514,12 +531,13 @@ const KID = youngOf(GOAT, {
 });
 
 /** A goat in one of its coats; `young` a kid, without horns or beard. */
-export function goatArt(coat: number, level: AnimalLevel, young = false): AnimalArt {
+export function* goatArt(coat: number, level: AnimalLevel, young = false): Steps<AnimalArt> {
   const c = GOATS[coat % GOATS.length]!;
   const near = level === 'near';
   const b = young ? KID : GOAT;
   const k = young ? 0.55 : 1;
-  const f = stockForms(b, near);
+  const f = yield* stockForms(b, near);
+  yield;
   const tall = 0.36 * k;
   const [body, head, tail] = [new Hide(tall), new Hide(tall), new Hide(tall)];
   const own = (_p: V3, n: V3): number => tone(c.coat, c.under, 0.75 * step(0.15, -0.8, n[1]));
@@ -528,19 +546,24 @@ export function goatArt(coat: number, level: AnimalLevel, young = false): Animal
     0.0085 * k - Math.abs(p[0]) - (n[1] < 0.3 ? 1 : 0) - step(-0.12 * k, -0.15 * k, p[2]) * 0.012 * k;
   const paint: Paint = (p, n) => tone(own(p, n), c.dark, 0.95 * mask(stripe(p, n), 0.0028 * k));
   body.wear('hair');
-  lay(
+  yield* laying(
     body,
     f.trunk,
     paint,
     near ? softly(stripe, 0.0028 * k, paint) : undefined,
     (p) => p[2] > b.root[2] && f.neckField(p[0], p[1], p[2]) < -0.016 * k,
   );
+  yield;
   if (!young && near) flankHair(body, c, f, own);
+  yield;
   head.wear('hair');
-  lay(head, f.neck, own, undefined, (p) => f.headThere(p[0], p[1], p[2]) < -0.006 * k);
-  onHead(head, b, () => goatFace(head, c, near, young, f));
+  yield* laying(head, f.neck, own, undefined, (p) => f.headThere(p[0], p[1], p[2]) < -0.006 * k);
+  yield;
+  yield* onHead(head, b, goatFace(head, c, near, young, f));
+  yield;
   goatTail(tail, c, near, b, k);
-  const limbs = formedLimbs(level, b.legs, {
+  yield;
+  const limbs = yield* formedLimbs(level, b.legs, {
     measures: b.measures,
     thigh: b.thigh,
     shoulder: b.shoulder,
@@ -551,7 +574,7 @@ export function goatArt(coat: number, level: AnimalLevel, young = false): Animal
     lower: c.dark,
     hoofPaint: 0x3f3431,
   });
-  return stockArt(b, { body, head, tail }, limbs);
+  return yield* stockArt(b, { body, head, tail }, limbs);
 }
 
 /**
@@ -601,13 +624,13 @@ function flankHair(h: Hide, c: GoatCoat, { light }: Forms, own: (p: V3, n: V3) =
   }
 }
 
-function goatFace(
+function* goatFace(
   h: Hide,
   c: GoatCoat,
   near: boolean,
   young: boolean,
   { headField: f, head: skin }: Forms,
-): void {
+): Steps<void> {
   const along = (p: V3): number => ((p[2] - 0.146) * 0.87 - (p[1] - 0.394) * 0.5) / 0.137;
   // A band from the eye to the lip each side.
   const band = (p: V3, n: V3): number =>
@@ -622,9 +645,11 @@ function goatFace(
     return tone(o, tone(c.under, 0xd9a89c, 0.5), 0.9 * mask(along(p) - 0.9, 0.07));
   };
   h.wear('hide');
-  if (near) jawed(h, [0.33, 0.244], [0.362, 0.188], () => lay(h, skin, paint, softly(band, 0.0018, paint)));
+  if (near)
+    yield* jawed(h, [0.33, 0.244], [0.362, 0.188], laying(h, skin, paint, softly(band, 0.0018, paint)));
   else lay(h, skin, paint);
   for (const s of [-1, 1]) {
+    yield;
     const root: V3 = [s * 0.0225, 0.3905, 0.158];
     const tip: V3 = [s * 0.075, young ? 0.386 : 0.374, 0.166];
     h.wear('hide');

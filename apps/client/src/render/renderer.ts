@@ -62,6 +62,7 @@ const WALK_ANIMS: ReadonlySet<number> = new Set([
 ]);
 import type { Mirror } from '../state/mirror';
 import type { CaptureOptions, EntityPick, Ghost, RenderApi, TilePick } from './api';
+import { Ahead, type Coming } from './ahead';
 import { bubblesFor, overlayKindFor } from './bubbles';
 import { fpToWorld, levelY } from './coords';
 import { groundY } from './surface';
@@ -325,6 +326,8 @@ export class Renderer implements RenderApi {
   private readonly sampleDir = new Vector3();
   private readonly sampleEye = new Vector3();
   private readonly sampleColor = new Color();
+  /** Who makes what the beasts are drawn from in the moments between frames. */
+  readonly ahead = new Ahead();
   /** The static-change counters (statics.ts): the still frame's and the shadow map's. */
   private readonly statics = new StaticRevisions();
   /** When shadows last rendered (ms). */
@@ -467,6 +470,7 @@ export class Renderer implements RenderApi {
           moving ? this.invalidate() : this.invalidateStatic(layer.id, layer.shadowless === true),
         camera: this.camera,
         env: this.env,
+        ahead: this.ahead,
       });
     }
     this.layer<EffectsLayer>('effects').setSmoke(QUALITY_PRESETS[quality].ambientMotion);
@@ -1126,6 +1130,14 @@ export class Renderer implements RenderApi {
     this.covered = on;
   }
 
+  /** What the layers will want before long (render/ahead.ts). */
+  private readonly coming = (): Coming[] => this.layers.flatMap((l) => l.coming?.() ?? []);
+
+  /** Makes everything the beasts near the eye are drawn from now, and does not wait for idle moments (pictures). */
+  makeAhead(): void {
+    this.ahead.finish(this.coming());
+  }
+
   private readonly loop = (): void => {
     this.raf = requestAnimationFrame(this.loop);
     const now = performance.now();
@@ -1179,6 +1191,9 @@ export class Renderer implements RenderApi {
     this.lean.setWeatherFrame(thunder.glow, this.env.sky.value, this.env.time.value, thunder.flash);
     if (this.env.fog.value > 0 && this.env.motion) dirty = true;
     this.drawLean(now, dirty, resting);
+    // With a picture on the screen there may be a moment to spare for what the next ones will want.
+    if (this.stats.drawn > 0)
+      this.ahead.frame(this.statics.revision, this.env.town.holds ? this.coming : null);
     this.stats.gpuMs = this.gpuTimer.ms;
     // The frame's interval and what it drew, for the frame-time sampler (app/frameSampler.ts).
     if (this.frameSink) {

@@ -19,6 +19,7 @@
 import { BufferGeometry, Float32BufferAttribute, Matrix4, Quaternion, Uint8BufferAttribute } from 'three';
 import { flexMatrix, flexPoint, newFlex, setJoint, setNape, setWhip, type Flex } from '../flex';
 import type { V3 } from '../geometry';
+import { Makings, type Making, type Steps } from '../making';
 import { quadCenter, quadPivot, restFoot, type QV } from '../quadGait';
 import {
   dogLeg,
@@ -502,7 +503,7 @@ const TAILS: Record<Tail, number> = {
   wolf: Math.PI + 1.12,
 };
 
-function canine(breed: number, coat: number, level: AnimalLevel): DogArt {
+function* canine(breed: number, coat: number, level: AnimalLevel): Steps<DogArt> {
   const fr = frameOf(breed, coat);
   const { br, hl } = fr;
   const { H } = br;
@@ -519,7 +520,16 @@ function canine(breed: number, coat: number, level: AnimalLevel): DogArt {
     });
   const [fx, hx] = br.stance;
   const legs: DogLegs = [leg(fx, false), leg(-fx, false), leg(hx, true), leg(-hx, true)];
-  const limbs = canineLimbs(fr, level, legs);
+  const limbs = yield* canineLimbs(fr, level, legs);
+  yield;
+  const body = yield* canineBody(fr, level);
+  yield;
+  const head = yield* canineHead(fr, level, !near);
+  yield;
+  const ears = near ? yield* canineEars(fr) : null;
+  yield;
+  const tail = yield* canineTail(fr, level);
+  yield;
   const ear = EARS[br.ears];
   const line: V3 = [0, fr.neckTop[1] - fr.neckBase[1], fr.neckTop[2] - fr.neckBase[2]];
   const earRoot: V3 = [
@@ -528,10 +538,10 @@ function canine(breed: number, coat: number, level: AnimalLevel): DogArt {
     fr.o[2] + (fr.f[2] * ear.at[0] + fr.u[2] * ear.at[1]) * hl,
   ];
   return {
-    body: canineBody(fr, level),
-    head: canineHead(fr, level, !near),
-    ears: near ? canineEars(fr) : null,
-    tail: canineTail(fr, level),
+    body,
+    head,
+    ears,
+    tail,
     leg: limbs.whole,
     hips: legs.map((l) => [...l.pivot] as V3),
     neck: [...fr.neckBase],
@@ -563,34 +573,31 @@ export function dogScale(variant: number): number {
   return BREED_SCALE[Math.floor(v / 2)]!;
 }
 
-const dogs = new Map<string, DogArt>();
+const CANINES = new Makings(
+  (breed: number, coat: number, level: AnimalLevel) => `${breed}:${coat}:${level}`,
+  canine,
+);
+
+/** The making of what `dogArt` gives, for whoever has a moment to spare for it. */
+export function dogMaking(variant: number, level: AnimalLevel = 'far'): Making<DogArt> {
+  const v = ((Math.floor(variant) % DOG_VARIANTS) + DOG_VARIANTS) % DOG_VARIANTS;
+  return CANINES.of(Math.floor(v / 2), v % 2, level);
+}
 
 /** A dog's parts in one of its looks (0 to DOG_VARIANTS - 1) at a level, cached. */
-export function dogArt(variant: number, level: AnimalLevel = 'far'): DogArt {
-  const v = ((Math.floor(variant) % DOG_VARIANTS) + DOG_VARIANTS) % DOG_VARIANTS;
-  const key = `${v}:${level}`;
-  let a = dogs.get(key);
-  if (!a) {
-    a = canine(Math.floor(v / 2), v % 2, level);
-    dogs.set(key, a);
-  }
-  return a;
-}
+export const dogArt = (variant: number, level: AnimalLevel = 'far'): DogArt =>
+  dogMaking(variant, level).get();
 
 /** The number of wolf coats. */
 export const WOLF_VARIANTS = 3;
 
+/** The making of what `wolfArt` gives. */
+export const wolfMaking = (variant: number, level: AnimalLevel = 'far'): Making<DogArt> =>
+  CANINES.of(WOLF, ((Math.floor(variant) % WOLF_VARIANTS) + WOLF_VARIANTS) % WOLF_VARIANTS, level);
+
 /** A wolf's parts (the dog's build, leaner and longer in the leg), cached. */
-export function wolfArt(variant: number, level: AnimalLevel = 'far'): DogArt {
-  const v = ((Math.floor(variant) % WOLF_VARIANTS) + WOLF_VARIANTS) % WOLF_VARIANTS;
-  const key = `wolf${v}:${level}`;
-  let a = dogs.get(key);
-  if (!a) {
-    a = canine(WOLF, v, level);
-    dogs.set(key, a);
-  }
-  return a;
-}
+export const wolfArt = (variant: number, level: AnimalLevel = 'far'): DogArt =>
+  wolfMaking(variant, level).get();
 
 /** A posed dog's matrices and how each part bends: the legs' (as any jointed animal's), the body, the head, the ears and the tail. */
 export interface DogMatrices extends QuadMatrices {
@@ -624,6 +631,35 @@ const about = (m: Matrix4, p: Readonly<V3>, turn: () => void): void => {
   turn();
   m.multiply(mA.makeTranslation(-p[0], -p[1], -p[2]));
 };
+
+/** How high the end of a tail that lies on the ground is over it: about its own half thickness (tiles). */
+const TAIL_LIES = 0.012;
+const tailEnd: V3 = [0, 0, 0];
+const TAIL_ROOT: Readonly<V3> = [0, 0, 0];
+
+/**
+ * Where a tail would be in the ground (a dog sitting down) it lies along it, out behind. (Not a dog on its side: that has it
+ * laid already.)
+ */
+function layTail(a: DogArt, base: Matrix4, bend: Readonly<Flex>, tail: Matrix4): void {
+  const { length, way } = a.tailWhip;
+  const [e, t] = [base.elements, tail.elements];
+  const size = e[4]! ** 2 + e[5]! ** 2 + e[6]! ** 2;
+  /** How far a place on the tail is along one of the ground's own ways (4 up, 8 the way the dog faces), from where the dog is. */
+  const along = (axis: number, [x, y, z]: Readonly<V3>): number => {
+    let sum = 0;
+    for (let r = 0; r < 3; r++)
+      sum += (t[r]! * x + t[r + 4]! * y + t[r + 8]! * z + t[r + 12]! - e[r + 12]!) * e[axis + r]!;
+    return sum / size;
+  };
+  flexPoint(bend, [0, length * Math.sin(way), length * Math.cos(way)], tailEnd);
+  if (along(4, tailEnd) >= TAIL_LIES) return;
+  const root = along(4, TAIL_ROOT);
+  const [rise, on] = [along(4, tailEnd) - root, along(8, tailEnd) - along(8, TAIL_ROOT)];
+  // From the way its end is from its root to the way that puts it on the ground behind.
+  const lies = Math.PI + Math.asin(Math.max(-1, Math.min(1, (root - TAIL_LIES) / Math.hypot(rise, on))));
+  tail.multiply(mB.makeRotationX(Math.atan2(rise, on) - lies));
+}
 
 /** How much of the body's tip the neck takes out again, and the head at the poll the rest: a dog's head rides level over a working back. */
 const NECK_SHARE = 0.55;
@@ -679,6 +715,7 @@ export function poseDog(
     .multiply(mB.makeRotationY(-look.tailYaw))
     .multiply(mA.makeRotationX(look.tailLift));
   setWhip(bend.tail, 0, 0, a.tailWhip.length, a.tailWhip.way, look.tailCurl, -look.tailWave);
+  if (Math.abs(pose.roll) < 0.6) layTail(a, base, bend.tail, out.tail);
   for (let i = 0; i < 4; i++) {
     const leg = legs[i]!;
     const [U, V, M] = leg.bones;

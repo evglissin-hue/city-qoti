@@ -9,6 +9,7 @@
 import { Matrix4, type BufferGeometry } from 'three';
 import { newFlex, setBack, setJoint } from '../flex';
 import type { V3 } from '../geometry';
+import type { Steps } from '../making';
 import { quadLeg, type QuadGaitDef, type QuadLegs, type QuadPose } from '../quadGait';
 import type { AnimalLevel } from './animals';
 import { add, Hide, norm, step, tone, type Mark, type Paint } from './coat';
@@ -86,11 +87,11 @@ const BADGER_HEAD = new Form(
   0.012,
 );
 
-export function badgerArt(level: AnimalLevel): WildArt {
+export function* badgerArt(level: AnimalLevel): Steps<WildArt> {
   const near = level === 'near';
   const grain = 2.3;
   const body = new Hide(0.17).wear('fur');
-  BADGER_TRUNK.skin(body, {
+  yield* BADGER_TRUNK.skinning(body, {
     spine: [
       [0, 0.104, -0.175],
       [0, 0.106, -0.13],
@@ -126,7 +127,8 @@ export function badgerArt(level: AnimalLevel): WildArt {
     },
     paint: DARK,
   };
-  BADGER_HEAD.skin(head, {
+  yield;
+  yield* BADGER_HEAD.skinning(head, {
     spine: [
       [0, 0.099, 0.068],
       [0, 0.105, 0.1],
@@ -173,9 +175,16 @@ export function badgerArt(level: AnimalLevel): WildArt {
     head.ball(add(at, out, -0.0008), [0.0028, 0.003, 0.0034], 9, 6, 0x120e0d);
     head.spot(add(at, norm([s * 0.6, 0.7, 0.5]), 0.0022), out, 0.0007, 0.0002, 6, 0xfdf8ec);
   }
-  const limb = (form: Form, spine: V3[], ground: number, rings: number, seg: number): BufferGeometry => {
+  const limb = function* (
+    form: Form,
+    spine: V3[],
+    ground: number,
+    rings: number,
+    seg: number,
+  ): Steps<BufferGeometry> {
+    yield;
     const h = new Hide(0.17, ground).wear('hair');
-    form.skin(h, { spine, rings, seg, paint: DARK, shade: 0.3, round: 0.4 });
+    yield* form.skinning(h, { spine, rings, seg, paint: DARK, shade: 0.3, round: 0.4 });
     if (form === BADGER_SHANK && near) {
       // The claws it digs with.
       h.wear('warm');
@@ -198,7 +207,7 @@ export function badgerArt(level: AnimalLevel): WildArt {
     }
     return fineCoat(h.build(), grain);
   };
-  const upper = limb(
+  const upper = yield* limb(
     BADGER_ARM,
     [
       [0, 0.006, 0],
@@ -209,7 +218,7 @@ export function badgerArt(level: AnimalLevel): WildArt {
     near ? 9 : 4,
     near ? 11 : 6,
   );
-  const lower = limb(
+  const lower = yield* limb(
     BADGER_SHANK,
     [
       [0, 0, 0],
@@ -229,7 +238,9 @@ export function badgerArt(level: AnimalLevel): WildArt {
     built: { upperFore: FORE.upper, upperHind: FORE.upper, lower: FORE.lower, whole: 0.08 },
     fetlock: { up: 0.013, band: 0.007 },
   };
+  yield;
   const parts = { body: fineCoat(body.build(), grain), head: fineCoat(head.build(), grain), upper, lower };
+  yield;
   return {
     body: parts.body,
     head: parts.head,
@@ -307,7 +318,7 @@ export function poseBadger(
 // ---------------------------------------------------------------- the hedgehog
 
 /** The hedgehog: a dome of spines with a pointed face in front, 0.12 long, or rolled into a ball. */
-export function hedgehogPiece(level: AnimalLevel, ball: boolean): BufferGeometry {
+export function* hedgehogPiece(level: AnimalLevel, ball: boolean): Steps<BufferGeometry> {
   const near = level === 'near';
   const h = new Hide(0.06);
   const FUR = 0xb8997b;
@@ -329,7 +340,7 @@ export function hedgehogPiece(level: AnimalLevel, ball: boolean): BufferGeometry
       ],
       0.01,
     );
-    body.skin(h, {
+    yield* body.skinning(h, {
       spine: [
         [0, 0.026, -0.035],
         [0, 0.027, 0],
@@ -351,6 +362,7 @@ export function hedgehogPiece(level: AnimalLevel, ball: boolean): BufferGeometry
   h.wear('warm');
   const count = near ? (ball ? 340 : 400) : ball ? 130 : 170;
   for (let i = 0; i < count; i++) {
+    if (i % 20 === 0) yield;
     // Even over the whole: a turn of the golden angle for each.
     const y = 1 - (2 * (i + 0.5)) / count;
     const a = i * 2.39996;
@@ -379,6 +391,7 @@ export function hedgehogPiece(level: AnimalLevel, ball: boolean): BufferGeometry
       },
     );
   }
+  yield;
   if (ball) return fineCoat(h.build(), 3);
   h.ball([0, 0.0212, 0.0652], [0.0034, 0.003, 0.003], near ? 8 : 4, near ? 5 : 2, 0x1f1716);
   for (const s of [-1, 1]) {
@@ -465,13 +478,13 @@ const TAIL = { y: 0.014, z: -0.0265 };
 const WAIST = { y: 0.037, z: -0.012 };
 
 /** The red squirrel: sitting up with something in its paws, or going, halfway between bunched and stretched. 0.14 long. */
-export function squirrelPiece(level: AnimalLevel, run: boolean): BufferGeometry {
+export function* squirrelPiece(level: AnimalLevel, run: boolean): Steps<BufferGeometry> {
   const near = level === 'near';
   const grain = 3.4;
   const h = new Hide(0.12).wear('hair');
   const fur: Paint = (_p, n) =>
     tone(tone(SQ_RED, SQ_DEEP, 0.6 * step(0.35, 1, n[1])), SQ_PALE, 0.5 * step(0.2, -0.5, n[1]));
-  const skin = (
+  const skin = function* (
     form: Form,
     spine: V3[],
     rings: number,
@@ -479,8 +492,8 @@ export function squirrelPiece(level: AnimalLevel, run: boolean): BufferGeometry 
     paint: Paint,
     marks?: Mark[],
     first = false,
-  ): void => {
-    form.skin(h, {
+  ): Steps<void> {
+    yield* form.skinning(h, {
       spine,
       rings: near ? rings : Math.max(4, Math.round(rings * 0.42)),
       seg: near ? seg : Math.max(5, Math.round(seg * 0.5)),
@@ -523,7 +536,7 @@ export function squirrelPiece(level: AnimalLevel, run: boolean): BufferGeometry 
       ],
       0.008,
     );
-    skin(
+    yield* skin(
       body,
       [
         [0, 0.034, -0.045],
@@ -572,7 +585,7 @@ export function squirrelPiece(level: AnimalLevel, run: boolean): BufferGeometry 
       ],
       0.012,
     );
-    skin(
+    yield* skin(
       body,
       [
         [0, 0.012, -0.003],
@@ -616,7 +629,8 @@ export function squirrelPiece(level: AnimalLevel, run: boolean): BufferGeometry 
     );
     h.wear('hair');
   }
-  skin(
+  yield;
+  yield* skin(
     skull,
     run
       ? [add(hc, [0, 0, -0.006]), add(hc, [0, 0, 0.003]), add(hc, [0, -0.0032, 0.013])]
@@ -698,7 +712,8 @@ export function squirrelPiece(level: AnimalLevel, run: boolean): BufferGeometry 
     })),
     0.006,
   );
-  skin(
+  yield;
+  yield* skin(
     tail,
     line,
     run ? 18 : 24,
@@ -710,6 +725,7 @@ export function squirrelPiece(level: AnimalLevel, run: boolean): BufferGeometry 
     undefined,
     true,
   );
+  yield;
   return fineCoat(h.build(), grain);
 }
 
@@ -775,7 +791,7 @@ const WET = 0x4b362c;
 const CREAM = 0xdcc6a8;
 
 /** An otter's head, broad and flat with a blunt whiskered muzzle, at `at`; `chin` lifts it (on its back it looks at its toes). */
-function otterHead(h: Hide, at: V3, near: boolean, chin: number): void {
+function* otterHead(h: Hide, at: V3, near: boolean, chin: number): Steps<void> {
   const p = (x: number, y: number, z: number): V3 => {
     const [c, s] = [Math.cos(chin), Math.sin(chin)];
     return add(at, [x, y * c + z * s, z * c - y * s]);
@@ -795,7 +811,7 @@ function otterHead(h: Hide, at: V3, near: boolean, chin: number): void {
     const [c, s] = [Math.cos(chin), Math.sin(chin)];
     return [y * c - z * s, y * s + z * c];
   };
-  skull.skin(h, {
+  yield* skull.skinning(h, {
     spine: [p(0, -0.004, -0.03), p(0, -0.002, -0.012), p(0, 0, 0.006), p(0, -0.0018, 0.026)],
     rings: near ? 18 : 7,
     seg: near ? 14 : 7,
@@ -835,7 +851,7 @@ function otterHead(h: Hide, at: V3, near: boolean, chin: number): void {
 }
 
 /** The otter in the river, the water's face at y 0: swimming, or on its back with a fish on its chest. 0.37 long. */
-export function otterPiece(level: AnimalLevel, float: boolean): BufferGeometry {
+export function* otterPiece(level: AnimalLevel, float: boolean): Steps<BufferGeometry> {
   const near = level === 'near';
   const h = new Hide(0.1, 0.1).wear('hair');
   const [rings, seg] = near ? [26, 16] : [10, 8];
@@ -851,7 +867,7 @@ export function otterPiece(level: AnimalLevel, float: boolean): BufferGeometry {
       ],
       0.02,
     );
-    body.skin(h, {
+    yield* body.skinning(h, {
       spine: [
         [0, -0.0123, -0.19],
         [0, -0.0115, -0.115],
@@ -864,7 +880,9 @@ export function otterPiece(level: AnimalLevel, float: boolean): BufferGeometry {
       paint: (_p, n) =>
         tone(tone(BROWN, WET, 0.7 * step(0.2, 0.9, n[1])), CREAM, 0.5 * step(-0.4, -0.9, n[1])),
     });
-    otterHead(h, [0, 0.0175, 0.108], near, 0.05);
+    yield;
+    yield* otterHead(h, [0, 0.0175, 0.108], near, 0.05);
+    yield;
     return fineCoat(h.build(), 2);
   }
   const body = new Form(
@@ -876,7 +894,7 @@ export function otterPiece(level: AnimalLevel, float: boolean): BufferGeometry {
     ],
     0.02,
   );
-  body.skin(h, {
+  yield* body.skinning(h, {
     spine: [
       [0, 0.0055, -0.192],
       [0, -0.001, -0.12],
@@ -916,7 +934,9 @@ export function otterPiece(level: AnimalLevel, float: boolean): BufferGeometry {
     );
     h.ball([s * 0.0275, 0.0325, -0.1035], [0.0108, 0.0088, 0.0036], near ? 9 : 5, near ? 5 : 3, WET);
   }
-  otterHead(h, [0, 0.0235, 0.104], near, 0.3);
+  yield;
+  yield* otterHead(h, [0, 0.0235, 0.104], near, 0.3);
+  yield;
   h.wear('warm');
   const FISH = 0x8ea9b4;
   h.skin({

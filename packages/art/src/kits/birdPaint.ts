@@ -6,6 +6,7 @@
 // yard's are (kits/fowl.ts `FowlArt`), and goes as they do.
 import type { BufferGeometry } from 'three';
 import type { V3 } from '../geometry';
+import { finish, Makings, type Making, type Steps } from '../making';
 import type { AnimalLevel } from './animals';
 import {
   bead,
@@ -44,12 +45,12 @@ interface Air {
   seg?: number;
 }
 
-function air(near: boolean, o: Air, rest: (h: Pelt) => void): FlierArt {
+function* air(near: boolean, o: Air, rest: (h: Pelt) => void): Steps<FlierArt> {
   const h = new Pelt(o.size, o.size);
   const drawn = { ground: o.paint, marks: [...(o.marks ?? [])] };
   const coat = near ? drawn : washed(drawn);
   h.wear('feather');
-  h.form(birdRows(o.rows), {
+  yield* h.forming(birdRows(o.rows), {
     rings: near ? Math.min(10, o.rows.length + 2) : Math.min(5, o.rows.length),
     seg: near ? (o.seg ?? 10) : 6,
     ends: [o.rows[0]![4] * 0.7, o.rows[o.rows.length - 1]![4] * 0.7],
@@ -58,16 +59,19 @@ function air(near: boolean, o: Air, rest: (h: Pelt) => void): FlierArt {
     paint: coat.ground,
     marks: coat.marks,
   });
+  yield;
   h.wear('feather');
-  spreadWings(h, near, o.wing);
+  yield* spreadWings(h, near, o.wing);
+  yield;
   rest(h);
+  yield;
   return {
     body: h.build(),
     wing: { x: o.wing.root[0], y: o.wing.root[1], length: o.wing.tip[0] },
   };
 }
 
-function swallow(near: boolean): FlierArt {
+function swallow(near: boolean): Steps<FlierArt> {
   const blue = 0x27365f;
   const deep = 0x1b2542;
   const cream = 0xf4ead9;
@@ -155,7 +159,7 @@ function swallow(near: boolean): FlierArt {
   );
 }
 
-function goose(near: boolean): FlierArt {
+function goose(near: boolean): Steps<FlierArt> {
   const back = 0x85796b;
   const pale = 0xd4cabb;
   const dark = 0x4a433c;
@@ -261,7 +265,7 @@ const CROW_EYE = 0x0b0a0e;
 const CROW_BILL = 0x55524f;
 
 /** The crow in the air: fingers at its wings' ends, a wedge of a tail. */
-function crowFlying(near: boolean): FlierArt {
+function crowFlying(near: boolean): Steps<FlierArt> {
   const gloss = blots(8, 90);
   return air(
     near,
@@ -326,7 +330,7 @@ function crowFlying(near: boolean): FlierArt {
 }
 
 /** The crow on its feet: a flat back that slopes to the tail, shaggy trousers, a heavy bill. */
-function crowStanding(near: boolean): FowlArt {
+function* crowStanding(near: boolean): Steps<FowlArt> {
   const h = new Pelt(0.12);
   const gloss = blots(4, 80);
   const body = birdRows([
@@ -338,7 +342,7 @@ function crowStanding(near: boolean): FowlArt {
     [0.044, 0.0915, 0.0575, 0.075, 0.0185],
   ]);
   h.wear('feather');
-  h.form(body, {
+  yield* h.forming(body, {
     rings: near ? 7 : 4,
     seg: near ? 10 : 6,
     ends: [0.007, 0.009],
@@ -347,7 +351,8 @@ function crowStanding(near: boolean): FowlArt {
     // (The gloss on its back.)
     paint: (q, n) => tone(CROW, CROW_SHEEN, Math.min(1, Math.max(0, (n[1] - 0.35) * 2.4 + 0.5 * gloss(q)))),
   });
-  foldedWings(h, body, near, {
+  yield;
+  yield* foldedWings(h, body, near, {
     from: 4.3,
     to: 0.5,
     top: [0.9, 0.55, 0.36, 0.26, 0.3],
@@ -358,6 +363,7 @@ function crowStanding(near: boolean): FowlArt {
     tips: { long: 0.036, w: 0.0078, n: near ? 3 : 1, paint: CROW_DEEP },
   });
   h.wear('feather');
+  yield;
   tailFan(h, near, {
     root: [0, 0.057, -0.05],
     way: [0, -0.24, -0.97],
@@ -375,7 +381,15 @@ function crowStanding(near: boolean): FowlArt {
     [0.086, 0.0345, 0.0212, 0.0195, 0.0215],
     [0.102, 0.0445, 0.0178, 0.0165, 0.0182],
   ]);
-  h.form(neck, { rings: near ? 4 : [0, 2], seg: near ? 9 : 5, ends: [0, 0.008], bands: 1, paint: CROW });
+  yield;
+  yield* h.forming(neck, {
+    rings: near ? 4 : [0, 2],
+    seg: near ? 9 : 5,
+    ends: [0, 0.008],
+    bands: 1,
+    paint: CROW,
+  });
+  yield;
   h.ball([0, 0.1105, 0.0505], [0.0172, 0.0162, 0.0205], near ? 8 : 5, near ? 5 : 3, CROW);
   // The beard of its throat, a crow's when it calls.
   if (near)
@@ -386,6 +400,7 @@ function crowStanding(near: boolean): FowlArt {
       }),
       { long: 0.016, w: 0.0055, lift: 0.002, paint: CROW, salt: 4 },
     );
+  yield;
   bill(
     h,
     near,
@@ -405,6 +420,7 @@ function crowStanding(near: boolean): FowlArt {
   const length = 0.046;
   const bones = birdLeg(length, 0.0255, 0.0085, 0.002);
   const leg = new Pelt(0.12, length);
+  yield;
   legForm(leg, near, bones, {
     r: 0.0026,
     thigh: [0.0122, 0.013, 0.0205],
@@ -418,6 +434,7 @@ function crowStanding(near: boolean): FowlArt {
     length: Math.hypot(0.102 - at.y, 0.0445 - at.z),
     way: Math.atan2(0.102 - at.y, 0.0445 - at.z),
   };
+  yield;
   return {
     body: h.build(),
     leg: leg.build(),
@@ -433,7 +450,7 @@ function crowStanding(near: boolean): FowlArt {
   };
 }
 
-function kestrel(near: boolean): FlierArt {
+function kestrel(near: boolean): Steps<FlierArt> {
   const chestnut = 0xb8683a;
   const gray = 0x93a0ab;
   const cream = 0xf0e0c0;
@@ -605,7 +622,7 @@ function owlHead(h: Pelt, near: boolean, c: V3): void {
   });
 }
 
-function owlFlying(near: boolean): FlierArt {
+function owlFlying(near: boolean): Steps<FlierArt> {
   return air(
     near,
     {
@@ -674,7 +691,7 @@ function owlFlying(near: boolean): FlierArt {
 }
 
 /** The owl on a gable: a tall drop of a bird, the wings folded down its back, the legs together. */
-function owlSitting(near: boolean): FowlArt {
+function* owlSitting(near: boolean): Steps<FowlArt> {
   const h = new Pelt(0.17);
   const spots = blots(6, 200);
 
@@ -698,7 +715,7 @@ function owlSitting(near: boolean): FowlArt {
     ],
   };
   const worn = near ? coat : washed(coat);
-  h.form(body, {
+  yield* h.forming(body, {
     rings: near ? 8 : 4,
     seg: near ? 11 : 7,
     ends: [0.007, 0.008],
@@ -707,7 +724,8 @@ function owlSitting(near: boolean): FowlArt {
     paint: worn.ground,
     marks: worn.marks,
   });
-  foldedWings(h, body, near, {
+  yield;
+  yield* foldedWings(h, body, near, {
     from: 4.3,
     to: 0.35,
     top: [2.1, 2.3, 2.55, 2.75, 2.9],
@@ -720,6 +738,7 @@ function owlSitting(near: boolean): FowlArt {
         : tone(OWL_GOLD, OWL_DEEP, 0.7 * step(0.055, 0.02, p[1])),
   });
   h.wear('feather');
+  yield;
   tailFan(h, near, {
     root: [0, 0.03, -0.024],
     way: [0, -1, -0.24],
@@ -735,6 +754,7 @@ function owlSitting(near: boolean): FowlArt {
   const length = 0.026;
   const bones = birdLeg(length, 0.013, 0.002, 0.001);
   const leg = new Pelt(0.17, length);
+  yield;
   legForm(leg, near, bones, {
     r: 0.0042,
     thigh: [0.0075, 0.006, 0.013],
@@ -742,6 +762,7 @@ function owlSitting(near: boolean): FowlArt {
     skin: 0xb7a48a,
     toes: 0.0125,
   });
+  yield;
   return {
     body: h.build(),
     leg: leg.build(),
@@ -778,7 +799,7 @@ const robinMarks = (y0: number, z0: number): Mark[] => {
   ];
 };
 
-function robinFlying(near: boolean): FlierArt {
+function robinFlying(near: boolean): Steps<FlierArt> {
   const { olive, white, wing } = ROBIN;
   return air(
     near,
@@ -841,15 +862,15 @@ const ROBIN_WING = (flight: number, under: number): SpreadWing => ({
 });
 
 /** One wing of a small bird, the right, flat from the shoulder at its origin toward +x (the critters' batch turns it itself). */
-export function songWing(): BufferGeometry {
+export function* songWing(): Steps<BufferGeometry> {
   const h = new Pelt(0.05, 0.05);
   const w = ROBIN_WING(ROBIN.wing, ROBIN.white);
-  spreadWings(h, false, { ...w, root: [0, 0] }, [1]);
+  yield* spreadWings(h, false, { ...w, root: [0, 0] }, [1]);
   return h.build();
 }
 
 /** The robin on a spade's handle: round as a ball on two wires, its tail up. */
-function robinSitting(near: boolean): FowlArt {
+function* robinSitting(near: boolean): Steps<FowlArt> {
   const { olive, wing } = ROBIN;
   const h = new Pelt(0.07);
   const body = birdRows([
@@ -862,7 +883,7 @@ function robinSitting(near: boolean): FowlArt {
   h.wear('feather');
   const coat = { ground: olive, marks: robinMarks(0.0245, 0.0085) };
   const worn = near ? coat : washed(coat, 2);
-  h.form(body, {
+  yield* h.forming(body, {
     rings: near ? 6 : 4,
     seg: near ? 10 : 6,
     ends: [0.005, 0.006],
@@ -871,6 +892,7 @@ function robinSitting(near: boolean): FowlArt {
     paint: worn.ground,
     marks: worn.marks,
   });
+  yield;
   h.ball([0, 0.056, 0.0205], [0.0135, 0.0125, 0.0142], near ? 9 : 5, near ? 5 : 3, olive, {
     marks: [
       {
@@ -880,7 +902,8 @@ function robinSitting(near: boolean): FowlArt {
       },
     ],
   });
-  foldedWings(h, body, near, {
+  yield;
+  yield* foldedWings(h, body, near, {
     from: 3.6,
     to: 0.5,
     top: [1.05, 0.78, 0.7, 0.75, 0.9],
@@ -891,6 +914,7 @@ function robinSitting(near: boolean): FowlArt {
     tips: near ? { long: 0.013, w: 0.0034, n: 2, paint: wing } : undefined,
   });
   h.wear('feather');
+  yield;
   tailFan(h, near, {
     root: [0, 0.035, -0.0165],
     way: [0, 0.42, -0.9],
@@ -902,6 +926,7 @@ function robinSitting(near: boolean): FowlArt {
     feathers: near ? 3 : 2,
     paint: wing,
   });
+  yield;
   bill(
     h,
     near,
@@ -913,12 +938,14 @@ function robinSitting(near: boolean): FowlArt {
     [0.002, 0.0003],
     0x3a3028,
   );
+  yield;
   for (const s of [-1, 1])
     if (near) bead(h, [s * 0.0112, 0.0588, 0.0272], [s, 0.3, 0.5], 0.0031);
     else h.dab([s * 0.0112, 0.0588, 0.0268], [s, 0.3, 0.5], 0.0028, 6, 0x17130f);
   const length = 0.019;
   const bones = birdLeg(length, 0.0105, 0.0035);
   const leg = new Pelt(0.07, length);
+  yield;
   legForm(leg, near, bones, {
     r: 0.0011,
     thigh: [0.0045, 0.005, 0.0075],
@@ -927,6 +954,7 @@ function robinSitting(near: boolean): FowlArt {
     toes: 0.0095,
   });
   const line = { y: 0.045, z: 0.0125, length: 0.0135, way: 0.95 };
+  yield;
   return {
     body: h.build(),
     leg: leg.build(),
@@ -943,7 +971,7 @@ function robinSitting(near: boolean): FowlArt {
 }
 
 export type FlierKind = 'goose' | 'kestrel' | 'owl' | 'robin' | 'rook' | 'swallow';
-const FLYING: Record<FlierKind, (near: boolean) => FlierArt> = {
+const FLYING: Record<FlierKind, (near: boolean) => Steps<FlierArt>> = {
   goose,
   kestrel,
   owl: owlFlying,
@@ -951,26 +979,30 @@ const FLYING: Record<FlierKind, (near: boolean) => FlierArt> = {
   rook: crowFlying,
   swallow,
 };
-const STANDING: Partial<Record<FlierKind, (near: boolean) => FowlArt>> = {
+const STANDING: Partial<Record<FlierKind, (near: boolean) => Steps<FowlArt>>> = {
   owl: owlSitting,
   robin: robinSitting,
   rook: crowStanding,
 };
-const fliers = new Map<string, FlierArt>();
+const FLIERS = new Makings(
+  (kind: FlierKind, level: AnimalLevel) => `${kind}:${level}`,
+  function* (kind, level): Steps<FlierArt> {
+    const near = level === 'near';
+    const a = yield* FLYING[kind](near);
+    yield;
+    const stand = STANDING[kind];
+    if (stand) a.perch = yield* stand(near);
+    return a;
+  },
+);
+
+/** The making of what `flierArt` gives, for whoever has a moment to spare for it. */
+export const flierMaking = (kind: FlierKind, level: AnimalLevel = 'far'): Making<FlierArt> =>
+  FLIERS.of(kind, level);
 
 /** One of the birds the layer flies at a make, built once; the layer clones what it instances. */
-export function flierArt(kind: FlierKind, level: AnimalLevel = 'far'): FlierArt {
-  const key = `${kind}:${level}`;
-  let a = fliers.get(key);
-  if (!a) {
-    const near = level === 'near';
-    a = FLYING[kind](near);
-    const stand = STANDING[kind];
-    if (stand) a.perch = stand(near);
-    fliers.set(key, a);
-  }
-  return a;
-}
+export const flierArt = (kind: FlierKind, level: AnimalLevel = 'far'): FlierArt =>
+  flierMaking(kind, level).get();
 
 export interface StorkArt {
   /** On its nest: all of it but the legs, the neck curving from `neck` (flex.ts `setNape`). */
@@ -987,7 +1019,7 @@ const STORK_BLACK = 0x2b2a30;
 const STORK_WHITE = 0xf8f4ea;
 
 /** The white stork: its black flight feathers folded over its back like a coat's tails, a ruff of long throat feathers. */
-export function storkOf(near: boolean): StorkArt {
+export function* storkOf(near: boolean): Steps<StorkArt> {
   const legs = new Pelt(0.5);
   for (const s of [-1, 1]) {
     const x = s * 0.022;
@@ -1039,7 +1071,8 @@ export function storkOf(near: boolean): StorkArt {
     [0.07, 0.378, 0.298, 0.338, 0.036],
   ]);
   h.wear('feather');
-  h.form(body, {
+  yield;
+  yield* h.forming(body, {
     rings: near ? 8 : 4,
     seg: near ? 10 : 6,
     ends: [0.016, 0.018],
@@ -1053,7 +1086,8 @@ export function storkOf(near: boolean): StorkArt {
     marks: [{ at: (p: V3) => -0.03 - p[2] + 0.016 * edge(p) - (p[1] - 0.325) * 0.9, paint: STORK_BLACK }],
   };
   const folded = near ? wing : washed(wing);
-  foldedWings(h, body, near, {
+  yield;
+  yield* foldedWings(h, body, near, {
     from: 3.7,
     to: 0.4,
     top: [0.95, 0.62, 0.42, 0.34, 0.38],
@@ -1065,6 +1099,7 @@ export function storkOf(near: boolean): StorkArt {
     tips: { long: 0.058, w: 0.014, n: near ? 4 : 1, paint: STORK_BLACK, drop: 0.014 },
   });
   h.wear('feather');
+  yield;
   tailFan(h, near, {
     root: [0, 0.287, -0.142],
     way: [0, -0.2, -0.98],
@@ -1086,13 +1121,15 @@ export function storkOf(near: boolean): StorkArt {
     [0.5145, 0.1115, 0.0222, 0.0175, 0.0212],
     [0.5135, 0.134, 0.0138, 0.0112, 0.0128],
   ]);
-  h.form(neck, {
+  yield;
+  yield* h.forming(neck, {
     rings: near ? 9 : [0, 1.5, 3.2, 5, 6],
     seg: near ? 8 : 5,
     ends: [0, 0.008],
     bands: 1,
     paint: STORK_WHITE,
   });
+  yield;
   bill(
     h,
     near,
@@ -1123,6 +1160,7 @@ export function storkOf(near: boolean): StorkArt {
     );
   }
   const at = { y: 0.345, z: 0.07 };
+  yield;
   return {
     body: h.build(),
     legs: legs.build(),
@@ -1131,7 +1169,7 @@ export function storkOf(near: boolean): StorkArt {
       length: Math.hypot(0.489 - at.y, 0.0965 - at.z),
       way: Math.atan2(0.489 - at.y, 0.0965 - at.z),
     },
-    air: air(
+    air: yield* air(
       near,
       {
         size: 0.5,
@@ -1231,12 +1269,15 @@ export function storkOf(near: boolean): StorkArt {
 export const WATERFOWL = ['drake', 'duck', 'duckling', 'swan', 'cygnet'] as const;
 export type Waterfowl = (typeof WATERFOWL)[number];
 
-/**
- * One of the waterfowl on the water (y 0 the waterline, a little of it below), facing +z. The head and neck are
- * apart: they turn about `neck` when the bird dabbles.
- */
-export function waterfowlArt(kind: Waterfowl): { body: BufferGeometry; head: BufferGeometry; neck: V3 } {
-  if (kind === 'swan' || kind === 'cygnet') return swan(kind === 'cygnet');
+/** One of the waterfowl on the water (y 0 the waterline, a little of it below), facing +z. The head and neck are apart: they turn about `neck` when the bird dabbles. */
+export interface WaterfowlArt {
+  body: BufferGeometry;
+  head: BufferGeometry;
+  neck: V3;
+}
+
+export function* waterfowl(kind: Waterfowl): Steps<WaterfowlArt> {
+  if (kind === 'swan' || kind === 'cygnet') return yield* swan(kind === 'cygnet');
   const drake = kind === 'drake';
   const young = kind === 'duckling';
   const [back, side, breast] = drake
@@ -1255,7 +1296,7 @@ export function waterfowlArt(kind: Waterfowl): { body: BufferGeometry; head: Buf
     [0.051, 0.037, 0.008, 0.0235, 0.0165],
   ]);
   h.wear('feather');
-  h.form(body, {
+  yield* h.forming(body, {
     rings: 6,
     seg: 10,
     ends: [0.005, 0.009],
@@ -1268,7 +1309,7 @@ export function waterfowlArt(kind: Waterfowl): { body: BufferGeometry; head: Buf
   });
   if (!young) {
     const dark = tone(back, 0x3a2f26, 0.45);
-    foldedWings(h, body, false, {
+    yield* foldedWings(h, body, false, {
       from: 4.1,
       to: 0.6,
       top: [0.95, 0.55, 0.42, 0.4],
@@ -1321,7 +1362,7 @@ export function waterfowlArt(kind: Waterfowl): { body: BufferGeometry; head: Buf
   const cap = drake ? green : young ? 0x7a6234 : 0x7f6140;
   const n = new Pelt(0.1, 0.01);
   n.wear('feather');
-  n.form(
+  yield* n.forming(
     neckRows([
       [0.0245, 0.033, 0.016, 0.015, 0.0165],
       [0.0375, 0.0455, 0.0118, 0.0115, 0.0128],
@@ -1363,8 +1404,10 @@ export function waterfowlArt(kind: Waterfowl): { body: BufferGeometry; head: Buf
   return { body: h.build(), head: n.build(), neck: [0, 0.03, 0.036] };
 }
 
+export const waterfowlArt = (kind: Waterfowl): WaterfowlArt => finish(waterfowl(kind));
+
 /** A swan with her wings a little lifted, like sails; a cygnet, gray and round. */
-function swan(young: boolean): ReturnType<typeof waterfowlArt> {
+function* swan(young: boolean): Steps<WaterfowlArt> {
   const white = young ? 0xb7ada0 : 0xfaf7ee;
   const shade = young ? 0x9b9186 : 0xe4dfd2;
   const h = new Pelt(0.14, 0.02);
@@ -1377,7 +1420,7 @@ function swan(young: boolean): ReturnType<typeof waterfowlArt> {
     [0.078, 0.057, 0.008, 0.032, 0.0255],
   ]);
   h.wear('feather');
-  h.form(body, { rings: 7, seg: 10, ends: [0.009, 0.014], bands: 1, plumb: UP, paint: white });
+  yield* h.forming(body, { rings: 7, seg: 10, ends: [0.009, 0.014], bands: 1, plumb: UP, paint: white });
   if (!young)
     for (const s of [-1, 1])
       // Three rows of feathers a side, each over the next, their ends lifted off the back.
@@ -1428,7 +1471,7 @@ function swan(young: boolean): ReturnType<typeof waterfowlArt> {
         [0.1765, 0.1105, 0.0134],
         [0.166, 0.1285, 0.0092],
       ];
-  n.form(neckRows(line.map(([y, z, r]) => [y, z, r, r, r] as const)), {
+  yield* n.forming(neckRows(line.map(([y, z, r]) => [y, z, r, r, r] as const)), {
     rings: young ? 6 : 9,
     seg: 8,
     ends: [0, 0.006],

@@ -56,10 +56,14 @@ export function bendLast(f: WildFrame, x: Readonly<Flex>): void {
  * parts are therefore built `grain` times their size and drawn that much smaller, so its hair is that much finer.
  */
 export function fineCoat(g: BufferGeometry, grain: number): BufferGeometry {
-  g.scale(grain, grain, grain);
+  const at = g.getAttribute('position').array;
+  for (let i = 0; i < at.length; i++) at[i]! *= grain;
   g.userData.grain = grain;
-  g.computeBoundingBox();
-  g.computeBoundingSphere();
+  // (Straight on the numbers: a turn of three's own for each of nine thousand corners is a dropped frame.)
+  g.boundingBox!.min.multiplyScalar(grain);
+  g.boundingBox!.max.multiplyScalar(grain);
+  g.boundingSphere!.center.multiplyScalar(grain);
+  g.boundingSphere!.radius *= grain;
   return g;
 }
 

@@ -2,6 +2,7 @@ import {
   artKitId,
   beatWings,
   flierArt,
+  flierMaking,
   kitById,
   moduleAnchors,
   NEST_HEIGHT,
@@ -13,11 +14,12 @@ import {
   setNape,
   SPADE_TOP,
   spadeArt,
-  storkArt,
+  storkMaking,
   storkNest,
   SURFACE,
   type FlierArt,
   type FlierKind,
+  type Making,
   type StorkArt,
 } from '@qoti/art';
 import { MAP_SIZE, Terrain, TICKS_PER_HOUR, TICKS_PER_SECOND, treeSpecies } from '@qoti/sim';
@@ -33,6 +35,7 @@ import {
   ShaderMaterial,
   Vector3,
 } from 'three';
+import type { Coming } from '../ahead';
 import {
   dayNumber,
   geeseAt,
@@ -311,11 +314,17 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
   let step = 0;
   let soar = 0;
 
-  function storkPools(near: boolean): StorkPools {
+  /** Whether a make can be drawn (where nobody makes them ahead, it is made where it is wanted). */
+  const has = (m: Making): boolean => ctx?.ahead?.has(m) ?? true;
+
+  /** The storks' pools, or the far ones while the near are being made; null while there are neither. */
+  function storkPools(near: boolean): StorkPools | null {
     const key = near ? 'near' : 'far';
     let pl = storks.get(key);
     if (!pl) {
-      const art = storkArt(near ? 'near' : 'far');
+      const making = storkMaking(key);
+      if (!has(making)) return near ? storkPools(false) : null;
+      const art = making.get();
       pl = {
         art,
         body: flying(art.body, 4),
@@ -331,11 +340,13 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
   const flying = (g: BufferGeometry, n: number): FramePool =>
     new FramePool(ctx!.scene, g.clone(), ctx!.figures ?? ctx!.material, n);
 
-  function flierPools(kind: FlierKind, near: boolean): FlierPools {
+  function flierPools(kind: FlierKind, near: boolean): FlierPools | null {
     const key = `${kind}:${near}`;
     let pl = fliers.get(key);
     if (!pl) {
-      const art = flierArt(kind, near ? 'near' : 'far');
+      const making = flierMaking(kind, near ? 'near' : 'far');
+      if (!has(making)) return near ? flierPools(kind, false) : null;
+      const art = making.get();
       pl = {
         art,
         air: flying(art.body, 16),
@@ -374,6 +385,7 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
    */
   function onWing(kind: FlierKind, near: boolean, phase: number, power = 1, fold = 0): void {
     const pl = flierPools(kind, near);
+    if (!pl) return;
     const up = beatWings(kind, pl.art.wing, phase, power, flex, fold);
     pl.air.push(m.multiplyMatrices(base, part.makeTranslation(0, up, 0)), flex);
   }
@@ -381,8 +393,8 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
   /** A bird on its feet where `base` is, as `pose` has it (cleared for the next). */
   function onFeet(kind: FlierKind, near: boolean, tilt = 0): void {
     const pl = flierPools(kind, near);
-    const art = pl.art.perch;
-    if (!art || !pl.body || !pl.leg) return;
+    const art = pl?.art.perch;
+    if (!art || !pl?.body || !pl.leg) return;
     poseFowl(art, pose, base, feet);
     // (An owl's head turns farther than a neck would let it, and leans over.)
     if (kind === 'owl')
@@ -934,9 +946,11 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
       const cam = env.camera.position;
       const near = figureNear > 0 && cam.distanceTo(p.set(chimney.x, chimney.y, chimney.z)) < figureNear;
       const pl = storkPools(near);
-      drawOnNest(pl, chimney, 0, state, state.brooding);
-      if (state.away && env.critters !== 'none') drawSoaring(pl, chimney, state);
-      else if (!state.away) drawOnNest(pl, chimney, 1, state, false);
+      if (pl) {
+        drawOnNest(pl, chimney, 0, state, state.brooding);
+        if (state.away && env.critters !== 'none') drawSoaring(pl, chimney, state);
+        else if (!state.away) drawOnNest(pl, chimney, 1, state, false);
+      }
       // (Out on its circle it can stay as long as it likes; leaving and coming home are by the hour.)
       if (state.away && (state.u < SOAR_OUT || state.u > SOAR_HOME)) aloft = true;
       clatterOn = state.clatter && boutAt(local) > 0;
@@ -1127,6 +1141,19 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     },
     frame(dt) {
       return draw(dt);
+    },
+    coming() {
+      if (figureNear <= 0) return [];
+      // Those that are about, or were on the last frame.
+      const kinds = (['goose', 'kestrel', 'owl', 'robin', 'rook', 'swallow'] as const).filter(
+        (k) => birdsShown[k] > 0,
+      );
+      const out: Coming[] = kinds.map((k) => ({
+        making: flierMaking(k, 'near'),
+        ready: () => void flierPools(k, true),
+      }));
+      if (birdsShown.stork) out.push({ making: storkMaking('near'), ready: () => void storkPools(true) });
+      return out;
     },
     dispose() {
       unregister?.();

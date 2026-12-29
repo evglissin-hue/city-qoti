@@ -7,7 +7,8 @@ import type { V3 } from '../geometry';
 import type { QuadLegs } from '../quadGait';
 import { chinPose, grazePose, type AnimalArt } from './animals';
 import type { Hide } from './coat';
-import { cast, form, once, spine, type Field, type Mass, type Skin } from './form';
+import { Makings, type Steps } from '../making';
+import { casting, form, moved, nearer, spine, type Field, type Mass, type Skin } from './form';
 import { legMasses, type LegMeasures, type QuadLimbs } from './limbs';
 
 /** A part's spine at a make: its points back to front, how its ends are closed (`spine`), and the slices round it. */
@@ -77,46 +78,38 @@ export interface Forms {
 const HERE = { k: 1, from: [0, 0, 0] as V3, to: [0, 0, 0] as V3 };
 
 /** The skins of a build at a make, cast once and painted for every breed. */
-export function stockForms(b: StockBuild, near: boolean): Forms {
-  return once(`${b.key}:${near}`, () => {
+const FORMS = new Makings(
+  (b: StockBuild, near: boolean) => `${b.key}:${near}`,
+  function* (b, near): Steps<Forms> {
     const rough = b.rough ?? ((f: Field): Field => f);
     const bodyField = rough(form(b.trunk(!near)), near);
     const neckField = rough(form(b.neck), near);
     const headField = form(b.head);
     const { k, from, to } = b.headSet ?? HERE;
-    const headThere: Field = (x, y, z) =>
-      headField(x / k, (y - to[1]) / k + from[1], (z - to[2]) / k + from[2]) * k;
+    const headThere = moved(headField, k, from, to);
     const [root, poll] = b.soft ?? [0.045, 0.03];
     const whole = form([
       { d: rough(form(b.trunk(true)), near), k: 0 },
       { d: neckField, k: root },
     ]);
-    const legs = form(legMasses(b.legs, b.measures));
-    const light: Field = (x, y, z) => Math.min(whole(x, y, z), legs(x, y, z));
+    const light = nearer(whole, form(legMasses(b.legs, b.measures)));
     // The head and the neck's end are one form to the light, in either's place.
     const joined = form([
       { d: neckField, k: 0 },
       { d: headThere, k: poll },
     ]);
     const runs = b.spines[near ? 'near' : 'far'];
-    const over = (f: Field, r: Run, lit: Field, shade?: number): Skin =>
-      cast(f, spine(r.path, r.back, r.front), { seg: r.seg, turn: r.turn, light: lit, shade });
-    return {
-      bodyField,
-      neckField,
-      headField,
-      headThere,
-      light,
-      trunk: over(bodyField, runs.trunk, light, b.shade),
-      neck: over(neckField, runs.neck, (x, y, z) => Math.min(light(x, y, z), joined(x, y, z)), b.shade),
-      head: over(
-        headField,
-        runs.head,
-        (x, y, z) => joined(x * k, (y - from[1]) * k + to[1], (z - from[2]) * k + to[2]) / k,
-      ),
-    };
-  });
-}
+    const over = (f: Field, r: Run, lit: Field, shade?: number): Steps<Skin> =>
+      casting(f, spine(r.path, r.back, r.front), { seg: r.seg, turn: r.turn, light: lit, shade });
+    const trunk = yield* over(bodyField, runs.trunk, light, b.shade);
+    yield;
+    const neck = yield* over(neckField, runs.neck, nearer(light, joined), b.shade);
+    yield;
+    const head = yield* over(headField, runs.head, moved(joined, 1 / k, to, from));
+    return { bodyField, neckField, headField, headThere, light, trunk, neck, head };
+  },
+);
+export const stockForms = (b: StockBuild, near: boolean): Steps<Forms> => FORMS.of(b, near).wait();
 
 /** The young of a build that is not made apart: its size, how far it stands up on longer legs, and its head's size. */
 export interface Young {
@@ -138,11 +131,7 @@ export function youngOf(b: StockBuild, o: Young): StockBuild {
   const two = ([y, z]: [number, number]): [number, number] => [y * k + lift, z * k];
   // (A leg's own middle is not its mother's at `k`: what lies over it moves with it.)
   const small = (list: readonly Mass[], from = 0, to = 0): Mass[] =>
-    list.map((m) => ({
-      ...m,
-      k: m.k * k,
-      d: (x, y, z) => m.d((x - to) / k + from, (y - lift) / k, z / k) * k,
-    }));
+    list.map((m) => ({ ...m, k: m.k * k, d: moved(m.d, k, [from, 0, 0], [to, lift, 0]) }));
   const run = (r: Run): Run => ({ ...r, path: r.path.map(put) });
   const make = (s: StockBuild['spines']['near']): StockBuild['spines']['near'] => ({
     trunk: run(s.trunk),
@@ -175,31 +164,41 @@ export function youngOf(b: StockBuild, o: Young): StockBuild {
 }
 
 /** Draws a head in the place it is made in, set on the beast. */
-export function onHead(h: Hide, b: StockBuild, draw: () => void): void {
+export function onHead(h: Hide, b: StockBuild, draw: Steps<unknown>): Steps<void> {
   const { k, from, to } = b.headSet ?? HERE;
-  h.within(k, from, to, draw);
+  return h.placing(k, from, to, draw);
 }
 
+/** How high each build's belly hangs. */
+const bellies = new Map<string, number>();
+
 /** The parts of a beast as the renderer takes them, hung where its build says. */
-export function stockArt(
+export function* stockArt(
   b: StockBuild,
   parts: { body: Hide; head: Hide; tail: Hide },
   limbs: QuadLimbs,
   /** Which of the pied breeds' hides it wears (coatPaint.ts, `PIED_HIDES`), if it wears one. */
   pied?: number,
-): AnimalArt {
+): Steps<AnimalArt> {
   const run = neckRun(b.run.length, b.run.way);
   const { k, from, to } = b.headSet ?? HERE;
   const muzzle: V3 = [0, (b.lip[1] - from[1]) * k + to[1], (b.lip[2] - from[2]) * k + to[2]];
   const { length, way } = b.run;
   const poll: V3 = [0, b.root[1] + Math.sin(way) * length, b.root[2] + Math.cos(way) * length];
-  const belly = once(`${b.key}:belly`, () =>
-    Math.min(...stockForms(b, false).trunk.flatMap((ring) => ring.map((q) => q.p[1]))),
-  );
+  let belly = bellies.get(b.key);
+  if (belly === undefined) {
+    const { trunk } = yield* stockForms(b, false);
+    bellies.set(b.key, (belly = Math.min(...trunk.flatMap((ring) => ring.map((q) => q.p[1])))));
+  }
+  yield;
   const [graze, grazePoll] = grazePose(b.root, run, way, muzzle, poll, b.bow ?? 0.2);
+  const body = parts.body.build();
+  yield;
+  const head = parts.head.build();
+  yield;
   return {
-    body: parts.body.build(),
-    head: parts.head.build(),
+    body,
+    head,
     leg: limbs.whole,
     hips: b.legs.map((l) => [...l.pivot] as V3),
     neck: b.root,

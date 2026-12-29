@@ -25,6 +25,7 @@ import {
   type Flex,
 } from '../flex';
 import type { V3 } from '../geometry';
+import type { Steps } from '../making';
 import { PAINT, type Channel, type LatheRow, type RigBuilder } from '../rig';
 import {
   quadCenter,
@@ -37,7 +38,7 @@ import {
 } from '../quadGait';
 import { hexOf, part, ss, type AnimalLevel, type Tints } from './animals';
 import { add, Hide, tone, type Mark, type Paint } from './coat';
-import { both, cast, egg, form, lay, limb, spine, type Field, type Mass } from './form';
+import { both, casting, egg, form, fromBone, hung, laying, limb, spine, type Field, type Mass } from './form';
 
 /** How a leg looks (tiles). The bones' lengths come from its `QuadLeg`. */
 export interface LimbShape {
@@ -581,12 +582,16 @@ function hoofOf(h: Hide, L: number, m: LegMeasures, near: boolean, paint: number
  * hind upper are each their own and go on over their pivots into a shoulder and a thigh, which stay on the trunk
  * (`tops`) while the leg goes; far, one upper serves all four, and the trunk has the haunch. One lower serves all.
  */
-export function formedLimbs(level: AnimalLevel, legs: QuadLegs, s: FormedLimb): QuadLimbs {
+export function* formedLimbs(level: AnimalLevel, legs: QuadLegs, s: FormedLimb): Steps<QuadLimbs> {
   const near = level === 'near';
   const [fl, , hl] = legs;
   const m = s.measures;
   const tall = fl.pivot[1];
-  const uppers = (leg: QuadLeg, own: readonly Mass[], more?: readonly Mass[]): BufferGeometry => {
+  const uppers = function* (
+    leg: QuadLeg,
+    own: readonly Mass[],
+    more?: readonly Mass[],
+  ): Steps<BufferGeometry> {
     const U = leg.upper;
     const fore = leg.bend > 0;
     const [px, py, pz] = leg.pivot;
@@ -595,10 +600,7 @@ export function formedLimbs(level: AnimalLevel, legs: QuadLegs, s: FormedLimb): 
     const out = (x: number, y: number, z: number): V3 => [px + x, py + y * c + z * n, pz - y * n + z * c];
     // (One piece serves the left leg and the right one, so it is the same on both sides of its own middle: what a
     // thigh is outward, `|x|`, it is inward too, where the trunk hides it.)
-    const f = form([
-      ...own,
-      ...(more ?? []).map((q): Mass => ({ ...q, d: (x, y, z) => q.d(...out(Math.abs(x), y, z)) })),
-    ]);
+    const f = form([...own, ...(more ?? []).map((q): Mass => ({ ...q, d: fromBone(q.d, leg.pivot, c, n) }))]);
     const joint = fore ? m.knee : m.hock;
     const [ty, tz] = fore ? s.blade : s.hip;
     const top: V3 = [0, (ty - py) * c - (tz - pz) * n, (ty - py) * n + (tz - pz) * c];
@@ -611,11 +613,13 @@ export function formedLimbs(level: AnimalLevel, legs: QuadLegs, s: FormedLimb): 
           ...(more ? [0.16, 0.4, 0.68] : [0.5]).map(over),
         ]
       : [down(-U), down(-U + joint * 1.8), down(-U * 0.45), down(0), over(0.8)];
-    const skin = cast(f, spine(run, near ? [0.8, Math.PI / 2] : [], near ? [0.6, 1.15, Math.PI / 2] : []), {
+    const ends = [near ? [0.8, Math.PI / 2] : [], near ? [0.6, 1.15, Math.PI / 2] : []] as const;
+    const skin = yield* casting(f, spine(run, ...ends), {
       seg: near ? 10 : 5,
       turn: near ? 0 : 0.5,
-      light: (x, y, z) => s.light(...out(Math.abs(x), y, z)),
+      light: fromBone(s.light, leg.pivot, c, n),
     });
+    yield;
     const paint: Paint =
       typeof s.upper === 'number' ? s.upper : (p, w) => (s.upper as (p: V3, n: V3) => number)(place(p), w);
     // Near it is built where it is on the beast (but for its side), so a pied hide runs on over it from the trunk.
@@ -629,13 +633,15 @@ export function formedLimbs(level: AnimalLevel, legs: QuadLegs, s: FormedLimb): 
           q.n = [q.n[0], q.n[1] * c + q.n[2] * n, -q.n[1] * n + q.n[2] * c];
         }
     // (On a shoulder and a thigh the hair lies back as the trunk's does; down the leg it lies down.)
-    lay(h, skin, paint, undefined, undefined, (p) => {
+    yield* laying(h, skin, paint, undefined, undefined, (p) => {
       if (more) h.wear(p[1] > py - U * 0.6 ? 'hair' : (s.coat ?? 'hide'), s.pied);
     });
     return h.build();
   };
-  const upperFore = uppers(fl, foreMasses(fl.upper, m), near ? s.shoulder : undefined);
-  const upperHind = near ? uppers(hl, hindMasses(hl.upper, m), s.thigh) : upperFore;
+  const upperFore = yield* uppers(fl, foreMasses(fl.upper, m), near ? s.shoulder : undefined);
+  yield;
+  const upperHind = near ? yield* uppers(hl, hindMasses(hl.upper, m), s.thigh) : upperFore;
+  yield;
 
   const L = fl.lower;
   const shin = form(shinMasses(L, m));
@@ -669,20 +675,25 @@ export function formedLimbs(level: AnimalLevel, legs: QuadLegs, s: FormedLimb): 
     fl.pivot[1] - fl.upper * Math.cos(fl.rest[0]),
     fl.pivot[2] + fl.upper * Math.sin(fl.rest[0]),
   ];
-  lay(
+  // (Closed on top: looked down on, an open knee is a hole with the grass showing through it.)
+  const shank = yield* casting(shin, spine(run, near ? [0.7, Math.PI / 2] : [Math.PI / 2], []), {
+    seg: near ? 9 : 5,
+    turn: near ? 0 : 0.5,
+    light: (x, y, z) => stood(jx + x, jy + y * cl + z * nl, jz - y * nl + z * cl),
+  });
+  yield* laying(
     lower,
-    // (Closed on top: looked down on, an open knee is a hole with the grass showing through it.)
-    cast(shin, spine(run, near ? [0.7, Math.PI / 2] : [Math.PI / 2], []), {
-      seg: near ? 9 : 5,
-      turn: near ? 0 : 0.5,
-      light: (x, y, z) => stood(jx + x, jy + y * cl + z * nl, jz - y * nl + z * cl),
-    }),
+    shank,
     s.lower,
     near ? s.lowerMarks : undefined,
     near && s.hidden ? (p) => p[1] < -L * s.hidden! : undefined,
   );
   hoofOf(lower, L, m, near, s.hoofPaint);
-  if (near) s.dress?.(lower, L);
+  if (near && s.dress) {
+    yield;
+    s.dress(lower, L);
+  }
+  yield;
 
   const whole = new Hide(tall * 1.6, tall).wear(s.coat ?? 'hide');
   const [a, c] = fl.rest;
@@ -723,14 +734,10 @@ function legField(leg: QuadLeg, m: LegMeasures): Field {
   const shin = form(shinMasses(leg.lower, m));
   const [px, py, pz] = leg.pivot;
   const [c, n] = [Math.cos(leg.rest[0]), Math.sin(leg.rest[0])];
-  const [cl, nl] = [Math.cos(leg.rest[1]), Math.sin(leg.rest[1])];
-  const [jy, jz] = [py - leg.upper * c, pz + leg.upper * n];
+  const knee: V3 = [px, py - leg.upper * c, pz + leg.upper * n];
   return form([
-    { k: 0, d: (x, y, z) => upper(x - px, (y - py) * c - (z - pz) * n, (y - py) * n + (z - pz) * c) },
-    {
-      k: m.knee,
-      d: (x, y, z) => shin(x - px, (y - jy) * cl - (z - jz) * nl, (y - jy) * nl + (z - jz) * cl),
-    },
+    { k: 0, d: hung(upper, leg.pivot, c, n) },
+    { k: m.knee, d: hung(shin, knee, Math.cos(leg.rest[1]), Math.sin(leg.rest[1])) },
   ]);
 }
 

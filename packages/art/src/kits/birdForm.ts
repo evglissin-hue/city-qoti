@@ -6,6 +6,7 @@
 // Facing +z. A bird in the air is one piece, body and both wings, the wings out along x with their line at z 0: they
 // beat by bending (flex.ts `setWings`).
 import type { V3 } from '../geometry';
+import type { Steps } from '../making';
 import { add, cross, lerp3, norm, step, sub, tone, type Mark, type Paint } from './coat';
 import { along, onForm, read, type Pelt, type Plumb, type Section } from './pelt';
 
@@ -40,10 +41,11 @@ export interface FoldedWing {
 }
 
 /** Both wings folded on a body: shells that lie along its sides, thick at the shoulder and in the middle, thin at every edge. */
-export function foldedWings(h: Pelt, body: readonly Section[], near: boolean, w: FoldedWing): void {
+export function* foldedWings(h: Pelt, body: readonly Section[], near: boolean, w: FoldedWing): Steps<void> {
   const [rows, cols] = near ? [6, 5] : [3, 2];
   const n = body.length - 1;
   for (const s of [-1, 1]) {
+    yield;
     const at = (u: number, v: number): V3 => {
       const [a, b] = [read(w.top, u), read(w.low, u)];
       // (Its lower edge in the round ends of its feathers.)
@@ -70,6 +72,7 @@ export function foldedWings(h: Pelt, body: readonly Section[], near: boolean, w:
       out: (p) => [p[0] || s, 0.12 * s * p[0], 0],
     });
     if (!w.tips) continue;
+    yield;
     const { long, w: wide, paint, n: count, drop = 0 } = w.tips;
     for (let i = 0; i < count; i++) {
       // From under the shell's end, one over another, in toward the tail.
@@ -149,7 +152,12 @@ export interface SpreadWing {
  * Both wings spread, left and right of the body, each in one with the other's mirror: a cambered arm in its coverts,
  * and the flight feathers from under them, those of the arm straight back and those of the hand fanned round to the tip.
  */
-export function spreadWings(h: Pelt, near: boolean, w: SpreadWing, sides: readonly number[] = [-1, 1]): void {
+export function* spreadWings(
+  h: Pelt,
+  near: boolean,
+  w: SpreadWing,
+  sides: readonly number[] = [-1, 1],
+): Steps<void> {
   const [x0, y0] = w.root;
   const share = w.coverts ?? 0.52;
   const { paint } = w;
@@ -174,6 +182,7 @@ export function spreadWings(h: Pelt, near: boolean, w: SpreadWing, sides: readon
     };
     const outs = near ? Array.from({ length: 6 }, (_, i) => (last * i) / 5) : [0, w.wrist, last];
     const across = near ? [0, 0.12, share] : [0, share];
+    yield;
     for (const face of [1, -1] as const)
       h.net(
         outs.map((u) => across.map((k) => at(u, k, face))),
@@ -184,6 +193,7 @@ export function spreadWings(h: Pelt, near: boolean, w: SpreadWing, sides: readon
     const cuts = near ? 2 : 1;
     // The arm's feathers, the coverts' edge scalloped over them.
     for (let i = 0; i < arm; i++) {
+      if (i % 3 === 0) yield;
       const u = ((i + 0.5) / arm) * w.wrist;
       const wide = ((X(w.wrist) - X(0)) / arm) * 0.62;
       const [a, b] = [at(u, share * 0.86, 0), at(u, 1, 0)];
@@ -205,6 +215,7 @@ export function spreadWings(h: Pelt, near: boolean, w: SpreadWing, sides: readon
     ];
     const [l0, l1] = [Math.hypot(tip[2] - W[2], tip[0] - W[0]), Math.hypot(inner[2] - W[2], inner[0] - W[0])];
     for (let i = 0; i < hand; i++) {
+      if (i % 3 === 0) yield;
       const u = (i + (i ? 0.3 : 0)) / hand;
       const a = a0 + (a1 - a0) * u;
       const l = l0 + (l1 - l0) * u ** 1.15;

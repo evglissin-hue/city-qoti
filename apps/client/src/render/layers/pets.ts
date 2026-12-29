@@ -11,11 +11,13 @@
 import {
   blendQuadPose,
   catArt,
+  catMaking,
   DOG_VARIANTS,
   dogArt,
   dogGait,
   dogGaitFor,
   dogLookFor,
+  dogMaking,
   dogRest,
   dogScale,
   dogScratch,
@@ -34,6 +36,7 @@ import {
   setNape,
   type DogGait,
   type DogRest,
+  type Making,
 } from '@qoti/art';
 import { AGENT_STRIDE, TICKS_PER_DAY } from '@qoti/sim';
 import { Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three';
@@ -273,6 +276,18 @@ export interface PetsLayer extends RenderLayer {
   setNear(distance: number): void;
   /** Where a dog is right now, [x, z, yaw] (debug shots). */
   spots(): Record<string, number[]>;
+  /** Every dog that is drawn now, by its breed's look, and every cat (debug shots). */
+  drawn(): { dogs: readonly Drawn<DogMode | 'indoor'>[]; cats: readonly SunnyCat[] };
+}
+
+/** A dog that is drawn: its breed's look, where it is and which way it faces, what it is about, and whether it is out with its family. */
+interface Drawn<Mode> {
+  variant: number;
+  x: number;
+  z: number;
+  heading: number;
+  mode: Mode;
+  out: boolean;
 }
 
 export function petsLayer(): PetsLayer {
@@ -307,14 +322,18 @@ export function petsLayer(): PetsLayer {
   const mats = newDogMatrices();
   const bend = newFlex();
 
+  /** Whether a make can be drawn (where nobody makes them ahead, it is made where it is wanted). */
+  const has = (m: Making): boolean => ctx?.ahead?.has(m) ?? true;
+
   function poolsFor(c: LayerContext, variant: number): CaninePools {
     let pl = pools.get(variant);
     if (!pl) {
       pl = new CaninePools(
         c.scene,
         c.figures ?? c.material,
-        (level) => dogArt(variant, level),
+        (level) => dogMaking(variant, level),
         () => dogTrunk(variant),
+        has,
       );
       pools.set(variant, pl);
     }
@@ -466,7 +485,10 @@ export function petsLayer(): PetsLayer {
       }
       // The near make inside its distance.
       const close = animalNear(d.x - camPos.x, d.z - camPos.z, camPos.y, near);
-      const art = dogArt(d.variant, close ? 'near' : 'far');
+      const own = poolsFor(ctx, d.variant);
+      const make = own.at(close ? 'near' : 'far');
+      if (!make) continue;
+      const art = dogArt(d.variant, make === 'near' ? 'near' : 'far');
       const legs = art.quad.legs;
       const gap = Math.hypot(tx - d.x, tz - d.z);
       // Getting up from a long lie: a stretch, then a shake, before it goes anywhere.
@@ -639,8 +661,7 @@ export function petsLayer(): PetsLayer {
       base.compose(p, q, size.setScalar(k));
       poseDog(art, pose, look, base, mats);
       blobs?.push(d.x, y, d.z, art.shadow * 0.55 * k, art.shadow * k, d.heading);
-      const make = close ? 'near' : dist < far * JOINTED ? 'far' : 'distant';
-      poolsFor(ctx, d.variant).push(make, mats, d.lie < 0.5);
+      own.push(make === 'far' && dist >= far * JOINTED ? 'distant' : make, mats, d.lie < 0.5);
     }
     drawCats(tick);
     for (const pl of pools.values()) pl.finish();
@@ -677,6 +698,7 @@ export function petsLayer(): PetsLayer {
     }
     const alive = env.motion;
     for (const c of cats) {
+      if (!has(catMaking(c.seed))) continue;
       const art = catArt(c.seed);
       let pl = catPools.get(c.seed);
       if (!pl) {
@@ -721,6 +743,7 @@ export function petsLayer(): PetsLayer {
       near = distance;
       ctx?.invalidate();
     },
+    drawn: () => ({ dogs: dogs.filter((d) => d.placed && d.mode !== 'indoor'), cats }),
     spots() {
       const out: Record<string, number[]> = {};
       const d = dogs.find((k) => k.placed);
@@ -777,6 +800,11 @@ export function petsLayer(): PetsLayer {
     },
     frame(dt) {
       return draw(dt);
+    },
+    coming() {
+      if (!ctx || near <= 0) return [];
+      const c = ctx;
+      return [...new Set(dogs.map((d) => d.variant))].map((v) => poolsFor(c, v).coming());
     },
     setAgents(a) {
       agents = a;

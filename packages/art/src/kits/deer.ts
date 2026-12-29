@@ -11,6 +11,7 @@
 import { Color, Matrix4, Vector3, type BufferGeometry } from 'three';
 import { flexMatrix, setWhip } from '../flex';
 import type { V3 } from '../geometry';
+import type { Steps } from '../making';
 import {
   bendBack,
   newQuadPose,
@@ -166,7 +167,7 @@ const SHANK = new Form(
 /** How high over its sole a foot turns. */
 const FETLOCK = { up: 0.034, band: 0.011 };
 
-function limbs(level: AnimalLevel, coat: DeerCoat): QuadLimbs {
+function* limbs(level: AnimalLevel, coat: DeerCoat): Steps<QuadLimbs> {
   const near = level === 'near';
   const c = DEER_COATS[coat];
   const tall = DEER_LEGS[0].pivot[1];
@@ -177,20 +178,21 @@ function limbs(level: AnimalLevel, coat: DeerCoat): QuadLimbs {
       const base = tone(c.fur, c.shin, step(y0, y0 - 0.09, p[1]));
       return tone(tone(base, c.under, 0.5 * step(0.3, 0.95, -n[2])), c.back, 0.3 * step(0.4, 0.95, n[2]));
     };
-  const upper = (
+  const upper = function* (
     form: Form,
     spine: V3[],
     rings: number,
     seg: number,
     paint: Paint,
     marks?: Mark[],
-  ): BufferGeometry => {
+  ): Steps<BufferGeometry> {
     const h = new Hide(0.5, tall).wear('hair');
-    form.skin(h, { spine, rings, seg, paint, marks, shade: 0.25, first: true, round: 0.4 });
+    yield* form.skinning(h, { spine, rings, seg, paint, marks, shade: 0.25, first: true, round: 0.4 });
+    yield;
     return fineCoat(h.build(), GRAIN);
   };
   const low = new Hide(0.5, FORE.lower).wear('hide');
-  SHANK.skin(low, {
+  yield* SHANK.skinning(low, {
     spine: [
       [0, 0.004, 0],
       [0, -0.06, 0],
@@ -235,7 +237,8 @@ function limbs(level: AnimalLevel, coat: DeerCoat): QuadLimbs {
     up: [0, 0, 1],
     paint: c.fur,
   });
-  const upperFore = upper(
+  yield;
+  const upperFore = yield* upper(
     ARM,
     [
       [0, -0.004, 0],
@@ -253,7 +256,7 @@ function limbs(level: AnimalLevel, coat: DeerCoat): QuadLimbs {
     upperFore,
     // (Far, one upper serves all four, a draw fewer: the haunch there is the body's.)
     upperHind: near
-      ? upper(
+      ? yield* upper(
           THIGH,
           [
             [0, 0.04, -0.018],
@@ -280,7 +283,7 @@ function limbs(level: AnimalLevel, coat: DeerCoat): QuadLimbs {
   };
 }
 
-function bodyPart(level: AnimalLevel, coat: DeerCoat): BufferGeometry {
+function* bodyPart(level: AnimalLevel, coat: DeerCoat): Steps<BufferGeometry> {
   const near = level === 'near';
   const c = DEER_COATS[coat];
   const winter = coat === 'winter';
@@ -298,7 +301,7 @@ function bodyPart(level: AnimalLevel, coat: DeerCoat): BufferGeometry {
     },
     paint: c.rump,
   };
-  (near ? TRUNK : trunk(true)).skin(h, {
+  yield* (near ? TRUNK : trunk(true)).skinning(h, {
     spine: [
       [0, 0.402, -0.17],
       [0, 0.4, -0.085],
@@ -313,10 +316,11 @@ function bodyPart(level: AnimalLevel, coat: DeerCoat): BufferGeometry {
   });
   // The scut, no more than a tuft.
   h.wear('fur').ball([0, 0.418, -0.209], [0.0105, 0.0175, 0.0085], near ? 7 : 4, near ? 5 : 2, c.rump);
+  yield;
   return fineCoat(h.build(), GRAIN);
 }
 
-function headPart(level: AnimalLevel, coat: DeerCoat): BufferGeometry {
+function* headPart(level: AnimalLevel, coat: DeerCoat): Steps<BufferGeometry> {
   const near = level === 'near';
   const c = DEER_COATS[coat];
   const winter = coat === 'winter';
@@ -345,7 +349,7 @@ function headPart(level: AnimalLevel, coat: DeerCoat): BufferGeometry {
       );
     return tone(hex, 0xf8f1e6, 0.95 * step(0.08, 0.09, ahead(p)) * step(0.0065, 0.0125, under(p)));
   };
-  HEAD.skin(h, {
+  yield* HEAD.skinning(h, {
     spine: [
       [0, 0.363, 0.075],
       [0, 0.418, 0.127],
@@ -364,6 +368,7 @@ function headPart(level: AnimalLevel, coat: DeerCoat): BufferGeometry {
     fold: 0.02,
   });
   h.wear('warm');
+  yield;
   for (const s of [-1, 1]) {
     const from: V3 = [0, 0.5545, 0.2465];
     const out = norm([s * 0.95, 0.1, 0.22]);
@@ -406,10 +411,11 @@ function headPart(level: AnimalLevel, coat: DeerCoat): BufferGeometry {
       0xfdf8ee,
     );
   }
+  yield;
   return fineCoat(h.build(), GRAIN);
 }
 
-function earPart(level: AnimalLevel, coat: DeerCoat): BufferGeometry {
+function* earPart(level: AnimalLevel, coat: DeerCoat): Steps<BufferGeometry> {
   const near = level === 'near';
   const c = DEER_COATS[coat];
   const h = new Hide(0.5, 0.57);
@@ -433,6 +439,7 @@ function earPart(level: AnimalLevel, coat: DeerCoat): BufferGeometry {
         : tone(tone(c.fur, c.back, 0.4 * step(0.3, 0, u)), c.tip, 0.8 * step(0.78, 1, u));
     },
   });
+  yield;
   return fineCoat(h.build(), GRAIN);
 }
 
@@ -451,10 +458,14 @@ export const DEER_SPOTS: readonly [V3, V3][] = [-1, 1].flatMap((s) =>
   ),
 );
 
-export function deerArt(level: AnimalLevel, stick: BufferGeometry, coat: DeerCoat): WildArt {
-  const body = bodyPart(level, coat);
-  const head = headPart(level, coat);
-  const l = limbs(level, coat);
+export function* deerArt(level: AnimalLevel, stick: BufferGeometry, coat: DeerCoat): Steps<WildArt> {
+  const body = yield* bodyPart(level, coat);
+  yield;
+  const head = yield* headPart(level, coat);
+  yield;
+  const l = yield* limbs(level, coat);
+  yield;
+  const ear = level === 'near' ? yield* earPart(level, coat) : undefined;
   return {
     body,
     head,
@@ -466,7 +477,7 @@ export function deerArt(level: AnimalLevel, stick: BufferGeometry, coat: DeerCoa
     parts: {
       body,
       head,
-      ear: level === 'near' ? earPart(level, coat) : undefined,
+      ear,
       stick,
       upper: l.upperFore,
       upperHind: l.upperHind,

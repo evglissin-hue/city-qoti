@@ -7,6 +7,7 @@
 // rigged builder, a leg, an eye, a leaf of an ear) are the dogs' and the wild ones' too.
 import { BufferGeometry, Float32BufferAttribute, Matrix4, Uint8BufferAttribute, Vector3 } from 'three';
 import type { V3 } from '../geometry';
+import { Makings, type Making, type Steps } from '../making';
 import { PAINT, RigBuilder, type Channel, type LatheRow } from '../rig';
 import { newQuadMatrices, poseQuad, type Poll, type QuadLimbs } from './limbs';
 import { quadRest, type QuadLegs } from '../quadGait';
@@ -246,8 +247,30 @@ export function chinPose(neck: V3, run: number, muzzle: V3, ground: number): Nec
 /** What a beast is wearing or how old it is, beyond its breed (sheep.ts, cattle.ts, yardBeasts.ts): plain when absent. */
 export type AnimalGuise = SheepGuise | 'calf' | 'kid' | 'piglet';
 
-const cache = new Map<string, AnimalArt>();
 const turn = new Matrix4();
+
+const ANIMALS = new Makings(
+  (kind: AnimalKind, v: number, level: AnimalLevel, guise?: AnimalGuise) =>
+    `${kind}:${v}:${level}:${guise ?? (kind === 'sheep' ? 'fleece' : '')}`,
+  (kind, v, level, guise): Steps<AnimalArt> =>
+    kind === 'cow'
+      ? cowArt(v, level, guise === 'calf')
+      : kind === 'goat'
+        ? goatArt(v, level, guise === 'kid')
+        : kind === 'pig'
+          ? pigArt(v, level, guise === 'piglet')
+          : kind === 'pony'
+            ? cobArt(v, level)
+            : sheepArt(v, level, guise as SheepGuise | undefined),
+);
+
+/** The making of what `animalArt` gives, for whoever has a moment to spare for it. */
+export const animalMaking = (
+  kind: AnimalKind,
+  variant = 0,
+  level: AnimalLevel = 'far',
+  guise?: AnimalGuise,
+): Making<AnimalArt> => ANIMALS.of(kind, variant % 3, level, guise);
 
 /**
  * The parts of an animal of one of its breeds (variant 0 to 2) at a level, in a guise it has, cached. (A pied cow's
@@ -259,17 +282,7 @@ export function animalArt(
   level: AnimalLevel = 'far',
   guise?: AnimalGuise,
 ): AnimalArt {
-  const v = variant % 3;
-  const key = `${kind}:${v}:${level}:${guise ?? (kind === 'sheep' ? 'fleece' : '')}`;
-  let a = cache.get(key);
-  if (!a) {
-    if (kind === 'cow') a = cowArt(v, level, guise === 'calf');
-    else if (kind === 'goat') a = goatArt(v, level, guise === 'kid');
-    else if (kind === 'pig') a = pigArt(v, level, guise === 'piglet');
-    else a = kind === 'pony' ? cobArt(v, level) : sheepArt(v, level, guise as SheepGuise | undefined);
-    cache.set(key, a);
-  }
-  return a;
+  return animalMaking(kind, variant, level, guise).get();
 }
 
 /**

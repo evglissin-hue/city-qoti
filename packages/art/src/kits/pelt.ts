@@ -6,6 +6,7 @@
 // feather: a sheet along a curve, cupped. Long hair is a swelling of the form and locks that grow out of it and break its
 // edge: they take the light of the form they lie on, so they never look like paper.
 import type { V3 } from '../geometry';
+import { finish, type Steps } from '../making';
 import { add, cross, dot, Hide, lerp3, norm, sub, tone, type Corner, type Mark, type Paint } from './coat';
 
 /** A section of a form. Every number is in the same units as the form's own. */
@@ -299,6 +300,11 @@ export const read = (list: readonly number[], u: number): number =>
 export class Pelt extends Hide {
   /** A skin over rows of points, smooth, its markings cut into it. A row of one place is a pole. */
   net(rows: readonly (readonly V3[])[], o: NetOptions): this {
+    return finish(this.netting(rows, o));
+  }
+
+  /** The same a few rows at a time (making.ts). */
+  *netting(rows: readonly (readonly V3[])[], o: NetOptions): Steps<this> {
     const n = rows.length;
     const m = rows[0]!.length;
     const lit = o.light ?? rows;
@@ -331,10 +337,15 @@ export class Pelt extends Hide {
         put(i + 1, j, f);
         put(i + 1, j + 1, f);
       }
-    const corner = (i: number, j: number, flip = false): Corner => {
-      const v = norm(sums[i]![pole[i] ? 0 : j % m]!);
-      return { p: rows[i]![j % m]! as V3, n: flip ? [-v[0], -v[1], -v[2]] : v };
-    };
+    const made = (back: boolean): Corner[][] =>
+      rows.map((r, i) =>
+        r.map((p, j): Corner => {
+          const v = norm(sums[i]![pole[i] ? 0 : j]!);
+          return { p: p as V3, n: back ? [-v[0], -v[1], -v[2]] : v };
+        }),
+      );
+    const [front, behind] = [made(false), o.back === undefined ? null : made(true)];
+    const corner = (i: number, j: number, flip = false): Corner => (flip ? behind! : front)[i]![j % m]!;
     const quad = (i: number, j: number, paint: Paint, flip: boolean): void => {
       const [a, b] = [corner(i, j, flip), corner(i, j + 1, flip)];
       const [d, c] = [corner(i + 1, j, flip), corner(i + 1, j + 1, flip)];
@@ -350,12 +361,19 @@ export class Pelt extends Hide {
         this.face(b, c, d, paint, marks);
       }
     };
-    for (let i = 0; i < n - 1; i++)
+    let faces = 0;
+    for (let i = 0; i < n - 1; i++) {
+      if (faces > 40) {
+        faces = 0;
+        yield;
+      }
+      faces += wide;
       for (let j = 0; j < wide; j++) {
         if (o.skip?.(i, j)) continue;
         quad(i, j, o.band?.(i) ?? o.paint, false);
         if (o.back !== undefined) quad(i, j, o.back, true);
       }
+    }
     return this;
   }
 
@@ -393,12 +411,21 @@ export class Pelt extends Hide {
 
   /** A form through its sections, closed with round ends. */
   form(keys: readonly Section[], o: FormOptions): this {
+    return finish(this.forming(keys, o));
+  }
+
+  /** The same a few rings at a time. */
+  *forming(keys: readonly Section[], o: FormOptions): Steps<this> {
     const { skin, first, last } = this.rows(keys, o);
     const { band } = o;
+    yield;
     if (!o.apart)
-      return this.net([...first, ...skin, ...last], { ...o, band: band && ((i) => band(i - first.length)) });
+      return yield* this.netting([...first, ...skin, ...last], {
+        ...o,
+        band: band && ((i) => band(i - first.length)),
+      });
     // The ends by themselves, so that the skin's own light runs straight on into the part it meets.
-    this.net(skin, o);
+    yield* this.netting(skin, o);
     if (first.length) this.net([...first, skin[0]!], { ...o, band: undefined });
     if (last.length) this.net([skin[skin.length - 1]!, ...last], { ...o, band: undefined });
     return this;
