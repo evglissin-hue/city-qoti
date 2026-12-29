@@ -35,24 +35,28 @@ export const WALK = {
   /** A full run's flight between steps, as a share of the leg's length. */
   flight: 0.14,
   /**
-   * The spine's twist on a walk, radians either way at stride 0, and what a full run adds: the
-   * shoulders turn against the hips, each going forward with its arm.
+   * A walk runs up the body: the pelvis turns with the leg, and what hangs from it follows a beat after what it hangs
+   * from. These are how far behind the legs each part is, radians of the phase: the pelvis's turn, its drop to the
+   * swinging side (furthest down a little after the other heel is on the ground), the chest turning the other way,
+   * the trunk going over the standing foot, the arm at the shoulder; then the forearm behind its arm and the hand
+   * behind the forearm. How much each does is a way of walking's own (ways.ts).
    */
-  twist: 0.07,
+  turnLag: 0.12,
+  dropLag: 0.72,
+  chestLag: 0.42,
+  overLag: 0.3,
+  armLag: 0.32,
+  forearmLag: 0.66,
+  handLag: 0.5,
+  /** What a full run adds to the chest's turn, radians either way. */
   twistRun: 0.07,
-  /**
-   * The hips' own turn on a walk, radians either way: the hip goes forward with its leg (the
-   * client turns the whole figure by the walker's `twist` trait, about this much). The spine turns the
-   * shoulders back through it and on by `twist`, so the shoulders and the hips counter-turn.
-   */
-  pelvis: 0.04,
-  /**
-   * The spine's lean over the standing foot on a walk, radians: the client drops the hips to the
-   * swinging side by the walker's `sway` trait (about `hipDrop`), and the spine carries the shoulders
-   * back over the standing foot by that and `shoulders` more.
-   */
-  hipDrop: 0.023,
-  shoulders: 0.012,
+  /** How far the hips go over the standing foot, figure units either way (the legs slant back to the feet under them). */
+  hipsOver: 0.0042,
+  /** The chest's nod as each foot takes the weight, twice a cycle, radians. */
+  chestNod: 0.016,
+  /** An arm's swing about where it hangs, radians, and how much further forward than back its middle is. */
+  armSwing: 0.33,
+  armForward: 0.035,
   /** A run bows the back forward by this much more (radians), and a load leans it back by `carry`. */
   bowRun: 0.2,
   carry: 0.12,
@@ -210,7 +214,9 @@ export function footAt(foot: number, shin: number, zq: number, feet: WalkFeet, o
  * One foot through its cycle, the twin of the shader's `qFootRoll`: level on the ground, the
  * toe up a little as the heel strikes, the heel up as the toe pushes off (about the heel, then the
  * ball of the foot), and through the air from the one to the other. `shin` is the shin's lean (the
- * hip's angle and the knee's from `walkLeg`, together); the rest as `walkLeg`.
+ * hip's angle and the knee's from `walkLeg`, together); `roll` is how much of all this a way of walking
+ * does (`WayShape.feet`: a plodder's feet come down flat), and `still` the lean the shin has without the walk (knees bent
+ * all the time, a foot ahead in a stand), which a foot in the air does not follow; the rest as `walkLeg`.
  */
 export function walkFoot(
   c: number,
@@ -220,17 +226,20 @@ export function walkFoot(
   run: number,
   feet: WalkFeet = walkFeet(),
   out: FootPose = { ankle: 0, y: 0, z: 0 },
+  roll = 1,
+  still = 0,
 ): FootPose {
   const duty = walkDuty(run);
   const st = c < duty;
   const u = st ? c / duty : (c - duty) / (1 - duty);
-  const amp = Math.min(1, live * 1.5);
+  const amp = Math.min(1, live * 1.5) * roll;
   const toe = WALK.toeUp * amp;
   const heel = (WALK.heelUp + WALK.heelUpRun * run) * amp;
   const a = Math.max(0, 1 - u / WALK.strike);
   const b = Math.max(0, (u - WALK.push) / (1 - WALK.push));
   const footSt = heel * b * b - toe * a * a;
-  const footSw = shin + (heel - swing) + (2 * swing - toe - heel) * u - WALK.clear * amp * 4 * u * (1 - u);
+  const footSw =
+    shin - still + (heel - swing) + (2 * swing - toe - heel) * u - WALK.clear * amp * 4 * u * (1 - u);
   const foot = st ? footSt : footSw;
   const zqSt = foot < 0 ? feet.heelZ : feet.ballZ;
   const zq = st ? zqSt : feet.ballZ + (feet.heelZ - feet.ballZ) * u;
@@ -239,7 +248,7 @@ export function walkFoot(
 
 /**
  * The shader's copy of `walkFoot` and `footAt`, in the same plain subset as `walkGlsl`:
- * `qFootRoll(c, swing, shin, live, run)` gives x the ankle's flex, y and z where the foot is carried;
+ * `qFootRoll(c, swing, shin, live, run, roll, still)` gives x the ankle's flex, y and z where the foot is carried;
  * `qFootHold(shin)` the same for a foot that stands level under a leaning shin.
  */
 export function walkFootGlsl(feet: WalkFeet = walkFeet()): string {
@@ -247,17 +256,17 @@ export function walkFootGlsl(feet: WalkFeet = walkFeet()): string {
   float y = ${zq} * sin(${foot}) + ${f(feet.ankleY)} * (cos(${foot}) - cos(shin)) - ${f(feet.ankleZ)} * (sin(${foot}) - sin(shin));
   float z = ${zq} * (1.0 - cos(${foot})) + ${f(feet.ankleY)} * (sin(${foot}) - sin(shin)) + ${f(feet.ankleZ)} * (cos(${foot}) - cos(shin));`;
   return /* glsl */ `
-vec3 qFootRoll(float c, float swing, float shin, float live, float run) {
+vec3 qFootRoll(float c, float swing, float shin, float live, float run, float roll, float still) {
   float duty = ${f(WALK.duty)} - ${f(WALK.dutyRun)} * run;
   float st = c < duty ? 1.0 : 0.0;
   float u = st > 0.5 ? c / duty : (c - duty) / (1.0 - duty);
-  float amp = min(1.0, live * 1.5);
+  float amp = min(1.0, live * 1.5) * roll;
   float toe = ${f(WALK.toeUp)} * amp;
   float heel = (${f(WALK.heelUp)} + ${f(WALK.heelUpRun)} * run) * amp;
   float a = max(0.0, 1.0 - u / ${f(WALK.strike)});
   float b = max(0.0, (u - ${f(WALK.push)}) / (1.0 - ${f(WALK.push)}));
   float footSt = heel * b * b - toe * a * a;
-  float footSw = shin + (heel - swing) + (2.0 * swing - toe - heel) * u - ${f(WALK.clear)} * amp * 4.0 * u * (1.0 - u);
+  float footSw = shin - still + (heel - swing) + (2.0 * swing - toe - heel) * u - ${f(WALK.clear)} * amp * 4.0 * u * (1.0 - u);
   float foot = st > 0.5 ? footSt : footSw;
   float zqSt = foot < 0.0 ? ${f(feet.heelZ)} : ${f(feet.ballZ)};
   float zq = st > 0.5 ? zqSt : ${f(feet.ballZ)} + (${f(feet.heelZ)} - ${f(feet.ballZ)}) * u;${carry('foot', 'zq')}
@@ -277,6 +286,53 @@ vec3 qFootHold(float shin) {${carry('0.0', '0.0')}
 export function legCycle(phase: number, side: number): number {
   const c = phase / (Math.PI * 2) + (side > 0 ? 0.25 : 0.75);
   return c - Math.floor(c);
+}
+
+/**
+ * A leg whose knee is bent by so much more all through the step (`WayShape.bend`: an old man's, a plodder's), the thigh
+ * forward by the shin's share of it so the foot stays where it is.
+ */
+export function bendLeg(pose: LegPose, bend: number, legs: WalkLegs): LegPose {
+  pose.knee += bend;
+  pose.hip -= bend * legs.shinShare;
+  return pose;
+}
+
+/**
+ * A leg in the air with its knee folded by a way of walking's share (`WayShape.knee`), the thigh giving back what the
+ * knee no longer leads it by; a leg on the ground as it is. The shader's own line in the leg's branch.
+ */
+export function foldKnee(pose: LegPose, share: number): LegPose {
+  if (pose.stance) return pose;
+  const less = pose.knee * (1 - share);
+  pose.knee -= less;
+  pose.hip += less * WALK.kneeLead;
+  return pose;
+}
+
+/**
+ * The pelvis on a walk, as the client turns the whole figure by it and the rig takes it back out of the legs and the
+ * shoulders: `turn` about the upright with the leg (positive to the figure's left), `roll` its drop to the swinging side.
+ * `hips` is the way of walking's (`WayShape.hips`). The twin of the shader's `qHips`.
+ */
+export function walkHips(
+  phase: number,
+  hips: readonly [turn: number, drop: number],
+  live: number,
+  out: { turn: number; roll: number } = { turn: 0, roll: 0 },
+): { turn: number; roll: number } {
+  out.turn = Math.sin(phase - WALK.turnLag) * hips[0] * live;
+  out.roll = -Math.sin(phase - WALK.dropLag) * hips[1] * live;
+  return out;
+}
+
+/** `walkHips` for the rig: x the turn, y the roll. */
+export function walkHipsGlsl(): string {
+  return /* glsl */ `
+vec2 qHips(float ph, vec2 hips, float live) {
+  return vec2(sin(ph - ${f(WALK.turnLag)}) * hips.x, -sin(ph - ${f(WALK.dropLag)}) * hips.y) * live;
+}
+`;
 }
 
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
@@ -313,6 +369,7 @@ const float Q_RUN_FROM = ${f(WALK.runFrom)};
 const float Q_RUN_FULL = ${f(WALK.runFull)};
 const float Q_SHIN_SHARE = ${f(Number(legs.shinShare.toFixed(4)))};
 const float Q_HIP = ${f(Number(legs.hip.toFixed(4)))};
+const float Q_HIP_X = ${f(Number(FIGURE.hipX.toFixed(4)))};
 `;
 }
 
@@ -339,7 +396,8 @@ export function legBack(pose: LegPose, legs: WalkLegs): number {
 
 /**
  * The hips through the walk: they ride at the height the leg on the ground gives them (lowest with
- * the feet apart, highest as one passes the other), and in a run they fly a little between steps.
+ * the feet apart, highest as one passes the other), and in a run they fly a little between steps. `bend` is
+ * how far the walker's knees are bent all through it (`WayShape.bend`).
  */
 export function walkBody(
   phase: number,
@@ -347,12 +405,13 @@ export function walkBody(
   live: number,
   legs: WalkLegs = walkLegs(),
   out: WalkBody = { y: 0, grounded: true },
+  bend = 0,
 ): WalkBody {
   const run = walkRun(stride);
   const swing = walkSwing(stride, legs) * live;
   const duty = walkDuty(run);
-  const a = walkLeg(legCycle(phase, 1), swing, live, run, legs, LEG_A);
-  const b = walkLeg(legCycle(phase, -1), swing, live, run, legs, LEG_B);
+  const a = bendLeg(walkLeg(legCycle(phase, 1), swing, live, run, legs, LEG_A), bend * live, legs);
+  const b = bendLeg(walkLeg(legCycle(phase, -1), swing, live, run, legs, LEG_B), bend * live, legs);
   let reach = 0;
   if (a.stance) reach = legReach(a, legs);
   if (b.stance) reach = Math.max(reach, legReach(b, legs));
@@ -403,11 +462,11 @@ export const BOW_HIPS = 0.55;
 /**
  * Standing at ease, the weight on one leg: the rig carries the figure `shift` toward it
  * (figure units) and slants the legs back to the feet, the client rolls the figure by `tilt` radians
- * so the hip on that side rides up (which takes back some of the shift: the hips end about 0.009
- * over the standing leg; P11C round two made both larger, to read at 300 px), and the spine leans back by the tilt, so the shoulders stay
- * level over the standing leg.
+ * so the hip on that side rides up (which takes back some of the shift: the hips end about 0.0095
+ * over the standing leg), and the spine leans back by the tilt and by `shoulders` more, so the shoulders slope the other
+ * way over the standing leg, as a person's do.
  */
-export const STAND_HIP = { shift: 0.016, tilt: 0.05 } as const;
+export const STAND_HIP = { shift: 0.0195, tilt: 0.072, shoulders: 0.034 } as const;
 
 /**
  * The spine's turn as the rig makes it (`qSpineTurn` in the resident shader): `spine` is the

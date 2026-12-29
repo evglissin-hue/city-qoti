@@ -20,6 +20,7 @@ import {
   packShape,
   residentLook,
   ridesHead,
+  STAND_HIP,
   WALK_HELD,
   type Gait,
 } from '@qoti/art';
@@ -54,9 +55,11 @@ import {
   newGaitState,
   poseBody,
   SEAT_DROP,
+  seatedAs,
   type ActOptions,
   type GaitInput,
   type GaitState,
+  type Person,
   type RigMotion,
 } from '../gait';
 import { kitLamp, type LightDisc } from '../lightMap';
@@ -93,6 +96,8 @@ interface Body {
   id: number;
   stage: LifeStage;
   look: FigureLook;
+  /** What their walk goes by (render/gait.ts), as the town's own streets have it. */
+  person: Person;
   g: GaitState;
   seen: number;
   /** Holds a lantern, and one whose light lies on the street. */
@@ -216,6 +221,8 @@ function tagGeometry(
 
 /** Figures at once: the two of you, two children, and a street that has come to its doors. */
 const MOST = 20;
+/** They walk this share of the last of the way to a seat, and go down into it over the rest. */
+const TO_THE_SEAT = 0.4;
 /** Lanterns with a glow of their own, and those of a street whose light lies on the ground. */
 const GLOWS = 14;
 const DOOR_LIGHTS = 8;
@@ -359,6 +366,7 @@ export function strollersLayer(): StrollersLayer {
       id,
       stage,
       look,
+      person: personOf(id, look),
       g: newGaitState(f.x, f.z, f.heading),
       seen: -9,
       lit: look.extras.some((x) => x.kind === 'lantern'),
@@ -408,12 +416,12 @@ export function strollersLayer(): StrollersLayer {
     gin.z = f.z;
     gin.fresh = b.seen < serial - 1;
     gin.simMoving = f.walking;
-    gin.free = f.sit < 0.4;
+    gin.free = f.sit < TO_THE_SEAT;
     gin.heading = f.heading;
     gin.lookHeading = f.heading;
     gin.scaleY = ky;
     gin.scaleZ = kz;
-    gin.traits = traitsOf(b.id, b.stage);
+    gin.traits = traitsOf(b.id, b.stage, b.person);
     gin.running = f.running === true;
     gin.waveU = f.wave ?? -1;
     gin.act = f.wave === undefined ? null : HANDS_FREE;
@@ -426,7 +434,7 @@ export function strollersLayer(): StrollersLayer {
     let kind: number;
     let gait: Readonly<Gait> = gf.gait;
     if (gin.free) {
-      gaitMotion(gf, false, false, false, b.lit ? WALK_HELD.right : 0, rig);
+      gaitMotion(gf, false, b.lit ? WALK_HELD.right : 0, rig);
       motion = rig.motion;
       phase = rig.phase;
       kind = rig.kind;
@@ -434,13 +442,22 @@ export function strollersLayer(): StrollersLayer {
       p.set(f.x, ground + gf.y, f.z);
       s.set(kx * gf.sxz, ky * gf.sy, kz * gf.sxz);
     } else {
+      // Each sits in a way of their own, and goes down into it as they come to the seat (the rig eases by the damp).
       motion = MOTION.sit;
-      phase = 0;
+      phase = seatedAs(b.id, b.stage, b.person, false);
       kind = 0;
       poseBody(motion, kind, phase, clock, look.seed, 0, false, false, pose);
+      const down = (f.sit - TO_THE_SEAT) / (1 - TO_THE_SEAT);
+      const leg = b.g.stood === 0 ? 1 : b.g.stood;
+      gf.gait.damp = 1 - down;
+      gf.gait.from = down < 1 ? leg : 0;
       gait = gf.gait;
-      e.set(pose.lean - 0.06, f.heading + pose.turn, pose.roll);
-      p.set(f.x, ground + pose.y + (f.seatY - SEAT_DROP * ky) * f.sit, f.z);
+      e.set(
+        gf.lean + (pose.lean - 0.06 - gf.lean) * down,
+        f.heading + pose.turn,
+        pose.roll * down + leg * STAND_HIP.tilt * (1 - down),
+      );
+      p.set(f.x, ground + pose.y + (f.seatY - SEAT_DROP * ky) * down, f.z);
       s.set(kx * pose.sxz, ky * pose.sy, kz * pose.sxz);
     }
     q.setFromEuler(e);
@@ -498,10 +515,21 @@ export function strollersLayer(): StrollersLayer {
   }
 
   const traits = new Map<number, GaitInput['traits']>();
-  function traitsOf(id: number, stage: Body['stage']): GaitInput['traits'] {
+  function traitsOf(id: number, stage: Body['stage'], who: Readonly<Person>): GaitInput['traits'] {
     let t = traits.get(id);
-    if (!t) traits.set(id, (t = gaitTraits(id, stage)));
+    if (!t) traits.set(id, (t = gaitTraits(id, stage, who)));
     return t;
+  }
+
+  /** What somebody's walk goes by: a resident's build and whether they are a woman, and what they have on. */
+  function personOf(id: number, look: FigureLook): Person {
+    const r = ctx!.mirror.residents.get(id);
+    const own = r ? residentLook(lookInput(ctx!.mirror, r)) : null;
+    return {
+      ...(own ? { woman: own.woman, build: own.build } : {}),
+      skirt: look.extras.some((x) => x.kind === 'skirt'),
+      apron: look.extras.some((x) => x.kind === 'apron'),
+    };
   }
 
   /**

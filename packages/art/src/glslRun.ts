@@ -1,5 +1,5 @@
 // The rig's GLSL, run on the CPU: a small reader of the language, enough for the vertex shaders this package writes
-// (scalars, vectors, square matrices, functions, branches, loops, `#ifdef`). For tests, which hold a shader's sums to
+// (scalars, vectors, square matrices, arrays of uniforms, functions, branches, loops, `#ifdef`). For tests, which hold a shader's sums to
 // their TypeScript twins and ask where a pose puts a vertex; nothing the game runs.
 
 /** A value: a number or a flag, a vector (2 to 4 numbers), a matrix (9 or 16, a column at a time). */
@@ -217,6 +217,11 @@ function translate(src: string): { js: string; globals: string[] } {
       if (peek() === ',') take();
       const name = take();
       let v = ` = ${none}`;
+      if (peek() === '[') {
+        take();
+        v = ` = Array.from({ length: ${ternary()} }, () => ${none})`;
+        take(']');
+      }
       if (peek() === '=') {
         take();
         v = ` = $v(${ternary()})`;
@@ -312,8 +317,11 @@ function translate(src: string): { js: string; globals: string[] } {
 /** GLSL ready to run: its functions by name, and its globals (attributes, uniforms, varyings) to be set and read. */
 export interface GlslProgram {
   call(name: string, ...args: GlslValue[]): GlslValue;
-  set(values: Readonly<Record<string, GlslValue>>): void;
+  set(values: Readonly<Record<string, GlslValue | number[][]>>): void;
   get(name: string): GlslValue;
+  /** The same by name: `G` the globals, to be read and written, `F` the functions. */
+  G: Record<string, GlslValue | number[][]>;
+  F: Record<string, (...args: GlslValue[]) => GlslValue>;
 }
 
 /** Reads GLSL (declarations and functions) with these names defined. */
@@ -327,10 +335,14 @@ export function runGlsl(src: string, defines: readonly string[] = []): GlslProgr
     `'use strict';\n${HELP}\n${js}\nreturn { fns: { ${names.join(', ')} }, set: { ${setters} }, get: { ${getters} } };`,
   )() as {
     fns: Record<string, (...a: GlslValue[]) => GlslValue>;
-    set: Record<string, (v: GlslValue) => void>;
+    set: Record<string, (v: GlslValue | number[][]) => void>;
     get: Record<string, () => GlslValue>;
   };
+  const G: GlslProgram['G'] = {};
+  for (const g of globals) Object.defineProperty(G, g, { get: made.get[g]!, set: made.set[g]! });
   return {
+    G,
+    F: made.fns,
     call: (name, ...args) => made.fns[name]!(...args),
     set: (values) => {
       for (const [k, v] of Object.entries(values)) made.set[k]?.(v);
@@ -366,4 +378,13 @@ vec3 transformed; vec3 objectNormal; vec4 vColor;
     `${given}\n${own(head).replace(/^\s*varying vec3 vViewPosition;/m, '')}\nvoid run() {\n${keep}\n}`,
     defines,
   );
+}
+
+/** The rig's part of a resident's vertex shader: from its attributes to `qRigNormal`, which the rest of the shader calls. */
+export function rigSource(vertexShader: string): string {
+  const from = vertexShader.indexOf('attribute float paint;');
+  const last = vertexShader.indexOf('vec3 qRigNormal(vec3 n) {');
+  const end = vertexShader.indexOf('\n}', last);
+  if (from < 0 || last < 0 || end < 0) throw new Error('no rig in this shader');
+  return `attribute vec3 position;\n${vertexShader.slice(from, end + 2)}`;
 }

@@ -80,6 +80,11 @@ export interface TaskDef {
   head: readonly [number, number];
   /** The whole figure's turn about its upright (the scythe's sweep), radians to its left. */
   turn: readonly [number, number];
+  /**
+   * How far the hands are closed (`qGrip` in the rig: 1 a fist, below 0 opened flat): the right one's at rest and at the
+   * stroke's peak, and the left one's. Closed round a tool when left out.
+   */
+  grip?: readonly [number, number, number];
 }
 
 const pose = (ax: number, ay: number, az: number, elbow: number): ArmPose => ({ ax, ay, az, elbow });
@@ -106,7 +111,8 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     lean: [0.04, -0.02],
     knee: [0.1, 0.12],
     head: [0.12, -0.08],
-    turn: [0, 0],
+    turn: [0.05, -0.28],
+    grip: [0.9, 0.9, 0.2],
   },
   [TASK.scatter]: {
     rate: 0.25,
@@ -118,7 +124,8 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     lean: [0.08, 0.12],
     knee: [0.1, 0.16],
     head: [0.25, 0.18],
-    turn: [0, 0],
+    turn: [-0.16, 0.14],
+    grip: [0.7, -0.25, 0.8],
   },
   [TASK.pour]: {
     rate: 0.08,
@@ -130,7 +137,8 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     lean: [0.1, 0.2],
     knee: [0.1, 0.14],
     head: [0.3, 0.38],
-    turn: [0, 0],
+    turn: [0, 0.06],
+    grip: [0.9, 0.9, 0.2],
   },
   [TASK.snip]: {
     rate: 0.5,
@@ -154,7 +162,8 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     lean: [0.05, 0.12],
     knee: [0.1, 0.18],
     head: [0.2, 0.25],
-    turn: [0, 0],
+    turn: [0.11, -0.11],
+    grip: [0.85, 0.85, 0.85],
   },
   [TASK.chop]: {
     rate: 0.42,
@@ -166,7 +175,8 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     lean: [0.24, 0.02],
     knee: [0.2, 0.12],
     head: [0.3, 0],
-    turn: [0, 0],
+    turn: [0.05, -0.2],
+    grip: [0.95, 0.95, 0.95],
   },
   [TASK.saw]: {
     rate: 1.1,
@@ -180,6 +190,7 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     knee: [0.15, 0.15],
     head: [0.35, 0.35],
     turn: [0, 0],
+    grip: [0.9, 0.9, -0.2],
   },
   [TASK.sow]: {
     rate: 0.5,
@@ -191,7 +202,8 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     lean: [0.05, 0.05],
     knee: [0.1, 0.12],
     head: [0.1, 0],
-    turn: [-0.1, 0.15],
+    turn: [-0.2, 0.26],
+    grip: [0.6, -0.25, 0.4],
   },
   [TASK.hoe]: {
     rate: 0.7,
@@ -203,7 +215,8 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     lean: [0.16, 0.26],
     knee: [0.15, 0.25],
     head: [0.3, 0.4],
-    turn: [0, 0],
+    turn: [0.05, -0.08],
+    grip: [0.9, 0.9, 0.9],
   },
   [TASK.scythe]: {
     rate: 0.35,
@@ -228,6 +241,7 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     knee: [0.25, 0.3],
     head: [0.35, 0.35],
     turn: [0, 0],
+    grip: [0.3, 0.6, 0.45],
   },
   [TASK.warm]: {
     rate: 0.12,
@@ -240,6 +254,7 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     knee: [0.08, 0.08],
     head: [0.05, 0.05],
     turn: [0, 0],
+    grip: [-0.35, 0.05, -0.2],
   },
   [TASK.browse]: {
     rate: 0.11,
@@ -251,7 +266,8 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     lean: [0.03, 0.1],
     knee: [0.06, 0.08],
     head: [0.15, 0.25],
-    turn: [0, 0],
+    turn: [0.02, -0.14],
+    grip: [0.85, 0.85, 0.1],
   },
   [TASK.haul]: {
     rate: 0,
@@ -288,6 +304,7 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     knee: [0.18, 0.04],
     head: [0.05, -0.2],
     turn: [0, 0],
+    grip: [0, -0.3, 0.3],
   },
   [TASK.taper]: {
     rate: 0,
@@ -312,6 +329,7 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     knee: [0.08, 0.2],
     head: [0.05, 0.34],
     turn: [0, 0],
+    grip: [0.85, 0.85, 0.15],
   },
   [TASK.ring]: {
     rate: 0,
@@ -408,7 +426,7 @@ export function taskGlsl(): string {
     const d = TASKS[k];
     const test =
       i === TASK_KINDS.length - 1 ? 'else' : `${i === 0 ? 'if' : 'else if'} (kind < ${f(k + 0.5)})`;
-    return `${test} { tRate = ${f(d.rate)}; tDuty = ${f(d.duty)}; tRise = ${f(d.rise)}; tLag = ${f(d.lag)}; tRa = ${v4(d.right[0])}; tRb = ${v4(d.right[1])}; tLa = ${v4(d.left[0])}; tLb = ${v4(d.left[1])}; tLeanAB = vec2(${f(d.lean[0])}, ${f(d.lean[1])}); tKneeAB = vec2(${f(d.knee[0])}, ${f(d.knee[1])}); tHeadAB = vec2(${f(d.head[0])}, ${f(d.head[1])}); tTurnAB = vec2(${f(d.turn[0])}, ${f(d.turn[1])}); }`;
+    return `${test} { tRate = ${f(d.rate)}; tDuty = ${f(d.duty)}; tRise = ${f(d.rise)}; tLag = ${f(d.lag)}; tRa = ${v4(d.right[0])}; tRb = ${v4(d.right[1])}; tLa = ${v4(d.left[0])}; tLb = ${v4(d.left[1])}; tLeanAB = vec2(${f(d.lean[0])}, ${f(d.lean[1])}); tKneeAB = vec2(${f(d.knee[0])}, ${f(d.knee[1])}); tHeadAB = vec2(${f(d.head[0])}, ${f(d.head[1])}); tTurnAB = vec2(${f(d.turn[0])}, ${f(d.turn[1])});${d.grip ? ` tGrip = vec3(${d.grip.map(f).join(', ')});` : ''} }`;
   });
   return `${rows.join('\n    ')}
     tBeat = tRate > 0.0 ? qTaskBeat(t * tRate + seed * 0.159, tDuty, tRise) : clamp(ph, 0.0, 1.0);

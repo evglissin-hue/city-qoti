@@ -581,6 +581,7 @@ export {
   KIT_PATTERN_LOCAL,
   kitSurfaceUniforms,
   HOLD_UP,
+  partnerHand,
   MOTION,
   packFur,
   packFurPair,
@@ -609,10 +610,13 @@ export {
   MANNER,
   packGaitAux,
   packPosture,
+  SEATED,
+  SEATED_LOW,
   SIT_GROUND,
   STAND,
   WALK_HELD,
   type Manner,
+  type Seated,
   type StandAct,
 } from './materials';
 export { GREET, SIT_MOUTH, SLEEP } from './materials';
@@ -630,7 +634,17 @@ export {
   type TaskKind,
 } from './tasks';
 export { HAND_PROPS, handPropTool, TOOL_GRIPS, type HandPropKind } from './kits/handProps';
-export { FIDDLE_CHIN, HELD, type HeldPose } from './armPoses';
+export {
+  FIDDLE_CHIN,
+  GESTURE,
+  GESTURE_LEFT,
+  HELD,
+  IN_POCKET,
+  SAID,
+  type Gesture,
+  type HeldPose,
+} from './armPoses';
+export { WAY, WAY_IDS, WAYS, wayShape, type Way, type WayShape } from './ways';
 export {
   type ArmPose,
   legBack,
@@ -646,6 +660,7 @@ export {
   walkBody,
   walkCycle,
   walkDuty,
+  walkHips,
   walkLeg,
   walkLegs,
   walkRun,

@@ -31,6 +31,7 @@ import {
 } from '@qoti/sim';
 import { spotRange, streetShare, wetDamp } from '../audio/street';
 import type { Mirror } from '../state/mirror';
+import { newSay, sayAt } from './chat';
 import { hash2 } from './coords';
 import { kiteFlyer, KITES_PER_GROUP, kiteWeather } from './kites';
 import { registerSoundSpots, type SoundSpot, type SpotQuery } from './soundSpots';
@@ -761,15 +762,15 @@ function doorPose(o: Outing, now: number): StagedPose {
     case 'pipe':
       return pose(pl.x, pl.z, pl.heading + Math.sin(t * 0.13) * 0.25, MOTION.puff, 0, { prop: 'pipe' });
     default: {
-      // A chat: they take turns, one talking while the other listens, by the pair's own beat.
-      const slotN = Math.floor(
-        (now + hash2(Math.min(pl.id, pl.other), Math.max(pl.id, pl.other), 23) * 9) / 2.6,
-      );
-      const talking = slotN % 5 !== 4 && (slotN % 2 === 0) === pl.id < pl.other;
-      return pose(pl.x, pl.z, pl.heading, talking ? MOTION.talk : AgentAnim.idle, 0);
+      // A chat: they take turns, one with the word and what goes with it in the hands, the other listening (chat.ts).
+      sayAt(pl.id, pl.other, now, 0, SAY);
+      return SAY.speaks
+        ? pose(pl.x, pl.z, pl.heading, MOTION.talk, 0, { kind: SAY.gesture, through: SAY.u })
+        : pose(pl.x, pl.z, pl.heading, AgentAnim.idle, 0, { through: SAY.heed });
     }
   }
 }
+const SAY = newSay();
 
 /** The ring's places for a group game: around the middle, facing in. */
 function ring(g: GamePlan, r: number, i = g.index, n = g.n): [number, number, number] {
