@@ -234,6 +234,35 @@ describe('a day in the pen', () => {
       }
   });
 
+  it('the grown birds of a farmyard keep out of each other', () => {
+    // (A farmstead's yard, kits/grown.ts: a cock, four hens and, in these three, a file of geese.)
+    const [w, d] = [1.07, 1.01];
+    let looks = 0;
+    let jams = 0;
+    for (const building of [3, 9, 21]) {
+      const l = new HerdLife(
+        stockPen('hen', 4, building, 0, 0, 3, w * d),
+        { ox: 0, oz: 0, ux: w, uz: 0, vx: 0, vz: d },
+        building,
+        day({ of: 3 }),
+      );
+      expect(l.beasts.some((b) => b.stock === 'goose')).toBe(true);
+      while (l.hour < 19) {
+        l.liveTo(l.hour + STEP / HOUR_SECONDS + 1e-6);
+        // (Geese sleep in a heap, and hens come out at the barn door together.)
+        if (l.hour < 6 || l.steps % 10) continue;
+        const grown = l.beasts.filter((b) => TRAITS[b.stock].body && b.mode !== 'gone' && !b.habit);
+        for (const a of grown)
+          for (const b of grown)
+            if (a.i < b.i) {
+              looks++;
+              if (between(a, b) < -0.03) jams++;
+            }
+      }
+    }
+    expect(jams / looks).toBeLessThan(0.001);
+  });
+
   it('spreads over the pen and does not drift into a corner', () => {
     for (const building of [3, 12, 144]) {
       const heads = stockPen('sheep', 5, building, 0, 2, 2, 3.4);

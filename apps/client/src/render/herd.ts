@@ -327,12 +327,12 @@ interface Trait {
 export const TRAITS: Record<Stock, Trait> = {
   calf: { room: 0.17, walk: 0.2, run: 0.7, body: [0.205, 0.235, 0.066] },
   chick: { room: 0.018, walk: 0.13, run: 0.4 },
-  cock: { room: 0.07, walk: 0.13, run: 0.5 },
+  cock: { room: 0.07, walk: 0.13, run: 0.5, body: [0.06, 0.06, 0.028] },
   cow: { room: 0.34, walk: 0.15, run: 0.5, body: [0.345, 0.43, 0.128] },
   goat: { room: 0.19, walk: 0.19, run: 0.8, body: [0.17, 0.22, 0.07] },
-  goose: { room: 0.1, walk: 0.13, run: 0.4 },
+  goose: { room: 0.1, walk: 0.13, run: 0.4, body: [0.09, 0.095, 0.043] },
   gosling: { room: 0.028, walk: 0.14, run: 0.4 },
-  hen: { room: 0.055, walk: 0.11, run: 0.45 },
+  hen: { room: 0.055, walk: 0.11, run: 0.45, body: [0.048, 0.052, 0.025] },
   kid: { room: 0.1, walk: 0.22, run: 0.8, body: [0.093, 0.13, 0.04] },
   lamb: { room: 0.1, walk: 0.24, run: 0.75, body: [0.105, 0.145, 0.046] },
   pig: { room: 0.18, walk: 0.12, run: 0.4, body: [0.19, 0.22, 0.09] },
@@ -361,8 +361,8 @@ function offLine(px: number, pz: number, ax: number, az: number, bx: number, bz:
 }
 
 /**
- * How far two of the four-legged stand from each other, body to body (tiles): under nought, one is standing in the other.
- * Each is as long as it is, rounded at both ends. (The birds are too small to be in anybody's way for long: far apart.)
+ * How far two of them stand from each other, body to body (tiles): under nought, one is standing in the other. Each is as
+ * long as it is, rounded at both ends. (Chicks and goslings are too small to be in anybody's way: far apart.)
  */
 export function between(a: Readonly<Stand>, b: Readonly<Stand>): number {
   const [p, q] = [TRAITS[a.stock].body, TRAITS[b.stock].body];
