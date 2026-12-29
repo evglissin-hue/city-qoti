@@ -1,13 +1,13 @@
 import {
   BAND_STAGE,
   beam,
-  bandProps,
   bandStage,
   circusGeometry,
   crateOf,
   festoonPosts,
   garlandRun,
   lanternPole,
+  MAYPOLE,
   maypole,
   mergeFlat,
   pumpkin,
@@ -17,16 +17,17 @@ import {
   STALL_COUNTER,
   stoneRing,
 } from '@qoti/art';
-import { MAP_SIZE } from '@qoti/sim';
+import { DECOR_ROTATIONS, MAP_SIZE } from '@qoti/sim';
 import { Mesh, type BufferGeometry } from 'three';
 import type { Mirror } from '../../state/mirror';
 import type { LightDisc } from '../lightMap';
 import { fpToWorld } from '../coords';
 import { decorMatrix } from '../kitGeometry';
 import { groundY } from '../surface';
-import { bandOnSouth, bandSpots, hasStage, setFestivalGround, stageAt } from '../festivalDance';
-import { freeSpot, lineClear, nearestOpen, openRadius, openTile } from '../festivalGround';
-import { activeSite } from '../festivalSite';
+import { bandOnSouth, bandSpots, setFestivalGround } from '../festivalDance';
+import type { Stage } from '../festivalFloor';
+import { danceMiddle, freeSpot, lineClear, openTile, roomAt, standsAbout, wayClear } from '../festivalGround';
+import { activeSite, sitePosts } from '../festivalSite';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
@@ -101,90 +102,158 @@ function lanternString(
   }
 }
 
+/** How far past the site the crowd may stand (tiles). */
+const CROWD = 3;
+/** The stage stands this far from the middle of the dance at least, along the way it faces (tiles). */
+const STAGE_OFF = 1.9;
+/** What the players may have put up themselves for a dance to go round, and how much room it must have (tiles). */
+const HEARTS: ReadonlySet<string> = new Set(['bonfire', 'maypole']);
+const HEART_ROOM = 1.3;
+
+/** The drummer's drum on its three legs, before whoever plays it (the fiddle and the concertina are in their hands). */
+function drum(s: ShapeBuilder, deck: number): void {
+  const [x, z] = [0, 0.13];
+  const top = deck + 0.295;
+  for (const a of [0.5, 2.6, 4.7])
+    beam(
+      s,
+      [x + Math.cos(a) * 0.05, top - 0.03, z + Math.sin(a) * 0.05],
+      [x + Math.cos(a) * 0.09, deck, z + Math.sin(a) * 0.09],
+      0.007,
+      0x6f4a2e,
+    );
+  s.cylinder(x, z, 0.066, 0.07, top - 0.055, top - 0.006, 0x9c4a3a, 12);
+  s.cylinder(x, z, 0.074, 0.074, top - 0.012, top, 0xefe2c4, 12);
+}
+
 function dressSite(
   m: Mirror,
   site: NonNullable<ReturnType<typeof activeSite>>,
   season: number,
   parts: BufferGeometry[],
   discs: LightDisc[],
+  danced: boolean,
 ): void {
   const rnd = seeded(site.rect[0] * 193 + site.rect[1] * 31 + season);
   const [x0, z0, x1, z1] = site.rect;
   // The master's chair: a site with streets and buildings on it is dressed only on its open
-  // ground. The ring's middle moves to the nearest open tile off the roads, the rings keep to the
-  // ground that stays open round it, and the stage takes a free three-by-one spot near the north
-  // edge, or a stage the players put up on the site; with neither, the band stands by the ring.
+  // ground. The dance goes round the middle, or where there is more room for it clear of what stands about
+  // (in the street, if that is where it is: the pole then stands by the side of it), and the stage takes a
+  // free three-by-one spot near the north edge that the band can walk to, or a stage the players put up on the site; with neither, the
+  // band stands by the ring. A maypole or a fire of the players' own on the site is what the ring goes
+  // round, when there is room round it.
   setFestivalGround(null);
-  const middle = { x: site.x, z: site.z + 0.6 };
-  const centre = openTile(m, middle.x, middle.z, false)
-    ? middle
-    : (nearestOpen(m, middle.x, middle.z, site.rect) ?? middle);
-  const players = [...m.decor.values()].find((d) => {
-    if (d.def !== 'festival-stage') return false;
+  const round = standsAbout(m, site.rect, CROWD);
+  const onSite = [...m.decor.values()].filter((d) => {
     const x = fpToWorld(d.fx);
     const z = fpToWorld(d.fz);
     return x >= x0 && x <= x1 + 1 && z >= z0 && z <= z1 + 1;
   });
-  const stageSpot = players
-    ? { x: fpToWorld(players.fx), z: fpToWorld(players.fz) }
-    : freeSpot(m, site.rect, 3, 1, { x: centre.x, z: z0 + 1 });
+  const middle = { x: site.x, z: site.z + 0.6 };
+  let centre = danceMiddle(m, site.rect, middle, round, site.radius) ?? {
+    ...middle,
+    radius: 0,
+    street: true,
+  };
+  let own: string | null = null;
+  for (const d of onSite) {
+    if (own || !HEARTS.has(d.def) || (d.def === 'maypole' && season !== 0)) continue;
+    const at = { x: fpToWorld(d.fx), z: fpToWorld(d.fz) };
+    const others = round.filter((o) => Math.hypot(o.x - at.x, o.z - at.z) > 0.01);
+    const radius = roomAt(m, others, at.x, at.z, site.radius);
+    if (radius < HEART_ROOM) continue;
+    own = d.def;
+    centre = { ...at, radius, street: false };
+    round.splice(0, round.length, ...others);
+  }
+  const players = onSite.find((d) => d.def === 'festival-stage');
+  const free = freeSpot(
+    m,
+    site.rect,
+    3,
+    1,
+    { x: centre.x, z: z0 + 1 },
+    (x, z) =>
+      Math.abs(z - centre.z) >= STAGE_OFF &&
+      wayClear(m, x, z, centre.x, centre.z) &&
+      round.every((o) => Math.abs(o.x - x) > BAND_STAGE.halfW + o.r || Math.abs(o.z - z) > 0.6 + o.r),
+  );
+  const stage: Stage | null = players
+    ? {
+        x: fpToWorld(players.fx),
+        z: fpToWorld(players.fz),
+        heading: (-players.rot * 2 * Math.PI) / DECOR_ROTATIONS,
+        wide: 0.55,
+        apart: 0.3,
+      }
+    : free;
+  // What the ring goes round, or in the street what stands by the side of it: ribbons only from a maypole.
+  const wide = Math.min(centre.radius, 3) + 0.3;
+  const beside = (x: number, z: number): boolean =>
+    Math.hypot(x - centre.x, z - centre.z) >= wide &&
+    round.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + 0.4) &&
+    (!stage || Math.abs(x - stage.x) > 1.4 || Math.abs(z - stage.z) > 1);
+  const pole = centre.street ? freeSpot(m, site.rect, 1, 1, centre, beside) : centre;
+  const poleH = own === 'maypole' ? 1.05 : season === 0 ? MAYPOLE.height : 1.45;
+  const fire = season === 3 && !own ? pole : null;
+  const hot = fire !== null || own === 'bonfire';
+  const open = (x: number, z: number): boolean => openTile(m, x, z);
+  for (const [x, z] of sitePosts(site)) if (open(x, z)) round.push({ x, z, r: 0.05 });
+  if (pole && centre.street) round.push({ x: pole.x, z: pole.z, r: hot ? 0.45 : 0.05 });
   setFestivalGround({
-    stage: stageSpot,
-    centre,
-    radius: openRadius(m, centre.x, centre.z, site.radius),
-    open: (x, z) => openTile(m, x, z),
+    stage,
+    centre: { x: centre.x, z: centre.z },
+    radius: centre.radius,
+    open,
+    between: (ax, az, bx, bz) => wayClear(m, ax, az, bx, bz),
+    // (Its own ribbons hang where they are pegged until somebody is there to dance with them.)
+    heart: centre.street
+      ? { r: 0, ribbons: null }
+      : { r: hot ? 0.38 : 0.05, ribbons: danced && season === 0 && !hot ? poleH : null },
+    round,
+    fire: fire && { x: fire.x, z: fire.z },
   });
-  // The band's stage facing the ring, with the three instruments on it (a players' stage has its own).
-  if (hasStage() && !players) {
-    const stage = stageAt(site);
-    stand(
-      m,
-      stage.x,
-      stage.z,
-      (s) => {
-        bandStage(s, rnd);
-        bandProps(
-          s,
-          bandSpots(site).map((p) => [p.x - stage.x, p.z - stage.z] as const),
-          BAND_STAGE.deck + 0.34,
-        );
-      },
-      parts,
-      bandOnSouth() ? Math.PI : 0,
-    );
+  // The band's stage facing the ring (a players' stage has its own boards), and the drum on either.
+  if (stage) {
+    if (!players) stand(m, stage.x, stage.z, (s) => bandStage(s, rnd), parts, bandOnSouth() ? Math.PI : 0);
+    const boards = groundY(m, stage.x, stage.z) + (players ? 0.16 : BAND_STAGE.deck);
+    const spots = bandSpots(site);
+    stage.lifts = spots.map((p) => boards - groundY(m, p.x, p.z));
+    const [, , p] = spots;
+    stand(m, p!.x, p!.z, (s) => drum(s, stage.lifts![2]!), parts, p!.heading);
   }
   // The ring's centrepiece: a maypole in spring, a pole of lanterns otherwise (a bonfire's stones in winter).
-  const poleH = 1.45;
-  if (season === 0) stand(m, centre.x, centre.z, (s) => maypole(s, rnd), parts);
-  else
+  if (pole && !own && season === 0)
+    stand(m, pole.x, pole.z, (s) => maypole(s, rnd, danced && !centre.street), parts);
+  else if (pole && !own)
     stand(
       m,
-      centre.x,
-      centre.z,
+      pole.x,
+      pole.z,
       (s) => {
         lanternPole(s, poleH);
         if (season === 3) stoneRing(s, rnd);
       },
       parts,
     );
-  if (season === 3) discs.push({ x: centre.x, z: centre.z, radius: 4, color: 0xffa040, intensity: 0.7 });
-  // Lantern strings fanned from the top of the pole to the site's four corners and the stage.
-  const topY = groundY(m, centre.x, centre.z) + (season === 0 ? 1.5 : poleH);
+  if (fire) discs.push({ x: fire.x, z: fire.z, radius: 4, color: 0xffa040, intensity: 0.7 });
   const corners: [number, number][] = [
     [x0 + 0.2, z0 + 0.2],
     [x1 + 0.8, z0 + 0.2],
     [x1 + 0.8, z1 + 0.8],
     [x0 + 0.2, z1 + 0.8],
   ];
-  const s = new ShapeBuilder();
-  const openCorner = corners.map(
-    ([cx, cz]) => openTile(m, cx, cz) && lineClear(m, centre.x, centre.z, cx, cz),
-  );
-  corners.forEach(([cx, cz], i) => {
-    if (openCorner[i])
-      lanternString(s, [centre.x, topY, centre.z], [cx, groundY(m, cx, cz) + 0.9, cz], discs, i, 0.1);
-  });
-  parts.push(s.build());
+  // Lantern strings fanned from the top of the pole to the site's four corners (a fire of the players' own has
+  // none over it to hang them from).
+  if (pole && own !== 'bonfire') {
+    const topY = groundY(m, pole.x, pole.z) + poleH;
+    const s = new ShapeBuilder();
+    corners.forEach(([cx, cz], i) => {
+      if (open(cx, cz) && lineClear(m, pole.x, pole.z, cx, cz))
+        lanternString(s, [pole.x, topY, pole.z], [cx, groundY(m, cx, cz) + 0.9, cz], discs, i, 0.1);
+    });
+    parts.push(s.build());
+  }
   // Summer: garlands of leaves and flowers along the edges. Autumn: sheaves and pumpkins by the posts.
   if (season === 1) {
     const g = new ShapeBuilder();
@@ -218,8 +287,9 @@ function dressSite(
       else [px, pz] = [x0, z1 + 1 - (d - w)];
       px += (centre.x - px) * 0.04 + (rnd() - 0.5) * 0.3;
       pz += (centre.z - pz) * 0.04 + (rnd() - 0.5) * 0.3;
-      if (openTile(m, px, pz, false))
-        stand(m, px, pz, (b) => (i % 3 === 0 ? sheaf(b, rnd) : pumpkin(b, rnd)), parts);
+      if (!openTile(m, px, pz, false)) continue;
+      stand(m, px, pz, (b) => (i % 3 === 0 ? sheaf(b, rnd) : pumpkin(b, rnd)), parts);
+      round.push({ x: px, z: pz, r: 0.12 });
     }
   }
 }
@@ -261,7 +331,25 @@ export function festivalLayer(): RenderLayer {
       .map((d) => `${d.id}@${d.fx},${d.fz},${d.rot}`);
     const circus = circusAt();
     const season = m.clock.value.season;
-    return `${rect?.join(',') ?? ''}|${season}|${menu.join(',')}|${stalls.join(';')}|${circus?.join(',') ?? ''}`;
+    const live = m.festival.value?.live ? 'live' : '';
+    return `${rect?.join(',') ?? ''}|${live}|${season}|${menu.join(',')}|${stalls.join(';')}|${circus?.join(',') ?? ''}|${standing(rect)}`;
+  }
+
+  /** What stands on the site and round it, as one number: the dance goes round where there is room. */
+  function standing(rect: readonly [number, number, number, number] | null): number {
+    if (!rect) return 0;
+    const m = ctx!.mirror;
+    let h = 0;
+    for (const d of m.decor.values()) {
+      const [x, z] = [fpToWorld(d.fx), fpToWorld(d.fz)];
+      if (x < rect[0] - CROWD || x > rect[2] + 1 + CROWD || z < rect[1] - CROWD || z > rect[3] + 1 + CROWD)
+        continue;
+      h = (Math.imul(h, 31) + d.id * 7 + d.fx + d.fz * 3 + d.rot) | 0;
+    }
+    for (let z = Math.max(0, rect[1] - CROWD); z <= Math.min(MAP_SIZE - 1, rect[3] + CROWD); z++)
+      for (let x = Math.max(0, rect[0] - CROWD); x <= Math.min(MAP_SIZE - 1, rect[2] + CROWD); x++)
+        h = (Math.imul(h, 31) + m.occupant(x, z) * 2 + (m.tree(x, z) ? 1 : 0)) | 0;
+    return h;
   }
 
   function rebuild(): void {
@@ -319,7 +407,7 @@ export function festivalLayer(): RenderLayer {
     // The site dressed: the band's stage and instruments, lantern strings fanned from the ring's
     // middle, and the season's centrepiece and trimmings.
     const site = activeSite(m.festival.value, m.tick.value);
-    if (site) dressSite(m, site, m.clock.value.season, parts, discs);
+    if (site) dressSite(m, site, m.clock.value.season, parts, discs, m.festival.value?.live === true);
     else setFestivalGround(null);
     const menu = m.festival.value?.plan?.menu.map(([g]) => g) ?? [];
     if (menu.length) {

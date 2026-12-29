@@ -1,5 +1,6 @@
 import type { Camera, Material, Scene } from 'three';
 import type { Mirror, MirrorChange } from '../../state/mirror';
+import type { Ahead, Coming } from '../ahead';
 import type { WorldEnv } from '../env';
 
 export interface LayerContext {
@@ -15,6 +16,8 @@ export interface LayerContext {
   camera: Camera;
   /** Shared look state (time, night, sky, ground lights, camera). Set by the renderer. */
   env?: WorldEnv;
+  /** Who makes the beasts' makes in idle moments (render/ahead.ts); without it (tests) each is made where it is wanted. */
+  ahead?: Ahead;
 }
 
 /** A piece of the scene that keeps itself in step with the Mirror. */
@@ -50,6 +53,8 @@ export interface RenderLayer {
   update(change: MirrorChange): void;
   /** Per-frame work; returns true when the frame needs to be drawn. */
   frame?(dt: number): boolean;
+  /** What it will want of what takes long to make, for the kinds the valley has now: made in idle moments (render/ahead.ts). */
+  coming?(): Coming[];
   dispose(): void;
 }
 

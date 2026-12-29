@@ -3,8 +3,9 @@
 // reads back.
 import { ShaderLib } from 'three';
 import { describe, expect, it } from 'vitest';
-import { createResidentMaterial, MOTION, packGaitAux, writeGait } from './materials';
+import { createResidentMaterial, MANNER, MOTION, packGaitAux, packPosture, writeGait } from './materials';
 import { HAND_R, HAND_UP, POLE_GRIP } from './kits/residents';
+import { FIGURE } from './rig';
 import {
   ARM_FULL,
   ARM_UP,
@@ -14,6 +15,8 @@ import {
   legBack,
   legCycle,
   legReach,
+  bendLeg,
+  foldKnee,
   WALK,
   walkBody,
   walkCycle,
@@ -23,6 +26,8 @@ import {
   walkFootGlsl,
   walkGlsl,
   walkGlslConsts,
+  walkHips,
+  walkHipsGlsl,
   walkLeg,
   walkLegs,
   walkRun,
@@ -32,6 +37,7 @@ import {
   workLean,
   type WalkLegs,
 } from './walk';
+import { WAY, WAY_IDS, WAY_ROWS, WAY_STRIDE, WAYS } from './ways';
 
 /** The legs of a body about five heads tall (legs near half its height), beside the rig's own. */
 const LONG: WalkLegs = (() => {
@@ -192,8 +198,10 @@ describe('the walk (P9D)', () => {
     expect(v).toContain('float lc = fract(ph * 0.15915494');
     expect(v).toContain('qLeg(lc, gSwing, gLive, gRun)');
     // And the foot's roll at the ankle, from the same place in the cycle.
-    expect(v).toContain('vec3 qFootRoll(float c, float swing, float shin, float live, float run)');
-    expect(v).toContain('qFootRoll(lc, gSwing, lg.x + lg.y, gLive, gRun)');
+    expect(v).toContain(
+      'vec3 qFootRoll(float c, float swing, float shin, float live, float run, float roll, float still)',
+    );
+    expect(v).toContain('qFootRoll(lc, gSwing, lg.x + lg.y + stance.x * gDamp, gLive, gRun, way2.x, still)');
     // No em dash or stray template text in the shader.
     expect(v).not.toMatch(/\$\{|undefined|NaN/);
   });
@@ -201,7 +209,8 @@ describe('the walk (P9D)', () => {
   it("P11A: the shader's foot is the client's foot, and it rolls from the heel to the toe", () => {
     // `qFootRoll` read back as JavaScript, as `shaderLeg` reads `qLeg`.
     const src = walkFootGlsl();
-    const head = 'vec3 qFootRoll(float c, float swing, float shin, float live, float run) {';
+    const head =
+      'vec3 qFootRoll(float c, float swing, float shin, float live, float run, float roll, float still) {';
     const from = src.indexOf(head);
     expect(from).toBeGreaterThanOrEqual(0);
     const body = src.slice(from + head.length, src.indexOf('\n}', from));
@@ -210,7 +219,9 @@ describe('the walk (P9D)', () => {
       .replace(/vec3\(([^()]*)\)/g, '[$1]')
       .replace(/\b(sin|min|max|cos)\(/g, 'Math.$1(');
     expect(js).not.toMatch(/vec|mix|step|fract|clamp/);
-    const q = new Function('c', 'swing', 'shin', 'live', 'run', js) as (...a: number[]) => number[];
+    const q = new Function('c', 'swing', 'shin', 'live', 'run', 'roll', 'still', js) as (
+      ...a: number[]
+    ) => number[];
     const legs = walkLegs();
     const feet = walkFeet();
     let n = 0;
@@ -223,8 +234,19 @@ describe('the walk (P9D)', () => {
           const c = (i % 400) / 400;
           const leg = walkLeg(c, swing, live, run, legs);
           const shin = leg.hip + leg.knee;
-          const a = q(c, swing, shin, live, run);
+          const a = q(c, swing, shin, live, run, 1, 0);
           const b = walkFoot(c, swing, shin, live, run, feet);
+          // A flatter or a springier foot (`WayShape.feet`) under knees bent all the time is the same sums too.
+          for (const [roll, still] of [
+            [0.42, 0.1],
+            [1.4, -0.03],
+          ] as const) {
+            const k = q(c, swing, shin + still, live, run, roll, still);
+            const w = walkFoot(c, swing, shin + still, live, run, feet, undefined, roll, still);
+            expect(k[0]).toBeCloseTo(w.ankle, 5);
+            expect(k[1]).toBeCloseTo(w.y, 6);
+            expect(k[2]).toBeCloseTo(w.z, 6);
+          }
           expect(a[0]).toBeCloseTo(b.ankle, 5);
           expect(a[1]).toBeCloseTo(b.y, 6);
           expect(a[2]).toBeCloseTo(b.z, 6);
@@ -278,6 +300,117 @@ describe('the walk (P9D)', () => {
     expect(out[3]).toBeCloseTo(8.25, 5);
   });
 
+  it('packs a way of walking and a way of carrying the arms beside the posture and the head, and none of them moves another', () => {
+    // The shader's own sums, on numbers as the instance buffer has them.
+    const read = (z: number, w: number): Record<string, number> => {
+      let steps = Math.floor((z + 2) * 0.25);
+      const posture = z - steps * 4;
+      const way = Math.floor(steps / 64);
+      steps -= way * 64;
+      let arm = Math.floor((w + 2) * 0.25);
+      const head = w - arm * 4;
+      const manner = Math.floor((arm + 16) / 32);
+      arm -= manner * 32;
+      return { posture, way, settled: steps / 63, head, manner, arms: arm / 8 };
+    };
+    const out = new Float32Array(4);
+    for (const way of WAY_IDS)
+      for (const manner of Object.values(MANNER))
+        for (const settled of [0, 0.3, 1])
+          for (const posture of [-1, -0.38, 0, 1])
+            for (const [head, arms] of [
+              [-1.2, -0.5],
+              [0, 0],
+              [0.62, 0.375],
+            ] as const) {
+              writeGait(out, 0, { damp: 0, stride: 0, posture, head, arms, way, manner, settled });
+              const r = read(out[2]!, out[3]!);
+              expect(r.way).toBe(way);
+              expect(r.posture).toBeCloseTo(posture, 3);
+              expect(r.head).toBeCloseTo(head, 3);
+              expect(r.arms).toBe(arms);
+              expect(r.manner).toBe(settled > 0 ? manner : 0);
+              expect(r.settled).toBeCloseTo(manner && settled ? settled : 0, 1);
+            }
+    expect(packPosture()).toBe(0);
+  });
+
+  it('gives the rig a table of the ways of walking, and turns the legs back out of the pelvis the client turned', () => {
+    const shader = {
+      uniforms: {} as Record<string, { value: unknown }>,
+      vertexShader: ShaderLib.lambert.vertexShader,
+      fragmentShader: ShaderLib.lambert.fragmentShader,
+    } as unknown as Parameters<NonNullable<ReturnType<typeof createResidentMaterial>['onBeforeCompile']>>[0];
+    createResidentMaterial().onBeforeCompile(shader, null as never);
+    expect((shader.uniforms.uWay!.value as unknown[]).length).toBe(WAY_ROWS.length);
+    expect(WAY_ROWS.length).toBe(WAY_IDS.length * WAY_STRIDE);
+    expect(shader.vertexShader).toContain(`uniform vec4 uWay[${WAY_ROWS.length}]`);
+    // The numbers run from none, so a way is its row.
+    WAY_IDS.forEach((w, i) => expect(w).toBe(i));
+    // The rig has the client's own sums for the pelvis, and both the legs and the spine take it back out.
+    expect(shader.vertexShader).toContain(walkHipsGlsl());
+    expect(shader.vertexShader).toContain('qAy = -hips.x;');
+    expect(shader.vertexShader).toContain('hips.y + weight * ');
+  });
+
+  it('keeps a planted foot where it landed in every way of walking, the turned pelvis and all, and lifts the other clear', () => {
+    const legs = walkLegs();
+    for (const way of WAY_IDS) {
+      const { hips, knee, feet, bend } = WAYS[way];
+      for (const stride of [-0.28, 0, 0.17, 0.4]) {
+        const run = walkRun(stride);
+        const swing = walkSwing(stride, legs);
+        const duty = walkDuty(run);
+        const cycle = walkCycle(stride, 1, legs);
+        for (const side of [1, -1]) {
+          const at: [number, number][] = [];
+          for (let i = 0; i <= 240; i++) {
+            const phase = (i / 240) * Math.PI * 2 + (side > 0 ? 1.5 : 0.5) * Math.PI;
+            const c = legCycle(phase, side);
+            const pose = bendLeg(foldKnee(walkLeg(c, swing, 1, run, legs), knee), bend, legs);
+            const turn = walkHips(phase, hips, 1).turn;
+            const body = walkBody(phase, stride, 1, legs, undefined, bend);
+            // The rig: the leg set back by what the turned pelvis carries its hip, then turned back about the upright.
+            const back = legBack({ ...pose, hip: pose.hip - (side * turn * FIGURE.hipX) / legs.hip }, legs);
+            const local: [number, number] = [
+              side * FIGURE.hipX + back * Math.sin(turn),
+              -back * Math.cos(turn),
+            ];
+            // The client: the whole figure turned with the pelvis, and gone on by its share of a cycle.
+            const x = local[0] * Math.cos(turn) + local[1] * Math.sin(turn);
+            const z = -local[0] * Math.sin(turn) + local[1] * Math.cos(turn);
+            const foot = walkFoot(
+              c,
+              swing,
+              pose.hip + pose.knee,
+              1,
+              run,
+              undefined,
+              undefined,
+              feet,
+              bend * (1 - legs.shinShare),
+            );
+            if (c < duty - 1e-6 && i < 240 * duty) at.push([x, z + (i / 240) * cycle]);
+            else if (!pose.stance) {
+              // The toe or the heel, whichever is lower, over the ground.
+              const sole = legs.hip + body.y - legReach(pose, legs) + pose.lift;
+              expect(sole + Math.min(0, foot.y), `way ${way} side ${side} at ${i}`).toBeGreaterThan(-0.004);
+            }
+          }
+          const xs = at.map((p) => p[0]);
+          const zs = at.map((p) => p[1]);
+          // Within a twentieth of the step along it, and a hair across it.
+          expect(Math.max(...zs) - Math.min(...zs), `way ${way} stride ${stride}`).toBeLessThan(
+            0.05 * cycle * duty,
+          );
+          expect(Math.max(...xs) - Math.min(...xs), `way ${way} stride ${stride}`).toBeLessThan(0.0015);
+        }
+      }
+    }
+    // A plodder's foot comes down flatter than a light one's.
+    expect(WAYS[WAY.plodder].feet).toBeLessThan(WAYS[WAY.light].feet / 2);
+  });
+
   it('has the rig read every motion the client can ask for', () => {
     // The class check for a new motion (P9J adds more): an id in MOTION that no line of the rig
     // tests for would stand as an idle figure with nobody the wiser.
@@ -325,7 +458,7 @@ describe('the walk (P9D)', () => {
       'qBody = vec3(0.0, (cos(wHip) - 1.0) * Q_HIP, -sin(wHip) * Q_HIP);',
     );
     expect(shader.vertexShader).toContain('qAx = -wHip - knee * Q_SHIN_SHARE;');
-    expect(shader.vertexShader).toContain('else if (work) qSpine = vec3(wLean - wHip,');
+    expect(shader.vertexShader).toContain('qSpine = vec3(wLean - wHip, kind');
     expect(shader.vertexShader).toContain(`const float Q_HIP = ${Number(walkLegs().hip.toFixed(4))}`);
     for (let kind = 0; kind < 4; kind++) {
       const w = WORK_LEAN[kind]!;
@@ -409,7 +542,7 @@ describe('the walk (P9D)', () => {
     const drift = STAND_HIP.shift - hip * Math.sin(Number(turn![1]));
     expect(Math.abs(drift)).toBeLessThan(0.002);
   });
-  it('opens a hem with the stride: its front with the leg ahead, its back with the leg behind', () => {
+  it('tells a hem where both legs are before it lays it: the rig asks for each of them, then for the hem', () => {
     const shader = {
       uniforms: {},
       vertexShader: ShaderLib.lambert.vertexShader,
@@ -417,12 +550,15 @@ describe('the walk (P9D)', () => {
     } as unknown as Parameters<NonNullable<ReturnType<typeof createResidentMaterial>['onBeforeCompile']>>[0];
     createResidentMaterial().onBeforeCompile(shader, null as never);
     const v = shader.vertexShader;
-    expect(v).toContain(`qAx += mix(max(aR, aL), min(aR, aL), front) * ${WALK.hemShare}`);
-    // About half the legs' spread at a walk, less at a run, and the old rigid trail kept small.
-    expect(WALK.hemShare).toBeGreaterThan(0.35);
-    expect(WALK.hemShare).toBeLessThan(0.65);
-    expect(WALK.hemRun).toBeGreaterThan(0);
-    expect(WALK.hemRun).toBeLessThan(1);
-    expect(v).toContain('qAx = (0.01 + 0.02 * gRun) * gLive');
+    // Whatever the legs do in a motion, the cloth is told: the same code turns a leg and is asked for it (hem.ts and its
+    // test have what is done with it).
+    const [left, right, own] = ['qRigSetAs(3.0);', 'qRigSetAs(4.0);', 'qRigSetAs(qOver'].map((x) =>
+      v.indexOf(x),
+    );
+    expect(left).toBeGreaterThan(0);
+    expect(right).toBeGreaterThan(left!);
+    expect(own).toBeGreaterThan(right!);
+    expect(v).toContain('qHemL = vec4(qAx, qKneeL, qAz, qAy);');
+    expect(v).toContain('qHemR = vec4(qAx, qKneeR, qAz, qAy);');
   });
 });

@@ -2,6 +2,7 @@ import { ShapeBuilder } from '@qoti/art';
 import { Mesh } from 'three';
 import { installBell } from '../../audio/bells';
 import type { LightDisc } from '../lightMap';
+import { bendable } from '../pool';
 import { registerSoundSpots } from '../soundSpots';
 import { groundY } from '../surface';
 import {
@@ -117,7 +118,7 @@ export function watchmanLayer(): RenderLayer {
     motion: 'moving',
     init(c) {
       ctx = c;
-      mesh = new Mesh(figure().build(), c.figures ?? c.material);
+      mesh = new Mesh(bendable(figure().build(), 1).geometry, c.figures ?? c.material);
       mesh.castShadow = true;
       mesh.visible = false;
       c.scene.add(mesh);

@@ -11,6 +11,12 @@
 // body's rise, sway, pitch and roll, the head's nod, and each leg's bone angles, solved so that a foot
 // in stance stays where it landed while the body moves over it. `quadRest` gives the still poses
 // (stand, a hind leg cocked, lying). `poseQuad` in kits/limbs.ts turns a pose into Matrix4s.
+//
+// The back is not a plank: a pose has a bend of its own (`flex`, flex.ts): it arches and hollows, sways to the side of
+// the hind leg it stands on, and twists, the shoulders one way and the hips the other. The legs hang from the bent
+// back (`quadPivot`), so a planted foot stays put whatever the back does over it. The head turns on the poll as well as
+// at the neck's root (`poll`), and each foot at its fetlock (`hoof`), flat on the ground and folded back in the air.
+import { clearFlex, flexPoint, mixFlex, newFlex, setBack, type Flex } from './flex';
 
 export type QV = [number, number, number];
 
@@ -98,6 +104,15 @@ export interface QuadGaitDef {
   hindOut: number;
   /** Natural speed in pivot heights a second (the gallery's and a caller's default). */
   pace: number;
+  /** The back's arch (rad at the shoulders and the hips, + up in the middle), its bend to the side, its twist, and its stretch (a share of its length). */
+  arch?: Wave;
+  side?: Wave;
+  twist?: Wave;
+  stretch?: Wave;
+  /** The head's turn on the poll (rad, + down), over the nod at the neck's root. */
+  poll?: Wave;
+  /** How far a fore and a hind foot folds back at the fetlock in the air (rad). */
+  fold?: readonly [fore: number, hind: number];
 }
 
 /**
@@ -121,6 +136,12 @@ export const QUAD_GAITS: Record<QuadGaitName, QuadGaitDef> = {
     hindAhead: 0,
     hindOut: 0,
     pace: 1.8,
+    // The hips sway over the hind foot they stand on and drop on the other side, the shoulders answer half a
+    // step behind; the back gives a little under each pair, and the head goes down on the poll as a forefoot lands.
+    arch: [0.025, 0.1, 2],
+    side: [0.075, 0.2, 1],
+    twist: [0.07, 0.32, 1],
+    poll: [0.05, 0.42, 2],
   },
   trot: {
     strike: [0.5, 0, 0, 0.5],
@@ -201,6 +222,10 @@ export interface QuadPose {
   feet: [QV, QV, QV, QV];
   /** The largest gap (tiles) between a foot's target and where its bones put it: 0 when every leg reaches. */
   miss: number;
+  /** The back's bend (flex.ts), the head's turn on the poll (rad, + down) and each foot's at its fetlock (rad, + the toe back and down). */
+  flex: Flex;
+  poll: number;
+  hoof: [number, number, number, number];
 }
 
 export function newQuadPose(): QuadPose {
@@ -222,11 +247,18 @@ export function newQuadPose(): QuadPose {
       [0, 0, 0],
     ],
     miss: 0,
+    flex: newFlex(),
+    poll: 0,
+    hoof: [0, 0, 0, 0],
   };
 }
 
 const TAU = Math.PI * 2;
 const frac = (x: number): number => x - Math.floor(x);
+const smooth = (a: number, b: number, x: number): number => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
 const clamp = (x: number, a: number, b: number): number => Math.min(b, Math.max(a, x));
 const wave = (w: Wave, phase: number): number => w[0] * Math.cos(TAU * w[2] * (phase - w[1]));
 
@@ -256,16 +288,24 @@ export function quadHeight(legs: QuadLegs): number {
   return quadCenter(legs)[1];
 }
 
-/** The ground a cycle of a gait covers at a speed (tiles a second): longer with speed, within the legs' reach. */
-export function quadStride(legs: QuadLegs, gait: QuadGaitName, speed: number): number {
-  const g = QUAD_GAITS[gait];
+/**
+ * The ground a cycle of a gait (a shared one, or an animal's own) covers at a speed (tiles a second): longer with speed,
+ * within the legs' reach with the body dipping at most `dip` of its height (`quadGait` lets it down as far as a stride asks).
+ */
+export function quadStride(
+  legs: QuadLegs,
+  gait: QuadGaitName | QuadGaitDef,
+  speed: number,
+  dip = 0.03,
+): number {
+  const g = typeof gait === 'string' ? QUAD_GAITS[gait] : gait;
   const h = quadHeight(legs);
   const natural = speed / (g.freq * Math.sqrt(0.1 / h));
-  // Half a stance a leg can sweep with the body dipping at most 3% of its height.
+  // Half a stance a leg can sweep.
   let half = Infinity;
   for (const l of legs) {
     const r = (l.upper + l.lower) * 0.985;
-    const y = l.pivot[1] * 0.97;
+    const y = l.pivot[1] * (1 - dip);
     half = Math.min(half, Math.sqrt(Math.max(0, r * r - y * y)) / (1 - Math.min(0.8, l.slide)));
   }
   const duty = Math.max(g.duty[0], g.duty[1]);
@@ -329,12 +369,32 @@ const tmpA: QV = [0, 0, 0];
 const tmpB: QV = [0, 0, 0];
 const tmpP: QV = [0, 0, 0];
 
-/** Leg `i`'s pivot in the body's frame this pose (shifted by its slide). */
+/** Leg `i`'s pivot in the body's frame this pose (shifted by its slide, and carried by the back's bend). */
 export function quadPivot(leg: QuadLeg, pose: QuadPose, i: number, out: QV = [0, 0, 0]): QV {
   out[0] = leg.pivot[0];
   out[1] = leg.pivot[1];
   out[2] = leg.pivot[2] + pose.shift[i]!;
-  return out;
+  return flexPoint(pose.flex, out, out);
+}
+
+/** Bends a pose's back between its legs' tops: `arch`, `side`, `twist` (rad) and `stretch` (1 as built), see flex.ts. */
+export function bendBack(
+  legs: QuadLegs,
+  pose: QuadPose,
+  arch: number,
+  side = 0,
+  twist = 0,
+  stretch = 1,
+): QuadPose {
+  const zf = (legs[0].pivot[2] + legs[1].pivot[2]) / 2;
+  const zh = (legs[2].pivot[2] + legs[3].pivot[2]) / 2;
+  setBack(pose.flex, quadCenter(legs)[1], (zf + zh) / 2, Math.abs(zf - zh) / 2, arch, side, twist, stretch);
+  return pose;
+}
+
+/** Leg `i`'s turn at the fetlock that lays its foot flat on level ground (rad). */
+export function levelHoof(pose: QuadPose, i: number): number {
+  return pose.lower[i]! - pose.pitch;
 }
 
 /** Where leg `i`'s bones put its foot, in the travel frame. */
@@ -417,6 +477,13 @@ function settle(legs: QuadLegs, pose: QuadPose, weight: readonly number[]): void
 const weights = [1, 1, 1, 1];
 
 /**
+ * Moves foot `i`'s target (the travel frame, tiles) before the body is settled on it, `u` through its part of the
+ * cycle, on the ground while `u < duty`: for a beast that turns as it goes, whose feet stay where they were put down.
+ * It says false for a foot it has picked up out of its turn, which then carries nothing.
+ */
+export type Tread = (i: number, foot: QV, u: number, duty: number) => boolean;
+
+/**
  * Solves every leg of a pose to its `feet` again after the caller moved the body (its rise,
  * pitch, roll or sway), e.g. a deer's grazing stand with the forehand lowered; records the miss.
  */
@@ -430,7 +497,10 @@ function finish(legs: QuadLegs, pose: QuadPose): QuadPose {
   let miss = 0;
   for (let i = 0; i < 4; i++) {
     const m = solve(legs[i]!, pose, i, pose.feet[i]!);
-    if (pose.planted[i]) miss = Math.max(miss, m);
+    if (pose.planted[i]) {
+      miss = Math.max(miss, m);
+      pose.hoof[i] = levelHoof(pose, i);
+    }
   }
   pose.miss = miss;
   return pose;
@@ -448,6 +518,7 @@ export function quadGait(
   phase: number,
   stride: number,
   out: QuadPose = newQuadPose(),
+  tread?: Tread,
 ): QuadPose {
   const g = typeof gait === 'string' ? QUAD_GAITS[gait] : gait;
   const ph = frac(phase);
@@ -458,6 +529,15 @@ export function quadGait(
   out.roll = wave(g.roll, ph);
   out.sway = wave(g.sway, ph) * half;
   out.nod = wave(g.nod, ph);
+  out.poll = g.poll ? wave(g.poll, ph) : 0;
+  bendBack(
+    legs,
+    out,
+    g.arch ? wave(g.arch, ph) : 0,
+    g.side ? wave(g.side, ph) : 0,
+    g.twist ? wave(g.twist, ph) : 0,
+    1 + (g.stretch ? wave(g.stretch, ph) : 0),
+  );
   for (let i = 0; i < 4; i++) {
     const leg = legs[i]!;
     const hind = i >= 2;
@@ -485,11 +565,32 @@ export function quadGait(
       out.planted[i] = false;
       weights[i] = clamp(1 - f[1] / (0.3 * lift + 1e-6), 0, 1);
     }
+    if (tread && !tread(i, f, u, duty) && out.planted[i]) {
+      out.planted[i] = false;
+      weights[i] = 0;
+    }
     const reach = leg.slide * leg.upper;
     out.shift[i] = clamp(leg.slide * (f[2] - rest[2]), -reach, reach);
   }
   settle(legs, out, weights);
-  return finish(legs, out);
+  finish(legs, out);
+  for (let i = 0; i < 4; i++) {
+    const hind = i >= 2 ? 1 : 0;
+    const duty = g.duty[hind];
+    const u = frac(ph - g.strike[i]!);
+    const flat = levelHoof(out, i);
+    if (u < duty) {
+      // Flat through the stance, the heel coming up at the end of it as the leg is drawn out behind.
+      out.hoof[i] = flat + 0.5 * smooth(0.78, 1, u / duty);
+      continue;
+    }
+    // Folded back in the air, and set out flat again to land.
+    const w = (u - duty) / (1 - duty);
+    const fold = g.fold ? g.fold[hind] : hind ? 0.6 : 0.8;
+    out.hoof[i] =
+      (flat + 0.5 * (1 - smooth(0, 0.3, w))) * (1 - Math.sin(Math.PI * w)) + fold * Math.sin(Math.PI * w);
+  }
+  return out;
 }
 
 /**
@@ -506,6 +607,9 @@ export function quadRest(legs: QuadLegs, rest: QuadRestName, t = 0, out: QuadPos
   out.roll = 0;
   out.sway = 0;
   out.nod = breath * 0.01;
+  out.poll = 0;
+  clearFlex(out.flex);
+  out.hoof.fill(0);
   for (let i = 0; i < 4; i++) {
     const f = restFoot(legs[i]!);
     const o = out.feet[i]!;
@@ -517,8 +621,9 @@ export function quadRest(legs: QuadLegs, rest: QuadRestName, t = 0, out: QuadPos
   }
   if (rest === 'cock') {
     // The hip on the resting side drops, the body leans onto the other three legs.
-    out.roll = -0.045;
+    out.roll = -0.02;
     out.sway = -0.18 * half;
+    bendBack(legs, out, 0, 0.05, 0.05);
     const o = out.feet[2]!;
     o[1] = 0.09 * h;
     o[2] += 0.1 * h;
@@ -609,11 +714,14 @@ export function mixQuadPose(a: QuadPose, b: QuadPose, t: number, out: QuadPose =
   out.pitch = mix(a.pitch, b.pitch);
   out.roll = mix(a.roll, b.roll);
   out.nod = mix(a.nod, b.nod);
+  out.poll = mix(a.poll, b.poll);
+  mixFlex(a.flex, b.flex, u, out.flex);
   for (let i = 0; i < 4; i++) {
     out.upper[i] = mix(a.upper[i]!, b.upper[i]!);
     out.lower[i] = mix(a.lower[i]!, b.lower[i]!);
     out.splay[i] = mix(a.splay[i]!, b.splay[i]!);
     out.shift[i] = mix(a.shift[i]!, b.shift[i]!);
+    out.hoof[i] = mix(a.hoof[i]!, b.hoof[i]!);
     out.planted[i] = u < 0.5 ? a.planted[i]! : b.planted[i]!;
     for (let c = 0; c < 3; c++) out.feet[i]![c] = mix(a.feet[i]![c]!, b.feet[i]![c]!);
   }

@@ -8,7 +8,8 @@
 //   swimmers  x and y the joint the neck turns about (y, z), z what it is (0 body, 1 head, 2 ring, 3 fish, 4 wake)
 import { BufferGeometry, Float32BufferAttribute } from 'three';
 import type { V3 } from '../geometry';
-import { flierArt, WATERFOWL, waterfowlArt } from './birdPaint';
+import { Making, type Steps } from '../making';
+import { songWing, WATERFOWL, waterfowl } from './birdPaint';
 import { Hide, tone } from './coat';
 
 /** The flyers, by `who`. */
@@ -77,7 +78,7 @@ function built(b: Batch): BufferGeometry {
 }
 
 /** Every flyer in one geometry. A wing's length is 1 for the insects; the birds and the bat are in tiles. */
-export function flyerParts(): BufferGeometry {
+function* flying(): Steps<BufferGeometry> {
   const b = batch();
   const [butterfly, bee, light, songbird, dragonfly, bat] = [0, 1, 2, 3, 4, 5];
   // The butterfly: a fore wing with a blunt corner, a round hind wing, a dark body with two feelers.
@@ -115,6 +116,7 @@ export function flyerParts(): BufferGeometry {
   for (const s of [-1, 1])
     body.tri([s * 0.02, 0.05, 0.32], [s * 0.05, 0.05, 0.32], [s * 0.2, 0.12, 0.66], 0x2c2522, [0, 1, 0]);
   take(b, body.build(), butterfly, [0, 0, 0]);
+  yield;
   // The bee: round and banded, two pairs of clear wings.
   const amber = 0xe0a02c;
   const brown = 0x3a2a1c;
@@ -136,6 +138,7 @@ export function flyerParts(): BufferGeometry {
       i === 0 || i === 2 || i === 6 ? brown : i === 4 || i === 5 ? tone(amber, brown, 0.25) : undefined,
   });
   take(b, bh.build(), bee, [0, 0, 0]);
+  yield;
   for (const s of [-1, 1]) {
     panel(
       b,
@@ -199,7 +202,8 @@ export function flyerParts(): BufferGeometry {
   for (const s of [-1, 1])
     bird.tri([0, 0.002, -0.026], [s * 0.0045, 0.002, -0.026], [s * 0.013, 0.002, -0.062], dark, [0, 1, 0]);
   take(b, bird.build(), songbird, [0, 0, 0]);
-  const w = flierArt('robin').wing;
+  yield;
+  const w = yield* songWing();
   for (const s of [-1, 1]) {
     const first = b.color.length;
     take(b, w, songbird, [s, 0, 0], s < 0);
@@ -212,6 +216,7 @@ export function flyerParts(): BufferGeometry {
       b.color[i + 2] = !isBack && r < 0.4 ? 1 : 0;
     }
   }
+  yield;
   // The dragonfly: a jointed needle, big eyes, four long wings held flat.
   const d = new Hide(1, 1);
   d.bar(
@@ -227,6 +232,7 @@ export function flyerParts(): BufferGeometry {
   d.ball([0, 0.03, 0.06], [0.105, 0.1, 0.19], 5, 3, 0xb8c8c0);
   for (const s of [-1, 1]) d.ball([s * 0.075, 0.05, 0.29], [0.075, 0.075, 0.08], 5, 3, 0x46605a);
   take(b, d.build(), dragonfly, [0, 0, 0]);
+  yield;
   for (const s of [-1, 1])
     for (const [which, z0, z1] of [
       [0, 0.16, 0.26],
@@ -256,6 +262,7 @@ export function flyerParts(): BufferGeometry {
   for (const s of [-1, 1])
     m.tri([s * 0.002, 0.01, 0.026], [s * 0.0085, 0.008, 0.024], [s * 0.0085, 0.023, 0.027], skin, [0, 0, 1]);
   take(b, m.build(), bat, [0, 0, 0]);
+  yield;
   const v = new Hide(0.05, 0.05);
   const wrist: V3 = [0.044, 0, 0.032];
   const tips: V3[] = [
@@ -283,10 +290,11 @@ export function flyerParts(): BufferGeometry {
 }
 
 /** Every swimmer in one geometry, in tiles, y 0 the waterline. */
-export function swimmerParts(): BufferGeometry {
+function* swimming(): Steps<BufferGeometry> {
   const b = batch();
   for (const [who, kind] of WATERFOWL.entries()) {
-    const a = waterfowlArt(kind);
+    yield;
+    const a = yield* waterfowl(kind);
     const joint: V3 = [a.neck[1], a.neck[2], 0];
     take(b, a.body, who, joint);
     take(b, a.head, who, [joint[0], joint[1], 1]);
@@ -320,6 +328,7 @@ export function swimmerParts(): BufferGeometry {
           }
       }
   }
+  yield;
   const fish = WATERFOWL.length;
   const h = new Hide(0.05, 0.05);
   h.skin({
@@ -358,3 +367,9 @@ export function swimmerParts(): BufferGeometry {
     }
   return built(b);
 }
+
+/** Both of them, each made a step at a time and once (making.ts). */
+export const flyerMaking = new Making('flyers', flying);
+export const swimmerMaking = new Making('swimmers', swimming);
+export const flyerParts = (): BufferGeometry => flyerMaking.get();
+export const swimmerParts = (): BufferGeometry => swimmerMaking.get();

@@ -9,30 +9,35 @@ import {
   isRowKit,
   rowEaves,
   createResidentMaterial,
+  FLEX_ATTRIBUTES,
   useRigTest,
   kitById,
   kits,
   kitSurfaceUniforms,
   palette,
+  patchCoat,
+  patchFigureEdge,
+  patchFlex,
   patchKitShader,
   propGeometry,
   setKitMaterialHooks,
   SPECIES_IDS,
   standingAnimal,
   standingDog,
-  wildArt,
   wolfGeometry,
   dogScale,
   WOLF_SCALE,
+  usePatternLocal,
   type ExtraKind,
   type KitBuildOptions,
+  type KitLampOptions,
   type PropKind,
-  type WildKind,
   type Season,
 } from '@qoti/art';
 import { content } from '@qoti/content';
-import type { BufferGeometry, Vector2 } from 'three';
+import type { BufferGeometry, Material, Vector2, Vector4 } from 'three';
 import {
+  BufferAttribute,
   InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
@@ -57,6 +62,8 @@ import { LOOK_TONE_MAPPING } from '../../client/src/render/look';
 import { buildBeastPage, type BeastPage } from './beasts';
 import { runCrafts } from './crafts';
 import { buildMotionPage, makeFigure, type Figure, type MotionPage } from './figures';
+import { clip, filmable } from './clip';
+import { buildFacesPage } from './faces';
 import { buildFronts } from './fronts';
 import { buildKeepsakes } from './keepsakes';
 import { buildPeople } from './people';
@@ -146,13 +153,32 @@ const seasonParam = (q.get('season') ?? 'spring') as Season;
 setKitMaterialHooks(material, { season: seasonParam, snow: seasonParam === 'winter' ? 1 : 0, sway: 1 });
 const nightUniform = { value: 0 };
 
+// What walks (?scene=beasts, people, motion) is drawn as the game draws it: the pen's edge, a beast's coat and its
+// bends. (The edge is asked of a lamp's patch in the game; here a lamp that is out stands in.)
+const lampOut: KitLampOptions = {
+  glsl: 'vec3 qLamp(vec2 xz, float up) { return vec3(0.0); }',
+  uniforms: {},
+  night: nightUniform,
+};
+const beastMaterial = new MeshLambertMaterial({ vertexColors: true });
+beastMaterial.defines = { Q_COATS: '' };
+usePatternLocal(beastMaterial);
+beastMaterial.onBeforeCompile = (shader) => {
+  patchKitShader(shader, kitUniforms, lampOut);
+  patchFigureEdge(shader, 1);
+  patchFlex(shader);
+  patchCoat(shader);
+};
+beastMaterial.customProgramCacheKey = () => 'gallery-beasts';
+
 const holder = new Group();
 scene.add(holder);
 const parts: { mesh: Mesh; speed: number }[] = [];
-const residentMaterial = createResidentMaterial();
+// Folk as the game draws them: their cloth's weave, and the pen's edge.
+const residentMaterial = createResidentMaterial(kitUniforms, lampOut);
 const residentTime = residentMaterial.userData.time as { value: number };
 // The near level's material (small details grow in, lids blink); `&grow=0` shows them not yet grown.
-const residentNearMaterial = createResidentMaterial(undefined, undefined, true);
+const residentNearMaterial = createResidentMaterial(kitUniforms, lampOut, true);
 const residentNearTime = residentNearMaterial.userData.time as { value: number };
 if (q.get('grow') === '0') (residentNearMaterial.userData.near as { value: Vector2 }).value.set(0, 0.001);
 else (residentNearMaterial.userData.near as { value: Vector2 }).value.set(1000, 2000);
@@ -648,18 +674,25 @@ function buildAnimals(): void {
   figures.length = 0;
   const level = q.get('level') === 'far' ? 'far' : 'near';
   const turn = Number(q.get('turn') ?? 0.6);
-  const put = (g: BufferGeometry, x: number, z: number): void => {
-    const mesh = new Mesh(g, material);
+  const put = (g: BufferGeometry, x: number, z: number, wears: Material = material): void => {
+    const mesh = new Mesh(g, wears);
     mesh.position.set(x, 0, z);
     mesh.rotation.y = turn;
     holder.add(mesh);
   };
   if (q.get('only') === 'dogs') {
     // The eight dogs in a row, the wolf, and the yard cat's looks (sitting, loafing, curled).
-    // At the size the game draws them (round two: a third of a villager for a collie).
-    const sized = (g: BufferGeometry, k: number): BufferGeometry => g.clone().scale(k, k, k);
-    for (let v = 0; v < 8; v++) put(sized(standingDog(v, level), dogScale(v)), -1.4 + v * 0.4, 0);
-    put(sized(wolfGeometry(0), WOLF_SCALE), 1.9, 0);
+    // At the size the game draws them (a third of a villager for a collie), in their coats and unbent.
+    const sized = (g: BufferGeometry, k: number): BufferGeometry => {
+      const out = g.clone().scale(k, k, k);
+      const n = out.getAttribute('position').count;
+      for (const name of FLEX_ATTRIBUTES)
+        out.setAttribute(name, new BufferAttribute(new Float32Array(n * 4), 4));
+      return out;
+    };
+    for (let v = 0; v < 8; v++)
+      put(sized(standingDog(v, level), dogScale(v)), -1.4 + v * 0.4, 0, beastMaterial);
+    put(sized(wolfGeometry(0), WOLF_SCALE), 1.9, 0, beastMaterial);
     for (let seed = 0; seed < 12; seed++)
       put(
         kitById.get('yard-cat')!.build({ seed, lod: level === 'near' ? 'high' : 'low' }),
@@ -675,26 +708,7 @@ function buildAnimals(): void {
     put(standingAnimal('pony', v, 0, level), 0.35 + v * 0.75, 0.45);
   }
   for (let v = 0; v < 8; v++) put(standingDog(v, level), -1.45 + v * 0.42, 1.1);
-  // The wild ones (the deer's head and legs on their pivots, the fox's legs, the heron's wings out).
-  const wild = (kind: WildKind, x: number, z: number): void => {
-    const a = wildArt(kind, level);
-    put(a.body, x, z);
-    if (a.head) put(a.head, x, z);
-    if (a.leg)
-      for (const [hx, hy, hz] of a.hips) {
-        const mesh = new Mesh(a.leg, material);
-        mesh.position.set(hx, hy, hz);
-        const g = new Group();
-        g.add(mesh);
-        g.position.set(x, 0, z);
-        g.rotation.y = turn;
-        holder.add(g);
-      }
-  };
-  wild('deer', -1.3, 1.75);
-  wild('fox', -0.6, 1.75);
-  wild('rabbit', -0.1, 1.75);
-  wild('heron', 0.4, 1.75);
+  // (The wild ones are drawn as they are posed: ?scene=beasts&beast=deer.)
   info.textContent = `animals: ${level}`;
 }
 
@@ -1059,13 +1073,22 @@ if (sceneName === 'lineup') {
     controls.target.set(cam[3]!, cam[4]!, cam[5]!);
   }
   state.spin = false;
+} else if (sceneName === 'people' && q.get('sheet') === 'faces') {
+  // Heads close up, a row a person and a column a doing (see faces.ts for the parameters).
+  motionPage = buildFacesPage(q, residentMaterial, residentNearMaterial);
+  holder.add(motionPage.group);
+  ground.visible = false;
+  state.spin = false;
+  info.textContent = motionPage.text;
+  document.body.dataset.text = motionPage.text;
 } else if (sceneName === 'people') {
   // The people sheet, drawn as the game draws them (see people.ts for the parameters).
   // `&sheet=rig` gives each figure a material of its own, its joints and spine set by hand.
-  const sheet = buildPeople(q, residentMaterial, residentNearMaterial, (near, pose) => {
-    const m = createResidentMaterial(undefined, undefined, near);
+  const sheet = buildPeople(q, residentMaterial, residentNearMaterial, (near, pose, hand) => {
+    const m = createResidentMaterial(kitUniforms, lampOut, near);
     if (near) (m.userData.near as { value: Vector2 }).value.set(1000, 2000);
     useRigTest(m).set(pose[0], pose[1], pose[2], pose[3]);
+    (m.userData.rigHand as { value: Vector4 }).value.set(hand[0], hand[1], hand[2], hand[3]);
     return m;
   });
   holder.add(sheet.group);
@@ -1091,7 +1114,7 @@ if (sceneName === 'lineup') {
   state.spin = false;
   info.textContent = sheet.text;
 } else if (sceneName === 'beasts') {
-  beastPage = buildBeastPage(q, material);
+  beastPage = buildBeastPage(q, beastMaterial);
   holder.add(beastPage.group);
   ground.visible = false;
   state.spin = false;
@@ -1125,6 +1148,20 @@ if (!['crafts', 'gardens', 'portraits', 'woods'].includes(sceneName)) {
   growing.plant(scene, scene);
 }
 
+const drawBeasts = (): void => beastPage?.draw(renderer, scene, window.innerWidth, window.innerHeight);
+const drawMotion = (): void =>
+  motionPage?.draw(
+    renderer,
+    scene,
+    (t) => {
+      residentTime.value = t;
+      residentNearTime.value = t;
+    },
+    window.innerWidth,
+    window.innerHeight,
+  );
+if (beastPage) filmable(renderer.domElement, drawBeasts);
+if (motionPage) filmable(renderer.domElement, drawMotion);
 let last = performance.now();
 renderer.setAnimationLoop(() => {
   const now = performance.now();
@@ -1146,16 +1183,18 @@ renderer.setAnimationLoop(() => {
   }
   if (['crafts', 'gardens', 'portraits', 'swap', 'woods'].includes(sceneName)) return;
   if (beastPage) {
-    beastPage.draw(renderer, scene, window.innerWidth, window.innerHeight);
+    if (!clip.held) {
+      clip.t += dt;
+      drawBeasts();
+    }
     document.body.dataset.ready = '1';
     return;
   }
   if (motionPage) {
-    const setTime = (t: number): void => {
-      residentTime.value = t;
-      residentNearTime.value = t;
-    };
-    motionPage.draw(renderer, scene, setTime, window.innerWidth, window.innerHeight);
+    if (!clip.held) {
+      clip.t += dt;
+      drawMotion();
+    }
     document.body.dataset.ready = '1';
     return;
   }

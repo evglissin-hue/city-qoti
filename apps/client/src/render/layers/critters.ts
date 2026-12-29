@@ -1,4 +1,4 @@
-import { flyerParts, HERBS, swimmerParts, type HerbId } from '@qoti/art';
+import { flyerMaking, HERBS, swimmerMaking, type HerbId } from '@qoti/art';
 import { CHUNK_SIZE, CHUNKS_PER_SIDE, MAP_SIZE } from '@qoti/sim';
 import {
   DoubleSide,
@@ -186,8 +186,11 @@ export function crittersLayer(): RenderLayer {
       swim?.dispose();
       return;
     }
-    flyers = herd(flyerParts(), fly ?? flyerMat(env), fc);
-    swimmers = herd(swimmerParts(), swim ?? swimMat(env), sc);
+    // (The first picture does without them: what they are drawn from is made in the first moments there are to spare.)
+    const made = [flyerMaking, swimmerMaking].map((m) => ctx!.ahead?.has(m) ?? true);
+    if (made.includes(false)) return;
+    flyers = herd(flyerMaking.get(), fly ?? flyerMat(env), fc);
+    swimmers = herd(swimmerMaking.get(), swim ?? swimMat(env), sc);
     ctx.scene.add(flyers.mesh, swimmers.mesh);
   }
 

@@ -2,6 +2,7 @@
 // of a pen, the same for whoever plays it.
 import { describe, expect, it } from 'vitest';
 import {
+  between,
   breedOf,
   DAWN,
   habitsOf,
@@ -183,6 +184,83 @@ describe('a day in the pen', () => {
       }
       expect(jams / looks, `season ${season}`).toBeLessThan(0.03);
     }
+  });
+
+  it('nobody stands in anybody, in the tightest pens the kits have', () => {
+    // (Heads, and the pen's ground: a dairy of each size and a fold of each, as kits/farms.ts lays them out.)
+    const tight = [
+      ['cow', 2, 0.59, 0.77],
+      ['cow', 3, 0.94, 0.77],
+      ['cow', 4, 1.16, 0.62],
+      ['sheep', 5, 0.93, 1.47],
+      ['sheep', 7, 1.18, 1.3],
+    ] as const;
+    for (const [kind, heads, w, d] of tight)
+      for (const season of [0, 1, 2, 3]) {
+        let looks = 0;
+        let jams = 0;
+        let jumps = 0;
+        let walked = 0;
+        for (const building of [4, 9]) {
+          const l = new HerdLife(
+            stockPen(kind, heads, building, 0, season, 3, w * d),
+            { ox: 0, oz: 0, ux: w, uz: 0, vx: 0, vz: d },
+            building,
+            day({ season, of: 3 }),
+          );
+          while (l.hour < 23) {
+            l.liveTo(l.hour + STEP / HOUR_SECONDS + 1e-6);
+            for (const b of l.beasts) {
+              const far = Math.hypot(b.x - b.px, b.z - b.pz);
+              walked += far;
+              if (far > 0.2) jumps++;
+            }
+            if (l.steps % 20) continue;
+            // (Young ones lean on their mothers, and a habit brings two together on purpose.)
+            const grown = l.beasts.filter((b) => b.follows < 0 && !b.habit);
+            for (const a of grown)
+              for (const b of grown)
+                if (a.i < b.i) {
+                  looks++;
+                  if (between(a, b) < -0.035) jams++;
+                }
+          }
+        }
+        const which = `${heads} ${kind} in ${w} x ${d}, season ${season}`;
+        expect(jams / looks, which).toBeLessThan(kind === 'cow' ? 0.001 : 0.02);
+        expect(jumps, which).toBeLessThan(kind === 'cow' ? 1 : 4);
+        // And they are not kept apart by standing still.
+        expect(walked, which).toBeGreaterThan(2);
+      }
+  });
+
+  it('the grown birds of a farmyard keep out of each other', () => {
+    // (A farmstead's yard, kits/grown.ts: a cock, four hens and, in these three, a file of geese.)
+    const [w, d] = [1.07, 1.01];
+    let looks = 0;
+    let jams = 0;
+    for (const building of [3, 9, 21]) {
+      const l = new HerdLife(
+        stockPen('hen', 4, building, 0, 0, 3, w * d),
+        { ox: 0, oz: 0, ux: w, uz: 0, vx: 0, vz: d },
+        building,
+        day({ of: 3 }),
+      );
+      expect(l.beasts.some((b) => b.stock === 'goose')).toBe(true);
+      while (l.hour < 19) {
+        l.liveTo(l.hour + STEP / HOUR_SECONDS + 1e-6);
+        // (Geese sleep in a heap, and hens come out at the barn door together.)
+        if (l.hour < 6 || l.steps % 10) continue;
+        const grown = l.beasts.filter((b) => TRAITS[b.stock].body && b.mode !== 'gone' && !b.habit);
+        for (const a of grown)
+          for (const b of grown)
+            if (a.i < b.i) {
+              looks++;
+              if (between(a, b) < -0.03) jams++;
+            }
+      }
+    }
+    expect(jams / looks).toBeLessThan(0.001);
   });
 
   it('spreads over the pen and does not drift into a corner', () => {

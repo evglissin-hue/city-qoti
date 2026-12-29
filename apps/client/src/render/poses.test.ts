@@ -2,7 +2,7 @@
 // pose wins: whoever is wanted for something that takes two, then the festival's dance, which keeps P4G's
 // motions and its finale.
 import { MOTION } from '@qoti/art';
-import type { FestivalView } from '@qoti/sim';
+import { AgentAnim, type FestivalView } from '@qoti/sim';
 import { afterEach, describe, expect, it } from 'vitest';
 import { resetFestivalDance, setFestivalFinale, setFestivalForce } from './festivalDance';
 import { festivalPoses } from './festivalPoses';
@@ -103,7 +103,7 @@ describe('the festival as a provider', () => {
     expect(festivalPoses.pose(1, 104.5, 104.5, frame(null))).toBeNull();
   });
 
-  it('plays the dance, the clap and the band on the rig, and looks up at the finale', () => {
+  it('plays the dance, the band and those who watch on the rig, and looks up at the finale', () => {
     setFestivalForce(true);
     const f = frame(live);
     expect(festivalPoses.frame(f)).toBe(true);
@@ -113,7 +113,9 @@ describe('the festival as a provider', () => {
       const p = festivalPoses.pose(id, 104.5, 104.5, f);
       if (!p) continue;
       seen.add(p.motion);
-      expect([MOTION.dance, MOTION.clap, MOTION.play]).toContain(p.motion);
+      expect([MOTION.dance, MOTION.play, MOTION.clap, MOTION.stand, MOTION.talk, AgentAnim.idle]).toContain(
+        p.motion,
+      );
       expect(p.lean).toBeUndefined();
       if (p.motion === MOTION.dance && dancer === null) dancer = id;
     }

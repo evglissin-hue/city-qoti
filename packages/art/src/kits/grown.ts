@@ -2059,9 +2059,15 @@ export function farmsteadOf(opts: KitBuildOptions | undefined): Built {
     // The hens, their cock and whoever else keeps this yard walk about in it (the client's animals layer). The draws
     // four still hens used to take are drawn, so nothing after them moves.
     for (let i = 0; i < 24; i++) rnd();
+    // (Before the bales and beside the trough, or they walk through both.)
     const yard = {
       kind: 'hen' as const,
-      pen: [yx0 + 0.12, bz1 + 0.2, yx1 - 0.12, d - 0.2] as [number, number, number, number],
+      pen: [yx0 + (left ? 0.12 : 0.25), bz1 + 0.34, yx1 - (left ? 0.25 : 0.12), d - 0.2] as [
+        number,
+        number,
+        number,
+        number,
+      ],
       count: 4,
     };
     // The produce corner behind the house: what this farm grows.

@@ -1,601 +1,619 @@
-// The birds' bodies and wings, painted with kits/coat.ts: a swallow, a gray goose, a rook, a kestrel, a barn
-// owl, a robin, the white stork, and the waterfowl (a drake and his duck, a swan, and their young).
+// The birds of the air and of the water, on the brushes of kits/birdForm.ts: a swallow, a gray goose, a crow, a
+// kestrel, a barn owl, a robin, the white stork, and the waterfowl (a drake and his duck, a swan, and their young).
 //
-// A bird in the air faces +z about its own middle; a perched one stands on y 0. A wing lies flat from the
-// shoulder at the origin toward +x, its coverts and its flight feathers two colors with a clean edge, the
-// long feathers of a broad one spread like fingers. A wing with a wrist comes in two pieces, so a
-// big bird rows with it instead of flapping a board.
+// A bird in the air faces +z about its own shoulders and is one piece, body and both wings, the wings out along x: they
+// beat by bending (flex.ts `setWings`), so a big bird rows with them and no hinge shows. A bird on its feet is what the
+// yard's are (kits/fowl.ts `FowlArt`), and goes as they do.
 import type { BufferGeometry } from 'three';
 import type { V3 } from '../geometry';
-import { add, blots, Hide, lerp3, norm, tone, type Mark, type Paint, type Ring } from './coat';
-
-const UP: V3 = [0, 1, 0];
-
-/** A body along z: rows of [z, height of the middle, half width, half height], closed at both ends. */
-function torso(
-  h: Hide,
-  rows: readonly [number, number, number, number][],
-  seg: number,
-  paint: Paint,
-  marks?: readonly Mark[],
-): void {
-  const first = rows[0]!;
-  const last = rows[rows.length - 1]!;
-  const rings: Ring[] = rows.map(([z, y, rx, ry]) => ({ p: [0, y, z] as V3, rx, ry }));
-  if (first[2]) rings.unshift({ p: [0, first[1], first[0] - first[3] * 0.6], rx: 0, ry: 0 });
-  if (last[2]) rings.push({ p: [0, last[1], last[0] + last[3] * 0.6], rx: 0, ry: 0 });
-  h.skin({ rings, seg, side: [1, 0, 0], paint, marks });
-}
-
-/** A flat feather or a web of them: a triangle with a face up and one down. */
-function web(h: Hide, a: V3, b: V3, c: V3, top: Paint, under: Paint, tilt: V3 = UP): void {
-  const n = norm(tilt);
-  const d: V3 = [-n[0], -n[1], -n[2]];
-  h.tri3(a, n, b, n, c, n, top);
-  h.tri3(a, d, b, d, c, d, under);
-}
-
-interface WingShape {
-  /** The leading and the trailing edge at the shoulder (z). */
-  lead: number;
-  trail: number;
-  /** The wrist on the leading edge, and the trailing edge under it (x, z). */
-  wrist: [number, number];
-  tail: number;
-  /** The tip (x, z), and how many of the long feathers stand apart as fingers (0 a closed point). */
-  tip: [number, number];
-  fingers: number;
-  /** How far the wrist stands above the shoulder, and the tip above the wrist. */
-  rise?: [number, number];
-  coverts: Paint;
-  flight: Paint;
-  under: Paint;
-  underTip?: Paint;
-  /** The tips of the fingers. */
-  ends?: Paint;
-  /** Notches in the trailing edge. */
-  notch?: number;
-}
-
-/** The arm of a wing: from the shoulder to the wrist. */
-function arm(h: Hide, w: WingShape, share = 0.5): void {
-  const [wx, wz] = w.wrist;
-  const rise = w.rise?.[0] ?? 0;
-  const at = (u: number, k: number, up = 0): V3 => {
-    const lead = w.lead + (wz - w.lead) * u;
-    const trail = w.trail + (w.tail - w.trail) * u;
-    return [wx * u, rise * u + up, lead + (trail - lead) * k];
-  };
-  const camber = (w.lead - w.trail) * 0.07;
-  // Coverts in two bays, their lower edge scalloped where they lie on the flight feathers.
-  const n = 3;
-  for (let i = 0; i < n; i++) {
-    const [a, b] = [i / n, (i + 1) / n];
-    const m = (a + b) / 2;
-    web(h, at(a, 0), at(b, 0), at(b, share, camber), w.coverts, w.under, [0, 1, 0.25]);
-    web(h, at(a, 0), at(b, share, camber), at(a, share, camber), w.coverts, w.under, [0, 1, 0.25]);
-    web(h, at(a, share, camber), at(b, share, camber), at(m, share + 0.14, camber), w.coverts, w.under);
-    // The flight feathers, their ends rounded.
-    const back = 1 - (w.notch ?? 0.08);
-    web(
-      h,
-      at(a, share, camber * 0.8),
-      at(b, share, camber * 0.8),
-      at(b, back),
-      w.flight,
-      w.under,
-      [0, 1, -0.25],
-    );
-    web(h, at(a, share, camber * 0.8), at(b, back), at(a, back), w.flight, w.under, [0, 1, -0.25]);
-    web(h, at(a, back), at(b, back), at(m, 1.02), w.flight, w.under, [0, 1, -0.25]);
-  }
-}
-
-/** The hand of a wing, from the wrist out: `from` is where its own origin lies (the wrist, or the shoulder for a wing in one piece). */
-function hand(h: Hide, w: WingShape, from: V3 = [0, 0, 0]): void {
-  const [wx, wz] = w.wrist;
-  const [r0, r1] = w.rise ?? [0, 0];
-  const at = (x: number, z: number, up = 0): V3 => [
-    x - from[0],
-    r0 * Math.min(1, x / wx) + r1 * Math.max(0, (x - wx) / (w.tip[0] - wx)) + up - from[1],
-    z - from[2],
-  ];
-  const [tx, tz] = w.tip;
-  const W = at(wx, wz);
-  const root = at(wx, w.tail);
-  const n = Math.max(2, w.fingers || 3);
-  // The long feathers fan from the wrist: from along the leading edge round to the trailing edge.
-  const a0 = Math.atan2(tz - wz, tx - wx);
-  const a1 = Math.atan2(w.tail - wz, 0.12 * (tx - wx));
-  const long = Math.hypot(tx - wx, tz - wz);
-  const short = wz - w.tail;
-  const reach = (u: number): number => long + (short - long) * u ** 0.85;
-  const point = (u: number, k: number): V3 => {
-    const a = a0 + (a1 - a0) * u;
-    return at(wx + Math.cos(a) * reach(u) * k, wz + Math.sin(a) * reach(u) * k);
-  };
-  const split = w.fingers ? 0.56 : 0.9;
-  for (let i = 0; i < n; i++) {
-    const [u, v] = [i / n, (i + 1) / n];
-    const [p, q] = [point(u, split), point(v, split)];
-    web(h, W, p, q, w.flight, w.underTip ?? w.under, [0.1, 1, 0]);
-    const end = point(u + (w.fingers ? 0.24 : 0.4) / n, 1);
-    web(
-      h,
-      p,
-      end,
-      w.fingers ? lerp3(p, q, 0.78) : q,
-      w.ends ?? w.flight,
-      w.ends ?? w.underTip ?? w.under,
-      [0.1, 1, 0],
-    );
-  }
-  web(h, W, point(1, split), root, w.flight, w.underTip ?? w.under);
-  // The small coverts over the wrist.
-  const fold = (w.tail - wz) * 0.42;
-  web(
-    h,
-    add(W, UP, 0.0012),
-    add(at(wx + long * 0.3, wz + (tz - wz) * 0.3), UP, 0.0012),
-    add(at(wx, wz + fold), UP, 0.0012),
-    w.coverts,
-    w.under,
-  );
-}
-
-/** A whole wing, or its arm and its hand apart (the hand about the wrist). */
-function wingOf(size: number, w: WingShape): BufferGeometry {
-  const h = new Hide(size, size);
-  arm(h, w);
-  hand(h, w);
-  return h.build();
-}
-function wingPair(size: number, w: WingShape): { wing: BufferGeometry; tip: BufferGeometry; wrist: V3 } {
-  const a = new Hide(size, size);
-  arm(a, w);
-  const wrist: V3 = [w.wrist[0], w.rise?.[0] ?? 0, 0];
-  const b = new Hide(size, size);
-  hand(b, w, wrist);
-  return { wing: a.build(), tip: b.build(), wrist };
-}
-
-/** A fan of a tail from `z` back to `end`: `n` feathers across `wide` at the end, a band near it if asked. */
-function fan(
-  h: Hide,
-  y: number,
-  z: number,
-  end: number,
-  narrow: number,
-  wide: number,
-  n: number,
-  top: number,
-  under: number,
-  o: { band?: number; ends?: number; round?: number; drop?: number } = {},
-): void {
-  const at = (i: number, k: number): V3 => {
-    const u = (i / n) * 2 - 1;
-    const long = 1 - (o.round ?? 0.18) * u * u;
-    return [
-      u * (narrow + (wide - narrow) * k),
-      y - (o.drop ?? 0) * k + (1 - u * u) * 0.12 * wide,
-      z + (end - z) * k * long,
-    ];
-  };
-  for (let i = 0; i < n; i++) {
-    const cuts = o.band !== undefined ? [0, 0.76, 0.92, 1] : [0, 1];
-    const paint = o.band !== undefined ? [top, o.band, o.ends ?? top] : [top];
-    for (let k = 0; k < cuts.length - 1; k++) {
-      const [a, b] = [cuts[k]!, cuts[k + 1]!];
-      web(h, at(i, a), at(i + 1, a), at(i + 1, b), paint[k]!, k === 1 ? paint[1]! : under);
-      web(h, at(i, a), at(i + 1, b), at(i, b), paint[k]!, k === 1 ? paint[1]! : under);
-    }
-  }
-}
-
-/** An eye as a bird has it: a dark bead with a glint, a ring round it if it has one. */
-function bead(h: Hide, at: V3, out: V3, r: number, ring?: number, dark = 0x17130f): void {
-  if (ring !== undefined) h.spot(add(at, norm(out), -r * 0.2), out, r * 1.5, r * 0.3, 7, ring);
-  h.spot(at, out, r, r * 0.5, 7, dark);
-  h.spot(
-    add(at, norm([out[0], out[1] + 0.6, out[2] + 0.5]), r * 0.55),
-    norm([out[0], out[1] + 0.5, out[2] + 0.3]),
-    r * 0.3,
-    r * 0.15,
-    4,
-    0xf6f1e4,
-  );
-}
+import { finish, Makings, type Making, type Steps } from '../making';
+import type { AnimalLevel } from './animals';
+import {
+  bead,
+  bill,
+  birdLeg,
+  birdRows,
+  foldedWings,
+  legForm,
+  neckRows,
+  plume,
+  spreadWings,
+  tailFan,
+  UP,
+  type SpreadWing,
+} from './birdForm';
+import { blots, Hide, norm, step, tone, type Mark, type Paint } from './coat';
+import { peckOf, type FowlArt } from './fowl';
+import { onForm, Pelt, washed } from './pelt';
 
 export interface FlierArt {
-  /** Body, head and tail, in the air. */
+  /** In the air: body, head, tail and both wings. */
   body: BufferGeometry;
-  /** The right wing (or its arm), hinged along x 0 at `shoulder` (mirrored for the left). */
-  wing: BufferGeometry;
-  shoulder: V3;
-  /** A big wing's hand, turning about `wrist` on the arm. */
-  tip?: BufferGeometry;
-  wrist?: V3;
-  /** The bird on its feet, wings folded, on y 0; and its head, turning about `neck`, where it has one of its own. */
-  perch?: BufferGeometry;
-  head?: BufferGeometry;
-  neck?: V3;
+  /** Where the wings leave the body (how far to the side, how high) and how long they are from there. */
+  wing: { x: number; y: number; length: number };
+  /** The bird on its feet, wings folded, on y 0. */
+  perch?: FowlArt;
 }
 
-function swallow(): FlierArt {
+/** The parts of a flier that all of them have, drawn from their own numbers. */
+interface Air {
+  size: number;
+  rows: Parameters<typeof birdRows>[0];
+  paint: Paint;
+  marks?: readonly Mark[];
+  wing: SpreadWing;
+  seg?: number;
+}
+
+function* air(near: boolean, o: Air, rest: (h: Pelt) => void): Steps<FlierArt> {
+  const h = new Pelt(o.size, o.size);
+  const drawn = { ground: o.paint, marks: [...(o.marks ?? [])] };
+  const coat = near ? drawn : washed(drawn);
+  h.wear('feather');
+  yield* h.forming(birdRows(o.rows), {
+    rings: near ? Math.min(10, o.rows.length + 2) : Math.min(5, o.rows.length),
+    seg: near ? (o.seg ?? 10) : 6,
+    ends: [o.rows[0]![4] * 0.7, o.rows[o.rows.length - 1]![4] * 0.7],
+    bands: 1,
+    plumb: UP,
+    paint: coat.ground,
+    marks: coat.marks,
+  });
+  yield;
+  h.wear('feather');
+  yield* spreadWings(h, near, o.wing);
+  yield;
+  rest(h);
+  yield;
+  return {
+    body: h.build(),
+    wing: { x: o.wing.root[0], y: o.wing.root[1], length: o.wing.tip[0] },
+  };
+}
+
+function swallow(near: boolean): Steps<FlierArt> {
   const blue = 0x27365f;
   const deep = 0x1b2542;
   const cream = 0xf4ead9;
   const rust = 0xb5532f;
-  const h = new Hide(0.05, 0.05);
-  torso(
-    h,
-    [
-      [-0.05, 0.001, 0.0065, 0.0055],
-      [-0.028, 0, 0.0125, 0.0105],
-      [0.002, 0, 0.0158, 0.0135],
-      [0.026, 0.0012, 0.0138, 0.0122],
-      [0.04, 0.0025, 0.0116, 0.0106],
-      [0.051, 0.002, 0.0072, 0.0066],
-    ],
-    7,
-    blue,
-    [
-      { at: (p) => -0.0008 - p[1] - 0.06 * Math.max(0, p[2] - 0.02), paint: cream },
-      { at: (p) => Math.min(p[2] - 0.034, 0.0015 - p[1]), paint: rust },
-      { at: (p) => 0.003 - Math.abs(p[2] - 0.0315) - Math.max(0, p[1]) * 2, paint: deep },
-    ],
+  return air(
+    near,
+    {
+      size: 0.05,
+      seg: 9,
+      rows: [
+        [-0.056, 0.0055, -0.0035, 0.001, 0.006],
+        [-0.034, 0.0105, -0.0095, 0, 0.0125],
+        [-0.006, 0.0142, -0.0135, 0, 0.0162],
+        [0.018, 0.0138, -0.0118, 0.001, 0.0145],
+        [0.033, 0.0136, -0.0084, 0.0025, 0.0122],
+        [0.045, 0.0092, -0.0052, 0.002, 0.0076],
+      ],
+      paint: blue,
+      marks: [
+        { at: (p) => -0.0008 - p[1] - 0.06 * Math.max(0, p[2] - 0.012), paint: cream },
+        { at: (p) => Math.min(p[2] - 0.026, 0.0015 - p[1]), paint: rust },
+        { at: (p) => 0.003 - Math.abs(p[2] - 0.0235) - Math.max(0, p[1]) * 2, paint: deep },
+      ],
+      wing: {
+        root: [0.009, 0.005],
+        arm: [
+          [0, 0.017, -0.022, 0],
+          [0.022, 0.0215, -0.0215, 0.003],
+          [0.046, 0.022, -0.02, 0.005],
+          [0.078, 0.009, -0.022, 0.006],
+          [0.108, -0.012, -0.034, 0.006],
+        ],
+        wrist: 2,
+        tip: [0.156, -0.064],
+        feathers: [4, 6],
+        fingers: 0,
+        thick: 0.0035,
+        paint: { coverts: blue, flight: deep, under: tone(cream, 0x8b8a90, 0.35), underFlight: 0x4a4c58 },
+      },
+    },
+    (h) => {
+      bill(
+        h,
+        near,
+        [
+          [0, 0.0012, 0.049],
+          [0, -0.0004, 0.0568],
+        ],
+        [0.0022, 0.0004],
+        [0.0036, 0.0004],
+        0x15151a,
+      );
+      // The fork: a short web with white windows, a long wire at each side.
+      h.wear('feather');
+      for (const s of [-1, 1]) {
+        plume(
+          h,
+          [
+            [s * 0.002, 0.001, -0.054],
+            [s * 0.0058, 0.001, -0.07],
+            [s * 0.0085, 0.001, -0.09],
+          ],
+          0.0052,
+          UP,
+          blue,
+          cream,
+          { cuts: near ? 2 : 1, root: 0.8, tip: 0.4 },
+        );
+        plume(
+          h,
+          [
+            [s * 0.0045, 0.0014, -0.056],
+            [s * 0.0125, 0.0012, -0.095],
+            [s * 0.025, 0, -0.146],
+          ],
+          0.0036,
+          UP,
+          deep,
+          deep,
+          { cuts: near ? 3 : 1, root: 0.9, tip: 0.15 },
+        );
+        if (near) bead(h, [s * 0.0096, 0.0056, 0.0365], [s, 0.3, 0.4], 0.0022);
+      }
+    },
   );
-  h.bar(
-    [
-      [0, 0.0008, 0.053],
-      [0, -0.0004, 0.0625],
-    ],
-    [0.0032, 0],
-    4,
-    0x15151a,
-  );
-  for (const s of [-1, 1]) {
-    bead(h, [s * 0.0092, 0.0048, 0.0435], [s, 0.3, 0.4], 0.0021);
-    // The fork: a short web with white windows, a long wire at each side.
-    web(h, [s * 0.0008, 0.001, -0.05], [s * 0.0065, 0.001, -0.05], [s * 0.0125, 0.001, -0.086], blue, cream);
-    web(h, [s * 0.0008, 0.001, -0.05], [s * 0.0125, 0.001, -0.086], [s * 0.002, 0.001, -0.068], blue, cream);
-    web(
-      h,
-      [s * 0.0068, 0.0012, -0.056],
-      [s * 0.0125, 0.0012, -0.082],
-      [s * 0.026, 0.0005, -0.142],
-      deep,
-      deep,
-    );
-  }
-  const wing: WingShape = {
-    lead: 0.018,
-    trail: -0.022,
-    wrist: [0.05, 0.024],
-    tail: -0.02,
-    tip: [0.158, -0.058],
-    fingers: 0,
-    rise: [0.006, 0.002],
-    coverts: blue,
-    flight: deep,
-    under: tone(cream, 0x8b8a90, 0.35),
-    underTip: 0x4a4c58,
-  };
-  return { body: h.build(), wing: wingOf(0.05, wing), shoulder: [0.008, 0.005, 0.008] };
 }
 
-function goose(): FlierArt {
+function goose(near: boolean): Steps<FlierArt> {
   const back = 0x85796b;
   const pale = 0xd4cabb;
   const dark = 0x4a433c;
   const orange = 0xe08a34;
-  const h = new Hide(0.1, 0.1);
   const edge = blots(3, 60);
-  torso(
-    h,
-    [
-      [-0.128, 0.006, 0.02, 0.014],
-      [-0.09, 0.002, 0.036, 0.03],
-      [-0.03, -0.002, 0.05, 0.044],
-      [0.03, 0, 0.049, 0.043],
-      [0.08, 0.006, 0.033, 0.03],
-      [0.115, 0.011, 0.0205, 0.019],
-      [0.17, 0.016, 0.0145, 0.014],
-      [0.215, 0.022, 0.0135, 0.0135],
-      [0.238, 0.0255, 0.0175, 0.0165],
-      [0.262, 0.0225, 0.0135, 0.012],
-    ],
-    8,
-    back,
-    [
-      { at: (p) => Math.min(-0.012 - p[1] + 0.004 * edge(p), 0.11 - p[2]), paint: pale },
-      { at: (p) => -0.088 - p[2] + 0.006 * edge(p), paint: 0xf5f1e6 },
-    ],
-  );
-  // Pale edges laid across the back like tiles.
-  for (let i = 0; i < 3; i++)
-    for (const s of [-1, 1])
-      h.stroke(
-        [s * 0.006, 0.0445 - i * 0.004, 0.02 - i * 0.036],
-        [s * 0.036, 0.031 - i * 0.003, 0.012 - i * 0.034],
-        [s * 0.4, 1, 0],
-        0.0042,
-        -s * 0.004,
-        pale,
+  return air(
+    near,
+    {
+      size: 0.1,
+      seg: 11,
+      rows: [
+        [-0.136, 0.02, -0.006, 0.007, 0.019],
+        [-0.1, 0.031, -0.028, 0.002, 0.036],
+        [-0.04, 0.041, -0.047, -0.002, 0.051],
+        [0.02, 0.042, -0.044, 0, 0.05],
+        [0.07, 0.036, -0.025, 0.006, 0.034],
+        [0.105, 0.03, -0.0075, 0.0115, 0.0212],
+        [0.16, 0.0305, 0.0015, 0.016, 0.0148],
+        [0.202, 0.036, 0.0085, 0.022, 0.0138],
+        [0.226, 0.042, 0.0085, 0.0255, 0.0178],
+        [0.25, 0.034, 0.01, 0.0225, 0.0135],
+      ],
+      paint: (p, n) =>
+        n[1] > 0.1 && Math.sin(p[2] * 180) > 0.5 && p[2] < 0.06 ? tone(back, pale, 0.45) : back,
+      marks: [
+        { at: (p) => Math.min(-0.012 - p[1] + 0.004 * edge(p), 0.1 - p[2]), paint: pale },
+        { at: (p) => -0.098 - p[2] + 0.006 * edge(p), paint: 0xf5f1e6 },
+      ],
+      wing: {
+        root: [0.034, 0.018],
+        arm: [
+          [0, 0.05, -0.052, 0],
+          [0.06, 0.061, -0.054, 0.006],
+          [0.14, 0.068, -0.052, 0.012],
+          [0.2, 0.05, -0.044, 0.016],
+          [0.245, 0.022, -0.036, 0.019],
+        ],
+        wrist: 2,
+        tip: [0.335, -0.044],
+        feathers: [6, 7],
+        fingers: 0.5,
+        thick: 0.011,
+        paint: { coverts: 0xb0a89d, flight: dark, under: 0xa79c90, underFlight: 0x6a625a },
+      },
+    },
+    (h) => {
+      bill(
+        h,
+        near,
+        [
+          [0, 0.022, 0.253],
+          [0, 0.0195, 0.27],
+          [0, 0.0155, 0.29],
+        ],
+        [0.0108, 0.0072, 0.0026],
+        [0.0096, 0.0082, 0.005],
+        orange,
+        near ? 0xc87028 : undefined,
       );
-  h.bar(
-    [
-      [0, 0.021, 0.266],
-      [0, 0.0185, 0.284],
-      [0, 0.0155, 0.302],
-    ],
-    [0.0112, 0.0088, 0.003],
-    6,
-    orange,
+      h.wear('feather');
+      tailFan(h, near, {
+        root: [0, 0.008, -0.128],
+        way: [0, 0.03, -1],
+        out: UP,
+        long: 0.05,
+        narrow: 0.013,
+        wide: 0.036,
+        round: 0.2,
+        feathers: 5,
+        paint: (p) => (p[2] < -0.164 ? 0xf5f1e6 : dark),
+        under: 0xf5f1e6,
+      });
+      if (!near) return;
+      h.wear('warm');
+      for (const s of [-1, 1]) {
+        bead(h, [s * 0.0152, 0.031, 0.233], [s, 0.3, 0.3], 0.0034, orange);
+        // Its feet drawn up under the tail.
+        h.bar(
+          [
+            [s * 0.012, -0.03, -0.082],
+            [s * 0.012, -0.026, -0.127],
+          ],
+          [0.0036, 0.0036],
+          4,
+          orange,
+        );
+        h.tri(
+          [s * 0.005, -0.025, -0.125],
+          [s * 0.019, -0.025, -0.125],
+          [s * 0.013, -0.02, -0.158],
+          orange,
+          [0, -1, 0],
+        );
+      }
+    },
   );
-  h.spot([0, 0.0165, 0.3025], [0, 0.2, 1], 0.0036, 0.0012, 5, 0xf3e7cf);
-  for (const s of [-1, 1]) {
-    bead(h, [s * 0.0152, 0.031, 0.245], [s, 0.3, 0.3], 0.0034, orange);
-    h.bar(
-      [
-        [s * 0.012, -0.03, -0.075],
-        [s * 0.012, -0.026, -0.12],
+}
+
+const CROW = 0x26252e;
+const CROW_SHEEN = 0x46435e;
+const CROW_DEEP = 0x1a1920;
+const CROW_EYE = 0x0b0a0e;
+const CROW_BILL = 0x55524f;
+
+/** The crow in the air: fingers at its wings' ends, a wedge of a tail. */
+function crowFlying(near: boolean): Steps<FlierArt> {
+  const gloss = blots(8, 90);
+  return air(
+    near,
+    {
+      size: 0.08,
+      rows: [
+        [-0.061, 0.014, -0.01, 0.002, 0.0155],
+        [-0.036, 0.023, -0.023, 0, 0.027],
+        [0.004, 0.029, -0.029, 0, 0.0335],
+        [0.036, 0.0275, -0.019, 0.004, 0.0255],
+        [0.056, 0.0292, -0.0125, 0.008, 0.0215],
+        [0.074, 0.0218, -0.0072, 0.007, 0.0158],
       ],
-      [0.0036, 0.0036],
-      4,
-      orange,
-    );
-    web(
-      h,
-      [s * 0.007, -0.025, -0.118],
-      [s * 0.017, -0.025, -0.118],
-      [s * 0.013, -0.02, -0.15],
-      orange,
-      orange,
-    );
-  }
-  fan(h, 0.008, -0.12, -0.17, 0.014, 0.036, 4, dark, 0xf5f1e6, { band: dark, ends: 0xf5f1e6 });
-  const w = wingPair(0.1, {
-    lead: 0.055,
-    trail: -0.048,
-    wrist: [0.15, 0.075],
-    tail: -0.045,
-    tip: [0.33, -0.035],
-    fingers: 5,
-    rise: [0.012, 0.01],
-    coverts: 0xb9b2a8,
-    flight: dark,
-    under: 0xa79c90,
-    underTip: 0x6a625a,
-  });
-  return { body: h.build(), ...w, shoulder: [0.032, 0.018, 0.01] };
-}
-
-const ROOK = 0x26252e;
-const ROOK_SHEEN = 0x3a3850;
-const ROOK_DEEP = 0x1a1920;
-
-function rookBill(h: Hide, at: V3, down: number): void {
-  h.bar(
-    [at, add(at, [0, -0.006 - down, 0.02]), add(at, [0, -0.016 - down * 2, 0.036])],
-    [0.0078, 0.0056, 0.0008],
-    5,
-    0x9d978c,
+      paint: (p, n) => tone(CROW, CROW_SHEEN, Math.min(1, Math.max(0, (n[1] - 0.35) * 2 + 0.4 * gloss(p)))),
+      wing: {
+        root: [0.02, 0.012],
+        arm: [
+          [0, 0.034, -0.042, 0],
+          [0.042, 0.046, -0.045, 0.004],
+          [0.084, 0.05, -0.044, 0.008],
+          [0.118, 0.036, -0.038, 0.012],
+          [0.146, 0.018, -0.03, 0.015],
+        ],
+        wrist: 2,
+        tip: [0.206, -0.022],
+        feathers: [5, 7],
+        fingers: 0.85,
+        thick: 0.008,
+        paint: { coverts: CROW, flight: CROW_DEEP, under: 0x34333d, underFlight: 0x2a2932 },
+      },
+    },
+    (h) => {
+      bill(
+        h,
+        near,
+        [
+          [0, 0.007, 0.077],
+          [0, 0.004, 0.094],
+          [0, -0.004, 0.11],
+        ],
+        [0.0074, 0.0056, 0.0008],
+        [0.0062, 0.0042, 0.0006],
+        CROW_BILL,
+      );
+      h.wear('feather');
+      tailFan(h, near, {
+        root: [0, 0.003, -0.056],
+        way: [0, 0, -1],
+        out: UP,
+        long: 0.068,
+        narrow: 0.012,
+        wide: 0.036,
+        round: 0.32,
+        feathers: 6,
+        paint: CROW_DEEP,
+      });
+      if (near)
+        for (const s of [-1, 1])
+          bead(h, [s * 0.0172, 0.0135, 0.0655], [s, 0.3, 0.4], 0.003, undefined, CROW_EYE);
+    },
   );
 }
 
-function rook(): FlierArt {
-  const h = new Hide(0.08, 0.08);
-  const sheen: Mark = {
-    at: (p, n) => Math.min(n[1] - 0.45, 0.03 - Math.abs(p[2])) * 10 + 0.25 * blots(8, 90)(p),
-    paint: ROOK_SHEEN,
-  };
-  torso(
+/** The crow on its feet: a flat back that slopes to the tail, shaggy trousers, a heavy bill. */
+function* crowStanding(near: boolean): Steps<FowlArt> {
+  const h = new Pelt(0.12);
+  const gloss = blots(4, 80);
+  const body = birdRows([
+    [-0.058, 0.0635, 0.045, 0.055, 0.0135],
+    [-0.042, 0.0705, 0.0395, 0.056, 0.0225],
+    [-0.018, 0.0795, 0.0345, 0.058, 0.0305],
+    [0.007, 0.0875, 0.035, 0.062, 0.0325],
+    [0.029, 0.0925, 0.044, 0.0685, 0.0275],
+    [0.044, 0.0915, 0.0575, 0.075, 0.0185],
+  ]);
+  h.wear('feather');
+  yield* h.forming(body, {
+    rings: near ? 7 : 4,
+    seg: near ? 10 : 6,
+    ends: [0.007, 0.009],
+    bands: 1,
+    plumb: UP,
+    // (The gloss on its back.)
+    paint: (q, n) => tone(CROW, CROW_SHEEN, Math.min(1, Math.max(0, (n[1] - 0.35) * 2.4 + 0.5 * gloss(q)))),
+  });
+  yield;
+  yield* foldedWings(h, body, near, {
+    from: 4.3,
+    to: 0.5,
+    top: [0.9, 0.55, 0.36, 0.26, 0.3],
+    low: [1.3, 1.68, 1.72, 1.55, 0.95],
+    lift: 0.0062,
+    plumb: UP,
+    paint: (p) => tone(CROW, CROW_DEEP, step(0.005, -0.03, p[2])),
+    tips: { long: 0.036, w: 0.0078, n: near ? 3 : 1, paint: CROW_DEEP },
+  });
+  h.wear('feather');
+  yield;
+  tailFan(h, near, {
+    root: [0, 0.057, -0.05],
+    way: [0, -0.24, -0.97],
+    out: [0, 0.97, -0.24],
+    long: 0.054,
+    narrow: 0.01,
+    wide: 0.016,
+    round: 0.2,
+    droop: 0.3,
+    feathers: 4,
+    paint: CROW_DEEP,
+  });
+  const neck = neckRows([
+    [0.069, 0.022, 0.0262, 0.024, 0.026],
+    [0.086, 0.0345, 0.0212, 0.0195, 0.0215],
+    [0.102, 0.0445, 0.0178, 0.0165, 0.0182],
+  ]);
+  yield;
+  yield* h.forming(neck, {
+    rings: near ? 4 : [0, 2],
+    seg: near ? 9 : 5,
+    ends: [0, 0.008],
+    bands: 1,
+    paint: CROW,
+  });
+  yield;
+  h.ball([0, 0.1105, 0.0505], [0.0172, 0.0162, 0.0205], near ? 8 : 5, near ? 5 : 3, CROW);
+  // The beard of its throat, a crow's when it calls.
+  if (near)
+    h.locks(
+      [-0.5, 0, 0.5].map((x) => {
+        const q = onForm(neck, 1.75, x);
+        return { ...q, way: [-q.way[0], -q.way[1], -q.way[2]] as V3 };
+      }),
+      { long: 0.016, w: 0.0055, lift: 0.002, paint: CROW, salt: 4 },
+    );
+  yield;
+  bill(
     h,
+    near,
     [
-      [-0.055, 0.002, 0.016, 0.012],
-      [-0.03, 0, 0.027, 0.023],
-      [0.01, 0, 0.033, 0.029],
-      [0.042, 0.004, 0.025, 0.023],
-      [0.062, 0.008, 0.021, 0.0205],
-      [0.08, 0.007, 0.0155, 0.0145],
+      [0, 0.1105, 0.067],
+      [0, 0.1095, 0.082],
+      [0, 0.103, 0.0985],
     ],
-    7,
-    ROOK,
-    [sheen],
+    [0.0082, 0.0064, 0.0009],
+    [0.0066, 0.0046, 0.0006],
+    CROW_BILL,
+    near ? 0x413f3d : undefined,
   );
-  rookBill(h, [0, 0.0055, 0.086], -0.004);
-  for (const s of [-1, 1]) bead(h, [s * 0.0165, 0.012, 0.072], [s, 0.3, 0.4], 0.003, undefined, 0x0b0a0e);
-  fan(h, 0.003, -0.05, -0.115, 0.013, 0.04, 4, ROOK_DEEP, ROOK_DEEP, { round: 0.3 });
-  const wing: WingShape = {
-    lead: 0.04,
-    trail: -0.04,
-    wrist: [0.085, 0.056],
-    tail: -0.04,
-    tip: [0.205, -0.012],
-    fingers: 5,
-    rise: [0.008, 0.012],
-    coverts: ROOK,
-    flight: ROOK_DEEP,
-    under: 0x34333d,
-    underTip: 0x2a2932,
+  if (near)
+    for (const s of [-1, 1])
+      bead(h, [s * 0.0158, 0.1145, 0.0588], [s, 0.25, 0.4], 0.0031, undefined, CROW_EYE);
+  const length = 0.046;
+  const bones = birdLeg(length, 0.0255, 0.0085, 0.002);
+  const leg = new Pelt(0.12, length);
+  yield;
+  legForm(leg, near, bones, {
+    r: 0.0026,
+    thigh: [0.0122, 0.013, 0.0205],
+    feather: CROW,
+    skin: 0x3a3835,
+    toes: 0.021,
+  });
+  const at = { y: 0.08, z: 0.029 };
+  const line = {
+    ...at,
+    length: Math.hypot(0.102 - at.y, 0.0445 - at.z),
+    way: Math.atan2(0.102 - at.y, 0.0445 - at.z),
   };
-  // On a branch: upright, the wings folded over the back, ragged trousers, the head a little forward.
-  const p = new Hide(0.12);
-  p.skin({
-    rings: [
-      { p: [0, 0.026, -0.05], rx: 0, ry: 0 },
-      { p: [0, 0.034, -0.036], rx: 0.02, ry: 0.018 },
-      { p: [0, 0.052, -0.012], rx: 0.031, ry: 0.03 },
-      { p: [0, 0.074, 0.01], rx: 0.029, ry: 0.029 },
-      { p: [0, 0.094, 0.024], rx: 0.0215, ry: 0.0215 },
-      { p: [0, 0.109, 0.034], rx: 0.0205, ry: 0.0195 },
-      { p: [0, 0.114, 0.05], rx: 0.0135, ry: 0.0125 },
-      { p: [0, 0.113, 0.06], rx: 0, ry: 0 },
-    ],
-    seg: 7,
-    paint: ROOK,
-    marks: [
-      { at: (q, n) => Math.min(n[1] - 0.2, 0.09 - q[1]) * 8 + 0.2 * blots(4, 80)(q), paint: ROOK_SHEEN },
-    ],
-  });
-  rookBill(p, [0, 0.1115, 0.056], 0);
-  for (const s of [-1, 1]) {
-    bead(p, [s * 0.016, 0.118, 0.043], [s, 0.3, 0.4], 0.003, undefined, 0x0b0a0e);
-    p.lock({
-      from: [s * 0.02, 0.082, 0.004],
-      to: [s * 0.012, 0.022, -0.074],
-      out: [s, 0.5, -0.2],
-      w: 0.017,
-      paint: ROOK_DEEP,
-      tip: ROOK_DEEP,
-      belly: 0.003,
-      both: true,
-      root: 0.8,
-    });
-    p.lock({
-      from: [s * 0.012, 0.04, 0.006],
-      to: [s * 0.012, 0.012, 0.004],
-      out: [s, 0, 0.5],
-      w: 0.01,
-      paint: ROOK,
-      belly: 0.005,
-      both: true,
-    });
-    p.bar(
-      [
-        [s * 0.011, 0.02, 0.003],
-        [s * 0.011, 0.001, 0.005],
-      ],
-      [0.0025, 0.0025],
-      3,
-      0x3a3835,
-    );
-  }
-  p.lock({
-    from: [0, 0.036, -0.04],
-    to: [0, 0.004, -0.098],
-    out: [0, 0.6, -0.4],
-    w: 0.017,
-    paint: ROOK_DEEP,
-    belly: 0.002,
-    both: true,
-  });
-  return { body: h.build(), wing: wingOf(0.08, wing), shoulder: [0.018, 0.012, 0.006], perch: p.build() };
+  yield;
+  return {
+    body: h.build(),
+    leg: leg.build(),
+    neck: line,
+    hip: [0.0135, length, -0.002],
+    length,
+    bones,
+    stride: 0.082,
+    pace: 0.12,
+    peck: peckOf(line, [length, -0.002], [0, 0.103, 0.099], 0.6, 0.2, 0.2),
+    thrust: 0.008,
+    shadow: 0.07,
+  };
 }
 
-function kestrel(): FlierArt {
+function kestrel(near: boolean): Steps<FlierArt> {
   const chestnut = 0xb8683a;
   const gray = 0x93a0ab;
   const cream = 0xf0e0c0;
   const dark = 0x33292a;
-  const h = new Hide(0.08, 0.08);
-  torso(
-    h,
-    [
-      [-0.05, 0.002, 0.011, 0.009],
-      [-0.025, 0, 0.0195, 0.017],
-      [0.01, -0.001, 0.0265, 0.0235],
-      [0.036, 0.002, 0.021, 0.02],
-      [0.05, 0.005, 0.0185, 0.0175],
-      [0.063, 0.004, 0.0125, 0.012],
-    ],
-    7,
-    chestnut,
-    [
-      { at: (p) => -0.004 - p[1] - Math.max(0, p[2] - 0.03) * 0.3, paint: cream },
-      { at: (p) => Math.min(p[2] - 0.036, p[1] + 0.004), paint: gray },
-    ],
-  );
-  h.bar(
-    [
-      [0, 0.003, 0.067],
-      [0, 0.0015, 0.074],
-      [0, -0.0045, 0.077],
-    ],
-    [0.0046, 0.0036, 0.0004],
-    5,
-    0x4b4a50,
-  );
-  for (const s of [-1, 1]) {
-    bead(h, [s * 0.0142, 0.009, 0.0545], [s, 0.25, 0.5], 0.0031, 0xe4b53c);
-    // The moustache.
-    h.stroke([s * 0.0142, 0.004, 0.0595], [s * 0.0148, -0.009, 0.0535], [s, -0.2, 0.4], 0.0042, 0, dark);
-    for (const [z, x] of [
-      [0.02, 0.012],
-      [0.004, 0.017],
-      [-0.012, 0.011],
-    ] as const)
-      h.dab([s * x, -0.0225 + x * 0.45, z], [s * 0.4, -1, 0], 0.0026, 4, dark);
-    for (const [z, x] of [
-      [0.012, 0.009],
-      [-0.004, 0.014],
-      [-0.02, 0.007],
-    ] as const)
-      h.dab([s * x, 0.0228 - x * 0.42, z], [s * 0.4, 1, 0], 0.0028, 4, dark);
-    h.bar(
-      [
-        [s * 0.007, -0.016, -0.02],
-        [s * 0.007, -0.02, -0.036],
+  const spots = blots(17, 210);
+  return air(
+    near,
+    {
+      size: 0.08,
+      rows: [
+        [-0.056, 0.011, -0.007, 0.002, 0.011],
+        [-0.031, 0.017, -0.017, 0, 0.0198],
+        [0.004, 0.0225, -0.0245, -0.001, 0.0268],
+        [0.03, 0.022, -0.018, 0.002, 0.0215],
+        [0.044, 0.0225, -0.0125, 0.005, 0.0188],
+        [0.057, 0.016, -0.008, 0.004, 0.0126],
       ],
-      [0.0024, 0.0018],
-      3,
-      0xe4b53c,
-    );
-  }
-  fan(h, 0.002, -0.046, -0.142, 0.009, 0.047, 6, gray, tone(gray, cream, 0.4), {
-    band: dark,
-    ends: 0xf4f0e6,
-    round: 0.2,
-  });
-  const wing: WingShape = {
-    lead: 0.03,
-    trail: -0.028,
-    wrist: [0.075, 0.042],
-    tail: -0.03,
-    tip: [0.2, -0.034],
-    fingers: 0,
-    rise: [0.012, -0.002],
-    coverts: chestnut,
-    flight: dark,
-    under: tone(cream, 0xb89f86, 0.3),
-    underTip: 0x9c8b7c,
-  };
-  return { body: h.build(), wing: wingOf(0.08, wing), shoulder: [0.014, 0.01, 0.006] };
+      paint: (p, n) => (n[1] > 0.3 && spots(p) > 0.55 ? dark : chestnut),
+      marks: [
+        {
+          at: (p) => -0.004 - p[1] - Math.max(0, p[2] - 0.024) * 0.3,
+          paint: (p) => (spots(p) > 0.6 && p[2] < 0.024 ? dark : cream),
+        },
+        { at: (p) => Math.min(p[2] - 0.03, p[1] + 0.004), paint: gray },
+      ],
+      wing: {
+        root: [0.015, 0.01],
+        arm: [
+          [0, 0.025, -0.032, 0],
+          [0.034, 0.034, -0.033, 0.006],
+          [0.072, 0.037, -0.033, 0.012],
+          [0.108, 0.022, -0.032, 0.013],
+          [0.138, 0, -0.034, 0.012],
+        ],
+        wrist: 2,
+        tip: [0.2, -0.045],
+        feathers: [5, 7],
+        fingers: 0.2,
+        thick: 0.006,
+        paint: {
+          coverts: (p) => (spots(p) > 0.5 ? dark : chestnut),
+          flight: dark,
+          under: tone(cream, 0xb89f86, 0.3),
+          underFlight: 0x9c8b7c,
+        },
+      },
+    },
+    (h) => {
+      bill(
+        h,
+        near,
+        [
+          [0, 0.004, 0.06],
+          [0, 0.0022, 0.068],
+          [0, -0.004, 0.0712],
+        ],
+        [0.0048, 0.0036, 0.0005],
+        [0.004, 0.0028, 0.0004],
+        0x4b4a50,
+      );
+      h.wear('feather');
+      tailFan(h, near, {
+        root: [0, 0.002, -0.052],
+        way: [0, 0, -1],
+        out: UP,
+        long: 0.096,
+        narrow: 0.009,
+        wide: 0.042,
+        round: 0.2,
+        feathers: 7,
+        cuts: 5,
+        paint: (p) => {
+          const d = Math.hypot(p[0], p[2] + 0.052);
+          return d > 0.088 ? 0xf4f0e6 : d > 0.066 ? dark : gray;
+        },
+        under: tone(gray, cream, 0.4),
+      });
+      if (!near) return;
+      for (const s of [-1, 1]) {
+        bead(h, [s * 0.0146, 0.0095, 0.0485], [s, 0.25, 0.5], 0.0031, 0xe4b53c);
+        // The moustache.
+        h.stroke([s * 0.0144, 0.004, 0.0535], [s * 0.015, -0.009, 0.0475], [s, -0.2, 0.4], 0.0042, 0, dark);
+        h.bar(
+          [
+            [s * 0.007, -0.016, -0.026],
+            [s * 0.007, -0.02, -0.042],
+          ],
+          [0.0024, 0.0018],
+          3,
+          0xe4b53c,
+        );
+      }
+    },
+  );
 }
 
+const OWL_GOLD = 0xd19a52;
+const OWL_DEEP = 0xa9773c;
+const OWL_WHITE = 0xf8f3e8;
+
+/** The edge of the heart far off, from the notch over the bill round by one cheek to the chin and back. */
+const OWL_HEART = [
+  [0, 0.0135],
+  [0.0115, 0.0195],
+  [0.0225, 0.009],
+  [0.0175, -0.0095],
+  [0, -0.0225],
+  [-0.0175, -0.0095],
+  [-0.0225, 0.009],
+  [-0.0115, 0.0195],
+] as const;
+
 /** The heart of a barn owl's face, on a head whose middle is at `c`, looking along +z. */
-function owlHead(h: Hide, c: V3): void {
-  const gold = 0xd19a52;
-  const white = 0xf8f3e8;
-  h.ball(c, [0.03, 0.028, 0.026], 9, 6, gold, {
-    marks: [
-      {
-        // A heart: two lobes over the eyes, a point under the bill.
-        at: (p) => {
-          const [x, y] = [Math.abs(p[0] - c[0]) / 0.025, (p[1] - c[1]) / 0.024];
-          const lobe = 1 - ((x - 0.42) / 0.62) ** 2 - ((y - 0.16) / 0.66) ** 2;
-          const point = Math.min(1 - Math.abs(x) * 1.25 - Math.max(0, -y) * 0.95, 0.5 - y);
-          return p[2] - c[2] > 0.002 ? Math.max(lobe, point) : -1;
+function owlHead(h: Pelt, near: boolean, c: V3): void {
+  h.wear('feather');
+  if (near)
+    h.ball(c, [0.0305, 0.0285, 0.0265], 10, 7, OWL_GOLD, {
+      marks: [
+        {
+          // A heart: two lobes over the eyes, a point under the bill.
+          at: (p) => {
+            const [x, y] = [Math.abs(p[0] - c[0]) / 0.0255, (p[1] - c[1]) / 0.0245];
+            const lobe = 1 - ((x - 0.42) / 0.62) ** 2 - ((y - 0.16) / 0.66) ** 2;
+            const point = Math.min(1 - Math.abs(x) * 1.25 - Math.max(0, -y) * 0.95, 0.5 - y);
+            return p[2] - c[2] > 0.002 ? Math.max(lobe, point) : -1;
+          },
+          paint: OWL_WHITE,
         },
-        paint: white,
-      },
-    ],
-  });
-  for (const s of [-1, 1]) {
-    bead(h, [c[0] + s * 0.0105, c[1] + 0.003, c[2] + 0.0245], [s * 0.35, 0.05, 1], 0.0046, 0xe9ddc6);
-    h.stroke(
-      [c[0] + s * 0.002, c[1] + 0.0225, c[2] + 0.016],
-      [c[0] + s * 0.0265, c[1] + 0.004, c[2] + 0.0105],
-      [s * 0.3, 0.3, 1],
-      0.0022,
-      -s * 0.006,
-      0x9a6a38,
-    );
+      ],
+    });
+  else {
+    // Far off the heart is a leaf of its own on the front of a rounder head: a cut edge would cost more than the head.
+    h.ball(c, [0.0305, 0.0285, 0.0265], 6, 4, OWL_GOLD);
+    const rim = OWL_HEART.map(([x, y]): V3 => [
+      c[0] + x,
+      c[1] + y,
+      c[2] + 0.0265 * Math.sqrt(Math.max(0, 1 - (x / 0.0305) ** 2 - (y / 0.0285) ** 2)) + 0.003,
+    ]);
+    const mid: V3 = [c[0], c[1] + 0.001, c[2] + 0.0285];
+    rim.forEach((p, i) => {
+      const q = rim[(i + 1) % rim.length]!;
+      const face = (r: V3): V3 => [(r[0] - c[0]) * 12, (r[1] - c[1]) * 12, 1];
+      h.tri3(mid, [0, 0, 1], p, face(p), q, face(q), OWL_WHITE);
+    });
   }
+  for (const s of [-1, 1]) {
+    if (near)
+      bead(h, [c[0] + s * 0.0107, c[1] + 0.0032, c[2] + 0.025], [s * 0.35, 0.05, 1], 0.0047, 0xe9ddc6);
+    else h.dab([c[0] + s * 0.0107, c[1] + 0.0032, c[2] + 0.0262], [s * 0.35, 0.05, 1], 0.0055, 5, 0x17130f);
+    if (near)
+      h.stroke(
+        [c[0] + s * 0.002, c[1] + 0.0232, c[2] + 0.0162],
+        [c[0] + s * 0.027, c[1] + 0.004, c[2] + 0.0106],
+        [s * 0.3, 0.3, 1],
+        0.0022,
+        -s * 0.006,
+        0x9a6a38,
+      );
+  }
+  h.wear('warm');
   h.lock({
-    from: [c[0], c[1] + 0.0035, c[2] + 0.0262],
-    to: [c[0], c[1] - 0.009, c[2] + 0.0265],
+    from: [c[0], c[1] + 0.0035, c[2] + 0.0268],
+    to: [c[0], c[1] - 0.009, c[2] + 0.0272],
     out: [0, 0.2, 1],
     w: 0.0034,
     paint: 0xe6cfa8,
@@ -604,271 +622,396 @@ function owlHead(h: Hide, c: V3): void {
   });
 }
 
-function owl(): FlierArt {
-  const gold = 0xd19a52;
-  const deep = 0xa9773c;
-  const white = 0xf8f3e8;
-  const h = new Hide(0.1, 0.1);
-  torso(
-    h,
-    [
-      [-0.05, 0.002, 0.02, 0.015],
-      [-0.02, 0, 0.032, 0.027],
-      [0.02, 0, 0.034, 0.03],
-      [0.048, 0.003, 0.026, 0.025],
-    ],
-    8,
-    gold,
-    [{ at: (p) => 0.002 - p[1], paint: white }],
+function owlFlying(near: boolean): Steps<FlierArt> {
+  return air(
+    near,
+    {
+      size: 0.1,
+      rows: [
+        [-0.055, 0.017, -0.013, 0.002, 0.0205],
+        [-0.024, 0.027, -0.027, 0, 0.0325],
+        [0.016, 0.03, -0.03, 0, 0.0345],
+        [0.045, 0.028, -0.022, 0.003, 0.0262],
+      ],
+      paint: OWL_GOLD,
+      marks: [{ at: (p) => 0.002 - p[1], paint: OWL_WHITE }],
+      wing: {
+        root: [0.021, 0.012],
+        arm: [
+          [0, 0.042, -0.054, 0],
+          [0.05, 0.053, -0.058, 0.005],
+          [0.104, 0.056, -0.06, 0.01],
+          [0.15, 0.046, -0.056, 0.016],
+          [0.19, 0.026, -0.044, 0.021],
+        ],
+        wrist: 2,
+        tip: [0.258, -0.026],
+        feathers: [6, 7],
+        fingers: 0.35,
+        thick: 0.009,
+        paint: {
+          coverts: OWL_GOLD,
+          flight: (p) =>
+            Math.sin(Math.abs(p[0]) * 150) > 0.3
+              ? tone(OWL_GOLD, OWL_DEEP, 0.55)
+              : tone(OWL_GOLD, OWL_WHITE, 0.4),
+          under: OWL_WHITE,
+          ends: OWL_DEEP,
+        },
+      },
+    },
+    (h) => {
+      owlHead(h, near, [0, 0.004, 0.061]);
+      h.wear('feather');
+      tailFan(h, near, {
+        root: [0, 0.002, -0.052],
+        way: [0, 0, -1],
+        out: UP,
+        long: 0.046,
+        narrow: 0.015,
+        wide: 0.034,
+        round: 0.16,
+        feathers: 5,
+        paint: OWL_GOLD,
+        under: OWL_WHITE,
+      });
+      if (near)
+        for (const s of [-1, 1])
+          h.bar(
+            [
+              [s * 0.011, -0.018, -0.035],
+              [s * 0.011, -0.022, -0.08],
+            ],
+            [0.0046, 0.003],
+            4,
+            OWL_WHITE,
+          );
+    },
   );
-  owlHead(h, [0, 0.004, 0.064]);
-  for (const s of [-1, 1])
-    h.bar(
-      [
-        [s * 0.011, -0.018, -0.03],
-        [s * 0.011, -0.022, -0.075],
-      ],
-      [0.0042, 0.003],
-      4,
-      white,
-    );
-  fan(h, 0.002, -0.046, -0.092, 0.016, 0.042, 4, gold, white, { round: 0.14 });
-  const wing: WingShape = {
-    lead: 0.046,
-    trail: -0.05,
-    wrist: [0.105, 0.06],
-    tail: -0.056,
-    tip: [0.255, -0.016],
-    fingers: 4,
-    rise: [0.01, 0.014],
-    coverts: gold,
-    flight: tone(gold, white, 0.35),
-    ends: deep,
-    under: white,
-    underTip: white,
-  };
-  // On a gable: a tall drop of a bird, the wings folded, the legs together, its head its own.
-  const p = new Hide(0.17);
+}
+
+/** The owl on a gable: a tall drop of a bird, the wings folded down its back, the legs together. */
+function* owlSitting(near: boolean): Steps<FowlArt> {
+  const h = new Pelt(0.17);
   const spots = blots(6, 200);
-  p.skin({
-    rings: [
-      { p: [0, 0.012, -0.012], rx: 0, ry: 0 },
-      { p: [0, 0.022, -0.01], rx: 0.02, ry: 0.02 },
-      { p: [0, 0.048, -0.004], rx: 0.031, ry: 0.03 },
-      { p: [0, 0.08, 0], rx: 0.0345, ry: 0.032 },
-      { p: [0, 0.104, 0.002], rx: 0.028, ry: 0.026 },
-      { p: [0, 0.122, 0.003], rx: 0, ry: 0 },
-    ],
-    seg: 9,
-    up: [0, 0, 1],
-    paint: gold,
+
+  // Upright: its sections lie level, up its height.
+  const body = neckRows([
+    [0.018, -0.011, 0.017, 0.016, 0.018],
+    [0.034, -0.0065, 0.0268, 0.0255, 0.0265],
+    [0.058, -0.002, 0.0338, 0.0315, 0.0305],
+    [0.084, 0.0005, 0.0345, 0.0318, 0.0302],
+    [0.106, 0.002, 0.0282, 0.0262, 0.025],
+    [0.12, 0.003, 0.0195, 0.0195, 0.019],
+  ]);
+  h.wear('feather');
+  const coat = {
+    ground: OWL_GOLD,
     marks: [
-      { at: (q, n) => Math.min(n[2] - 0.12 + 0.05 * spots(q), 0.0275 - Math.abs(q[0])) * 30, paint: white },
+      {
+        at: (q: V3, n: V3) => Math.min(n[2] - 0.12 + 0.04 * spots(q), 0.0275 - Math.abs(q[0])) * 30,
+        paint: OWL_WHITE,
+      },
     ],
+  };
+  const worn = near ? coat : washed(coat);
+  yield* h.forming(body, {
+    rings: near ? 8 : 4,
+    seg: near ? 11 : 7,
+    ends: [0.007, 0.008],
+    bands: 1,
+    plumb: [0, 0, 1],
+    paint: worn.ground,
+    marks: worn.marks,
   });
-  for (const s of [-1, 1]) {
-    p.lock({
-      from: [s * 0.03, 0.1, 0.004],
-      to: [s * 0.012, 0.012, -0.036],
-      out: [s, 0, -0.25],
-      w: 0.021,
-      paint: gold,
-      tip: deep,
-      belly: 0.0015,
-      both: true,
-      root: 0.7,
-    });
-    for (const [y, z] of [
-      [0.086, 0.004],
-      [0.066, -0.004],
-      [0.046, -0.012],
-    ] as const)
-      p.dab([s * 0.0365, y, z], [s, 0, -0.2], 0.0028, 4, deep);
-    p.dab([s * 0.009, 0.074, 0.0325], [s * 0.2, 0, 1], 0.0018, 4, deep);
-    p.dab([s * 0.016, 0.06, 0.029], [s * 0.4, 0, 1], 0.0018, 4, deep);
-    p.bar(
-      [
-        [s * 0.009, 0.026, 0.004],
-        [s * 0.009, 0.002, 0.006],
-      ],
-      [0.0062, 0.0042],
-      4,
-      white,
-    );
-    p.ball([s * 0.009, 0.0025, 0.0095], [0.0052, 0.0025, 0.0072], 5, 3, 0xb7a48a);
-  }
-  p.lock({
-    from: [0, 0.03, -0.022],
-    to: [0, -0.022, -0.034],
-    out: [0, 0, -1],
-    w: 0.016,
-    paint: gold,
-    tip: deep,
-    belly: 0.002,
-    both: true,
+  yield;
+  yield* foldedWings(h, body, near, {
+    from: 4.3,
+    to: 0.35,
+    top: [2.1, 2.3, 2.55, 2.75, 2.9],
+    low: [1.55, 1.3, 1.38, 1.75, 2.35],
+    lift: 0.0056,
+    plumb: [0, 0, 1],
+    paint: (p) =>
+      spots([p[0], p[1] * 0.7, p[2]]) > 0.5
+        ? OWL_DEEP
+        : tone(OWL_GOLD, OWL_DEEP, 0.7 * step(0.055, 0.02, p[1])),
   });
-  const head = new Hide(0.17);
-  owlHead(head, [0, 0.138, 0.008]);
+  h.wear('feather');
+  yield;
+  tailFan(h, near, {
+    root: [0, 0.03, -0.024],
+    way: [0, -1, -0.24],
+    out: [0, 0.24, -1],
+    long: 0.052,
+    narrow: 0.011,
+    wide: 0.0145,
+    round: 0.1,
+    feathers: 3,
+    paint: tone(OWL_GOLD, OWL_DEEP, 0.4),
+  });
+  owlHead(h, near, [0, 0.1385, 0.0075]);
+  const length = 0.026;
+  const bones = birdLeg(length, 0.013, 0.002, 0.001);
+  const leg = new Pelt(0.17, length);
+  yield;
+  legForm(leg, near, bones, {
+    r: 0.0042,
+    thigh: [0.0075, 0.006, 0.013],
+    feather: OWL_WHITE,
+    skin: 0xb7a48a,
+    toes: 0.0125,
+  });
+  yield;
   return {
     body: h.build(),
-    wing: wingOf(0.1, wing),
-    shoulder: [0.02, 0.012, 0.004],
-    perch: p.build(),
-    head: head.build(),
-    neck: [0, 0.116, 0.002],
+    leg: leg.build(),
+    neck: { y: 0.114, z: 0.003, length: 0.013, way: Math.PI / 2 },
+    hip: [0.0095, length, 0.001],
+    length,
+    bones,
+    stride: 0.05,
+    pace: 0.05,
+    peck: [0.1, 0.5, 0.2, 0],
+    thrust: 0,
+    shadow: 0.06,
   };
 }
 
-function robin(): FlierArt {
-  const olive = 0x8a7350;
-  const red = 0xdc6330;
-  const gray = 0xa9b0b2;
-  const white = 0xf3ebdc;
-  const breast = (y0: number, z0: number): Mark[] => [
-    { at: (p) => -p[1] + y0 + Math.max(0, p[2] - z0) * 0.7, paint: white },
-    {
-      at: (p) =>
-        Math.min(
-          p[2] - z0 + 0.0125,
-          0.0165 - Math.abs(p[0]) + Math.max(0, p[2] - z0 - 0.016) * 0.9,
-          p[1] - y0 + 0.004 + Math.max(0, p[2] - z0 - 0.004) * 0.5,
-        ) * 20,
-      paint: gray,
-    },
-    {
-      at: (p) =>
-        Math.min(
-          p[2] - z0 + 0.0045,
-          0.0142 - Math.abs(p[0]) + Math.max(0, p[2] - z0 - 0.016) * 0.9,
-          p[1] - y0 + 0.002 + Math.max(0, p[2] - z0 - 0.004) * 0.5,
-        ) * 20,
-      paint: red,
-    },
+const ROBIN = { olive: 0x8a7350, red: 0xdc6330, gray: 0xa9b0b2, white: 0xf3ebdc, wing: 0x6b5a40 };
+
+/** A robin's breast on a body whose breast is at `y0`, `z0`: white below, the red over it to the brow, gray round the red. */
+const robinMarks = (y0: number, z0: number): Mark[] => {
+  const bib =
+    (grow: number): ((p: V3) => number) =>
+    (p) =>
+      Math.min(
+        p[2] - z0 + 0.0045 + grow,
+        0.0142 + grow * 0.3 - Math.abs(p[0]) + Math.max(0, p[2] - z0 - 0.016) * 0.9,
+        p[1] - y0 + 0.002 + grow * 0.25 + Math.max(0, p[2] - z0 - 0.004) * 0.5,
+        // (Round its neck, but not over its back.)
+        y0 + 0.0215 - p[1] + Math.max(0, p[2] - z0 - 0.006) * 2.5,
+      ) * 20;
+  return [
+    { at: (p) => -p[1] + y0 + Math.max(0, p[2] - z0) * 0.7, paint: ROBIN.white },
+    { at: bib(0.0085), paint: ROBIN.gray },
+    { at: bib(0), paint: ROBIN.red },
   ];
-  const h = new Hide(0.05, 0.05);
-  torso(
-    h,
-    [
-      [-0.026, 0.002, 0.009, 0.008],
-      [-0.01, 0, 0.0165, 0.0155],
-      [0.008, 0, 0.0185, 0.0178],
-      [0.026, 0.004, 0.0145, 0.014],
-      [0.036, 0.004, 0.009, 0.0085],
-    ],
-    7,
-    olive,
-    breast(-0.007, 0.012),
+};
+
+function robinFlying(near: boolean): Steps<FlierArt> {
+  const { olive, white, wing } = ROBIN;
+  return air(
+    near,
+    {
+      size: 0.05,
+      seg: 9,
+      rows: [
+        [-0.031, 0.0095, -0.006, 0.002, 0.009],
+        [-0.015, 0.015, -0.015, 0, 0.0165],
+        [0.003, 0.0178, -0.0178, 0, 0.0188],
+        [0.02, 0.018, -0.011, 0.004, 0.015],
+        [0.03, 0.013, -0.005, 0.004, 0.0095],
+      ],
+      paint: olive,
+      marks: robinMarks(-0.007, 0.006),
+      wing: ROBIN_WING(wing, white),
+    },
+    (h) => {
+      bill(
+        h,
+        near,
+        [
+          [0, 0.004, 0.035],
+          [0, 0.003, 0.0445],
+        ],
+        [0.0022, 0.0004],
+        [0.002, 0.0003],
+        0x3a3028,
+      );
+      h.wear('feather');
+      tailFan(h, near, {
+        root: [0, 0.003, -0.029],
+        way: [0, 0.05, -1],
+        out: UP,
+        long: 0.034,
+        narrow: 0.004,
+        wide: 0.009,
+        round: 0.05,
+        feathers: 3,
+        paint: wing,
+      });
+      if (near) for (const s of [-1, 1]) bead(h, [s * 0.0112, 0.009, 0.0225], [s, 0.35, 0.5], 0.0028);
+    },
   );
-  fan(h, 0.003, -0.026, -0.062, 0.005, 0.012, 2, olive, olive, {});
-  const wing: WingShape = {
-    lead: 0.018,
-    trail: -0.016,
-    wrist: [0.032, 0.024],
-    tail: -0.018,
-    tip: [0.075, -0.012],
-    fingers: 0,
-    coverts: olive,
-    flight: 0x6b5a40,
-    under: white,
-  };
-  // Round as a ball on two wires, its tail up.
-  const p = new Hide(0.07);
-  p.skin({
-    rings: [
-      { p: [0, 0.029, -0.0245], rx: 0, ry: 0 },
-      { p: [0, 0.03, -0.018], rx: 0.0115, ry: 0.011 },
-      { p: [0, 0.0315, -0.005], rx: 0.0205, ry: 0.0195 },
-      { p: [0, 0.036, 0.0085], rx: 0.0205, ry: 0.0205 },
-      { p: [0, 0.047, 0.016], rx: 0.0168, ry: 0.0162 },
-      { p: [0, 0.0555, 0.0235], rx: 0.0115, ry: 0.0108 },
-      { p: [0, 0.0565, 0.032], rx: 0, ry: 0 },
-    ],
-    seg: 9,
-    paint: olive,
-    marks: breast(0.0255, 0.0085),
+}
+const ROBIN_WING = (flight: number, under: number): SpreadWing => ({
+  root: [0.01, 0.006],
+  arm: [
+    [0, 0.0165, -0.018, 0],
+    [0.015, 0.0205, -0.0185, 0.001],
+    [0.03, 0.0215, -0.019, 0.002],
+    [0.046, 0.0125, -0.0175, 0.002],
+  ],
+  wrist: 2,
+  tip: [0.075, -0.015],
+  feathers: [4, 5],
+  fingers: 0.1,
+  thick: 0.0035,
+  paint: { coverts: ROBIN.olive, flight, under },
+});
+
+/** One wing of a small bird, the right, flat from the shoulder at its origin toward +x (the critters' batch turns it itself). */
+export function* songWing(): Steps<BufferGeometry> {
+  const h = new Pelt(0.05, 0.05);
+  const w = ROBIN_WING(ROBIN.wing, ROBIN.white);
+  yield* spreadWings(h, false, { ...w, root: [0, 0] }, [1]);
+  return h.build();
+}
+
+/** The robin on a spade's handle: round as a ball on two wires, its tail up. */
+function* robinSitting(near: boolean): Steps<FowlArt> {
+  const { olive, wing } = ROBIN;
+  const h = new Pelt(0.07);
+  const body = birdRows([
+    [-0.0185, 0.0385, 0.022, 0.031, 0.0088],
+    [-0.0105, 0.0455, 0.0145, 0.0315, 0.0172],
+    [0.0015, 0.0515, 0.012, 0.0325, 0.0215],
+    [0.0135, 0.0545, 0.0155, 0.036, 0.0198],
+    [0.022, 0.0525, 0.0255, 0.0405, 0.0135],
+  ]);
+  h.wear('feather');
+  const coat = { ground: olive, marks: robinMarks(0.0245, 0.0085) };
+  const worn = near ? coat : washed(coat, 2);
+  yield* h.forming(body, {
+    rings: near ? 6 : 4,
+    seg: near ? 10 : 6,
+    ends: [0.005, 0.006],
+    bands: 1,
+    plumb: UP,
+    paint: worn.ground,
+    marks: worn.marks,
   });
-  p.bar(
-    [
-      [0, 0.0565, 0.0305],
-      [0, 0.0555, 0.041],
+  yield;
+  h.ball([0, 0.056, 0.0205], [0.0135, 0.0125, 0.0142], near ? 9 : 5, near ? 5 : 3, olive, {
+    marks: [
+      {
+        at: (p) =>
+          Math.min(p[2] - 0.0205, 0.0105 - Math.abs(p[0]) + (p[1] - 0.056) * -0.3, 0.0625 - p[1]) * 20,
+        paint: ROBIN.red,
+      },
     ],
-    [0.0024, 0.0003],
-    4,
+  });
+  yield;
+  yield* foldedWings(h, body, near, {
+    from: 3.6,
+    to: 0.5,
+    top: [1.05, 0.78, 0.7, 0.75, 0.9],
+    low: [1.35, 1.72, 1.78, 1.6, 1.15],
+    lift: 0.0032,
+    plumb: UP,
+    paint: (p) => tone(olive, wing, step(0.004, -0.012, p[2])),
+    tips: near ? { long: 0.013, w: 0.0034, n: 2, paint: wing } : undefined,
+  });
+  h.wear('feather');
+  yield;
+  tailFan(h, near, {
+    root: [0, 0.035, -0.0165],
+    way: [0, 0.42, -0.9],
+    out: [0, 0.9, 0.42],
+    long: 0.034,
+    narrow: 0.0035,
+    wide: 0.0062,
+    round: 0.05,
+    feathers: near ? 3 : 2,
+    paint: wing,
+  });
+  yield;
+  bill(
+    h,
+    near,
+    [
+      [0, 0.0565, 0.0335],
+      [0, 0.0555, 0.0425],
+    ],
+    [0.0022, 0.0004],
+    [0.002, 0.0003],
     0x3a3028,
   );
-  for (const s of [-1, 1]) {
-    bead(p, [s * 0.0112, 0.0585, 0.0225], [s, 0.35, 0.5], 0.0031);
-    p.lock({
-      from: [s * 0.0185, 0.043, 0.004],
-      to: [s * 0.009, 0.0325, -0.034],
-      out: [s, 0.25, -0.1],
-      w: 0.0092,
-      paint: olive,
-      tip: 0x6b5a40,
-      belly: 0.0012,
-      both: true,
-      root: 0.8,
-    });
-    p.bar(
-      [
-        [s * 0.006, 0.016, 0],
-        [s * 0.0065, 0.0005, 0.003],
-      ],
-      [0.0012, 0.0011],
-      3,
-      0x6a4a34,
-    );
-    p.bar(
-      [
-        [s * 0.0065, 0.0009, -0.003],
-        [s * 0.0065, 0.0009, 0.0085],
-      ],
-      [0.001, 0.0009],
-      3,
-      0x6a4a34,
-    );
-  }
-  p.lock({
-    from: [0, 0.033, -0.018],
-    to: [0, 0.046, -0.054],
-    out: [0, 1, 0.4],
-    w: 0.006,
-    paint: olive,
-    tip: 0x6b5a40,
-    belly: 0.001,
-    both: true,
+  yield;
+  for (const s of [-1, 1])
+    if (near) bead(h, [s * 0.0112, 0.0588, 0.0272], [s, 0.3, 0.5], 0.0031);
+    else h.dab([s * 0.0112, 0.0588, 0.0268], [s, 0.3, 0.5], 0.0028, 6, 0x17130f);
+  const length = 0.019;
+  const bones = birdLeg(length, 0.0105, 0.0035);
+  const leg = new Pelt(0.07, length);
+  yield;
+  legForm(leg, near, bones, {
+    r: 0.0011,
+    thigh: [0.0045, 0.005, 0.0075],
+    feather: ROBIN.white,
+    skin: 0x6a4a34,
+    toes: 0.0095,
   });
-  return { body: h.build(), wing: wingOf(0.05, wing), shoulder: [0.01, 0.006, 0.006], perch: p.build() };
+  const line = { y: 0.045, z: 0.0125, length: 0.0135, way: 0.95 };
+  yield;
+  return {
+    body: h.build(),
+    leg: leg.build(),
+    neck: line,
+    hip: [0.0065, length, 0.0005],
+    length,
+    bones,
+    stride: 0.032,
+    pace: 0.1,
+    peck: peckOf(line, [length, 0.0005], [0, 0.0555, 0.0427], 0.75, 0.25, 0.2),
+    thrust: 0.0015,
+    shadow: 0.035,
+  };
 }
 
 export type FlierKind = 'goose' | 'kestrel' | 'owl' | 'robin' | 'rook' | 'swallow';
-const FLIERS: Record<FlierKind, () => FlierArt> = { goose, kestrel, owl, robin, rook, swallow };
-const fliers = new Map<FlierKind, FlierArt>();
+const FLYING: Record<FlierKind, (near: boolean) => Steps<FlierArt>> = {
+  goose,
+  kestrel,
+  owl: owlFlying,
+  robin: robinFlying,
+  rook: crowFlying,
+  swallow,
+};
+const STANDING: Partial<Record<FlierKind, (near: boolean) => Steps<FowlArt>>> = {
+  owl: owlSitting,
+  robin: robinSitting,
+  rook: crowStanding,
+};
+const FLIERS = new Makings(
+  (kind: FlierKind, level: AnimalLevel) => `${kind}:${level}`,
+  function* (kind, level): Steps<FlierArt> {
+    const near = level === 'near';
+    const a = yield* FLYING[kind](near);
+    yield;
+    const stand = STANDING[kind];
+    if (stand) a.perch = yield* stand(near);
+    return a;
+  },
+);
 
-/** One of the birds the layer flies, built once; the layer clones what it instances. */
-export function flierArt(kind: FlierKind): FlierArt {
-  let a = fliers.get(kind);
-  if (!a) {
-    a = FLIERS[kind]();
-    fliers.set(kind, a);
-  }
-  return a;
-}
+/** The making of what `flierArt` gives, for whoever has a moment to spare for it. */
+export const flierMaking = (kind: FlierKind, level: AnimalLevel = 'far'): Making<FlierArt> =>
+  FLIERS.of(kind, level);
+
+/** One of the birds the layer flies at a make, built once; the layer clones what it instances. */
+export const flierArt = (kind: FlierKind, level: AnimalLevel = 'far'): FlierArt =>
+  flierMaking(kind, level).get();
 
 export interface StorkArt {
-  /** The body, carried level. */
+  /** On its nest: all of it but the legs, the neck curving from `neck` (flex.ts `setNape`). */
   body: BufferGeometry;
-  /** Both legs, hanging from `hip` (they trail behind in flight). */
+  /** Both legs, from the body to y 0. */
   legs: BufferGeometry;
-  /** Neck, head and bill, swinging about `neck`. */
-  head: BufferGeometry;
-  /** The same stretched out ahead, as it flies. */
-  ahead: BufferGeometry;
-  /** The right wing, hinged at x 0 (mirrored for the left). */
-  wing: BufferGeometry;
-  neck: V3;
-  shoulder: V3;
-  hip: V3;
+  neck: { y: number; z: number; length: number; way: number };
+  /** In the air, about its shoulders: the neck held out ahead, the legs trailing, the wings to beat or to soar on. */
+  air: FlierArt;
 }
 
 const STORK_RED = 0xd9502f;
@@ -876,157 +1019,249 @@ const STORK_BLACK = 0x2b2a30;
 const STORK_WHITE = 0xf8f4ea;
 
 /** The white stork: its black flight feathers folded over its back like a coat's tails, a ruff of long throat feathers. */
-export function storkOf(near: boolean): StorkArt {
-  const legs = new Hide(0.5);
+export function* storkOf(near: boolean): Steps<StorkArt> {
+  const legs = new Pelt(0.5);
   for (const s of [-1, 1]) {
     const x = s * 0.022;
-    legs.bar(
+    legs.wear('feather');
+    legs.form(
       [
-        [x, 0.27, 0.006],
-        [x, 0.215, 0.006],
-        [x, 0.135, -0.004],
-        [x, 0.004, 0.004],
-      ],
-      [0.0135, 0.0078, 0.0076, 0.0058],
-      near ? 5 : 3,
+        { y: 0.275, z: 0.004, w: 0.017, up: 0.024, down: 0.026 },
+        { y: 0.245, z: 0.004, w: 0.014, up: 0.018, down: 0.02 },
+        { y: 0.212, z: 0.005, w: 0.0082, up: 0.0085, down: 0.0085 },
+      ].map((r) => ({ ...r, x })),
+      {
+        rings: near ? [0, 1, 2] : [0, 2],
+        seg: near ? 6 : 3,
+        ends: [0, 0.004],
+        bands: 1,
+        plumb: [0, 0, 1],
+        paint: STORK_WHITE,
+      },
+    );
+    legs.wear('warm');
+    const foot: V3 = [x, 0.006, 0.004];
+    if (!near) {
+      // Far off: a red line to the ground and the spread of its toes.
+      legs.bar([[x, 0.225, 0.003], foot], [0.0068, 0.0062], 3, STORK_RED);
+      legs.tri([x, 0.005, -0.004], [x - 0.02, 0.003, 0.042], [x + 0.02, 0.003, 0.042], STORK_RED, UP);
+      continue;
+    }
+    legs.bar(
+      [[x, 0.225, 0.005], [x, 0.142, -0.006], [x, 0.13, -0.006], foot],
+      [0.0068, 0.0066, 0.0082, 0.0056],
+      4,
       STORK_RED,
     );
-    for (const a of near ? [-0.6, 0, 0.6, Math.PI] : [0])
+    for (const a of [-0.6, 0, 0.6, Math.PI])
       legs.bar(
-        [
-          [x, 0.005, 0.004],
-          [x + Math.sin(a) * 0.04, 0.003, 0.004 + Math.cos(a) * (a > 3 ? 0.018 : 0.042)],
-        ],
-        [0.0044, 0.0022],
+        [foot, [x + Math.sin(a) * 0.04, 0.003, 0.004 + Math.cos(a) * (a > 3 ? 0.018 : 0.042)]],
+        [0.0046, 0.002],
         3,
         STORK_RED,
       );
   }
-  const body = new Hide(0.5);
+  const h = new Pelt(0.5);
   const edge = blots(12, 34);
-  torso(
-    body,
-    [
-      [-0.155, 0.284, 0.02, 0.016],
-      [-0.105, 0.29, 0.043, 0.038],
-      [-0.03, 0.306, 0.06, 0.064],
-      [0.035, 0.324, 0.052, 0.058],
-      [0.078, 0.338, 0.033, 0.038],
-    ],
-    near ? 9 : 6,
-    STORK_WHITE,
-    [{ at: (p) => -0.052 - p[2] + 0.02 * edge(p) + (p[1] - 0.3) * 0.7, paint: STORK_BLACK }],
-  );
-  if (near)
-    for (const s of [-1, 1])
-      for (let i = 0; i < 3; i++)
-        body.lock({
-          from: [s * (0.05 - i * 0.006), 0.322 - i * 0.012, -0.03 - i * 0.024],
-          to: [s * (0.018 - i * 0.004), 0.288 - i * 0.012, -0.195 - i * 0.008],
-          out: [s, 0.5 - i * 0.3, 0],
-          w: 0.016,
-          paint: STORK_BLACK,
-          belly: 0.012,
-        });
-  const head = new Hide(0.5);
-  head.skin({
-    rings: [
-      { p: [0, 0.31, 0.05], rx: 0, ry: 0 },
-      { p: [0, 0.332, 0.07], rx: 0.03, ry: 0.032 },
-      { p: [0, 0.39, 0.096], rx: 0.0205, ry: 0.0215 },
-      { p: [0, 0.45, 0.094], rx: 0.0165, ry: 0.0165 },
-      { p: [0, 0.492, 0.096], rx: 0.0185, ry: 0.019 },
-      { p: [0, 0.515, 0.112], rx: 0.0225, ry: 0.021 },
-      { p: [0, 0.514, 0.134], rx: 0.0135, ry: 0.0125 },
-      { p: [0, 0.512, 0.144], rx: 0, ry: 0 },
-    ],
-    seg: near ? 8 : 5,
+  const body = birdRows([
+    [-0.15, 0.303, 0.27, 0.287, 0.021],
+    [-0.108, 0.328, 0.252, 0.291, 0.044],
+    [-0.04, 0.367, 0.243, 0.306, 0.0605],
+    [0.028, 0.383, 0.264, 0.323, 0.0545],
+    [0.07, 0.378, 0.298, 0.338, 0.036],
+  ]);
+  h.wear('feather');
+  yield;
+  yield* h.forming(body, {
+    rings: near ? 8 : 4,
+    seg: near ? 10 : 6,
+    ends: [0.016, 0.018],
+    bands: 1,
+    plumb: UP,
     paint: STORK_WHITE,
   });
-  head.bar(
+  // The wings: white at the shoulder, and from under that the black of the long feathers, down over the tail.
+  const wing = {
+    ground: STORK_WHITE,
+    marks: [{ at: (p: V3) => -0.03 - p[2] + 0.016 * edge(p) - (p[1] - 0.325) * 0.9, paint: STORK_BLACK }],
+  };
+  const folded = near ? wing : washed(wing);
+  yield;
+  yield* foldedWings(h, body, near, {
+    from: 3.7,
+    to: 0.4,
+    top: [0.95, 0.62, 0.42, 0.34, 0.38],
+    low: [1.35, 1.75, 1.85, 1.72, 1.05],
+    lift: 0.0095,
+    plumb: UP,
+    paint: folded.ground,
+    marks: folded.marks,
+    tips: { long: 0.058, w: 0.014, n: near ? 4 : 1, paint: STORK_BLACK, drop: 0.014 },
+  });
+  h.wear('feather');
+  yield;
+  tailFan(h, near, {
+    root: [0, 0.287, -0.142],
+    way: [0, -0.2, -0.98],
+    out: [0, 0.98, -0.2],
+    long: 0.052,
+    narrow: 0.014,
+    wide: 0.022,
+    round: 0.15,
+    droop: 0.3,
+    feathers: 4,
+    paint: STORK_WHITE,
+  });
+  const neck = neckRows([
+    [0.322, 0.052, 0.0365, 0.034, 0.038],
+    [0.352, 0.079, 0.0278, 0.0265, 0.029],
+    [0.392, 0.0955, 0.0208, 0.0205, 0.0218],
+    [0.446, 0.0955, 0.0165, 0.0165, 0.0168],
+    [0.489, 0.0965, 0.018, 0.0175, 0.0182],
+    [0.5145, 0.1115, 0.0222, 0.0175, 0.0212],
+    [0.5135, 0.134, 0.0138, 0.0112, 0.0128],
+  ]);
+  yield;
+  yield* h.forming(neck, {
+    rings: near ? 9 : [0, 1.5, 3.2, 5, 6],
+    seg: near ? 8 : 5,
+    ends: [0, 0.008],
+    bands: 1,
+    paint: STORK_WHITE,
+  });
+  yield;
+  bill(
+    h,
+    near,
     [
-      [0, 0.513, 0.132],
-      [0, 0.504, 0.19],
-      [0, 0.492, 0.258],
+      [0, 0.5135, 0.134],
+      [0, 0.505, 0.19],
+      [0, 0.4925, 0.258],
     ],
-    [0.0112, 0.0072, 0.0008],
-    near ? 6 : 4,
+    [0.0112, 0.007, 0.0008],
+    [0.0092, 0.0056, 0.0006],
     STORK_RED,
+    near ? 0xc0442a : undefined,
   );
   if (near) {
+    h.wear('warm');
     for (const s of [-1, 1]) {
-      head.dab([s * 0.0198, 0.519, 0.124], [s, 0.1, 0.45], 0.0082, 6, STORK_BLACK);
-      bead(head, [s * 0.0204, 0.5195, 0.1245], [s, 0.15, 0.45], 0.0036);
-      head.lock({
-        from: [s * 0.012, 0.372, 0.108],
-        to: [s * 0.008, 0.32, 0.127],
-        out: [s * 0.4, 0, 1],
-        w: 0.0085,
-        paint: STORK_WHITE,
-        tip: 0xe2dccd,
-      });
+      h.dab([s * 0.0198, 0.519, 0.123], [s, 0.1, 0.45], 0.0082, 7, STORK_BLACK);
+      bead(h, [s * 0.0204, 0.5195, 0.1235], [s, 0.15, 0.45], 0.0036);
     }
-    head.lock({
-      from: [0, 0.385, 0.112],
-      to: [0, 0.318, 0.136],
-      out: [0, 0, 1],
-      w: 0.01,
-      paint: STORK_WHITE,
-      tip: 0xe2dccd,
-    });
+    // The ruff at the root of its neck.
+    h.wear('feather');
+    h.locks(
+      [-0.9, -0.45, 0, 0.45, 0.9].map((x) => {
+        const q = onForm(neck, 1.9, x);
+        return { ...q, way: norm([-q.way[0], -q.way[1], -q.way[2] * 0.4]) as V3 };
+      }),
+      { long: 0.062, w: 0.0105, lift: 0.006, paint: STORK_WHITE, tip: () => 0xe2dccd, salt: 6 },
+    );
   }
-  // In the air the neck is held out straight, drooping a little, the bill along the line of it.
-  const ahead = new Hide(0.5);
-  ahead.skin({
-    rings: [
-      { p: [0, 0.335, 0.04], rx: 0, ry: 0 },
-      { p: [0, 0.336, 0.075], rx: 0.03, ry: 0.032 },
-      { p: [0, 0.332, 0.14], rx: 0.0195, ry: 0.0205 },
-      { p: [0, 0.324, 0.2], rx: 0.0165, ry: 0.0165 },
-      { p: [0, 0.321, 0.236], rx: 0.0225, ry: 0.021 },
-      { p: [0, 0.318, 0.258], rx: 0.0135, ry: 0.0125 },
-      { p: [0, 0.317, 0.268], rx: 0, ry: 0 },
-    ],
-    seg: near ? 8 : 5,
-    paint: STORK_WHITE,
-  });
-  ahead.bar(
-    [
-      [0, 0.318, 0.256],
-      [0, 0.313, 0.314],
-      [0, 0.306, 0.382],
-    ],
-    [0.0112, 0.0072, 0.0008],
-    near ? 6 : 4,
-    STORK_RED,
-  );
-  if (near)
-    for (const s of [-1, 1]) {
-      ahead.dab([s * 0.0198, 0.325, 0.247], [s, 0.1, 0.3], 0.0082, 6, STORK_BLACK);
-      bead(ahead, [s * 0.0206, 0.3255, 0.2475], [s, 0.15, 0.3], 0.0036);
-    }
-  const wing = wingOf(0.5, {
-    lead: 0.07,
-    trail: -0.07,
-    wrist: [0.2, 0.088],
-    tail: -0.078,
-    tip: [0.43, -0.012],
-    fingers: near ? 6 : 4,
-    rise: [0.012, 0.022],
-    coverts: STORK_WHITE,
-    flight: STORK_BLACK,
-    under: STORK_WHITE,
-    underTip: STORK_BLACK,
-  });
+  const at = { y: 0.345, z: 0.07 };
+  yield;
   return {
-    body: body.build(),
+    body: h.build(),
     legs: legs.build(),
-    head: head.build(),
-    ahead: ahead.build(),
-    wing,
-    neck: [0, 0.335, 0.075],
-    shoulder: [0.05, 0.34, 0.01],
-    hip: [0, 0.26, 0],
+    neck: {
+      ...at,
+      length: Math.hypot(0.489 - at.y, 0.0965 - at.z),
+      way: Math.atan2(0.489 - at.y, 0.0965 - at.z),
+    },
+    air: yield* air(
+      near,
+      {
+        size: 0.5,
+        rows: [
+          [-0.165, 0.009, -0.024, -0.008, 0.021],
+          [-0.12, 0.03, -0.04, -0.003, 0.044],
+          [-0.05, 0.048, -0.056, 0, 0.0605],
+          [0.02, 0.05, -0.05, 0.002, 0.0545],
+          [0.07, 0.04, -0.03, 0.006, 0.036],
+          [0.125, 0.026, -0.014, 0.006, 0.0215],
+          [0.185, 0.018, -0.015, 0.001, 0.0165],
+          [0.222, 0.018, -0.0205, -0.001, 0.0215],
+          [0.246, 0.01, -0.016, -0.003, 0.0145],
+        ],
+        paint: STORK_WHITE,
+        wing: {
+          root: [0.05, 0.02],
+          arm: [
+            [0, 0.058, -0.074, 0],
+            [0.075, 0.072, -0.08, 0.006],
+            [0.185, 0.079, -0.084, 0.012],
+            [0.262, 0.058, -0.074, 0.02],
+            [0.322, 0.028, -0.054, 0.028],
+          ],
+          wrist: 2,
+          tip: [0.435, -0.034],
+          feathers: [8, 8],
+          fingers: 0.85,
+          thick: 0.014,
+          coverts: 0.5,
+          paint: { coverts: STORK_WHITE, flight: STORK_BLACK, under: STORK_WHITE, underFlight: STORK_BLACK },
+        },
+      },
+      (g) => {
+        bill(
+          g,
+          near,
+          [
+            [0, -0.003, 0.248],
+            [0, -0.008, 0.304],
+            [0, -0.015, 0.372],
+          ],
+          [0.0112, 0.007, 0.0008],
+          [0.0092, 0.0056, 0.0006],
+          STORK_RED,
+        );
+        g.wear('feather');
+        tailFan(g, near, {
+          root: [0, -0.008, -0.155],
+          way: [0, 0, -1],
+          out: UP,
+          long: 0.07,
+          narrow: 0.016,
+          wide: 0.044,
+          round: 0.2,
+          feathers: 5,
+          paint: STORK_WHITE,
+        });
+        g.wear('warm');
+        // The legs trail out behind, together.
+        for (const s of [-1, 1]) {
+          g.bar(
+            [
+              [s * 0.017, -0.036, -0.09],
+              [s * 0.014, -0.038, -0.25],
+              [s * 0.012, -0.034, -0.4],
+            ],
+            [0.0085, 0.0066, 0.005],
+            near ? 5 : 3,
+            STORK_RED,
+          );
+          g.tri(
+            [s * 0.004, -0.034, -0.395],
+            [s * 0.02, -0.034, -0.395],
+            [s * 0.012, -0.03, -0.452],
+            STORK_RED,
+            UP,
+          );
+          g.tri(
+            [s * 0.004, -0.034, -0.395],
+            [s * 0.02, -0.034, -0.395],
+            [s * 0.012, -0.03, -0.452],
+            STORK_RED,
+            [0, -1, 0],
+          );
+          if (near) {
+            g.dab([s * 0.0192, 0.004, 0.236], [s, 0.1, 0.3], 0.0082, 7, STORK_BLACK);
+            bead(g, [s * 0.02, 0.0045, 0.2365], [s, 0.15, 0.3], 0.0036);
+          }
+        }
+      },
+    ),
   };
 }
 
@@ -1034,200 +1269,243 @@ export function storkOf(near: boolean): StorkArt {
 export const WATERFOWL = ['drake', 'duck', 'duckling', 'swan', 'cygnet'] as const;
 export type Waterfowl = (typeof WATERFOWL)[number];
 
-/**
- * One of the waterfowl on the water (y 0 the waterline, a little of it below), facing +z. The head and neck are
- * apart: what `tilt` marks (1) turns about `neck` when the bird dabbles.
- */
-export function waterfowlArt(kind: Waterfowl): { body: BufferGeometry; head: BufferGeometry; neck: V3 } {
-  const young = kind === 'duckling' || kind === 'cygnet';
-  if (kind === 'swan' || kind === 'cygnet') {
-    const white = young ? 0xb7ada0 : 0xfaf7ee;
-    const shade = young ? 0x9b9186 : 0xe4dfd2;
-    const h = new Hide(0.14, 0.02);
-    h.skin({
-      rings: [
-        { p: [0, 0.052, -0.128], rx: 0, ry: 0 },
-        { p: [0, 0.043, -0.108], rx: 0.018, ry: 0.014 },
-        { p: [0, 0.03, -0.066], rx: 0.047, ry: 0.036 },
-        { p: [0, 0.027, -0.01], rx: 0.058, ry: 0.042 },
-        { p: [0, 0.028, 0.044], rx: 0.045, ry: 0.038 },
-        { p: [0, 0.032, 0.08], rx: 0.024, ry: 0.026 },
-        { p: [0, 0.034, 0.1], rx: 0, ry: 0 },
-      ],
-      seg: 9,
-      paint: white,
-    });
-    // The wings, folded and lifted: three rows of feathers a side.
-    for (const s of [-1, 1])
-      for (let i = 0; i < (young ? 1 : 3); i++)
-        h.lock({
-          from: [s * (0.044 - i * 0.004), 0.054 - i * 0.008, 0.03 - i * 0.022],
-          to: [s * (0.02 + i * 0.006), 0.084 - i * 0.012, -0.112 + i * 0.008],
-          out: [s, 0.7, 0],
-          w: 0.026 - i * 0.004,
-          paint: white,
-          tip: i % 2 ? shade : white,
-          belly: 0.003,
-          both: true,
-          root: 0.75,
-          round: 0.6,
-        });
-    const n = new Hide(0.2, 0.02);
-    const neckRings: [number, number, number][] = young
-      ? [
-          [0.036, 0.064, 0.017],
-          [0.066, 0.079, 0.0135],
-          [0.094, 0.082, 0.012],
-          [0.108, 0.09, 0.0145],
-          [0.108, 0.108, 0.0115],
-        ]
-      : [
-          [0.038, 0.062, 0.019],
-          [0.076, 0.094, 0.0135],
-          [0.12, 0.096, 0.0115],
-          [0.158, 0.08, 0.0112],
-          [0.18, 0.09, 0.0128],
-          [0.176, 0.112, 0.0132],
-          [0.166, 0.128, 0.0092],
-        ];
-    n.skin({
-      rings: [
-        { p: [0, neckRings[0]![0] - 0.01, neckRings[0]![1] - 0.018], rx: 0, ry: 0 },
-        ...neckRings.map(([y, z, r]) => ({ p: [0, y, z] as V3, rx: r, ry: r })),
-        {
-          p: [0, neckRings[neckRings.length - 1]![0] - 0.002, neckRings[neckRings.length - 1]![1] + 0.01],
-          rx: 0,
-          ry: 0,
-        },
-      ],
-      seg: 7,
-      paint: white,
-    });
-    const [by, bz] = young ? [0.106, 0.116] : [0.164, 0.134];
-    n.bar(
-      [
-        [0, by, bz],
-        [0, by - 0.006, bz + 0.016],
-        [0, by - 0.0135, bz + 0.03],
-      ],
-      [0.0088, 0.0072, 0.0034],
-      6,
-      young ? 0x57524e : 0xe28337,
-    );
-    if (!young) n.ball([0, by + 0.0085, bz + 0.001], [0.0052, 0.005, 0.0062], 5, 3, 0x24201e);
-    for (const s of [-1, 1]) {
-      if (!young)
-        n.stroke(
-          [s * 0.0088, by + 0.004, bz - 0.001],
-          [s * 0.0108, by + 0.0065, bz - 0.016],
-          [s, 0.2, 0.2],
-          0.0044,
-          0,
-          0x24201e,
-        );
-      bead(n, [s * 0.0112, by + 0.0068, bz - 0.0165], [s, 0.25, 0.4], 0.0026);
-    }
-    return { body: h.build(), head: n.build(), neck: [0, 0.036, 0.062] };
-  }
+/** One of the waterfowl on the water (y 0 the waterline, a little of it below), facing +z. The head and neck are apart: they turn about `neck` when the bird dabbles. */
+export interface WaterfowlArt {
+  body: BufferGeometry;
+  head: BufferGeometry;
+  neck: V3;
+}
+
+export function* waterfowl(kind: Waterfowl): Steps<WaterfowlArt> {
+  if (kind === 'swan' || kind === 'cygnet') return yield* swan(kind === 'cygnet');
   const drake = kind === 'drake';
+  const young = kind === 'duckling';
   const [back, side, breast] = drake
     ? [0x8f8a80, 0xcdc8bc, 0x6b3c2a]
     : young
       ? [0x7a6234, 0xe9c95e, 0xe9c95e]
       : [0x8a6c48, 0xb08e62, 0xa17c50];
-  const h = new Hide(0.07, 0.01);
+  const h = new Pelt(0.07, 0.01);
   const edge = blots(5, 90);
-  h.skin({
-    rings: [
-      { p: [0, 0.034, -0.082], rx: 0, ry: 0 },
-      { p: [0, 0.029, -0.068], rx: 0.013, ry: 0.0095 },
-      { p: [0, 0.0185, -0.036], rx: 0.031, ry: 0.022 },
-      { p: [0, 0.0165, 0.002], rx: 0.036, ry: 0.0255 },
-      { p: [0, 0.019, 0.034], rx: 0.0275, ry: 0.0235 },
-      { p: [0, 0.023, 0.054], rx: 0.0135, ry: 0.014 },
-      { p: [0, 0.024, 0.062], rx: 0, ry: 0 },
-    ],
-    seg: 9,
-    paint: back,
-    marks: [
-      { at: (p) => 0.027 - p[1] + 0.003 * edge(p), paint: side },
-      { at: (p) => p[2] - 0.0265 + 0.002 * edge(p), paint: breast },
-      ...(drake ? [{ at: (p: V3) => -0.056 - p[2], paint: 0x26262a }] : []),
-    ],
+  const body = birdRows([
+    [-0.08, 0.0415, 0.0275, 0.035, 0.0085],
+    [-0.064, 0.0425, 0.013, 0.0285, 0.019],
+    [-0.034, 0.043, -0.0035, 0.0185, 0.0328],
+    [0.001, 0.0435, -0.009, 0.0165, 0.0372],
+    [0.032, 0.043, -0.005, 0.019, 0.0298],
+    [0.051, 0.037, 0.008, 0.0235, 0.0165],
+  ]);
+  h.wear('feather');
+  yield* h.forming(body, {
+    rings: 6,
+    seg: 10,
+    ends: [0.005, 0.009],
+    bands: 1,
+    plumb: UP,
+    // (Its flanks run into its back; its breast has an edge.)
+    paint: (p) =>
+      tone(side, drake && p[2] < -0.05 ? 0x26262a : back, step(0.02, 0.034, p[1] + 0.003 * edge(p))),
+    marks: [{ at: (p) => p[2] - 0.0245 + 0.002 * edge(p), paint: breast }],
   });
   if (!young) {
-    for (const s of [-1, 1]) {
-      h.lock({
-        from: [s * 0.027, 0.036, 0.022],
-        to: [s * 0.012, 0.038, -0.064],
-        out: [s, 0.7, 0],
-        w: 0.0135,
-        paint: back,
-        tip: tone(back, 0x3a2f26, 0.45),
-        belly: 0.0012,
-        both: true,
-        root: 0.7,
-        round: 0.6,
-      });
-      // The flash on the wing: blue between two white lines.
-      h.stroke([s * 0.0325, 0.0335, -0.012], [s * 0.026, 0.035, -0.036], [s, 0.5, 0], 0.0072, 0, 0xf3efe4);
-      h.stroke([s * 0.033, 0.0342, -0.014], [s * 0.0268, 0.0357, -0.034], [s, 0.5, 0], 0.0044, 0, 0x3c5fa8);
-    }
-    if (drake)
-      h.lock({
-        from: [0, 0.034, -0.066],
-        to: [0, 0.05, -0.068],
-        out: [0, 0.3, -1],
-        w: 0.0055,
-        paint: 0x26262a,
-        belly: 0.008,
-        both: true,
-      });
-    else
-      for (const [x, y, z] of [
-        [0.02, 0.031, 0.01],
-        [0.012, 0.037, -0.016],
-        [0.026, 0.025, 0.02],
-      ] as const)
-        for (const s of [-1, 1]) h.dab([s * x, y + 0.002, z], [s * 0.6, 1, 0], 0.0032, 4, 0x5f472e);
+    const dark = tone(back, 0x3a2f26, 0.45);
+    yield* foldedWings(h, body, false, {
+      from: 4.1,
+      to: 0.6,
+      top: [0.95, 0.55, 0.42, 0.4],
+      low: [1.25, 1.5, 1.42, 0.95],
+      lift: 0.0048,
+      plumb: UP,
+      paint: (p) => tone(back, dark, step(0, -0.05, p[2])),
+      tips: { long: 0.018, w: 0.0062, n: 1, paint: dark },
+    });
+    // The flash on the wing: blue between two white lines.
+    for (const s of [-1, 1])
+      for (const [z0, z1, r0, r1, off, hex] of [
+        [2.56, 2.08, 1.14, 1.36, 0.0062, 0xe6e0d2],
+        [2.5, 2.15, 1.14, 1.36, 0.0068, 0x46608f],
+      ] as const) {
+        const at = (z: number, a: number): V3 => onForm(body, z, s * a, off, UP).p;
+        const [n, m] = [onForm(body, z0, s * r0, 0, UP).n, onForm(body, z1, s * r1, 0, UP).n];
+        h.tri3(at(z0, r0), n, at(z1, r0 - 0.06), n, at(z1, r1 - 0.06), m, hex);
+        h.tri3(at(z0, r0), n, at(z1, r1 - 0.06), m, at(z0, r1), m, hex);
+      }
   }
-  const green = 0x2f6b4a;
-  const cap = drake ? green : young ? 0x7a6234 : 0x9a7850;
-  const n = new Hide(0.1, 0.01);
-  n.skin({
-    rings: [
-      { p: [0, 0.022, 0.03], rx: 0, ry: 0 },
-      { p: [0, 0.03, 0.04], rx: 0.0125, ry: 0.0135 },
-      { p: [0, 0.046, 0.05], rx: 0.0098, ry: 0.0105 },
-      { p: [0, 0.0495, 0.0508], rx: 0.0098, ry: 0.0105 },
-      { p: [0, 0.062, 0.053], rx: 0.0138, ry: 0.0145 },
-      { p: [0, 0.07, 0.063], rx: 0.0148, ry: 0.0138 },
-      { p: [0, 0.066, 0.0765], rx: 0.0088, ry: 0.0078 },
-      { p: [0, 0.064, 0.081], rx: 0, ry: 0 },
-    ],
-    seg: 7,
-    paint: drake ? green : breast,
-    band: (i) => (i <= 1 ? breast : i === 2 && drake ? 0xf3efe4 : undefined),
-    marks: drake
-      ? undefined
-      : [{ at: (p) => p[1] - 0.0705 - (p[2] - 0.063) * 0.2 + (young ? 0.004 : 0), paint: cap }],
+  tailFan(h, false, {
+    root: [0, 0.0355, -0.074],
+    way: [0, 0.34, -0.94],
+    out: [0, 0.94, 0.34],
+    long: young ? 0.014 : 0.026,
+    narrow: 0.006,
+    wide: 0.0115,
+    round: 0.3,
+    feathers: 3,
+    paint: drake ? 0xf3efe4 : back,
   });
-  n.bar(
+  if (drake)
+    // The curl over a drake's tail.
+    plume(
+      h,
+      [
+        [0, 0.04, -0.07],
+        [0, 0.05, -0.08],
+        [0, 0.0565, -0.075],
+        [0, 0.0545, -0.067],
+      ],
+      0.0042,
+      [1, 0, 0],
+      0x26262a,
+      0x26262a,
+      { cuts: 3, root: 1, tip: 0.5 },
+    );
+  const green = 0x2f6b4a;
+  const cap = drake ? green : young ? 0x7a6234 : 0x7f6140;
+  const n = new Pelt(0.1, 0.01);
+  n.wear('feather');
+  yield* n.forming(
+    neckRows([
+      [0.0245, 0.033, 0.016, 0.015, 0.0165],
+      [0.0375, 0.0455, 0.0118, 0.0115, 0.0128],
+      [0.0505, 0.0505, 0.0102, 0.0102, 0.011],
+      [0.0625, 0.054, 0.0134, 0.0138, 0.0142],
+      [0.0705, 0.0635, 0.0146, 0.0124, 0.0138],
+      [0.0675, 0.077, 0.0092, 0.0066, 0.0082],
+    ]),
+    {
+      rings: drake ? [0, 1, 1.75, 2.1, 3, 4, 5] : [0, 1, 2, 3, 4, 5],
+      seg: 7,
+      ends: [0, 0.005],
+      bands: 1,
+      paint: drake ? green : tone(breast, side, 0.3),
+      band: (i) => (i <= (drake ? 1 : 0) ? breast : i === 2 && drake ? 0xf3efe4 : undefined),
+      marks: drake
+        ? undefined
+        : [{ at: (p) => p[1] - 0.0702 - (p[2] - 0.063) * 0.2 + (young ? 0.004 : 0), paint: cap }],
+    },
+  );
+  bill(
+    n,
+    true,
     [
-      [0, 0.0645, 0.077],
-      [0, 0.0605, 0.089],
-      [0, 0.0595, 0.1],
+      [0, 0.0655, 0.0785],
+      [0, 0.0615, 0.09],
+      [0, 0.06, 0.102],
     ],
-    [0.0062, 0.0056, 0.0028],
-    5,
+    [0.0056, 0.0028, 0.0016],
+    [0.0064, 0.0062, 0.0058],
     drake ? 0xe0b93c : young ? 0x6a5a48 : 0xd08a3c,
   );
   for (const s of [-1, 1]) {
-    bead(n, [s * 0.0128, 0.0725, 0.068], [s, 0.25, 0.4], 0.0024);
+    n.wear('warm');
     if (!drake)
-      n.stroke([s * 0.0085, 0.0685, 0.077], [s * 0.0142, 0.0715, 0.055], [s, 0.1, 0.1], 0.0032, 0, 0x4a3726);
+      n.stroke([s * 0.0088, 0.0688, 0.0785], [s * 0.0144, 0.0715, 0.056], [s, 0.1, 0.1], 0.0032, 0, 0x4a3726);
+    n.dab([s * 0.0134, 0.0732, 0.0685], [s, 0.25, 0.4], 0.0028, 5, 0x17130f);
   }
-  return { body: h.build(), head: n.build(), neck: [0, 0.03, 0.038] };
+  return { body: h.build(), head: n.build(), neck: [0, 0.03, 0.036] };
+}
+
+export const waterfowlArt = (kind: Waterfowl): WaterfowlArt => finish(waterfowl(kind));
+
+/** A swan with her wings a little lifted, like sails; a cygnet, gray and round. */
+function* swan(young: boolean): Steps<WaterfowlArt> {
+  const white = young ? 0xb7ada0 : 0xfaf7ee;
+  const shade = young ? 0x9b9186 : 0xe4dfd2;
+  const h = new Pelt(0.14, 0.02);
+  const body = birdRows([
+    [-0.122, 0.0645, 0.039, 0.053, 0.0135],
+    [-0.098, 0.066, 0.017, 0.042, 0.0285],
+    [-0.056, 0.0665, -0.006, 0.0305, 0.05],
+    [-0.004, 0.0685, -0.0145, 0.027, 0.0588],
+    [0.044, 0.066, -0.0085, 0.0285, 0.0465],
+    [0.078, 0.057, 0.008, 0.032, 0.0255],
+  ]);
+  h.wear('feather');
+  yield* h.forming(body, { rings: 7, seg: 10, ends: [0.009, 0.014], bands: 1, plumb: UP, paint: white });
+  if (!young)
+    for (const s of [-1, 1])
+      // Three rows of feathers a side, each over the next, their ends lifted off the back.
+      for (let i = 0; i < 3; i++) {
+        const root = onForm(body, 4.1 - 0.35 * i, s * (0.75 + 0.3 * i), 0.004, UP).p;
+        plume(
+          h,
+          [
+            root,
+            [s * (0.054 - 0.002 * i), 0.082 - 0.014 * i, -0.02 - 0.012 * i],
+            [s * (0.036 + 0.004 * i), 0.098 - 0.017 * i, -0.088 - 0.004 * i],
+            [s * (0.018 + 0.004 * i), 0.1 - 0.018 * i, -0.128 + 0.006 * i],
+          ],
+          0.0275 - 0.003 * i,
+          norm([s, 0.62, 0]),
+          (p) => tone(white, shade, 0.7 * step(-0.04, -0.12, p[2])),
+          shade,
+          { cuts: 4, root: 0.75, tip: 0.5 },
+        );
+      }
+  tailFan(h, false, {
+    root: [0, 0.055, -0.112],
+    way: [0, 0.3, -0.95],
+    out: [0, 0.95, 0.3],
+    long: 0.034,
+    narrow: 0.01,
+    wide: 0.016,
+    round: 0.3,
+    feathers: 3,
+    paint: white,
+  });
+  const n = new Pelt(0.2, 0.02);
+  n.wear('feather');
+  const line: [number, number, number][] = young
+    ? [
+        [0.034, 0.058, 0.02],
+        [0.062, 0.0775, 0.0142],
+        [0.09, 0.081, 0.012],
+        [0.107, 0.089, 0.0148],
+        [0.108, 0.107, 0.0112],
+      ]
+    : [
+        [0.036, 0.056, 0.023],
+        [0.07, 0.0885, 0.0155],
+        [0.112, 0.0965, 0.0118],
+        [0.152, 0.0815, 0.0112],
+        [0.178, 0.0885, 0.0126],
+        [0.1765, 0.1105, 0.0134],
+        [0.166, 0.1285, 0.0092],
+      ];
+  yield* n.forming(neckRows(line.map(([y, z, r]) => [y, z, r, r, r] as const)), {
+    rings: young ? 6 : 9,
+    seg: 8,
+    ends: [0, 0.006],
+    bands: 1,
+    paint: white,
+  });
+  const [by, bz] = young ? [0.106, 0.116] : [0.164, 0.134];
+  bill(
+    n,
+    true,
+    [
+      [0, by, bz - 0.002],
+      [0, by - 0.006, bz + 0.015],
+      [0, by - 0.0135, bz + 0.03],
+    ],
+    [0.0084, 0.0056, 0.0026],
+    [0.0078, 0.0066, 0.0046],
+    young ? 0x57524e : 0xe28337,
+  );
+  n.wear('warm');
+  if (!young) n.ball([0, by + 0.0085, bz + 0.001], [0.0052, 0.005, 0.0062], 5, 3, 0x24201e);
+  for (const s of [-1, 1]) {
+    if (!young)
+      n.stroke(
+        [s * 0.0088, by + 0.004, bz - 0.001],
+        [s * 0.0108, by + 0.0065, bz - 0.016],
+        [s, 0.2, 0.2],
+        0.0044,
+        0,
+        0x24201e,
+      );
+    n.dab([s * 0.0116, by + 0.0068, bz - 0.0165], [s, 0.25, 0.4], 0.003, 5, 0x17130f);
+  }
+  return { body: h.build(), head: n.build(), neck: [0, 0.036, 0.062] };
 }
 
 /** How high the handle of the spade below stands: a robin's seat. */

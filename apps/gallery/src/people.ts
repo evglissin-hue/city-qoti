@@ -9,9 +9,12 @@
 //   &anim=walk&ph=1.2         a motion (as ?scene=residents)
 //   &lamp=1&night=1           by lamplight
 //   &only=3                   one of the twelve, close
+//   &sheet=faces              heads close up and what they do with their faces (faces.ts, its own parameters)
 //   &sheet=rig&who=0          P11A: one of the twelve seven times over, the joints and the spine set by
 //                             hand: elbows and knees at 0, 45, 90 and 130 degrees, a bow of 30 and of
-//                             60, a twist of 30 (the material's `useRigTest`)
+//                             60, a twist of 30 (the material's `useRigTest`); with `&grips=-0.4,0,0.5,1`
+//                             instead one of them for each, a hand opened, at rest, half shut and a fist, and
+//                             `&hand=0,0.3,0,0` bends every wrist (in, up toward the thumb) and turns the forearms
 import {
   bodyGeometry,
   bundleGeometry,
@@ -27,11 +30,12 @@ import {
   hatMatrix,
   headGeometry,
   headMatrix,
-  headSwitches,
+  headTint,
   longHair,
   packFur,
   packFurPair,
   packScale,
+  packShape,
   personLook,
   propGeometry,
   residentLook,
@@ -59,6 +63,10 @@ import {
   type Material,
 } from 'three';
 import type { Figure } from './figures';
+
+/** `&shape=0`: nobody has a build of their own. */
+const plainShapes =
+  typeof location !== 'undefined' && new URLSearchParams(location.search).get('shape') === '0';
 
 const geoCache = new Map<string, BufferGeometry>();
 function geometry(key: string, make: () => BufferGeometry): BufferGeometry {
@@ -125,12 +133,16 @@ export function makePerson(
   // The spine carries a head by the scale its matrix gives it (`iFur.z`, `.w`).
   const headPack = packScale(look.headScale);
   const hatPack = packScale(look.hatScale);
+  // Everything else is told their build (`&shape=0`: everybody the same body).
+  // (`&wear=skirt` puts one on anybody: they are in stockings under it, as whoever has one of her own is.)
+  const worn = look.extras.some((e) => e.kind === 'skirt') ? { skirt: 2, ...look.shape } : look.shape;
+  const shape = plainShapes ? 0 : packShape(worn);
   if (detail === 'simple' || detail === 'dot') {
     const long = longHair(look.hairStyle);
     const g = geometry(`far:${detail}:${long}:${look.child}`, () => bodyGeometry(detail, long, look.child));
     // A thinning crown shows from afar too: the far figure's hair is its skin's color (as the game's).
     const pair = packFurPair(new Color(farHair(look)), new Color(look.legs));
-    meshes.push(one(g, material, cloth, look.skin, look.hair, unit, false, false, pair));
+    meshes.push(one(g, material, cloth, look.skin, look.hair, unit, false, false, pair, shape));
     // Far folk wear their hats and the big pieces (the game's SIMPLE_EXTRAS); a hat sits on the
     // head's frame, without the room a close head of hair asks for.
     if (detail === 'simple')
@@ -149,15 +161,17 @@ export function makePerson(
             false,
             false,
             undefined,
-            rides ? headPack : 0,
+            rides ? headPack : shape,
           ),
         );
       }
   } else {
     const body = geometry(`body:${detail}`, () => bodyGeometry(detail));
-    meshes.push(one(body, material, cloth, look.skin, look.legs, unit, look.sleeves, look.vest));
+    meshes.push(
+      one(body, material, cloth, look.skin, look.legs, unit, look.sleeves, look.vest, undefined, shape),
+    );
     const head = geometry(`head:${look.hairStyle}:${detail}`, () => headGeometry(look.hairStyle, detail));
-    const [r, g, b] = headSwitches(look.beard, look.bald);
+    const [r, g, b] = headTint(look);
     meshes.push(
       one(
         head,
@@ -186,7 +200,7 @@ export function makePerson(
           false,
           false,
           undefined,
-          rides ? headPack : 0,
+          rides ? headPack : shape,
           rides ? hatPack : 0,
         ),
       );
@@ -256,7 +270,8 @@ const FAMILIES = [
   'Sedge',
 ];
 
-interface Want {
+/** What to look for in somebody (`sitter`). */
+export interface Want {
   species: string;
   stage: string;
   woman: boolean;
@@ -368,6 +383,17 @@ const TWELVE: Want[] = [
   },
 ];
 
+/** Someone of the twelve, for a page that wants people dressed as the valley dresses them (`n` wraps round). */
+export function oneOfTwelve(n: number): ResidentLookInput {
+  const k = ((n % TWELVE.length) + TWELVE.length) % TWELVE.length;
+  return cast(TWELVE[k]!, k + 1);
+}
+
+/** Someone the valley really has who is as asked, dressed as it dresses them (the faces sheet's sitters). */
+export function sitter(want: Want, salt: number): ResidentLookInput {
+  return cast(want, salt);
+}
+
 /** Four families: a grandparent, two grown and two children each, under one name. */
 function families(): ResidentLookInput[] {
   const out: ResidentLookInput[] = [];
@@ -405,7 +431,11 @@ export function buildPeople(
   material: Material,
   nearMaterial: Material,
   /** A material of its own with the joints and the spine set by hand (radians), for `&sheet=rig`. */
-  posed?: (near: boolean, pose: readonly [number, number, number, number]) => Material,
+  posed?: (
+    near: boolean,
+    pose: readonly [number, number, number, number],
+    hand: readonly [number, number, number, number],
+  ) => Material,
 ): PeopleSheet {
   const level = (q.get('level') ?? 'full') as ResidentDetail;
   const turn = Number(q.get('turn') ?? 0);
@@ -414,9 +444,12 @@ export function buildPeople(
   let inputs = familiesCast ? families() : TWELVE.map((w, i) => cast(w, i + 1));
   if (only !== null) inputs = [inputs[Number(only) % inputs.length]!];
   const rig = q.get('sheet') === 'rig' && posed !== undefined;
+  const numbers = (key: string): number[] => (q.get(key) ?? '').split(',').filter(Boolean).map(Number);
+  const grips = numbers('grips');
+  const hand = numbers('hand');
   if (rig) {
     const who = inputs[Number(q.get('who') ?? 0) % inputs.length]!;
-    inputs = RIG_SHEET.map(() => who);
+    inputs = (grips.length > 0 ? grips : RIG_SHEET).map(() => who);
   }
   const group = new Group();
   const figures: Figure[] = [];
@@ -450,11 +483,15 @@ export function buildPeople(
     // `&prop=broom`: something held, drawn with the figure's motion.
     const propKind = q.get('prop') as PropKind | null;
     const rad = Math.PI / 180;
-    const pose = RIG_SHEET[i % RIG_SHEET.length]!;
+    const pose = RIG_SHEET[grips.length > 0 ? 0 : i % RIG_SHEET.length]!;
     const fig = makePerson(
       look,
       rig
-        ? posed!(level === 'near', [pose[0] * rad, pose[1] * rad, pose[2] * rad, pose[3] * rad])
+        ? posed!(
+            level === 'near',
+            [pose[0] * rad, pose[1] * rad, pose[2] * rad, pose[3] * rad],
+            [grips[i] ?? hand[0] ?? 0, hand[1] ?? 0, hand[2] ?? 0, hand[3] ?? 0],
+          )
         : level === 'near'
           ? nearMaterial
           : material,
@@ -472,7 +509,9 @@ export function buildPeople(
     figures.push(fig);
     names.push(
       rig
-        ? `elbow ${pose[0]} knee ${pose[1]} bow ${pose[2]} twist ${pose[3]}`
+        ? grips.length > 0
+          ? `grip ${grips[i]}`
+          : `elbow ${pose[0]} knee ${pose[1]} bow ${pose[2]} twist ${pose[3]}`
         : `${input.stage} ${look.build} ${look.hairStyle}${look.beard !== 'none' ? ` ${look.beard}` : ''}`,
     );
   });

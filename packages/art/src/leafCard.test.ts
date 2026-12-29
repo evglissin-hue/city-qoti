@@ -12,7 +12,7 @@ import {
   leafMaskData,
 } from './leafCard';
 import { createLeanKitMaterial, kitSurfaceUniforms } from './materials';
-import { SURFACE_LAYERS, WARM_SURFACE } from './surface';
+import { COAT, SURFACE_LAYERS } from './surface';
 
 describe('the leaf mask atlas', () => {
   it('is the same bytes every time, a cell a cut, a row a kind or two kinds sharing one', () => {
@@ -104,10 +104,12 @@ describe('the kit material', () => {
   it('draws no leaf cards: no kit writes a surface past the table, and no wall pays for a leaf', () => {
     for (const kit of kits) {
       const surf = kit.build({}).getAttribute('surface');
-      // A warm coat (31) is a mark past the table on purpose: every shader reads it as plain, and snow melts on it.
+      // What a beast wears (26 to 31) is a mark past the table on purpose: the kits' shader reads it as plain, and snow
+      // melts on it.
+      const coats = new Set<number>(Object.values(COAT));
       for (let i = 0; i < surf.count; i++) {
         const id = surf.getX(i);
-        if (id !== WARM_SURFACE) expect(id, kit.id).toBeLessThan(SURFACE_LAYERS);
+        if (!coats.has(id)) expect(id, kit.id).toBeLessThan(SURFACE_LAYERS);
       }
     }
     const m = createLeanKitMaterial(kitSurfaceUniforms(null as never));

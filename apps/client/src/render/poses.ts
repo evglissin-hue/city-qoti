@@ -24,6 +24,13 @@ export interface StagedPose {
   lift?: number;
   /** A lean that replaces the motion's own (negative leans back, as the finale's look up). */
   lean?: number;
+  /** Hands joined in a ring (`DANCE.ring` in @qoti/art): how far they are raised over the head, 0 to 1. */
+  raise?: number;
+  /**
+   * In a talk the scene stages (render/chat.ts), how far through a phrase whoever has the word is (the `kind` its gesture), or
+   * how the one who listens does, standing (`Say.heed`), 0 to 1.
+   */
+  through?: number;
   /**
    * Pieces worn for the scene on top of the resident's own clothes (a wedding's
    * flower crown, bouquet, buttonhole; a child's knit hat and scarf in the snow), over or in place

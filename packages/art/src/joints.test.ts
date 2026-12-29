@@ -37,6 +37,7 @@ import {
   RIG_PIVOTS,
   rigGroup,
   rigidLimb,
+  SHOE_COLLAR,
   RING_SPAN,
   ringShare,
   ringValue,
@@ -255,7 +256,7 @@ describe('the rig joints (P9E0)', () => {
     }
   });
 
-  it('P11A: turns each foot at its ankle: a shoe on a group of its own, its collar on the shin', () => {
+  it('turns each foot at its ankle: a shoe on a group of its own, its collar halfway to the shin', () => {
     expect([RIG.shoeL, RIG.shoeR]).toEqual([17, 18]);
     for (const [shoe, shin, side] of [
       [RIG.shoeL, RIG.shinL, 1],
@@ -270,20 +271,28 @@ describe('the rig joints (P9E0)', () => {
       const rg = g.getAttribute('rig');
       let shoes = 0;
       let top = -Infinity;
+      let collar = -Infinity;
       for (let i = 0; i < pos.count; i++) {
         const r = rigGroup(rg.getX(i));
         if (r !== RIG.shoeL && r !== RIG.shoeR) continue;
         shoes++;
-        top = Math.max(top, pos.getY(i));
+        // The collar goes halfway: the shin goes one way out of it and the foot the other.
+        if (rg.getX(i) === r - SHOE_COLLAR) collar = Math.max(collar, pos.getY(i));
+        else {
+          expect(rg.getX(i)).toBe(r);
+          top = Math.max(top, pos.getY(i));
+        }
         // Heel to toe, on the ground.
         expect(pos.getY(i)).toBeGreaterThanOrEqual(-1e-6);
         expect(pos.getZ(i)).toBeGreaterThan(FIGURE.heelZ - 0.002);
         expect(pos.getZ(i)).toBeLessThan(FIGURE.toeZ + 0.002);
       }
       expect(shoes, level).toBeGreaterThan(20);
-      // What turns at the ankle ends a little over it; the collar above rides the shin inside the hem.
+      // What turns with the foot ends a little over the ankle, and the collar is above that, inside the hem.
       expect(top, level).toBeGreaterThan(FIGURE.ankle);
       expect(top, level).toBeLessThan(0.0186);
+      expect(collar, level).toBeGreaterThan(top);
+      expect(collar, level).toBeLessThan(0.0235);
     }
     const v = shaderText();
     for (const name of ['qAnkleL', 'qAnkleR']) expect(v).toContain(`float ${name};`);

@@ -5,12 +5,17 @@
 // for coming close, the same masses in the same paint. The `sheep`, `cow` and `pony` kits
 // assemble them standing still for the gallery and the picker's portraits. The helpers at the top (a part from the
 // rigged builder, a leg, an eye, a leaf of an ear) are the dogs' and the wild ones' too.
-import { BufferGeometry, Float32BufferAttribute, Matrix4, Uint8BufferAttribute } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Matrix4, Uint8BufferAttribute, Vector3 } from 'three';
 import type { V3 } from '../geometry';
+import { Makings, type Making, type Steps } from '../making';
 import { PAINT, RigBuilder, type Channel, type LatheRow } from '../rig';
-import { newQuadMatrices, poseQuad, type QuadLimbs } from './limbs';
+import { newQuadMatrices, poseQuad, type Poll, type QuadLimbs } from './limbs';
 import { quadRest, type QuadLegs } from '../quadGait';
-import { COW_MAPS, cowArt } from './cattle';
+import { hideMap, piedAt, piedPaint } from '../coatPaint';
+import { flexMatrix, flexPoint, newFlex, setNeck, type Flex } from '../flex';
+import { WARM_SURFACE } from '../surface';
+import { cowArt } from './cattle';
+import { PIED } from './coat';
 import { cobArt } from './horses';
 import { sheepArt, type SheepGuise } from './sheep';
 import type { AnimalKind, Kit } from './types';
@@ -35,8 +40,21 @@ export interface AnimalArt {
   /** The tail at the near make, a part of its own hanging from `tailRoot` (far, it is the body's). */
   tail?: BufferGeometry;
   tailRoot?: V3;
-  /** The head's pitch about `neck` (+ down) that brings the muzzle to the grass. */
+  /** The head's pitch about `neck` (+ down) that brings the muzzle to the grass, and what the poll gives back of it. */
   graze?: number;
+  grazePoll?: number;
+  /** The same with its chin on the ground as it lies. */
+  chin?: NeckHold;
+  /** The head's second joint, at the poll (kits/limbs.ts). */
+  poll?: Poll;
+  /** How far its jaw drops as it chews (tiles). */
+  jaw?: number;
+  /** How high its belly hangs over the ground as it stands (tiles): what it lies down on. */
+  belly?: number;
+  /** Which pied hide it wears (coatPaint.ts, `hideMap`), if it wears one; each beast carries the number of its own map. */
+  pied?: { breed: number; young: boolean };
+  /** The tail as a whip (flex.ts): its length from `tailRoot`, and the way it hangs (radians in the yz plane from +z up; -pi/2 straight down). */
+  tailWhip?: { length: number; way: number };
 }
 
 /** An animal's two makes: `far` as the camera's opening view sees it, `near` the same forms finer, with a face. */
@@ -202,78 +220,156 @@ export function grazeAngle(neck: V3, muzzle: V3): number {
   return Math.min(1.25, Math.max(0.3, t));
 }
 
+/** How a neck with two joints is held: the pitch at its root and what the poll gives to it (rad, + down). */
+export type NeckHold = readonly [root: number, poll: number];
+
+/**
+ * The same for a neck with two joints, which come nearly into one line at the grass (the poll opens all but `bow` of the
+ * angle between them): the root's pitch that puts the muzzle there, never past straight down.
+ */
+export function grazePose(neck: V3, run: number, way: number, muzzle: V3, poll: V3, bow: number): NeckHold {
+  const x = newFlex();
+  const open = -(way + Math.atan2(poll[1] - muzzle[1], muzzle[2] - poll[2]) - bow);
+  let a = 0.3;
+  while (a < way + 1.42 && flexPoint(setNeck(x, neck[1], neck[2], run, a, open), muzzle)[1] > 0.012)
+    a += 0.01;
+  return [a, open];
+}
+
+/** How it lies with its chin on the ground, which is `ground` up when it stands: the head level, or nearly. */
+export function chinPose(neck: V3, run: number, muzzle: V3, ground: number): NeckHold {
+  const x = newFlex();
+  let a = 0.2;
+  while (a < 2 && flexPoint(setNeck(x, neck[1], neck[2], run, a, -a - 0.16), muzzle)[1] > ground) a += 0.01;
+  return [a, -a - 0.16];
+}
+
 /** What a beast is wearing or how old it is, beyond its breed (sheep.ts, cattle.ts, yardBeasts.ts): plain when absent. */
 export type AnimalGuise = SheepGuise | 'calf' | 'kid' | 'piglet';
 
-const cache = new Map<string, AnimalArt>();
 const turn = new Matrix4();
 
+const ANIMALS = new Makings(
+  (kind: AnimalKind, v: number, level: AnimalLevel, guise?: AnimalGuise) =>
+    `${kind}:${v}:${level}:${guise ?? (kind === 'sheep' ? 'fleece' : '')}`,
+  (kind, v, level, guise): Steps<AnimalArt> =>
+    kind === 'cow'
+      ? cowArt(v, level, guise === 'calf')
+      : kind === 'goat'
+        ? goatArt(v, level, guise === 'kid')
+        : kind === 'pig'
+          ? pigArt(v, level, guise === 'piglet')
+          : kind === 'pony'
+            ? cobArt(v, level)
+            : sheepArt(v, level, guise as SheepGuise | undefined),
+);
+
+/** The making of what `animalArt` gives, for whoever has a moment to spare for it. */
+export const animalMaking = (
+  kind: AnimalKind,
+  variant = 0,
+  level: AnimalLevel = 'far',
+  guise?: AnimalGuise,
+): Making<AnimalArt> => ANIMALS.of(kind, variant % 3, level, guise);
+
 /**
- * The parts of an animal of one of its breeds (variant 0 to 2) at a level, in a guise it has, cached.
- * `coat` tells beasts of one breed apart where the breed is patched (a cow's map): only the bodies differ, so the
- * rest of a herd stays in the batches it is in.
+ * The parts of an animal of one of its breeds (variant 0 to 2) at a level, in a guise it has, cached. (A pied cow's
+ * map is not in the parts: the shader lays it, by the number each beast carries: kits/limbs.ts, `wearMap`.)
  */
 export function animalArt(
   kind: AnimalKind,
   variant = 0,
   level: AnimalLevel = 'far',
   guise?: AnimalGuise,
-  coat = 0,
 ): AnimalArt {
-  const v = variant % 3;
-  const map = kind === 'cow' ? coat % COW_MAPS : 0;
-  const key = `${kind}:${v}:${level}:${guise ?? (kind === 'sheep' ? 'fleece' : '')}:${map}`;
-  let a = cache.get(key);
-  if (!a) {
-    if (kind === 'cow') {
-      a = cowArt(v, level, map, guise === 'calf');
-      if (map) {
-        const first = animalArt(kind, v, level, guise);
-        a = { ...first, body: a.body };
-      }
-    } else if (kind === 'goat') a = goatArt(v, level, guise === 'kid');
-    else if (kind === 'pig') a = pigArt(v, level, guise === 'piglet');
-    else a = kind === 'pony' ? cobArt(v, level) : sheepArt(v, level, guise as SheepGuise | undefined);
-    cache.set(key, a);
-  }
-  return a;
+  return animalMaking(kind, variant, level, guise).get();
 }
 
-/** Parts joined in one geometry with the kit attributes (the rig's own are left behind). */
+/**
+ * Parts joined in one geometry with the kit attributes (the rig's own are left behind), for a material that knows no
+ * coats: every face is plain and warm.
+ */
 function join(parts: BufferGeometry[]): BufferGeometry {
   const g = new BufferGeometry();
+  let count = 0;
+  for (const p of parts) count += p.getAttribute('position').count;
   for (const [name, size] of [
     ['position', 3],
     ['normal', 3],
     ['color', 3],
     ['glow', 1],
   ] as const) {
-    const data: number[] = [];
-    for (const p of parts) for (const v of p.getAttribute(name).array) data.push(v);
+    const data = new Float32Array(count * size);
+    let o = 0;
+    for (const p of parts) {
+      const from = p.getAttribute(name).array;
+      data.set(from, o);
+      o += from.length;
+    }
     g.setAttribute(name, new Float32BufferAttribute(data, size));
   }
-  const surface: number[] = [];
-  for (const p of parts) for (const v of p.getAttribute('surface').array) surface.push(v);
-  g.setAttribute('surface', new Uint8BufferAttribute(Uint8Array.from(surface), 1));
+  g.setAttribute('surface', new Uint8BufferAttribute(new Uint8Array(count).fill(WARM_SURFACE), 1));
   return g;
 }
 
-/** All parts merged standing still, with the head pitched by `graze` radians (down when positive). */
+/** Paints a pied hide's islands into a part's own colors (coatPaint.ts lays them on the figures' material), a limb's by its place to the side. */
+function dye(g: BufferGeometry, number: number, side = 0): BufferGeometry {
+  const [p, c, s] = [g.getAttribute('position'), g.getAttribute('color'), g.getAttribute('surface')];
+  const [ground, patch] = piedPaint(number);
+  for (let i = 0; i < p.count; i++) {
+    if (Math.floor(s.getX(i) / PIED) !== 1) continue;
+    const k = ss(-0.12, 0.12, piedAt(number, [p.getX(i) + side, p.getY(i), p.getZ(i)]));
+    if (k > 0)
+      c.setXYZ(
+        i,
+        c.getX(i) * (1 + (patch.r / ground.r - 1) * k),
+        c.getY(i) * (1 + (patch.g / ground.g - 1) * k),
+        c.getZ(i) * (1 + (patch.b / ground.b - 1) * k),
+      );
+  }
+  return g;
+}
+
+/** A head bent on its neck, each of its points by itself, as the figures' material bends it. */
+function bent(g: BufferGeometry, x: Flex): BufferGeometry {
+  const [p, n] = [g.getAttribute('position'), g.getAttribute('normal')];
+  const [at, way] = [new Vector3(), new Vector3()];
+  for (let i = 0; i < p.count; i++) {
+    at.fromBufferAttribute(p, i);
+    flexMatrix(x, [at.x, at.y, at.z], turn);
+    at.applyMatrix4(turn);
+    way.fromBufferAttribute(n, i).transformDirection(turn);
+    p.setXYZ(i, at.x, at.y, at.z);
+    n.setXYZ(i, way.x, way.y, way.z);
+  }
+  return g;
+}
+
+/** All parts merged standing still, with the neck pitched by `graze` radians (down when positive); `map` is a pied one's. */
 export function standingAnimal(
   kind: AnimalKind,
   variant: number,
   graze = 0,
   level: AnimalLevel = 'far',
   guise?: AnimalGuise,
+  map = 4,
 ): BufferGeometry {
   const a = animalArt(kind, variant, level, guise);
+  const number = a.pied ? hideMap(map, a.pied.breed, a.pied.young) : -1;
+  const worn = (g: BufferGeometry, side = 0): BufferGeometry =>
+    number < 0 ? g.clone() : dye(g.clone(), number, side);
   const [nx, ny, nz] = a.neck;
-  const parts: BufferGeometry[] = [a.body.clone()];
-  turn
-    .makeTranslation(nx, ny, nz)
-    .multiply(new Matrix4().makeRotationX(graze))
-    .multiply(new Matrix4().makeTranslation(-nx, -ny, -nz));
-  parts.push(a.head.clone().applyMatrix4(turn));
+  const parts: BufferGeometry[] = [worn(a.body)];
+  const head = a.head.clone();
+  if (graze && a.poll?.run) bent(head, setNeck(newFlex(), ny, nz, a.poll.run, graze, 0));
+  else if (graze)
+    head.applyMatrix4(
+      turn
+        .makeTranslation(nx, ny, nz)
+        .multiply(new Matrix4().makeRotationX(graze))
+        .multiply(new Matrix4().makeTranslation(-nx, -ny, -nz)),
+    );
+  parts.push(head);
   if (a.tail) parts.push(a.tail.clone());
   if (a.quad) {
     // Standing square on the jointed legs near, on the one-piece legs far.
@@ -282,7 +378,7 @@ export function standingAnimal(
     for (let i = 0; i < 4; i++)
       if (level === 'near')
         parts.push(
-          (i < 2 ? limbs.upperFore : limbs.upperHind).clone().applyMatrix4(m.upper[i]!),
+          worn(i < 2 ? limbs.upperFore : limbs.upperHind, legs[i]!.pivot[0]).applyMatrix4(m.upper[i]!),
           limbs.lower.clone().applyMatrix4(m.lower[i]!),
         );
       else parts.push(limbs.whole.clone().applyMatrix4(m.whole[i]!));

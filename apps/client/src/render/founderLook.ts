@@ -9,6 +9,7 @@ import {
   hatMatrix,
   packFur,
   packScale,
+  packShape,
   residentLook,
   ridesHead,
   SKIN_TONES,
@@ -29,6 +30,7 @@ export interface FigureLook {
   headAt: Matrix4;
   hatAt: Matrix4;
   headPack: number;
+  shapePack: number;
   hatPack: number;
   hairStyle: HairStyle;
   scale: [number, number, number];
@@ -75,7 +77,9 @@ export function founderLook(
   const look = residentLook({ species: 'rabbit', look: (n % 9973) + 1, stage: 'adult', id: (n % 997) + 1 });
   const skin = SKIN_TONES[n % SKIN_TONES.length]!;
   const hair = HAIR_COLORS[(n >>> 5) % HAIR_COLORS.length]!;
-  const [beard, mustache, crown] = headSwitches('none', false);
+  const hairStyle = STYLES[(n >>> 9) % STYLES.length]!;
+  // (Bare lipped, and never out without a hat; a bob goes with a woman's face.)
+  const [beard, mustache, crown] = headSwitches('none', false, hairStyle === 'bob', true);
   const extras: { kind: ExtraKind; color: number }[] = [
     { kind: 'coat', color: coat },
     { kind: 'longscarf', color },
@@ -97,7 +101,9 @@ export function founderLook(
     hatAt: hatMatrix(look),
     headPack: packScale(look.headScale),
     hatPack: packScale(look.hatScale),
-    hairStyle: STYLES[(n >>> 9) % STYLES.length]!,
+    // (In trousers, whoever they were made from.)
+    shapePack: packShape({ ...look.shape, skirt: 0 }),
+    hairStyle,
     scale: look.scale,
     extras: extras.map((x) => ({ kind: x.kind, color: new Color(x.color), head: ridesHead(x.kind) })),
     seed: (n % 400) / 10,

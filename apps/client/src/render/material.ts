@@ -7,7 +7,9 @@ import {
   KIT_FRESNEL_GLSL,
   LAMP_COLORS,
   palette2,
+  patchCoat,
   patchFigureEdge,
+  patchFlex,
   patchKitShader,
   surfaceTable,
   usePatternLocal,
@@ -385,7 +387,12 @@ export function createWorldMaterial(env: WorldEnv, figure = false): MeshLambertM
     patchFrost(shader);
     // Rain darkens what it falls on and makes it shine (render/wet.ts).
     patchWet(shader, env);
-    if (figure) patchFigureEdge(shader);
+    if (figure) {
+      patchFigureEdge(shader);
+      // Backs, polls and tails that bend, and the brush's hair, wool and feathers.
+      patchFlex(shader);
+      patchCoat(shader);
+    }
   };
   material.customProgramCacheKey = () => (figure ? 'qoti-lean-kit-figure' : 'qoti-lean-kit-world');
   material.userData.kitHooks = { season: 'spring', snow: 0, sway: 1 } satisfies KitMaterialHooks;
@@ -397,10 +404,12 @@ export function createWorldMaterial(env: WorldEnv, figure = false): MeshLambertM
  * The twin of the world's material for what moves over it: carts, beasts, dogs, the wild ones. Its
  * patterns are laid from local position, so wood grain, iron and cloth ride along instead of sliding,
  * and it draws an ink edge of its own (`patchFigureEdge`), the pen's lines being the still frame's. It
- * reads the same env uniforms, which is how the shared one follows the look.
+ * reads the same env uniforms, which is how the shared one follows the look. It bends what it draws by each
+ * instance's flex (`patchFlex`), so every mesh drawn with it carries those attributes (`FramePool`, `bendable`).
  */
 export function createFigureMaterial(env: WorldEnv): MeshLambertMaterial {
   const material = createWorldMaterial(env, true);
   usePatternLocal(material);
+  material.defines = { ...material.defines, Q_COATS: '' };
   return material;
 }

@@ -47,7 +47,7 @@ export const RIG = {
    * of the head (the name is from the folk's first bodies).
    */
   ears: 5,
-  /** Sways about the body's own axis: a coat's tails, a skirt's hem, a scarf's ends. */
+  /** Cloth that hangs: a coat's tails, a skirt, an apron (laid round the legs, hem.ts), a scarf's ends. */
   tail: 6,
   /** The head (and what is worn on it) turns and nods about the neck. */
   head: 7,
@@ -73,6 +73,7 @@ export const RIG = {
   /**
    * Below the ankle (the shoe): bends about the ankle, then follows its shin about the knee and
    * its leg about the hip, so a foot can lie level under a leaning shin and roll from heel to toe.
+   * A value a quarter below (`SHOE_COLLAR`) takes half of the ankle's bend.
    */
   shoeL: 17,
   shoeR: 18,
@@ -135,14 +136,11 @@ export const SPINE_PIVOT: V3 = [0, 0.16, -0.004];
 export const SPINE_BAND: readonly [number, number] = [0.145, 0.19];
 
 /**
- * The lines the shader reads on what is worn (they were literals in it): below `HEM_LINE` the
- * waist cloth's group is a hem (the wardrobe's `HEM_Y`, a hair over it); a seated hem folds down at
- * `HEM_FOLD.bench` (and `.ground` for a seat on the ground), over `below` and `above` that line.
- * The wardrobe is cut for this figure, so these are its own heights (they were P9E's moved).
+ * Below `HEM_LINE` the cloth on the tail's group hangs from the waist and goes round the legs (hem.ts; the wardrobe's
+ * `HEM_Y` is a hair under it); above it is a scarf's end on the chest.
  */
 export const HEM_Y = 0.1497;
 export const HEM_LINE = HEM_Y + 0.0005;
-export const HEM_FOLD = { bench: 0.0992, ground: 0.1287, below: 0.024, above: 0.0144 } as const;
 
 /**
  * Where a hat sits (the middle of its band, at the top of the brow), four fifths of the way up
@@ -239,6 +237,23 @@ export const RING_SPAN = 0.45;
 export function ringValue(ring: Rig, share: number): Rig {
   return (ring + Math.min(RING_SPAN, Math.max(-RING_SPAN, share - 0.5))) as Rig;
 }
+/**
+ * How a limb grows out of the trunk: a vertex about a shoulder or a hip that turns with its arm or its leg by a `share`
+ * (0 the trunk's, 1 all of it), so the one skin runs from the chest into the sleeve and from the seat into the thigh
+ * and bends there instead of opening. Written in `rig` as the limb's group (1 to 4) less up to `LIMB_SPAN`; the group
+ * is still the value rounded.
+ */
+export const LIMB_SPAN = 0.45;
+export function limbValue(limb: Rig, share: number): Rig {
+  return (limb - LIMB_SPAN * (1 - Math.min(1, Math.max(0, share)))) as Rig;
+}
+/** A `rig` value's share of its limb's turn (1 for everything of a limb that is not where it grows out). */
+export function limbShare(value: number): number {
+  const g = rigGroup(value);
+  return g >= RIG.armL && g <= RIG.legR ? 1 - (g - value) / LIMB_SPAN : 1;
+}
+/** Taken off a shoe's value for its collar: that goes halfway between the foot and the shin. */
+export const SHOE_COLLAR = 0.25;
 /** The middle of the left palm as the arm hangs (the right is its mirror): where a hand holds a thing. */
 export const PALM_L: V3 = [FIGURE.palmX, FIGURE.palm, 0.0015];
 export const PALM_R: V3 = [-FIGURE.palmX, FIGURE.palm, 0.0015];
@@ -369,8 +384,13 @@ function sliceAngle(j: number, seg: number): number {
   return a > Math.PI ? a - Math.PI * 2 : a;
 }
 
-/** How a vertex grows (the `grow` attribute's w): not at all, in with nearness, or shut on a blink. */
-export const GROW = { none: 0, near: 1, blink: 2, look: 3 } as const;
+/**
+ * How a vertex grows (the `grow` attribute's w): not at all, in with nearness, or shut on a blink; the dark of an eye
+ * looks. `edge` (and `curl`, the same on a head of curls) stays where it is and says how the hair lies there: x how
+ * far a vertex of the head is from the edge of its hair, y how far from the crown that can be bald, z how thick the
+ * hair is (figure units), by which the paint thins the hair and shades the skin under it (facePaint.ts).
+ */
+export const GROW = { none: 0, near: 1, blink: 2, look: 3, edge: 4, curl: 5 } as const;
 
 /** A Catmull-Rom point between b and c (a and d their neighbors) at u. */
 function cr(a: number, b: number, c: number, d: number, u: number): number {
@@ -566,7 +586,9 @@ export class RigBuilder {
       this.paint.push(paint);
       const rig = ch.rig ?? this.baseRig;
       const at = this.rigAt ? this.rigAt(p, rig) : rig;
-      this.rig.push(this.rigidJoints ? rigidLimb(at) : at);
+      // (Of the trunk and of what hangs, the fraction says what is worn: it stays.)
+      const loose = at < RIG.armL - 0.5 || (at > RIG.tail - 0.5 && at < RIG.tail + 0.5);
+      this.rig.push(this.rigidJoints && !loose ? rigidLimb(at) : at);
       this.surfaces.push(ch.surface ?? this.surfaceValue);
     }
     return this;
@@ -683,7 +705,7 @@ export class RigBuilder {
     const cx = o.cx ?? 0;
     const cz = o.cz ?? 0;
     const phase = o.phase ?? 0;
-    const rig = o.rig ?? RIG.none;
+    const rig = o.rig ?? this.baseRig;
     const key = (p: V3): string => `${p[0].toFixed(5)},${p[1].toFixed(5)},${p[2].toFixed(5)}`;
     const grid: V3[][] = rows.map((r, i) =>
       Array.from({ length: seg }, (_, j) => {

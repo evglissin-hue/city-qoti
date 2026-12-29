@@ -847,6 +847,13 @@ export function installDebugHook(getSession: () => Session | null): void {
       const quality = (r as unknown as { quality: keyof typeof QUALITY_PRESETS }).quality;
       r.setFigureNear(on ? QUALITY_PRESETS[quality].figureNear : 0);
     },
+    /** Makes all that the beasts are drawn from up close now, and does not wait for idle moments (pictures, render/ahead.ts). */
+    makeAhead: () => s()?.renderer?.makeAhead(),
+    /** What has been made in idle moments: milliseconds in all, the longest at once, how many things, and how many are to come. */
+    ahead: () => {
+      const a = s()?.renderer?.ahead;
+      return a ? { ...a.spent, left: a.left } : null;
+    },
     /**
      * The perf run (see app/perf.ts): each preset in turn, a scripted camera path then a rest,
      * logged and returned as a Markdown table. Paste `await __qoti.perf()` in the console.
@@ -1167,6 +1174,10 @@ export function installDebugHook(getSession: () => Session | null): void {
       swallows: [...birdsSpots.swallows],
       geese: birdsSpots.geese,
       clatter: birdsSpots.clatter,
+      rooks: birdsSpots.rooks,
+      kestrel: birdsSpots.kestrel,
+      owl: birdsSpots.owl,
+      robin: birdsSpots.robin,
     }),
     /** Shots: where to look for a kind of bird now ([x, z]), or null. */
     birdsShow: (what: string): number[] | null =>

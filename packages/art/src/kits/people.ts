@@ -5,9 +5,17 @@
 // in the interface read the same function and can never disagree.
 
 /** The six heads of hair the figure is made with (a thinning crown is `bald` on a short style). */
+import type { FigureShape } from '../figureShape';
+
 export type HairStyle = 'bob' | 'braid' | 'bun' | 'crop' | 'curls' | 'part';
 export const HAIR_STYLES: readonly HairStyle[] = ['bob', 'braid', 'bun', 'crop', 'curls', 'part'];
 export type Build = 'slight' | 'middling' | 'stout';
+/** What a person's build and years make of the body (figureShape.ts), before their own small differences. */
+const BUILD_SHAPE: Record<Build, Pick<FigureShape, 'shoulders' | 'waist' | 'hips' | 'limbs' | 'belly'>> = {
+  slight: { shoulders: -0.25, waist: -0.35, hips: -0.3, limbs: -0.4, belly: 0 },
+  middling: { shoulders: 0, waist: 0, hips: 0, limbs: 0, belly: 0.1 },
+  stout: { shoulders: 0.3, waist: 0.75, hips: 0.4, limbs: 0.5, belly: 0.75 },
+};
 export type Beard = 'none' | 'mustache' | 'beard';
 
 /** Skin tones, light to deep (sRGB hex): painted figurine skin, warm and matte. */
@@ -51,6 +59,8 @@ export interface PersonLook {
   woman: boolean;
   /** Height against the stage's own, 0.97 to 1.03. */
   height: number;
+  /** What the body is like under its clothes. */
+  shape: FigureShape;
 }
 
 function hashString(s: string): number {
@@ -183,6 +193,26 @@ export function personLook(id: number, family: string, stage = 'adult', given?: 
   const lean = roll(fam, 11);
   const b = roll(id, 12) * 0.75 + lean * 0.25;
   const build: Build = b < 0.33 ? 'slight' : b < (child ? 2 : 0.74) ? 'middling' : 'stout';
+  const own = (salt: number): number => (roll(id, salt) - 0.5) * 0.5;
+  const as = BUILD_SHAPE[build];
+  const clamp = (v: number, lo = -1): number => Math.min(1, Math.max(lo, v));
+  const shape: FigureShape = child
+    ? {
+        shoulders: clamp(-0.6 + own(14)),
+        waist: clamp(0.25 + own(15)),
+        hips: clamp(-0.45 + own(16)),
+        limbs: clamp(-0.1 + own(17)),
+        bust: 0,
+        belly: clamp(0.2 + own(18) * 0.5, 0),
+      }
+    : {
+        shoulders: clamp(as.shoulders + (woman ? -0.6 : 0.4) - (elder ? 0.25 : 0) + own(14)),
+        waist: clamp(as.waist + (woman ? -0.45 : 0.15) + (elder ? 0.25 : 0) + own(15)),
+        hips: clamp(as.hips + (woman ? 0.5 : -0.4) + own(16)),
+        limbs: clamp(as.limbs + (woman ? -0.4 : 0.1) - (elder ? 0.15 : 0) + own(17)),
+        bust: woman ? clamp(0.55 + own(18) + (build === 'stout' ? 0.25 : 0), 0) : 0,
+        belly: clamp(as.belly + (elder ? 0.2 : 0) + (stage === 'young' ? -0.15 : 0) + own(19) * 0.6, 0),
+      };
   return {
     skin: SKIN_TONES[skinAt]!,
     hair,
@@ -192,5 +222,6 @@ export function personLook(id: number, family: string, stage = 'adult', given?: 
     bald,
     woman,
     height: 0.97 + 0.06 * roll(id, 13),
+    shape,
   };
 }

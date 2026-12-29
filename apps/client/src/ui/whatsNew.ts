@@ -14,6 +14,17 @@ export interface NewsEntry {
 /** Newest first. */
 export const WHATS_NEW: readonly NewsEntry[] = [
   {
+    date: '2026-12-31',
+    lines: [
+      'Nobody walks like anybody else now. I am told that I march. I had thought it was a stroll.',
+      'People have hands. They keep them in pockets, behind their backs and on their hips, and one or two talk with them.',
+      'There is one ring round the maypole, and everybody in it has hold of somebody. The rest of us clap. I clap very well.',
+      'The cows have knees. I had not liked to say anything.',
+      'Rabbits are the size of rabbits again. The ones by the path used to look me in the eye.',
+      'Folk go in at their doors. They used to get within a step of them and not be there, and I never got used to it.',
+    ],
+  },
+  {
     date: '2026-12-30',
     lines: [
       'I used to hand people a letter at the gate. It is a postcard now. Several founders have thanked me for saying less.',

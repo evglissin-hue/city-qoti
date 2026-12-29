@@ -3,10 +3,15 @@
 // turn, a gait each, and the small acts of standing about.
 import {
   BOW_HIPS,
+  GREET,
   legBack,
   legCycle,
+  MANNER,
   MOTION,
+  SEATED,
+  SEATED_LOW,
   STAND,
+  STAND_HIP,
   WALK,
   WALK_HELD,
   walkCycle,
@@ -14,10 +19,14 @@ import {
   walkLegs,
   walkRun,
   walkSwing,
+  WAY,
+  WAY_IDS,
+  WAYS,
   WORK_LEAN,
   workLean,
   type WalkLegs,
 } from '@qoti/art';
+import { AgentAnim } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import {
   ACT_AFTER,
@@ -30,15 +39,23 @@ import {
   gaitStep,
   gaitTraits,
   gearStride,
+  intoPose,
+  newPosed,
+  POSE_IN,
+  POSE_OUT,
+  poseStep,
   landPhase,
+  mannerAt,
   newBodyPose,
   newGaitFrame,
   newGaitState,
   poseBody,
   SEAT_DROP,
   SEAT_LOW,
+  seatedAs,
   STAGED_STRIDE,
   stagedPhase,
+  stepAside,
   TRAITS_PLAIN,
   WALK_IN,
   WALK_OUT,
@@ -48,8 +65,10 @@ import {
   type GaitInput,
   type GaitState,
   type GaitTraits,
+  type Person,
   type Stage,
 } from './gait';
+import { strollOf } from './pace';
 
 const SCALE = 1.7;
 const FREE_HANDS: ActOptions = { hands: true, hat: true, fidget: 1, dull: false };
@@ -207,6 +226,28 @@ function walk(
   return at;
 }
 
+describe('beside the way', () => {
+  it("steps aside at a person's pace, however far, and stays where it ought to be once there", () => {
+    const at = { ax: 0.18, az: 0 };
+    let [x, z] = [at.ax, at.az];
+    let took = 0;
+    // The way turned right about: the lane is on the other side.
+    while (stepAside(at, -0.18, 0.02, 1 / 60) > 0 && took < 200) {
+      expect(Math.hypot(at.ax - x, at.az - z)).toBeLessThan(0.011);
+      [x, z] = [at.ax, at.az];
+      took++;
+    }
+    expect(took / 60).toBeGreaterThan(0.4);
+    expect(took / 60).toBeLessThan(0.9);
+    expect(at).toEqual({ ax: -0.18, az: 0.02 });
+    // A little at a time goes straight through, and somebody first seen is where they ought to be.
+    expect(stepAside(at, -0.182, 0.021, 1 / 60)).toBe(0);
+    expect(at.ax).toBe(-0.182);
+    stepAside(at, 0.4, 0.4, 1 / 60, true);
+    expect(at).toEqual({ ax: 0.4, az: 0.4 });
+  });
+});
+
 describe('starts and stops (P9D)', () => {
   it('brings the walk in over about a quarter second and eases it out as the figure stops', () => {
     const g = newGaitState(0, 0, 0);
@@ -288,7 +329,8 @@ describe('starts and stops (P9D)', () => {
     walk(g, 1, 0.6, 1 / 60, { free: false, heading: 1.2 }, (f) => (frame = f), at);
     expect(frame.walking).toBe(false);
     expect(g.amp).toBe(0);
-    expect(frame.yaw).toBe(1.2);
+    // (Turned to, not flipped to.)
+    expect(frame.yaw).toBeCloseTo(1.2, 2);
     expect(frame.act).toBe(STAND.still);
     expect(frame.weight).toBe(0);
   });
@@ -309,8 +351,8 @@ describe('starts and stops (P9D)', () => {
         { free: false, led: true, simMoving: true, heading: 0.4, act: null },
         (f, clock) => {
           expect(f.walking).toBe(true);
-          facing = Math.max(facing, Math.abs(f.yaw - 0.4));
           if (clock < 1.2) return;
+          facing = Math.max(facing, Math.abs(f.yaw - 0.4));
           const live = 1 - f.gait.damp;
           const swing = walkSwing(f.gait.stride, legs) * live;
           [1, -1].forEach((side, k) => {
@@ -330,7 +372,7 @@ describe('starts and stops (P9D)', () => {
       );
       expect(steps).toBeGreaterThan(2);
       expect(worst / ((walkCycle(g.stride, 1, legs) * SCALE) / 2), `speed ${speed}`).toBeLessThan(0.085);
-      // The provider's heading, give or take the shoulders' turn with each step.
+      // Once round to it, the provider's heading, give or take the hips' turn with each step.
       expect(facing).toBeLessThan(TRAITS_PLAIN.twist + 1e-9);
     }
     // Led but not moving: still the walk's motion, with the legs at rest.
@@ -473,7 +515,7 @@ describe('turning (P9D)', () => {
       if (headAt < 0 && head > 0.3) headAt = n;
       if (bodyAt < 0 && g.yaw > 0.3) bodyAt = n;
       // The roll apart from the step's own sway.
-      const turn = out.roll - Math.sin(out.phase) * TRAITS_PLAIN.sway * g.amp;
+      const turn = out.roll - walkPose(out.phase, 0, g.amp, TRAITS_PLAIN, 1).roll;
       if (Math.abs(turn) > Math.abs(roll)) roll = turn;
     });
     // The head turns into the corner first: it is well round before the body has turned as far.
@@ -616,6 +658,361 @@ describe('a gait each (P9D)', () => {
   });
 });
 
+describe('ways of walking and of carrying the arms', () => {
+  const PEOPLE: [string, Person][] = [
+    ['a man', { woman: false, build: 'middling' }],
+    ['a stout man', { woman: false, build: 'stout' }],
+    ['a slight man', { woman: false, build: 'slight' }],
+    ['a woman in a skirt', { woman: true, build: 'middling', skirt: true }],
+    ['a stout woman in an apron', { woman: true, build: 'stout', skirt: true, apron: true }],
+    ['a woman in trousers', { woman: true, build: 'slight' }],
+  ];
+  const STAGES: Stage[] = ['child', 'young', 'adult', 'elder'];
+
+  it('are theirs for life: the same person walks the same way every time, and age makes an old one of it', () => {
+    for (let id = 1; id <= 200; id++)
+      for (const [name, who] of PEOPLE) {
+        for (const stage of STAGES)
+          expect(gaitTraits(id, stage, { ...who }), name).toEqual(gaitTraits(id, stage, who));
+        expect(gaitTraits(id, 'child', who).way).toBe(WAY.child);
+        expect(gaitTraits(id, 'elder', who).way).toBe(WAY.old);
+        const grown = gaitTraits(id, 'adult', who);
+        expect([WAY.old, WAY.child]).not.toContain(grown.way);
+        // The hips' part is the way's own, which the rig knows by its number.
+        expect([grown.twist, grown.sway]).toEqual([...WAYS[grown.way].hips]);
+      }
+  });
+
+  it('are as many as there are, each somebody has, going with the build and with the pace one is drawn at', () => {
+    const count = (who: Person, stage: Stage = 'adult'): number[] => {
+      const n = WAY_IDS.map(() => 0);
+      for (let id = 1; id <= 3000; id++) n[gaitTraits(id, stage, who).way]!++;
+      return n.map((v) => v / 3000);
+    };
+    const [man, stout, slight, woman] = PEOPLE.map(([, who]) => count(who));
+    for (const way of WAY_IDS)
+      if (way !== WAY.old && way !== WAY.child)
+        expect((man![way]! + stout![way]! + slight![way]! + woman![way]!) / 4, `way ${way}`).toBeGreaterThan(
+          0.03,
+        );
+    expect(stout![WAY.roller]! + stout![WAY.plodder]!).toBeGreaterThan(
+      (slight![WAY.roller]! + slight![WAY.plodder]!) * 3,
+    );
+    expect(woman![WAY.prim]!).toBeGreaterThan(man![WAY.prim]!);
+    // Nobody hurries at a stroll's pace: the brisk are among the quicker (pace.ts), the strollers among the slower.
+    const pace = (way: number): number => {
+      const v: number[] = [];
+      for (let id = 1; id <= 3000; id++) if (gaitTraits(id, 'adult').way === way) v.push(strollOf(id));
+      return v.reduce((a, b) => a + b, 0) / v.length;
+    };
+    expect(pace(WAY.brisk)).toBeGreaterThan(pace(WAY.stroller) * 1.15);
+  });
+
+  it('leave the arms free most of the time for most people, and nobody carries them one way for ever', () => {
+    let free = 0;
+    let n = 0;
+    let longest = 0;
+    const seen = new Set<number>();
+    const wrong: string[] = [];
+    for (let id = 1; id <= 80; id++)
+      for (const [name, who] of PEOPLE)
+        for (const stage of STAGES) {
+          const t = gaitTraits(id, stage, who);
+          for (const ways of [t.walks, t.stands]) {
+            let held = 0;
+            let last = -1;
+            for (let clock = 0; clock < 300; clock += 5) {
+              const m = mannerAt(id, clock, ways);
+              n++;
+              if (m === MANNER.free) free++;
+              else seen.add(m);
+              held = m !== MANNER.free && m === last ? held + 5 : 0;
+              longest = Math.max(longest, held);
+              last = m;
+              // A child's arms are its own. Pockets are in trousers, and hands are folded on a skirt or an apron.
+              const pocket = m === MANNER.pockets || m === MANNER.pocketL || m === MANNER.pocketR;
+              if ((stage === 'child' && m !== MANNER.free) || (who.skirt && pocket))
+                wrong.push(`${name} ${id} ${stage} ${m}`);
+              if (!who.skirt && !who.apron && m === MANNER.clasped) wrong.push(`${name} ${id} ${stage} ${m}`);
+            }
+          }
+        }
+    expect(wrong).toEqual([]);
+    expect(longest).toBeLessThan(45);
+    expect(free / n).toBeGreaterThan(0.6);
+    for (const m of [
+      MANNER.behind,
+      MANNER.pocketL,
+      MANNER.pocketR,
+      MANNER.pockets,
+      MANNER.folded,
+      MANNER.clasped,
+    ])
+      expect(seen.has(m), `manner ${m}`).toBe(true);
+    // Elders walk with their hands behind them more than anybody.
+    const behind = (stage: Stage): number =>
+      Array.from({ length: 300 }, (_, id) =>
+        mannerAt(id, 77, gaitTraits(id, stage, PEOPLE[0]![1]).walks) === MANNER.behind ? 1 : 0,
+      ).reduce((a: number, b: number) => a + b, 0);
+    expect(behind('elder')).toBeGreaterThan(behind('adult') * 1.8);
+  });
+
+  it('never take up a hand that is needed, and come and go over about half a second', () => {
+    const traits: GaitTraits = {
+      ...TRAITS_PLAIN,
+      walks: [[MANNER.pockets, 1]],
+      stands: [[MANNER.folded, 1]],
+      listens: [[MANNER.clasped, 1]],
+    };
+    const run = (over: Partial<GaitInput>, seconds = 60, speed = 0): number => {
+      const g = newGaitState(0, 0, 0);
+      let most = 0;
+      walk(g, speed, seconds, 1 / 30, { traits, ...over }, (f) => {
+        most = Math.max(most, f.gait.settled ?? 0);
+      });
+      return most;
+    };
+    for (const speed of [0, 1]) {
+      expect(run({ hands: true }, 60, speed), `free at ${speed}`).toBe(1);
+      // Something held, a partner's hand, an umbrella, a baby: the layer says the hands are not free. A load, a run and
+      // a staged scene say so by themselves; and whoever says nothing of the hands has none.
+      expect(run({ hands: false }, 60, speed)).toBe(0);
+      expect(run({}, 60, speed)).toBe(0);
+      expect(run({ hands: true, carrying: true }, 60, speed)).toBe(0);
+      expect(run({ hands: true, running: true }, 60, speed)).toBe(0);
+      expect(run({ hands: true, free: false }, 60, speed)).toBe(0);
+    }
+    // A hand called for lets go of the pocket before anything else: no jump either way.
+    const g = newGaitState(0, 0, 0);
+    let last = 0;
+    let gone = -1;
+    walk(g, 0, 40, 1 / 60, { traits, hands: true }, (f, clock) => {
+      const s = f.gait.settled ?? 0;
+      if (clock > 0.1) expect(Math.abs(s - last)).toBeLessThan(0.05);
+      last = s;
+    });
+    g.settled = 1;
+    g.manner = MANNER.folded;
+    walk(g, 0, 1, 1 / 60, { traits, hands: false }, (f, clock) => {
+      if (gone < 0 && (f.gait.settled ?? 0) === 0) gone = clock;
+    });
+    expect(gone).toBeGreaterThan(0.3);
+    expect(gone).toBeLessThan(0.7);
+  });
+
+  it('keep to what they have in hand while they have the word', () => {
+    const traits: GaitTraits = { ...TRAITS_PLAIN, stands: [], listens: [[MANNER.folded, 1]] };
+    const g = newGaitState(0, 0, 0);
+    walk(g, 0, 2, 1 / 60, { traits, hands: true, talk: 'listens' });
+    expect(g.manner).toBe(MANNER.folded);
+    expect(g.settled).toBe(1);
+    // Taking up the word or giving it back changes nothing by itself, whatever the clock would have them do next.
+    const held = { ...traits, listens: [[MANNER.behind, 1]] as const };
+    walk(g, 0, 5, 1 / 60, { traits: held, hands: true, talk: 'speaks' }, () =>
+      expect(g.manner).toBe(MANNER.folded),
+    );
+    walk(g, 0, 2, 1 / 60, { traits: held, hands: true, talk: 'listens' });
+    expect(g.manner).toBe(MANNER.behind);
+  });
+
+  it('raise a hand to a wave on the walk and lower it again, and leave the other one in its pocket', () => {
+    const traits: GaitTraits = { ...TRAITS_PLAIN, walks: [[MANNER.pockets, 1]] };
+    const g = newGaitState(0, 0, 0);
+    const at = walk(g, 1, 1, 1 / 60, { traits, hands: true });
+    let last = 0;
+    let top = 0;
+    let u = 0;
+    walk(
+      g,
+      1,
+      1.7,
+      1 / 60,
+      {
+        traits,
+        hands: true,
+        get waveU() {
+          u += 1 / 60 / 1.3;
+          return u < 1 ? u : -1;
+        },
+      } as Partial<GaitInput>,
+      (f) => {
+        const s = f.gait.raised ?? 0;
+        expect(Math.abs(s - last)).toBeLessThan(0.06);
+        expect(f.greets).toBe(s > 0);
+        // The rig is told of a wave for as long as the hand is on its way.
+        expect(gaitMotion(f, false, 0).motion).toBe(s > 0 ? MOTION.wave : AgentAnim.walk);
+        expect(f.gait.manner).toBe(MANNER.pockets);
+        last = s;
+        top = Math.max(top, s);
+      },
+      at,
+    );
+    expect(top).toBe(1);
+    expect(last).toBe(0);
+    // A scene's greeting is a hand to the hat or a nod, up as long as the scene says and down again.
+    const h = newGaitState(0, 0, 0);
+    const from = walk(h, 1, 1, 1 / 60, {});
+    const met = walk(h, 1, 1, 1 / 60, { greets: GREET.hat }, undefined, from);
+    expect(h.raised).toBe(1);
+    let kind = -1;
+    walk(h, 1, 0.1, 1 / 60, {}, (f) => (kind = gaitMotion(f, false, 0).kind), met);
+    expect(kind).toBe(4 * GREET.hat);
+  });
+
+  it('puts the arms down before it walks off, and takes a wave along', () => {
+    // How far into an act the rig has it (`ae` in materials.ts).
+    const into = (u: number): number => {
+      const e = (x: number): number =>
+        Math.min(1, Math.max(0, x)) ** 2 * (3 - 2 * Math.min(1, Math.max(0, x)));
+      return e(u / 0.2) * (1 - e((u - 0.8) / 0.2));
+    };
+    for (const from of [0.05, 0.11, 0.4, 0.7, 0.93]) {
+      const g = newGaitState(0, 0, 0);
+      walk(g, 0, 1, 1 / 60, {});
+      g.act = STAND.stretch;
+      g.actU = from;
+      let last = into(from);
+      let walks = -1;
+      walk(g, 1, 0.6, 1 / 60, {}, (f, clock) => {
+        const now = f.walking ? 0 : into(f.gait.damp);
+        expect(Math.abs(now - last), `from ${from}`).toBeLessThan(0.2);
+        last = now;
+        if (walks < 0 && f.walking) walks = clock;
+      });
+      expect(walks).toBeGreaterThan(0);
+      expect(walks).toBeLessThan(0.3);
+    }
+    const g = newGaitState(0, 0, 0);
+    walk(g, 0, 1, 1 / 60, {});
+    let u = 0.4;
+    const wave = {
+      act: FREE_HANDS,
+      get waveU() {
+        return (u += 1 / 60 / 1.3) < 1 ? u : -1;
+      },
+    } as Partial<GaitInput>;
+    walk(g, 0, 0.05, 1 / 60, wave);
+    expect(g.act).toBe(STAND.wave);
+    let least = 1;
+    walk(g, 1, 0.3, 1 / 60, wave, (f) => {
+      if (f.walking) least = Math.min(least, f.gait.raised ?? 0);
+    });
+    expect(least).toBeGreaterThan(0.6);
+  });
+
+  it('goes round on the spot in small steps, and stands again when it is round', () => {
+    const g = newGaitState(0, 0, 0);
+    walk(g, 0, 2, 1 / 60, {});
+    let stepped = 0;
+    let frame = newGaitFrame();
+    let swung = 0;
+    walk(g, 0, 1.6, 1 / 60, { heading: 1.7 }, (f) => {
+      frame = f;
+      if (!f.walking) return;
+      stepped += 1 / 60;
+      // (Hardly forward and back: the feet are lifted and set down.)
+      swung = Math.max(swung, walkSwing(f.gait.stride, walkLegs()) * (1 - f.gait.damp));
+    });
+    expect(stepped).toBeGreaterThan(0.4);
+    expect(stepped).toBeLessThan(1.3);
+    expect(swung).toBeLessThan(walkSwing(0, walkLegs()) * 0.2);
+    expect(frame.walking).toBe(false);
+    expect(frame.yaw).toBeCloseTo(1.7, 2);
+    expect(Math.abs(frame.weight)).toBe(1);
+    // A little turn, to somebody beside them, is in the body and the head.
+    walk(g, 0, 1.6, 1 / 60, { heading: 1.45 }, (f) => expect(f.walking).toBe(false));
+  });
+
+  it('comes to a stop on the leg that stands and walks off from it', () => {
+    for (const seconds of [1, 1.13, 1.27, 1.4, 1.55]) {
+      const g = newGaitState(0, 0, 0);
+      const at = walk(g, 1, seconds, 1 / 60, {});
+      // (The walk's last share and the first of the stand: the same leg, the same roll.)
+      let roll = 0;
+      let first = true;
+      let jump = 0;
+      let stood = 0;
+      walk(
+        g,
+        0,
+        2,
+        1 / 60,
+        { simMoving: false },
+        (f) => {
+          if (!first) jump = Math.max(jump, Math.abs(f.roll - roll));
+          first = false;
+          roll = f.roll;
+          stood = f.weight;
+        },
+        at,
+      );
+      expect(Math.abs(stood)).toBe(1);
+      expect(jump, `after ${seconds}`).toBeLessThan(0.02);
+      // Off again: the phase begins where that leg is the one on the ground.
+      let begun = 0;
+      walk(
+        g,
+        1,
+        0.1,
+        1 / 60,
+        {},
+        (f) => {
+          if (begun === 0 && f.walking) begun = Math.cos(f.phase);
+        },
+        at,
+      );
+      expect(Math.sign(begun)).toBe(stood);
+      expect(Math.abs(begun)).toBeGreaterThan(0.8);
+    }
+  });
+
+  it('seat everybody as they would sit: a skirt to one side, a child with the feet swinging, the rest in their own way', () => {
+    const low = new Set<number>();
+    const high = new Set<number>();
+    for (let id = 1; id <= 300; id++) {
+      for (const [, who] of PEOPLE) {
+        const ground = seatedAs(id, 'adult', who, true);
+        const bench = seatedAs(id, 'adult', who, false);
+        low.add(ground);
+        high.add(bench);
+        // Nobody in a skirt hugs their knees or sits cross-legged, and only a child swings its feet.
+        if (who.skirt) expect([SEATED_LOW.side, SEATED_LOW.left]).toContain(ground);
+        expect(bench).not.toBe(SEATED.swing);
+        expect(seatedAs(id, 'adult', who, true)).toBe(ground);
+      }
+      expect(seatedAs(id, 'child', {}, false)).toBe(SEATED.swing);
+    }
+    expect(low.size).toBe(5);
+    expect(high.size).toBe(4);
+  });
+
+  it('goes into a pose and out of it by way of a stand, and out of one before the next', () => {
+    const dt = 1 / 60;
+    const p = newPosed();
+    const [work, clap] = [AgentAnim.work * 64, MOTION.clap * 64];
+    let last = 0;
+    const run = (key: number, seconds: number): number => {
+      let took = -1;
+      for (let s = 0; s < seconds; s += dt) {
+        if (poseStep(p, key, dt)) p.motion = key < 0 ? 0 : Math.floor(key / 64);
+        // Never one thing in one picture and another in the next.
+        expect(Math.abs(intoPose(p) - last)).toBeLessThan(0.13);
+        last = intoPose(p);
+        if (took < 0 && p.key === key && (key < 0 || p.level === 1)) took = s;
+      }
+      return took;
+    };
+    expect(run(work, 1)).toBeCloseTo(POSE_IN, 1);
+    expect(intoPose(p)).toBe(1);
+    expect(run(clap, 1)).toBeCloseTo(POSE_OUT + POSE_IN, 1);
+    expect(run(-1, 1)).toBeCloseTo(POSE_OUT, 1);
+    // Down onto the grass takes its time, and somebody first seen in a pose is in it.
+    expect(run(MOTION.sit * 64, 2)).toBeGreaterThan(0.6);
+    expect(poseStep(p, clap, dt, true)).toBe(true);
+    expect(intoPose(p)).toBe(1);
+  });
+});
+
 describe('standing about (P9D)', () => {
   it('does nothing for the first two seconds, then small acts of its own with rests between', () => {
     const seen = new Set<number>();
@@ -657,8 +1054,11 @@ describe('standing about (P9D)', () => {
 
   it('shifts the weight from leg to leg, smoothly', () => {
     for (let id = 1; id <= 30; id++) {
-      expect(weightAt(id, 0)).toBe(0);
-      let last = 0;
+      // On the leg its walk came to rest on, or on one of its own.
+      expect(Math.abs(weightAt(id, 0))).toBe(1);
+      expect(weightAt(id, 0, 1)).toBe(1);
+      expect(weightAt(id, 3, -1)).toBe(-1);
+      let last = weightAt(id, 0);
       let flips = 0;
       let sign = 0;
       for (let s = 0; s < 60; s += 1 / 60) {
@@ -734,11 +1134,13 @@ describe('what the rig is told (P9D)', () => {
     const f = newGaitFrame();
     f.walking = true;
     f.phase = 2.5;
-    expect(gaitMotion(f, false, false, false, WALK_HELD.left)).toEqual({ motion: 1, phase: 2.5, kind: 1 });
-    expect(gaitMotion(f, true, true, false, 0).motion).toBe(2);
-    expect(gaitMotion(f, false, true, false, 0).motion).toBe(MOTION.wave);
+    expect(gaitMotion(f, false, WALK_HELD.left)).toEqual({ motion: 1, phase: 2.5, kind: 1 });
     // A word with a neighbor waits for the last step: walking wins over talking.
-    expect(gaitMotion(f, false, false, true, 0).motion).toBe(1);
+    expect(gaitMotion(f, true, 0).motion).toBe(1);
+    f.greets = true;
+    expect(gaitMotion(f, false, WALK_HELD.left)).toEqual({ motion: MOTION.wave, phase: 2.5, kind: 1 });
+    f.greet = GREET.nod;
+    expect(gaitMotion(f, false, 0)).toEqual({ motion: MOTION.wave, phase: 2.5, kind: 4 * GREET.nod });
   });
 
   it('stands at ease on the weight, with the act as the kind; a carrier stands with the legs at rest', () => {
@@ -746,15 +1148,18 @@ describe('what the rig is told (P9D)', () => {
     f.weight = -0.8;
     f.act = STAND.hips;
     f.gait.damp = 0.3;
-    expect(gaitMotion(f, false, false, false, 3)).toEqual({
+    expect(gaitMotion(f, false, 3)).toEqual({
       motion: MOTION.stand,
       phase: -0.8,
       kind: STAND.hips,
     });
     expect(f.gait.damp).toBe(0.3);
-    expect(gaitMotion(f, false, false, true, 3)).toEqual({ motion: MOTION.talk, phase: -0.8, kind: 0 });
-    f.phase = 4;
-    expect(gaitMotion(f, true, false, false, 0)).toEqual({ motion: 2, phase: 4, kind: 0 });
+    expect(gaitMotion(f, true, 3)).toEqual({ motion: MOTION.talk, phase: -0.8, kind: 0 });
+    // (A carrier's weight is where the walk's phase has it.)
+    f.loads = true;
+    const carries = gaitMotion(f, false, 0);
+    expect(carries.motion).toBe(2);
+    expect(Math.cos(carries.phase)).toBeCloseTo(-0.8, 9);
     expect(f.gait.damp).toBe(1);
   });
 });
@@ -857,8 +1262,10 @@ describe('P11C: the walk through the spine', () => {
     const half = walkPose((3 * Math.PI) / 2, 1, 1, t, 1);
     expect(half.roll).toBeCloseTo(-pose.roll, 12);
     expect(half.twist).toBeCloseTo(-pose.twist, 12);
-    // Stopped, nothing rolls or turns.
-    const still = walkPose(Math.PI / 2, 1, 0, t, 1);
-    expect(Math.abs(still.roll) + Math.abs(still.twist)).toBe(0);
+    // Stopped, nothing turns, and the hip is up over the leg that stands (the left at no phase, the right half a turn on).
+    const still = walkPose(0, 1, 0, t, 1);
+    expect(still.twist).toBeCloseTo(0, 12);
+    expect(still.roll).toBeCloseTo(STAND_HIP.tilt, 12);
+    expect(walkPose(Math.PI, 1, 0, t, 1).roll).toBeCloseTo(-STAND_HIP.tilt, 12);
   });
 });

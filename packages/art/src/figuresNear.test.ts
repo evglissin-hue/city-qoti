@@ -2,8 +2,8 @@
 // same silhouette, the same pose, and small details that grow from inside it.
 import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
-import { animalArt } from './kits/animals';
-import { DOG_VARIANTS, dogArt, WOLF_VARIANTS, wolfArt, type DogArt } from './kits/dogs';
+import { animalArt, standingAnimal } from './kits/animals';
+import { DOG_VARIANTS, dogArt, dogTrunk, WOLF_VARIANTS, wolfArt, type DogArt } from './kits/dogs';
 import { Matrix4 } from 'three';
 import { newQuadPose, quadGait, quadRest, quadStride } from './quadGait';
 import {
@@ -27,7 +27,7 @@ import { EXTRA_KINDS, extraGeometry, residentGeometry, SPECIES_IDS } from './kit
 import { GROW, RIG, RIG_PIVOTS, refine, rigGroup, rigidLimb, type Rig } from './rig';
 
 const tris = (g?: BufferGeometry): number => (g ? g.getAttribute('position').count / 3 : 0);
-/** A dog as drawn on jointed legs: the body, head, ears and tail, two of each upper and four lowers. */
+/** A dog as drawn on jointed legs: the body, head, ears and tail, two of each upper and four lowers (near, the hind ones their own). */
 const jointedTris = (a: DogArt): number => {
   const l = a.quad.limbs;
   return (
@@ -37,7 +37,8 @@ const jointedTris = (a: DogArt): number => {
     tris(a.tail) +
     2 * tris(l.upperFore) +
     2 * tris(l.upperHind) +
-    4 * tris(l.lower)
+    2 * tris(l.lower) +
+    2 * tris(l.lowerHind ?? l.lower)
   );
 };
 
@@ -168,11 +169,11 @@ describe('the residents near level', () => {
     });
 
     it(`${sp}: within the triangle budgets`, () => {
-      // The finer figure (the caps are the cycle's: 1,400 and 6,500). Measured: full 1,264 to
-      // 1,344 by the head of hair, near 5,894 to 6,232 (a stills' figure is made with its own beard
-      // or none; the game's body and worst head, with every switched part, are 1,384 and 6,408).
+      // The finer figure (the caps: 1,400 and 6,976). Measured: full 1,264 to 1,340 by the head of hair, near
+      // 6,588 to 6,964 (a stills' figure is made with its own beard or none, and its eyes and brows are pieces;
+      // the game's body and worst head, with every switched part, are 1,380 and 6,976).
       expect(tris(residentGeometry(sp, 'full'))).toBeLessThanOrEqual(1400);
-      expect(tris(residentGeometry(sp, 'near'))).toBeLessThanOrEqual(6500);
+      expect(tris(residentGeometry(sp, 'near'))).toBeLessThanOrEqual(6976);
       expect(tris(residentGeometry(sp, 'near'))).toBeGreaterThan(tris(residentGeometry(sp, 'full')) * 2);
     });
   }
@@ -209,14 +210,12 @@ describe('the animals near make', () => {
     const b = g.boundingBox!;
     return [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z];
   };
-  const sameBox = (x: number[], y: number[], what: string): void => {
+  const same = (a: BufferGeometry, b: BufferGeometry, what: string): void => {
+    const [x, y] = [box(a), box(b)];
     const size = Math.max(x[3]! - x[0]!, x[4]! - x[1]!, x[5]! - x[2]!);
     for (let c = 0; c < 6; c++)
       expect(Math.abs(x[c]! - y[c]!), `${what} bound ${c}`).toBeLessThan(size * 0.08 + 0.004);
   };
-  const same = (a: BufferGeometry, b: BufferGeometry, what: string): void => sameBox(box(a), box(b), what);
-  const union = (a: number[], b: number[]): number[] =>
-    a.map((v, i) => (i < 3 ? Math.min(v, b[i]!) : Math.max(v, b[i]!)));
 
   it('sheep, cows and ponies: the far make finer, posed about the same pivots', () => {
     for (const kind of ['sheep', 'cow', 'pony'] as const)
@@ -226,14 +225,14 @@ describe('the animals near make', () => {
         expect(near.hips).toEqual(far.hips);
         expect(near.neck).toEqual(far.neck);
         expect(near.stride).toBe(far.stride);
-        // The far body carries its tail baked in; the near tail is a part of its own.
-        sameBox(
-          box(far.body),
-          near.tail ? union(box(near.body), box(near.tail)) : box(near.body),
-          `${kind} body`,
-        );
-        same(far.head, near.head, `${kind} head`);
+        // The tail is a part of its own at both makes, for it swings at both.
+        same(far.body, near.body, `${kind} body`);
+        same(far.tail!, near.tail!, `${kind} tail`);
+        // (A cow's bell is hung on her only near.)
+        if (kind !== 'cow') same(far.head, near.head, `${kind} head`);
         same(far.leg, near.leg, `${kind} leg`);
+        // And standing on its legs it is as big near as it is far.
+        same(standingAnimal(kind, v, 0, 'far'), standingAnimal(kind, v, 0, 'near'), `${kind} standing`);
         // The triangle budget is on the jointed legs (the next test); here only that the near
         // make is the finer one.
         const whole = (a: typeof far): number => tris(a.body) + tris(a.head) + tris(a.tail) + 4 * tris(a.leg);
@@ -257,23 +256,23 @@ describe('the animals near make', () => {
         const fq = far.quad!;
         const nq = near.quad!;
         expect(nq.legs).toEqual(fq.legs);
-        // One upper for all four legs at both makes (a pool fewer, which the near tail takes).
+        // Far, one upper does for all four legs; near, a thigh is a thigh and a forearm a forearm.
         expect(fq.limbs.upperHind).toBe(fq.limbs.upperFore);
-        expect(nq.limbs.upperHind).toBe(nq.limbs.upperFore);
+        expect(nq.limbs.upperHind).not.toBe(nq.limbs.upperFore);
         expect(near.tailRoot).toEqual(far.tailRoot);
-        expect(!!near.tail).toBe(true);
+        expect(!!near.tail && !!far.tail).toBe(true);
         same(fq.limbs.lower, nq.limbs.lower, `${kind} lower`);
-        same(fq.limbs.upperFore, nq.limbs.upperFore, `${kind} upper`);
-        const legs = (q: typeof fq): number => 4 * tris(q.limbs.upperFore) + 4 * tris(q.limbs.lower);
-        // A beast on its jointed legs: 1,600 near and 260 far (a few more for a cow's map, whose edge is cut into
-        // her). They took 3,700 to 4,000 near and 490 to 810 far when they were smooth all over.
+        const legs = (q: typeof fq): number =>
+          2 * tris(q.limbs.upperFore) + 2 * tris(q.limbs.upperHind) + 4 * tris(q.limbs.lower);
+        // A beast on its jointed legs, its tail with it: 5,070 to 5,990 near and 800 to 870 far, forms with bones and
+        // muscle under them (kits/form.ts). They took 1,600 near and 260 far as painted boards.
         const farTris = tris(far.body) + tris(far.head) + tris(far.tail) + legs(fq);
-        expect(farTris, `${kind} far jointed`).toBeLessThanOrEqual({ sheep: 260, cow: 280, pony: 260 }[kind]);
+        expect(farTris, `${kind} far jointed`).toBeLessThanOrEqual(900);
         expect(tris(far.body) + tris(far.head) + 4 * tris(fq.limbs.whole)).toBeLessThan(farTris);
         expect(
           tris(near.body) + tris(near.head) + tris(near.tail) + legs(nq),
           `${kind} near jointed`,
-        ).toBeLessThanOrEqual({ sheep: 1600, cow: 1650, pony: 1680 }[kind]);
+        ).toBeLessThanOrEqual(6000);
         for (const g of [nq.limbs.upperFore, nq.limbs.upperHind, nq.limbs.lower, fq.limbs.whole])
           for (const name of ['position', 'normal', 'color', 'glow', 'surface'])
             expect(g.getAttribute(name)).toBeTruthy();
@@ -294,14 +293,37 @@ describe('the animals near make', () => {
       same(far.body, near.body, 'dog body');
       same(far.head, near.head, 'dog head');
       same(far.tail, near.tail, 'dog tail');
-      const farTris = tris(far.body) + tris(far.head) + tris(far.tail) + 4 * tris(far.leg);
-      expect(farTris).toBeLessThanOrEqual(400);
-      // Painted coats, measured 289 to 390 far and 1,560 to 1,830 near.
-      expect(jointedTris(far)).toBeLessThanOrEqual(400);
-      expect(jointedTris(near)).toBeLessThanOrEqual(1900);
+      // Far off, its trunk in one piece on four whole legs: measured 520 to 647.
+      expect(tris(dogTrunk(v)) + 4 * tris(far.leg)).toBeLessThanOrEqual(660);
+      // Sculpted, with a coat of their own each (the caps are 800 far and 5,000 near): measured 634 to 797 far
+      // and 4,192 to 4,717 near.
+      expect(jointedTris(far)).toBeLessThanOrEqual(800);
+      expect(jointedTris(near)).toBeLessThanOrEqual(5000);
       expect(far.ears).toBeNull();
       expect(near.ears).not.toBeNull();
       expect(near.quad.legs).toEqual(far.quad.legs);
+    }
+  });
+
+  it('ears that stand have body from wherever one looks, and are never a wire on its head', () => {
+    for (const [who, a] of [
+      ['collie', dogArt(2, 'near')],
+      ['wolf', wolfArt(0, 'near')],
+    ] as const) {
+      const p = a.ears!.getAttribute('position');
+      a.ears!.computeBoundingBox();
+      const { min, max } = a.ears!.boundingBox!;
+      // The lower half of the left one: how broad it is, seen from each way round.
+      const low: [number, number][] = [];
+      for (let i = 0; i < p.count; i++)
+        if (p.getX(i) > 0 && p.getY(i) < (min.y + max.y) / 2) low.push([p.getX(i), p.getZ(i)]);
+      const broad = Array.from({ length: 18 }, (_, k) => {
+        const [c, s] = [Math.cos((k * Math.PI) / 18), Math.sin((k * Math.PI) / 18)];
+        const across = low.map(([x, z]) => x * c + z * s);
+        return Math.max(...across) - Math.min(...across);
+      });
+      // Measured 0.68 (the collie) and 0.73 (the wolf); with the cup folded flat they were 0.20 and 0.30.
+      expect(Math.min(...broad) / Math.max(...broad), who).toBeGreaterThan(0.5);
     }
   });
 
@@ -310,8 +332,9 @@ describe('the animals near make', () => {
       const far = wolfArt(v, 'far');
       const near = wolfArt(v, 'near');
       expect(far.breed).toBe(4);
-      expect(jointedTris(far)).toBeLessThanOrEqual(400);
-      expect(jointedTris(near)).toBeLessThanOrEqual(1900);
+      // Measured 724 far and 4,832 near.
+      expect(jointedTris(far)).toBeLessThanOrEqual(800);
+      expect(jointedTris(near)).toBeLessThanOrEqual(5000);
       expect(far.hips[0]![1]).toBeGreaterThan(dogArt(6, 'far').hips[0]![1]);
     }
   });
@@ -380,15 +403,18 @@ describe('the wildlife near make', () => {
       expect(b.stride).toBe(a.stride);
       const farMost = Math.max(...far.get(kind)!.map(frameTris));
       const nearMost = Math.max(...near.get(kind)!.map(frameTris));
-      // Budget (cycle-p11-finer-figures.md): far under 800 an animal, near under 4,500.
-      // Measured (P11F round two), the most of its poses: rabbit 776 / 3664, deer 710 (a buck) /
-      // 4424 (a spotted fawn), fox 630 / 4384, heron 629 / 4396 (in flight, the wings out).
-      expect(farMost, `${kind} far`).toBeLessThanOrEqual(305);
-      expect(nearMost, `${kind} near`).toBeLessThanOrEqual(1600);
+      // Budget (cycle-p17-livelier-folk-and-beasts.md): far under 900 an animal, near under 5,000.
+      // Measured, the most of its poses: rabbit 832 / 4588, deer 834 (a buck) / 4868 (a spotted fawn),
+      // fox 876 / 4236, heron 849 / 4437 (in flight, the wings out).
+      expect(farMost, `${kind} far`).toBeLessThanOrEqual(900);
+      expect(nearMost, `${kind} near`).toBeLessThanOrEqual(5000);
       expect(nearMost).toBeGreaterThan(farMost * 2);
-      a.body.computeBoundingBox();
-      b.body.computeBoundingBox();
-      expect(Math.abs(b.body.boundingBox!.max.y - a.body.boundingBox!.max.y)).toBeLessThan(0.02);
+      // (Each is built at its coat's grain, wildFrame.ts: read at life size.)
+      const top = (g: BufferGeometry): number => {
+        g.computeBoundingBox();
+        return g.boundingBox!.max.y / ((g.userData.grain as number | undefined) ?? 1);
+      };
+      expect(Math.abs(top(b.body) - top(a.body)), kind).toBeLessThan(0.006);
     }
     expect(wildArt('starling', 'near')).toBe(wildArt('starling', 'far'));
   });
@@ -411,14 +437,14 @@ describe('the wildlife near make', () => {
       expect(deerGraze(deer.legs!, down, 2).miss, `graze ${down}`).toBeLessThan(0.002);
   });
 
-  it('every kind out at once takes at most 16 instanced draws at one make', () => {
+  it('every kind out at once takes at most 21 instanced draws at one make', () => {
     for (const level of ['far', 'near'] as const) {
       const geos = new Set<BufferGeometry>([wildArt('starling', level).body]);
       for (const fs of posed(level).values())
         for (const f of fs) for (let i = 0; i < f.n; i++) geos.add(f.geo[i]!);
-      // 16 at the far make; 19 near, where the deer's hind uppers and ears are parts of their own (limbs.ts,
-      // wildlife.ts). The fawn's spots and the buck's antlers are the far stick.
-      expect(geos.size, level).toBeLessThanOrEqual(level === 'far' ? 16 : 19);
+      // 18 at the far make; 21 near, where a deer's hind uppers and ears and a fox's shanks are parts of their own.
+      // One stick serves every kind that has any (a buck's antlers, a fawn's spots, a fox's and a heron's legs).
+      expect(geos.size, level).toBeLessThanOrEqual(level === 'far' ? 18 : 21);
     }
   });
 });

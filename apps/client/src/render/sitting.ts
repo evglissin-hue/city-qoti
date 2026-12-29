@@ -40,7 +40,7 @@ export const SEAT_PIECES: ReadonlyMap<string, { top: number; places: readonly Pl
   ['low-wall', { top: 0.19, places: along([0], 0, -1) }],
   ['millstone-bench', { top: 0.16, places: along([-0.1, 0.1], 0.03, -1) }],
   ['moon-bench', { top: 0.13, places: along([-0.09, 0.09], -0.01, -1) }],
-  ['picnic-blanket', { top: 0.01, places: [[-0.13, 0.16, 0, -1], [0.16, -0.03, 0, -1], [0.03, -0.2, 0, -1]] }],
+  ['picnic-blanket', { top: 0.036, places: [[-0.13, 0.16, 0, -1], [0.16, -0.03, 0, -1], [0.03, -0.2, 0, -1]] }],
   ['reading-nook', { top: 0.19, places: along([-0.18, 0.02], 0.05, -1) }],
   ['ring-bench', { top: 0.13, places: arc(0.3, 0, [0, Math.PI / 2, Math.PI, (Math.PI * 3) / 2], 1) }],
   ['settle', { top: 0.12, places: along([-0.085, 0.085], -0.01, -1) }],
@@ -62,6 +62,17 @@ export interface SitPlan {
 const ON_PIECE = 0.4;
 /** How far from a home's door a porch's sitter may be. */
 const ON_STEP = 1.3;
+
+/**
+ * Where one more sits than a piece has places for (folk walk to it at their own pace, so whoever has had the seat may
+ * still be on it as the next one comes): on the grass at the one end of it or the other, `n` counted from 0, never in
+ * somebody's lap.
+ */
+function besideIt(places: readonly Place[], n: number): Place {
+  const [, z, fx, fz] = places[0]!;
+  const end = Math.max(...places.map(([x]) => Math.abs(x)));
+  return [(n % 2 === 0 ? 1 : -1) * (end + 0.26 + 0.24 * Math.floor(n / 2)), z + fz * 0.1, fx, fz];
+}
 
 /** Every resident the sim has seated at `tick`, on their seat (into `out`, cleared first). */
 export function planSitting(m: Mirror, rows: ReadonlyMap<number, FrameRow>, out: Map<number, SitPlan>): void {
@@ -90,7 +101,8 @@ export function planSitting(m: Mirror, rows: ReadonlyMap<number, FrameRow>, out:
       const kit = SEAT_PIECES.get(piece.def)!;
       const k = atPiece.get(piece.id) ?? 0;
       atPiece.set(piece.id, k + 1);
-      const [lx, lz, fx, fz] = kit.places[k % kit.places.length]!;
+      const more = k - kit.places.length;
+      const [lx, lz, fx, fz] = more < 0 ? kit.places[k]! : besideIt(kit.places, more);
       const a = (-piece.rot * 2 * Math.PI) / DECOR_ROTATIONS;
       const c = Math.cos(a);
       const sn = Math.sin(a);
@@ -101,8 +113,8 @@ export function planSitting(m: Mirror, rows: ReadonlyMap<number, FrameRow>, out:
         x: x + lx * c + lz * sn,
         z: z - lx * sn + lz * c,
         heading: Math.atan2(fx * c + fz * sn, -fx * sn + fz * c),
-        lift: seatLift(kit.top),
-        on: piece.id,
+        lift: more < 0 ? seatLift(kit.top) : GROUND_LIFT,
+        on: more < 0 ? piece.id : 'ground',
       });
       continue;
     }

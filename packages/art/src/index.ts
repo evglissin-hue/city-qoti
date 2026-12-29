@@ -21,6 +21,7 @@ export {
   type Herb,
   type HerbId,
 } from './herbs';
+export { Making, type Steps } from './making';
 export { PLANTINGS, POT_LOOKS } from './kits/beds';
 export { CLIMB, CLIMB_SHAPES, IVY } from './kits/climbers';
 export { CLIPPED, CLIPPED_SHAPES } from './kits/clippedBox';
@@ -124,6 +125,7 @@ export type { AnchorPoint, AnchorRect, AnchorRun } from './kits/types';
 export type { AnimalKind } from './kits/types';
 export {
   animalArt,
+  animalMaking,
   standingAnimal,
   type AnimalArt,
   type AnimalGuise,
@@ -131,6 +133,8 @@ export {
 } from './kits/animals';
 export {
   fowlArt,
+  fowlMaking,
+  HEN_STRIDE,
   HEN_COATS,
   newFowlMatrices,
   newFowlPose,
@@ -143,11 +147,14 @@ export {
 export {
   DOG_VARIANTS,
   dogArt,
+  dogMaking,
   dogScale,
+  dogTrunk,
   newDogMatrices,
   poseDog,
   standingDog,
   wolfArt,
+  wolfMaking,
   wolfBody,
   wolfGeometry,
   WOLF_SCALE,
@@ -163,12 +170,19 @@ export {
   dogGaitFor,
   dogLookFor,
   dogRest,
+  dogScratch,
   dogShake,
   dogStretch,
   dogStride,
+  dogTurn,
+  dogWag,
+  mixDogLook,
   newDogLook,
+  newDogPose,
   type DogGait,
+  type DogLegs,
   type DogLook,
+  type DogPose,
   type DogRest,
 } from './dogMotion';
 export {
@@ -176,13 +190,42 @@ export {
   poseQuad,
   poseTail,
   quadLimbs,
+  wearMap,
   type LimbShape,
   type QuadLimbOptions,
   type QuadLimbs,
+  type Poll,
   type QuadMatrices,
 } from './kits/limbs';
 export {
+  clearFlex,
+  FLEX,
+  FLEX_ATTRIBUTES,
+  FLEX_SIZE,
+  flexAttributes,
+  flexMatrix,
+  flexPoint,
+  mixFlex,
+  MOVER,
+  neckRun,
+  newFlex,
+  patchFlex,
+  setBack,
+  setHide,
+  setJoint,
+  setLimb,
+  setNape,
+  setNeck,
+  setWhip,
+  setWings,
+  writeFlex,
+  type Flex,
+} from './flex';
+export { HIDE_MAPS, hideMap, patchCoat, PIED_HIDES } from './coatPaint';
+export {
+  bendBack,
   bodyToTravel,
+  levelHoof,
   mixQuadPose,
   newQuadPose,
   QUAD_GAITS,
@@ -203,9 +246,28 @@ export {
   type QuadLegs,
   type QuadPose,
   type QuadRestName,
+  type Tread,
   type QV,
   type Wave,
 } from './quadGait';
+export {
+  newFooting,
+  newStockLook,
+  newStockMatrices,
+  newStockMood,
+  poseFarmBeast,
+  stockCycles,
+  stockDown,
+  stockGait,
+  stockLook,
+  stockStep,
+  type Footing,
+  type StockKind,
+  type StockLook,
+  type StockMatrices,
+  type StockMood,
+  type StockStep,
+} from './stockMotion';
 export {
   CART_CANTER,
   CART_TROT_HZ,
@@ -219,11 +281,13 @@ export { ICICLE_GLOW, ICICLE_MAX, ICICLE_RANKS } from './kits/roofs';
 export {
   clockHandArt,
   flierArt,
+  flierMaking,
   KITE_COLORS,
   kiteArt,
   NEST_HEIGHT,
   NEST_RADIUS,
   storkArt,
+  storkMaking,
   storkNest,
   vaneArt,
   vanePost,
@@ -232,8 +296,9 @@ export {
   type StorkArt,
 } from './kits/birds';
 export { SPADE_TOP, spadeArt, WATERFOWL, waterfowlArt, type Waterfowl } from './kits/birdPaint';
-export { catCoat, catNear, catPose, type CatPose } from './kits/cats';
-export { FLYERS, flyerParts, swimmerParts, SWIMMERS } from './kits/smallOnes';
+export { beatWings, WING_STYLES, type Winged, type WingStyle } from './birdMotion';
+export { catArt, catCoat, catMaking, catNear, catPose, type CatArt, type CatPose } from './kits/cats';
+export { flyerMaking, FLYERS, flyerParts, swimmerMaking, swimmerParts, SWIMMERS } from './kits/smallOnes';
 export {
   DEER,
   FOX,
@@ -242,7 +307,7 @@ export {
   RABBIT_COATS,
   WILD_KINDS,
   wildArt,
-  wildEar,
+  wildMaking,
   wildStick,
   type WildArt,
   type WildKind,
@@ -250,12 +315,22 @@ export {
 } from './kits/wildlife';
 export {
   blendRabbit,
-  DEER_GRAZE,
   buckAntlers,
+  carry,
+  DEER_BOUND,
+  DEER_CARRIAGE,
+  DEER_TROT,
+  DEER_WALK,
+  deerBound,
   deerCoat,
   deerGraze,
+  FOX_TROT,
+  FOX_WALK,
+  foxCarries,
+  foxGo,
   foxPaw,
   foxPounce,
+  foxPounceLook,
   heronFly,
   heronStalk,
   heronStand,
@@ -266,14 +341,20 @@ export {
   newRabbitPose,
   newWildFrame,
   poseDeer,
-  poseStock,
-  poseWhole,
+  BADGER_WALK,
+  poseBadger,
+  poseHedgehog,
+  poseOtterFloat,
+  poseOtterSwim,
+  poseSquirrelGoing,
+  poseSquirrelSat,
   poseFox,
   poseHeron,
   poseRabbit,
   rabbitHop,
   rabbitMiss,
   rabbitRest,
+  type BadgerLook,
   type DeerLook,
   type FoxLook,
   type HeronPose,
@@ -399,6 +480,14 @@ export {
   type PersonLook,
 } from './kits/people';
 export {
+  packShape,
+  PLAIN_SHAPE,
+  FIGURE_SHAPE,
+  shapePoint,
+  unpackShape,
+  type FigureShape,
+} from './figureShape';
+export {
   bodyGeometry,
   CARRY_AT,
   CARRY_SCALE,
@@ -415,6 +504,7 @@ export {
   headGeometry,
   headMatrix,
   headSwitches,
+  headTint,
   isSpecies,
   longHair,
   POLE_CARRY,
@@ -491,6 +581,7 @@ export {
   KIT_PATTERN_LOCAL,
   kitSurfaceUniforms,
   HOLD_UP,
+  partnerHand,
   MOTION,
   packFur,
   packFurPair,
@@ -513,7 +604,21 @@ export {
   residentSnowFactor,
 } from './materials';
 export { DRESS, GLAZE, isPaneCode, paneCode, readPane, type PaneLook } from './panes';
-export { HOLD_PAPER, packGaitAux, SIT_GROUND, STAND, WALK_HELD, type StandAct } from './materials';
+export {
+  DANCE,
+  HOLD_PAPER,
+  MANNER,
+  packGaitAux,
+  packPosture,
+  SEATED,
+  SEATED_LOW,
+  SIT_GROUND,
+  STAND,
+  WALK_HELD,
+  type Manner,
+  type Seated,
+  type StandAct,
+} from './materials';
 export { GREET, SIT_MOUTH, SLEEP } from './materials';
 export {
   armRest,
@@ -529,7 +634,17 @@ export {
   type TaskKind,
 } from './tasks';
 export { HAND_PROPS, handPropTool, TOOL_GRIPS, type HandPropKind } from './kits/handProps';
-export { FIDDLE_CHIN, HELD, type HeldPose } from './armPoses';
+export {
+  FIDDLE_CHIN,
+  GESTURE,
+  GESTURE_LEFT,
+  HELD,
+  IN_POCKET,
+  SAID,
+  type Gesture,
+  type HeldPose,
+} from './armPoses';
+export { WAY, WAY_IDS, WAYS, wayShape, type Way, type WayShape } from './ways';
 export {
   type ArmPose,
   legBack,
@@ -545,6 +660,7 @@ export {
   walkBody,
   walkCycle,
   walkDuty,
+  walkHips,
   walkLeg,
   walkLegs,
   walkRun,
@@ -603,6 +719,7 @@ export {
   festoonPosts,
   garlandRun,
   lanternPole,
+  MAYPOLE,
   maypole,
   pumpkin,
   sheaf,

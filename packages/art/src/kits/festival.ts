@@ -632,17 +632,27 @@ export function bandProps(s: ShapeBuilder, spots: readonly (readonly [number, nu
   });
 }
 
-/** A maypole: a tall pole, a wreath at the top and eight ribbons streaming down to the ground. */
-export function maypole(s: ShapeBuilder, rnd: () => number): void {
-  const H = 1.5;
+/** The maypole's height, how thick it is at the top (tiles), and its ribbons' colors. */
+export const MAYPOLE = {
+  height: 1.5,
+  thick: 0.026,
+  ribbons: [0xe9707a, 0xf3d35b, 0x8fb8d9, 0x9cc38a, 0xf4ecdd, 0xd99a5e, 0xc8b0f0, 0xf2b8c6],
+} as const;
+
+/**
+ * A maypole: a tall pole, a wreath at the top and eight ribbons streaming down to the ground; without them (`danced`)
+ * while people have them in their hands and the festival effects draw them.
+ */
+export function maypole(s: ShapeBuilder, rnd: () => number, danced = false): void {
+  const H = MAYPOLE.height;
   s.surface(SURFACE.timber);
-  s.cylinder(0, 0, 0.04, 0.026, 0, H, vary(palette.wood, rnd, 0.3), 8);
+  s.cylinder(0, 0, 0.04, MAYPOLE.thick, 0, H, vary(palette.wood, rnd, 0.3), 8);
   s.surface(SURFACE.leaf);
   s.blob(0, H, 0, 0.1, 0.05, 0.1, palette.leaf, 0);
   s.surface(SURFACE.plain);
-  const colors = [0xe9707a, 0xf3d35b, 0x8fb8d9, 0x9cc38a, 0xf4ecdd, 0xd99a5e, 0xc8b0f0, 0xf2b8c6];
-  colors.forEach((hex, i) => {
-    const a = (i / colors.length) * Math.PI * 2;
+  if (danced) return;
+  MAYPOLE.ribbons.forEach((hex, i) => {
+    const a = (i / MAYPOLE.ribbons.length) * Math.PI * 2;
     // Each ribbon hangs from the wreath, slightly bowed outward, to a stake.
     const p: V3[] = [];
     for (let k = 0; k <= 6; k++) {

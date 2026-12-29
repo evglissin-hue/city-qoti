@@ -48,6 +48,12 @@ export const NOISE_LAYER = 19;
  */
 export const WARM_SURFACE = 31;
 /**
+ * What a beast wears (coatPaint.ts), each a warm mark of its own: hair lying down (a leg, a face), hair lying back
+ * (a flank), wool, feathers, long fur, and bare (a nose, a hoof, a horn, an eye). Marks, not rows of the table.
+ */
+export const COAT = { hide: 26, hair: 27, fleece: 28, feather: 29, fur: 30, warm: WARM_SURFACE } as const;
+export type CoatKind = keyof typeof COAT;
+/**
  * A weathered wall's or roof's face has its age over its surface's id (weathering.ts): this much for each step, 1
  * settled and 2 old. Over every id and every leaf card (32 to 63), and three steps of it still fit a byte.
  */
@@ -57,7 +63,7 @@ export const NOISE_SCALE = 64;
 /**
  * The layers a surface id indexes, the noise layer's slot included (ids 0 to 18, the noise
  * layer 19, ids 20 to 25). The surface table's uniforms in the kit material have this many rows.
- * Ids up to 31 are free; 32 and up are leaf cards (leafCard.ts).
+ * Ids 26 to 31 are the beasts' coats (`COAT`); 32 and up are leaf cards (leafCard.ts).
  */
 export const SURFACE_LAYERS = 26;
 /**
