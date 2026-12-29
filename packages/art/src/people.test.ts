@@ -798,6 +798,12 @@ describe('the wardrobe on the new body', () => {
       }
     }
     for (const kind of ['bow', 'crown', 'goggles', 'hood'] as const) expect(ridesHead(kind)).toBe(true);
+    // Every part of it: a brim left on the trunk stays behind when its wearer leans back or nods.
+    for (const kind of EXTRA_KINDS.filter(ridesHead))
+      for (const level of ['near', 'full', 'simple'] as const) {
+        const rig = extraGeometry(kind, level).getAttribute('rig');
+        for (let i = 0; i < rig.count; i++) expect(rigGroup(rig.getX(i)), `${kind} ${level}`).toBe(RIG.head);
+      }
     for (const kind of ['apron', 'kerchief', 'scarf', 'sling', 'satchel', 'coat'] as const)
       expect(ridesHead(kind)).toBe(false);
   });

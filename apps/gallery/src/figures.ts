@@ -188,7 +188,7 @@ export function makeFigure(
 //   &sheet=motions &list=hop,hammer,dig,stir,sweep,dance,talk,wave,sit,paper,pipe,clap (four frames each)
 //   &sheet=spine   P11C: the spine's part in each motion: the bare figure in each, from the side and
 //                  from in front (&list= the motions, as for &sheet=motions; two frames each)
-//   &views=side,quarter,front,above,back  the rows of a walk or stand sheet; &zoom=0.6 nearer
+//   &views=side,quarter,front,above,back  the rows of a walk or stand sheet; &zoom=0.6 nearer, &high=0.15 looking at that height
 //   &sheet=play    moving pictures (`&clip=1`, clip.ts): everyone in `&cast=0,1,4` (of the people sheet's
 //                  twelve, dressed) doing each of `&list=walk,stand,talk,sweep`, a cell each and view
 //   &sheet=talk    two of `&cast=0,1` and so on in each cell, one with the word and the other listening (`&clip=1`)
@@ -1179,7 +1179,7 @@ export function buildMotionPage(
         }
         setTime(s.time);
         const v = c.view;
-        const ty = 0.235;
+        const ty = Number(q.get('high') ?? 0.235);
         const dist = v.dist * zoom;
         const flat = Math.cos(v.pitch) * dist;
         const cx = c.at?.x ?? s.x;

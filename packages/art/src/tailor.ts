@@ -9,7 +9,7 @@
 // color with cream in it. A line is never finer than a pixel: as the eye draws off, the finest go first.
 import { FACE_FRAGMENT } from './facePaint';
 import { FINGERS, fingerJoints, HAND } from './hands';
-import { FOLD, HEM } from './hem';
+import { FOLD_GLSL, HEM } from './hem';
 import { FIGURE, HEAD_CZ } from './rig';
 
 const f = (v: number): string => v.toFixed(5);
@@ -64,6 +64,7 @@ export const TAILOR_FRAGMENT = /* glsl */ `
 varying vec4 vQRest;
 float qSeam(float d, float w, float px) { return 1.0 - smoothstep(w, w + px, abs(d)); }
 float qFold(float d, float w) { d /= w; return exp(-d * d); }
+${FOLD_GLSL}
 ${FACE_FRAGMENT}
 float qTHash(float a) { return fract(sin(a * 91.17) * 43758.5453); }
 float qTNoise(float x) { float i = floor(x); float t = x - i; return mix(qTHash(i), qTHash(i + 1.0), t * t * (3.0 - 2.0 * t)); }
@@ -270,14 +271,12 @@ vec3 qTailor(vec3 c) {
     float a = atan(p.x, p.z);
     float u = (${f(FIGURE.hipY + 0.012)} - p.y) / ${f(FIGURE.hipY + 0.012 - HEM.foot)};
     if (made < 0.5) {
-      float v = (a + ${f(FOLD.two)} * sin(2.0 * a + ${f(FOLD.twoAt)}) + ${f(FOLD.three)} * sin(3.0 * a + ${f(FOLD.threeAt)})) * ${f(FOLD.n)};
-      float from = 0.12 + 0.3 * (0.5 + 0.5 * sin(floor(v / 6.28318 + 0.5) * 2.4 + 0.7));
-      float much = smoothstep(from, from + 0.62, u);
-      float c1 = cos(v + 0.25 * sin(p.y * 90.0 + a * 3.0));
+      vec2 fold = qFoldAt(a, u);
+      float much = fold.y;
+      float c1 = cos(fold.x + 0.25 * sin(p.y * 90.0 + a * 3.0));
       s += much * smoothstep(0.1, -1.0, c1) * 0.5;
       h += much * smoothstep(0.35, 1.0, c1) * 0.34;
-      // (A fold's far flank turns from the eye, but it is no edge of hers: the pen is lifted there.)
-      qFaceInk *= 1.0 - smoothstep(0.02, 0.3, much) * smoothstep(0.9, 0.35, c1);
+      qFaceInk *= qFoldPen(c1, much);
       // The gathers under the band, and small folds that die before the knee.
       float g = qTNoise(a * 17.0 + 5.0 + p.y * 30.0);
       float drop = 0.012 + 0.03 * qTNoise(a * 9.0 + 2.0);

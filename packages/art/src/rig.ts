@@ -73,6 +73,7 @@ export const RIG = {
   /**
    * Below the ankle (the shoe): bends about the ankle, then follows its shin about the knee and
    * its leg about the hip, so a foot can lie level under a leaning shin and roll from heel to toe.
+   * A value a quarter below (`SHOE_COLLAR`) takes half of the ankle's bend.
    */
   shoeL: 17,
   shoeR: 18,
@@ -251,6 +252,8 @@ export function limbShare(value: number): number {
   const g = rigGroup(value);
   return g >= RIG.armL && g <= RIG.legR ? 1 - (g - value) / LIMB_SPAN : 1;
 }
+/** Taken off a shoe's value for its collar: that goes halfway between the foot and the shin. */
+export const SHOE_COLLAR = 0.25;
 /** The middle of the left palm as the arm hangs (the right is its mirror): where a hand holds a thing. */
 export const PALM_L: V3 = [FIGURE.palmX, FIGURE.palm, 0.0015];
 export const PALM_R: V3 = [-FIGURE.palmX, FIGURE.palm, 0.0015];
@@ -702,7 +705,7 @@ export class RigBuilder {
     const cx = o.cx ?? 0;
     const cz = o.cz ?? 0;
     const phase = o.phase ?? 0;
-    const rig = o.rig ?? RIG.none;
+    const rig = o.rig ?? this.baseRig;
     const key = (p: V3): string => `${p[0].toFixed(5)},${p[1].toFixed(5)},${p[2].toFixed(5)}`;
     const grid: V3[][] = rows.map((r, i) =>
       Array.from({ length: seg }, (_, j) => {

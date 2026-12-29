@@ -213,7 +213,8 @@ export function headSwitches(beard: Beard, bald: boolean, woman = false, hatted 
 
 /** `headSwitches` for a look as it is dressed. */
 export function headTint(look: Pick<ResidentLook, 'bald' | 'beard' | 'extras' | 'woman'>): V3 {
-  const hatted = look.extras.some((e) => e.kind.startsWith('hat:') || e.kind === 'hood');
+  // (A hood has room for hair as it is, and shows the front of it.)
+  const hatted = look.extras.some((e) => e.kind.startsWith('hat:'));
   return headSwitches(look.beard, look.bald, look.woman, hatted);
 }
 
@@ -680,7 +681,9 @@ export function wearCoat(look: ResidentLook, color: number): void {
   look.cloth = color;
   look.sleeves = true;
   look.vest = false;
-  look.extras = look.extras.filter((e) => e.kind !== 'overalls');
+  // (Taken off the list as it is: whoever dresses them is still adding to it.)
+  const bib = look.extras.findIndex((e) => e.kind === 'overalls');
+  if (bib >= 0) look.extras.splice(bib, 1);
   look.extras.push({ kind: 'coat', color });
 }
 

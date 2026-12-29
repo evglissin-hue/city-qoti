@@ -339,11 +339,12 @@ function apron(b: RigBuilder): void {
       () => cloth,
     );
   const waist = 0.1704;
+  // (Its last row on the trunk is over the crease of a sitter's skirt, and the first that is laid with it at once below.)
   const rows = near
-    ? [waist, 0.1662, 0.1605, 0.1505, 0.139, 0.126, 0.112, 0.099, 0.086, APRON_HEM + 0.0035, APRON_HEM]
+    ? [waist, 0.1662, 0.1605, 0.1538, 0.149, 0.139, 0.126, 0.112, 0.099, 0.086, APRON_HEM + 0.0035, APRON_HEM]
     : far
       ? [waist, 0.158, 0.126, APRON_HEM]
-      : [waist, 0.1662, 0.1505, 0.13, 0.108, 0.086, APRON_HEM];
+      : [waist, 0.1662, 0.1535, 0.13, 0.108, 0.086, APRON_HEM];
   const cols = near ? 12 : far ? 4 : 6;
   // How far it stands off whatever is under it: over a coat's skirts, who wears both.
   const off = (y: number): number => 0.0026 + 0.003 * ease(0.168, 0.12, y);
@@ -900,16 +901,18 @@ function hood(b: RigBuilder): void {
         b.quad(p, q, r, t, near && j === 0 ? shaded(cloth, 0.92) : cloth, out);
       }
     b.shadeAs(null);
-    // Its inside, from the edge about the face to as deep as one sees past a cheek, in its own shade.
-    if (!far)
-      for (let k = 0; k < rows.length - 1; k++) {
-        const inner = (i: number): V3 => {
-          const p = at(0.42, i);
-          return [p[0] * 0.95, p[1] - 0.0012, p[2]];
-        };
-        const [p, q] = [grid[k]![0]!, grid[k + 1]![0]!];
-        b.quad(p, q, inner(k + 1), inner(k), shaded(cloth, 0.4), [-p[0] - q[0], 0.496 - p[1] - q[1], 0]);
-      }
+    // Its inside, all the way back (past a cheek one sees right into it), in its own shade: deeper the further in.
+    if (!far) {
+      const inner = grid.map((line) =>
+        line.map((p, j): V3 => (j === 0 ? p : [p[0] * 0.95, p[1] - 0.0012, p[2] + 0.001 * cols[j]!])),
+      );
+      for (let k = 0; k < rows.length - 1; k++)
+        for (let j = 0; j < cols.length - 1; j++) {
+          const [p, q, r, t] = [inner[k]![j]!, inner[k]![j + 1]!, inner[k + 1]![j + 1]!, inner[k + 1]![j]!];
+          const into: V3 = [-p[0] - r[0], 0.25 - (p[1] + r[1]) / 2, -p[2] - r[2]];
+          b.quad(p, q, r, t, shaded(cloth, 0.46 - 0.16 * cols[j]!), into);
+        }
+    }
   }
   // What is left of it lies round the neck.
   wound(

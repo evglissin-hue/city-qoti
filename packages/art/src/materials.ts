@@ -41,7 +41,7 @@ import {
 } from './rig';
 import { GESTURE_LEFT, HELD, IN_POCKET, PROPPED, SAID, SEAT_SINK, SEATS, type HeldPose } from './armPoses';
 import { FIGURE_SHAPE, shapeGlsl } from './figureShape';
-import { HEM, hemGlsl, SKIRT_BAND } from './hem';
+import { FOLD_GLSL, HEM, hemGlsl, SKIRT_BAND } from './hem';
 import { handGlsl } from './hands';
 import { expressionGlsl } from './expressions';
 import { FACE_MOVE, HATTED } from './facePaint';
@@ -449,7 +449,7 @@ export const FIGURE_INK = { value: 1 };
  * there was of it. By day a figure can also take a little more light than the lane (`lift`), as a
  * painter would give it.
  */
-const figureEdge = (lift: number): string => /* glsl */ `
+const figureEdge = (lift: number, pen = ''): string => /* glsl */ `
 {
   vec3 qToEye = cameraPosition - vQWPos;
   float qFacing = abs(dot(normalize(vQWNor), normalize(qToEye)));
@@ -468,18 +468,19 @@ const figureEdge = (lift: number): string => /* glsl */ `
   // A face some steps off keeps its outline, without a line under every rise of it (facePaint.ts).
   qInk *= qFaceInk;
 #endif
+  ${pen}
   outgoingLight = mix(outgoingLight, outgoingLight * vec3(0.16, 0.12, 0.2), qInk);
 }`;
 
 /**
  * Gives a kit shader (patched with a lamp first: it needs `vQWNor`, `vQWPos` and `uLampNight`) the ink
- * edge of a moving figure, and `lift` more light by day.
+ * edge of a moving figure, and `lift` more light by day. `pen` is a line of GLSL that may press `qInk` lighter.
  */
-export function patchFigureEdge(shader: WebGLProgramParametersWithUniforms, lift = 1): void {
+export function patchFigureEdge(shader: WebGLProgramParametersWithUniforms, lift = 1, pen = ''): void {
   shader.uniforms.uFigureInk = FIGURE_INK;
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\nuniform float uFigureInk;')
-    .replace('#include <opaque_fragment>', `${figureEdge(lift)}\n#include <opaque_fragment>`);
+    .replace('#include <opaque_fragment>', `${figureEdge(lift, pen)}\n#include <opaque_fragment>`);
 }
 
 interface ResidentBinding {
@@ -546,7 +547,8 @@ export function createResidentMaterial(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>\n${RESIDENT_RIM_FRAGMENT}`,
       );
-      patchFigureEdge(shader, FIGURE_LIFT);
+      // (The near level's painter says where the pen is lifted; the others carry it in the color's fourth number.)
+      patchFigureEdge(shader, FIGURE_LIFT, near ? '' : 'qInk *= vColor.a;');
     }
   };
   m.customProgramCacheKey = () => {
@@ -747,10 +749,12 @@ float qJw;
 float qBend;
 // The ankles' flex in radians (0 the foot square to the shin, positive the toe down); qRigSetup
 // sets the one on this vertex's side. qFoot is 1 on a vertex of a foot, qFootBend its turn about its
-// ankle (qAnkleP), which it takes before the knee's and the hip's.
+// ankle (qAnkleP), which it takes before the knee's and the hip's; qFootShare how much of the foot's own turn it takes
+// (a shoe's collar half, and so the stocking in it, for the shin goes one way out of it and the foot the other).
 float qAnkleL;
 float qAnkleR;
 float qFoot;
+float qFootShare;
 float qFootBend;
 // The toes' turn out about the ankle's upright, before the foot rolls (positive to the figure's left).
 float qFootTurn;
@@ -857,7 +861,10 @@ vec4 qMannerArm(float m, float side) {
 float qBeat;
 // Cloth that hangs from the waist: whether this vertex is of it, and where it has been laid (hem.ts).
 float qHemOn;
-${hemGlsl()}// What a figure's motion does to a vertex of a rig group. (A vertex of a hem asks for both legs first, so it is told the
+${hemGlsl()}
+#ifndef Q_RESIDENT_NEAR
+${FOLD_GLSL}
+#endif// What a figure's motion does to a vertex of a rig group. (A vertex of a hem asks for both legs first, so it is told the
 // group instead of reading its own: \`qRigSetup\`, below.)
 void qRigSetAs(float rig) {
   qPivot = vec3(0.0); qShift = vec3(0.0); qBody = vec3(0.0); qAx = 0.0; qAy = 0.0; qAz = 0.0; qHx = 0.0; qHy = 0.0; qHz = 0.0; qHb = 0.0;
@@ -882,6 +889,11 @@ void qRigSetAs(float rig) {
   } else if (qr > 0.5 && qr < 4.5) qLs = 1.0 - (qr - rig) / ${gl(LIMB_SPAN)};
   if (qg > 0.5 && qg < 2.5) qArmy = 1.0;
   else if (qg > 2.5 && qg < 4.5) qLeggy = 1.0;
+  qFootShare = qFoot > 0.5 ? 1.0 - 2.0 * (qr - rig) : 0.0;
+  if (qStockinged(qLeggy)) {
+    qFootShare = 0.5 - 0.5 * smoothstep(0.0195, 0.0275, position.y);
+    qFoot = qFootShare > 0.0 ? 1.0 : 0.0;
+  }
   // The vertex's share of the spine (spineShare in rig.ts).
   if (qr < 0.5 || (qr > 5.5 && qr < 6.5)) {
     qTrunk = 1.0;
@@ -986,6 +998,7 @@ void qRigSetAs(float rig) {
   // whole pose is eased from an ordinary stand (gIn), so nobody is one thing in one picture and another in the next.
   bool ring = dance && kind > 0.5 && kind < 1.5;
   float gIn = walk || atEase || ring ? 1.0 : gLive;
+  if (sit) qShSeat = gIn;
   // At work a figure bends at the hips, not at the ankles. wLean is the lean the client gives
   // the whole body for this kind of work (WORK_LEAN in walk.ts: one table writes these lines and
   // the client's poseBody reads it, by the same clock and seed); qBody carries the whole figure
@@ -1851,8 +1864,9 @@ void qRigSetAs(float rig) {
     }
     if (side > 0.0) { qKneeL = knee; qAnkleL = ankle; } else { qKneeR = knee; qAnkleR = ankle; }
     if (qFoot > 0.5) {
-      qFootBend = ankle;
-      qShift += vec3(0.0, roll);
+      qFootBend = ankle * qFootShare;
+      qFootTurn *= qFootShare;
+      qShift += vec3(0.0, roll * qFootShare);
     }
     qPivot.x += side * qShapeLeg();
     qAnkleP.x += side * qShapeLeg();
@@ -1881,12 +1895,17 @@ void qRigSetAs(float rig) {
       qHemThick = (1.0 + ${gl(FIGURE_SHAPE.legThick)} * qSh.w + 0.06 * qSh.z) * (qShSkirt > 0.5 ? ${gl(HEM.stocking)} : 1.0);
       if (!qShOn) qHemThick = 1.0;
       qHemFull = qShSkirt > 0.5 ? 0.24 * (fract(seed * 0.618) - 0.42) : 0.0;
+#ifdef Q_RESIDENT_NEAR
+      qHemOver = ${gl(HEM.over.near)};
+#else
+      qHemOver = ${gl(HEM.over.full)};
+#endif
       qHemSway = vec4(wind * 0.06, 0.0, wind * 0.7, 0.0);
       qHemWay = vec4(0.0, 0.0, -1.0, 0.0);
       if (walk) {
         qHemSway += qHemWalk(ph, gAmp, gRun, gDamp);
         qHemWay.w = gSwing * abs(sin(ph - 0.75));
-      } else if (sit) qHemWay = vec4(1.0, 0.0, sitLow ? ${gl(HEM.ground)} - qBody.y : -1.0, 0.0);
+      } else if (sit) qHemWay = vec4(sitLow && ph > 1.5 ? 3.0 : 1.0, 0.0, sitLow ? ${gl(HEM.ground)} - qBody.y : -1.0, 0.0);
       else if (sleep) qHemWay.x = 2.0;
       else if (work || task) {
         // Bowed, it hangs from the hips and not from the back; the stroke stirs it.
@@ -1989,6 +2008,8 @@ vec3 qHemN(vec3 n) {
   vec3 r = position + b * 0.0008;
   vec3 o = qHemLaid(qShapeAt(position, 0.0, 0.0, 1.0), position);
   vec3 m = cross(qHemLaid(qShapeAt(q, 0.0, 0.0, 1.0), q) - o, qHemLaid(qShapeAt(r, 0.0, 0.0, 1.0), r) - o);
+  // (Spread on the grass its face is up, whatever a fold does there.)
+  if (qHemWay.x > 2.5 && dot(m, vec3(0.3 * n.x, 1.0, 0.3 * n.z)) < 0.0) m = -m;
   return dot(m, m) > 1e-20 ? normalize(m) : n;
 }
 vec3 qRigPoint(vec3 p) {
@@ -2010,6 +2031,8 @@ vec3 qRigPoint(vec3 p) {
     else if (hs.y > 1.22) p = qChildFace(p, smoothstep(1.22, 1.29, hs.y));
 #endif
   }
+  // (Under a skirt's band there is no belt to be seen: it is drawn in out of sight.)
+  if (qTrunk > 0.5 && qShSkirt > 0.5 && paint < 0.5 && rig < 0.05 && p.y > 0.153 && p.y < 0.1692) p.xz *= 0.78;
   if (qHb < 0.5) p = qShapeAt(p, qArmy, qLeggy, qLs);
   if (qHemOn > 0.5) p = qHemLaid(p, position);
   if (qArmy > 0.5 && qJw > 0.99) p = qHand(p, position.y);
@@ -2017,7 +2040,11 @@ vec3 qRigPoint(vec3 p) {
   if (qJw > 0.0) p = qBendX(p - qJoint, qBend) + qJoint;
   p = qRot(p - qPivot) + qPivot + qShift;
   if (qArmy > 0.5 && qLs < 1.0) p.y += qShapeRise(qAx / qLs, qAz / qLs, qLs);
-  if (qHb > 0.5) p = qHead(p - ${P_NECK}) + ${P_NECK};
+  if (qHb > 0.5) {
+    // (A hat is scaled about its seat by its instance: it turns as it will be, so it keeps its place on the head.)
+    vec3 H = iFur.z > 1.5 ? qUnpackScale(iFur.w) : vec3(1.0);
+    p = (qHead(H * (p - ${P_SEAT}) + ${P_SEAT} - ${P_NECK}) + ${P_NECK} - ${P_SEAT}) / H + ${P_SEAT};
+  }
   // The breath: the chest swells forward from the back and rises, and carries the neck and the
   // head up with it; what is worn close on the chest goes with it, what is held out before it does not.
   if (qBreath > 0.0) {
@@ -2091,6 +2118,14 @@ const RESIDENT_COLOR_VERTEX = /* glsl */ `
     float qHair = floor(qTintB / 4096.0);
     vColor.rgb *= qFurHalf(paint < 9.5 ? qHair : qTintB - qHair * 4096.0);
   }
+#ifndef Q_RESIDENT_NEAR
+  // The pen is lifted in a skirt's folds, and off cloth that is spread on the grass.
+  if (rig > 5.5 && rig < ${gl(RIG.tail + 0.05)} && position.y < ${gl(HEM_LINE)}) {
+    vec2 qPleat = qFoldAt(atan(position.x, position.z), (${gl(FIGURE.hipY + 0.012)} - position.y) / ${gl(FIGURE.hipY + 0.012 - HEM.foot)});
+    vColor.a = qFoldPen(cos(qPleat.x), qPleat.y);
+  }
+  if (qHemOn > 0.5 && qHemWay.x > 2.5) vColor.a *= 0.25;
+#endif
   // Some skirts have a band at the foot, dark or pale (SKIRT_BAND in hem.ts).
   if (rig > ${gl(RIG.tail + SKIRT_BAND / 2)} && rig < ${gl(RIG.tail + SKIRT_BAND * 1.5)}) {
     float qBand = fract(iMotion.z * 0.3771 + 0.13);

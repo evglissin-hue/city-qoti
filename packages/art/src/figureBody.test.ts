@@ -15,6 +15,7 @@ import {
 import type { V3 } from './geometry';
 import { type GlslProgram, runGlsl, vertexProgram } from './glslRun';
 import { handAxes, handGlsl, handPoint } from './hands';
+import { SEAT_SINK } from './armPoses';
 import { bodyGeometry, trunkLift } from './kits/residents';
 import { createResidentMaterial, MOTION, SIT_GROUND, STAND } from './materials';
 import { FIGURE, GROW, limbShare, limbValue, PALM_L, RIG, rigGroup, rigidLimb, type Rig } from './rig';
@@ -191,9 +192,9 @@ describe('the skin in motion', () => {
           const [a, b] = [f[k]!, f[(k + 1) % 3]!];
           most = Math.max(most, long(at[a]!, at[b]!) - long(m.places[a]!.p, m.places[b]!.p));
         }
-      // Measured: 0.0008 standing, 0.003 walking, 0.0126 with both arms over the head, 0.0191 round the seat of
-      // somebody sat on the ground.
-      expect(most, o.name).toBeLessThan(o.kind === SIT_GROUND ? 0.0195 : 0.0135);
+      // Measured: 0.0008 standing, 0.003 walking, 0.0126 with both arms over the head, 0.0223 round the seat of
+      // somebody who hugs their knees on the ground.
+      expect(most, o.name).toBeLessThan(o.kind === SIT_GROUND ? 0.0228 : 0.0135);
     }
   });
 
@@ -205,12 +206,20 @@ describe('the skin in motion', () => {
       const edge = m.places.filter((v) => Math.abs(v.p[1] - 0.2162) < 1e-6 && Math.abs(v.p[0]) > 0.0255);
       expect(edge.length).toBe(near ? 6 : 2);
       for (const o of MOTIONS.filter((v) => ['a stretch', 'cheering'].includes(v.name))) {
-        // (Front and back together: the back leans a little one way or the other.)
-        const up = edge.map((v) => pose(v.p, v.rigs[0]!, o)[1] - pose(v.p, v.rigs[0]!, MOTIONS[0]!)[1]);
-        const mean = up.reduce((a, b) => a + b, 0) / up.length;
-        // Measured: up by 0.0025 in a stretch and level in a cheer, which stoops. Turned about the joint alone the
-        // edge went down by 0.0037 and 0.0046.
-        expect(mean, `${near} ${o.name}`).toBeGreaterThan(0);
+        // (Front and back together: the back leans a little one way or the other. And against the foot of the neck,
+        // which goes down with the whole trunk when its owner stoops or crouches.)
+        const trunk = m.places.filter((v) => rigGroup(v.rigs[0]!) === RIG.none && v.p[1] < 0.2235);
+        const top = Math.max(...trunk.map((v) => v.p[1]));
+        const neck = trunk.filter((v) => v.p[1] > top - 0.0004);
+        const rise = (at: readonly { p: V3; rigs: readonly number[] }[]): number =>
+          at.reduce(
+            (sum, v) => sum + pose(v.p, v.rigs[0]!, o)[1] - pose(v.p, v.rigs[0]!, MOTIONS[0]!)[1],
+            0,
+          ) / at.length;
+        const mean = rise(edge) - rise(neck);
+        // Measured: up by 0.003 in a stretch and level in a cheer. Turned about the joint alone the edge went down by
+        // 0.0037 and 0.0046.
+        expect(mean, `${near} ${o.name}`).toBeGreaterThan(-0.0006);
       }
     }
     expect(shoulderRise(0, 2.5, 1)).toBe(0);
@@ -230,9 +239,11 @@ describe('the skin in motion', () => {
         )
         .map((v) => pose(v.p, v.rigs[0]!, o));
       const low = Math.min(...seat.map((p) => p[1]));
-      // (The client sets a sitter down 0.117 on the ground and 0.125 on a bench: SEAT_DROP in its gait.ts.)
-      expect(low, `kind ${kind}`).toBeGreaterThan(0.1125);
-      expect(low, `kind ${kind}`).toBeLessThan(0.121);
+      // (The client sets a sitter down 0.117 on the ground and 0.125 on a bench: SEAT_DROP in its gait.ts. On the grass
+      // the rig sinks them by SEAT_SINK more, as whoever sits on something soft does.)
+      const sunk = kind === SIT_GROUND ? SEAT_SINK : 0;
+      expect(low + sunk, `kind ${kind}`).toBeGreaterThan(0.1125);
+      expect(low + sunk, `kind ${kind}`).toBeLessThan(0.121);
       // Its lowest is under the hips, and it rises behind: at the back of it the seat is well off the ground.
       const behind = Math.min(...seat.filter((p) => p[2] < -0.014).map((p) => p[1]));
       expect(behind - low, `kind ${kind}`).toBeGreaterThan(0.004);

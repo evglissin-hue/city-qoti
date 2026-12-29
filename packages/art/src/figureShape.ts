@@ -99,6 +99,10 @@ export const FIGURE_SHAPE = {
   seat: 0.17,
   hem: 0.45,
   leg: 0.0014,
+  /** Sat on, the hips spread: from `sat[1]` down to the full of it at `sat[0]`, wider and deeper. */
+  sat: [0.13, 0.158],
+  satWide: 0.17,
+  satDeep: 0.06,
   /** Limbs: how much thicker an arm, a leg, a hand and a shoe. */
   armThick: 0.17,
   legThick: 0.13,
@@ -145,10 +149,13 @@ const bell = (d: number): number => Math.exp(-d * d);
 export function stockingRing(y: number): [number, number, number] {
   const thigh = smooth(0.08, 0.122, y);
   const calf = smooth(0.022, 0.05, y);
+  // (Below the shoe's collar it is well inside it.)
+  const ankle = 0.74 + 0.26 * smooth(0.021, 0.0285, y);
   return [
-    0.0048 + 0.003 * calf + 0.003 * thigh,
-    0.005 + 0.0028 * smooth(0.022, 0.06, y) + 0.0009 * bell((y - 0.075) / 0.01) + 0.0028 * thigh,
-    0.006 + 0.0044 * calf - 0.0024 * smooth(0.056, 0.076, y) + 0.0038 * thigh,
+    (0.0048 + 0.003 * calf + 0.003 * thigh) * ankle,
+    (0.005 + 0.0028 * smooth(0.022, 0.06, y) + 0.0009 * bell((y - 0.075) / 0.01) + 0.0028 * thigh) * ankle,
+    (0.006 + 0.0044 * calf - 0.0024 * smooth(0.056, 0.076, y) + 0.0038 * thigh) *
+      (ankle * 0.94 + 0.06 * thigh),
   ];
 }
 
@@ -161,7 +168,8 @@ export function stocking(p: Readonly<V3>): V3 {
   const [rx, zf, zb] = stockingRing(p[1]);
   const rz = z >= 0 ? zf : zb;
   const k = Math.min(1, 1 / (l * Math.sqrt((x / l / rx) ** 2 + (z / l / rz) ** 2)));
-  return [mid + x * k, p[1], z * k];
+  // (It ends just inside the shoe's collar, which goes with the shin as it does; below that a shoe goes its own way.)
+  return [mid + x * k, Math.max(p[1], 0.0188), z * k];
 }
 
 function trunk(s: Readonly<FigureShape>, [x, y, z]: Readonly<V3>): V3 {
@@ -291,11 +299,14 @@ vec4 qSh;
 vec2 qShB;
 // What is worn below the waist: 0 trousers, 1 to 3 a skirt over stockings, short to long.
 float qShSkirt;
+// How far down on a seat they are (0 standing to 1): sat on, the hips spread.
+float qShSeat;
 void qShapeSet() {
   qShOn = iFur.z < -0.5;
   qSh = vec4(0.0);
   qShB = vec2(0.0);
   qShSkirt = 0.0;
+  qShSeat = 0.0;
   if (!qShOn) return;
   float n = -iFur.z - 1.0;
   vec4 a;
@@ -321,8 +332,11 @@ vec3 qStocking(vec3 p) {
   float rz = p.z >= 0.0
     ? 0.005 + 0.0028 * smoothstep(0.022, 0.06, p.y) + 0.0009 * exp(-knee * knee) + 0.0028 * thigh
     : 0.006 + 0.0044 * calf - 0.0024 * smoothstep(0.056, 0.076, p.y) + 0.0038 * thigh;
+  float ankle = 0.74 + 0.26 * smoothstep(0.021, 0.0285, p.y);
+  rx *= ankle;
+  rz *= p.z >= 0.0 ? ankle : ankle * 0.94 + 0.06 * thigh;
   o *= min(1.0, 1.0 / length(o / vec2(rx, rz)));
-  return vec3(mid + o.x, p.y, o.y);
+  return vec3(mid + o.x, max(p.y, 0.0188), o.y);
 }
 float qShapeArm() { return ${f(FIGURE_SHAPE.arm)} * qSh.x; }
 float qShapeLeg() { return ${f(FIGURE_SHAPE.leg)} * qSh.z; }
@@ -335,8 +349,9 @@ vec3 qShapeTrunk(vec3 p) {
   float waist = qBell((p.y - ${f(FIGURE_SHAPE.waistY)}) / ${f(FIGURE_SHAPE.waistBand)});
   float low = clamp((${f(FIGURE.fork)} - p.y) / 0.09, 0.0, 1.0);
   float hip = (1.0 - smoothstep(${f(FIGURE_SHAPE.hip[1])}, ${f(FIGURE_SHAPE.hip[0])}, p.y)) * (1.0 - ${f(1 - FIGURE_SHAPE.hem)} * low);
-  float wide = 1.0 + ${f(FIGURE_SHAPE.wide)} * qSh.x * chest + ${f(FIGURE_SHAPE.waistWide)} * qSh.y * waist + ${f(FIGURE_SHAPE.hipWide)} * qSh.z * hip;
-  float deep = 1.0 + ${f(FIGURE_SHAPE.deep)} * qSh.x * chest + ${f(FIGURE_SHAPE.waistDeep)} * qSh.y * waist + (p.z < 0.0 ? ${f(FIGURE_SHAPE.seat)} : 0.02) * qSh.z * hip;
+  float sat = qShSeat * (1.0 - smoothstep(${f(FIGURE_SHAPE.sat[0])}, ${f(FIGURE_SHAPE.sat[1])}, p.y));
+  float wide = 1.0 + ${f(FIGURE_SHAPE.satWide)} * sat + ${f(FIGURE_SHAPE.wide)} * qSh.x * chest + ${f(FIGURE_SHAPE.waistWide)} * qSh.y * waist + ${f(FIGURE_SHAPE.hipWide)} * qSh.z * hip;
+  float deep = 1.0 + ${f(FIGURE_SHAPE.satDeep)} * sat + ${f(FIGURE_SHAPE.deep)} * qSh.x * chest + ${f(FIGURE_SHAPE.waistDeep)} * qSh.y * waist + (p.z < 0.0 ? ${f(FIGURE_SHAPE.seat)} : 0.02) * qSh.z * hip;
   float front = smoothstep(0.0, 0.012, p.z);
   float ax = abs(p.x);
   float db = p.y - ${f(FIGURE_SHAPE.bustY)};

@@ -3,6 +3,7 @@
 // its skirt; seated the cloth lies on the lap and nothing of it flies off; and a garment over another stays over it.
 import { describe, expect, it } from 'vitest';
 import type { BufferGeometry } from 'three';
+import { SEAT_SINK } from './armPoses';
 import {
   FIGURE_SHAPE,
   packShape,
@@ -47,10 +48,10 @@ function readHem(): Hem {
     const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
     const mix = (a, b, t) => a + (b - a) * t;
     const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-    let qHemL, qHemR, qHemUp, qHemSway, qHemWay, qHemThick, qHemSkirt, qHemFull;
+    let qHemL, qHemR, qHemUp, qHemSway, qHemWay, qHemThick, qHemSkirt, qHemFull, qHemOver;
     ${js}
     return {
-      set(o) { ({ qHemL, qHemR, qHemUp, qHemSway, qHemWay, qHemThick, qHemSkirt, qHemFull } = o); },
+      set(o) { ({ qHemL, qHemR, qHemUp, qHemSway, qHemWay, qHemThick, qHemSkirt, qHemFull, qHemOver } = o); },
       qHem, qHemWalk,
     };`)() as Hem;
 }
@@ -87,6 +88,13 @@ const seated = (hip: number, knee: number, az: number, ay: number, ground: numbe
   way: v4(1, 0, ground),
 });
 
+/** On the grass with the legs folded to one side (1 the right), as the rig has it (`SEATED_LOW.side` and `.left`). */
+const folded = (over: 1 | -1): Pose => {
+  const leg = (side: 1 | -1): V4 =>
+    side * over > 0 ? v4(-1, 2.1, over * -1.5, 0) : v4(-0.78, 2, over * -1.56, 0);
+  return { legs: [leg(1), leg(-1)], up: [0, 0], sway: v4(), way: v4(3, 0, HEM.ground + SEAT_SINK) };
+};
+
 const turn = (a: number, b: number, t: number): [number, number] => [
   a * Math.cos(t) - b * Math.sin(t),
   a * Math.sin(t) + b * Math.cos(t),
@@ -107,7 +115,7 @@ function legPoint(p: V3, rig: number, shape: FigureShape, pose: Pose): V3 {
 }
 
 /** A point of a garment where the pose has it. */
-function clothPoint(p: V3, rig: number, shape: FigureShape, pose: Pose): V3 {
+function clothPoint(p: V3, rig: number, shape: FigureShape, pose: Pose, over: number = HEM.over.near): V3 {
   const q = shapePoint(shape, p, RIG.none);
   if (rigGroup(rig) !== RIG.tail || p[1] >= HEM_LINE) return q;
   hem.set({
@@ -121,6 +129,8 @@ function clothPoint(p: V3, rig: number, shape: FigureShape, pose: Pose): V3 {
     qHemSkirt: shape.skirt ?? 0,
     // (As narrow a skirt as anybody has.)
     qHemFull: -0.1,
+    // (The near level's, or what is asked; materials.ts says it.)
+    qHemOver: over,
   });
   const o = hem.qHem(q[0], q[1], q[2], p[0], p[1], p[2], FIGURE_SHAPE.leg * shape.hips, rig - RIG.tail);
   return [o.x, o.y, o.z];
@@ -323,6 +333,67 @@ describe('a skirt on somebody seated', () => {
           }
       }
     });
+});
+
+/** How high a cloth lies at a place seen from above; -Infinity where there is none. */
+function heightOver(cloth: readonly V3[], x: number, z: number): number {
+  let top = -Infinity;
+  for (let t = 0; t < cloth.length; t += 3) {
+    const [a, b, c] = [cloth[t]!, cloth[t + 1]!, cloth[t + 2]!];
+    const d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]);
+    if (Math.abs(d) < 1e-12) continue;
+    const u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d;
+    const v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d;
+    if (u >= 0 && v >= 0 && u + v <= 1) top = Math.max(top, u * a[1] + v * b[1] + (1 - u - v) * c[1]);
+  }
+  return top;
+}
+
+describe('a skirt spread on the grass', () => {
+  const ground = HEM.ground + SEAT_SINK;
+  for (const over of [1, -1] as const)
+    for (const level of ['near', 'full'] as const)
+      it(`${level}, the legs to the ${over > 0 ? 'right' : 'left'}: lies over them and on the grass, and an apron over it`, () => {
+        const pose = folded(over);
+        const skirt = vertices(extraGeometry('skirt', level));
+        const apron = vertices(extraGeometry('apron', level));
+        const skin = legs(level);
+        for (const [who, shape] of WEARERS) {
+          const cloth = skirt.map((v) => clothPoint(v.p, v.rig, shape, pose));
+          for (const p of cloth) {
+            expect(p.every(Number.isFinite), who).toBe(true);
+            // It goes nowhere but down and out: no higher than her waist, a hand past her knees at the most.
+            expect(p[1], who).toBeLessThan(0.1705);
+            expect(Math.hypot(p[0], p[2]), who).toBeLessThan(0.115);
+          }
+          const hem = cloth.filter((_, i) => skirt[i]!.p[1] < 0.12 && rigGroup(skirt[i]!.rig) === RIG.tail);
+          for (const p of hem) expect(p[1], who).toBeGreaterThan(ground - 1e-6);
+          // It is wide: most of the way round it lies on the grass well outside her hips.
+          expect(Math.max(...hem.map((p) => p[0])) - Math.min(...hem.map((p) => p[0])), who).toBeGreaterThan(
+            0.11,
+          );
+          let covered = 0;
+          for (const v of skin) {
+            const q = legPoint(v.p, v.rig, shape, pose);
+            const top = heightOver(cloth, q[0], q[2]);
+            if (top === -Infinity || q[1] < ground) continue;
+            covered++;
+            expect(q[1] - top, `${who} at ${v.p.map((x) => x.toFixed(3)).join(' ')}`).toBeLessThan(0.0004);
+          }
+          expect(covered, who).toBeGreaterThan(level === 'near' ? 60 : 24);
+          // And what is worn over it is over it, but for a thread at a fold's edge.
+          let n = 0;
+          let under = 0;
+          for (const v of apron) {
+            if (rigGroup(v.rig) !== RIG.tail || v.p[1] > 0.14) continue;
+            const p = clothPoint(v.p, v.rig, shape, pose, HEM.over[level]);
+            n++;
+            if (heightOver(cloth, p[0], p[2]) > p[1] + 0.0002) under++;
+          }
+          expect(n, who).toBeGreaterThan(40);
+          expect(under / n, who).toBeLessThan(0.02);
+        }
+      });
 });
 
 describe('what hangs over a skirt', () => {

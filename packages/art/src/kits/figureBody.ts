@@ -18,6 +18,7 @@ import {
   RIG,
   RIG_PIVOTS,
   rigGroup,
+  SHOE_COLLAR,
   type RigBuilder,
 } from '../rig';
 import { SURFACE } from '../surface';
@@ -644,7 +645,7 @@ function shoePoint(r: readonly number[], slot: number, thick: number): V3 {
 }
 
 function shoe(b: RigBuilder, side: 1 | -1, near: boolean, thick: number): void {
-  const [shin, foot] = side > 0 ? [RIG.shinL, RIG.shoeL] : [RIG.shinR, RIG.shoeR];
+  const foot = side > 0 ? RIG.shoeL : RIG.shoeR;
   const slots = Array.from({ length: near ? 12 : 6 }, (_, i) => (near ? i : 2 * i));
   const rows = near ? SHOE_FORM.rows : SHOE_FORM.rows.filter((_, i) => ![2, 4, 7].includes(i));
   const s = new OneSkin();
@@ -656,7 +657,7 @@ function shoe(b: RigBuilder, side: 1 | -1, near: boolean, thick: number): void {
   };
   for (const r of rows) {
     const next = slots.map((slot) =>
-      knot(mirror(shoePoint(r, slot, thick), side), r[0] > 0.0185 ? shin : foot),
+      knot(mirror(shoePoint(r, slot, thick), side), r[0] > 0.0185 ? ((foot - SHOE_COLLAR) as Rig) : foot),
     );
     if (ring) s.band(ring, next, fixed(r[0] < 0.0025 ? SOLE : SHOE));
     ring = next;

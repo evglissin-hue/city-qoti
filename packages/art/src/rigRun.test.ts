@@ -1,13 +1,15 @@
 // The resident shader's own rig, run on the CPU (glslRun.ts): what the pose tables and the walk's sums promise, asked of
 // the code that draws. A hand is where its pose says, a stop is a stand, and every pose begins from one.
-import { ShaderLib } from 'three';
+import { ShaderLib, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { GESTURE, GESTURE_LEFT, HELD, IN_POCKET, SAID, SEATS, SEAT_SINK, type HeldPose } from './armPoses';
 import { rigSource, runGlsl, type GlslProgram } from './glslRun';
+import { hatMatrix, headMatrix } from './kits/residents';
 import {
   createResidentMaterial,
   MANNER,
   MOTION,
+  packScale,
   partnerHand,
   SEATED_LOW,
   SIT_GROUND,
@@ -283,5 +285,50 @@ describe('the rig itself', () => {
           'elbowR',
         ]),
       ).toBeLessThan(0.002);
+  });
+
+  it('keeps a hat where it sits, brim and all, however its head leans, nods and turns', () => {
+    const { G, F } = rig;
+    // (The two are drawn with matrices of their own, a hat's with room for the hair under it: `headMatrix`, `hatMatrix`.)
+    for (const look of [
+      { headScale: [1, 0.97, 1] as V3, hatScale: [1.04, 1.04, 1.05] as V3 },
+      { headScale: [1.24, 1.26, 1.24] as V3, hatScale: [1.08, 1.05, 1.1] as V3 },
+    ]) {
+      const [head, hat] = [headMatrix(look), hatMatrix(look)];
+      const back = head.clone().invert();
+      const drawn = (p: V3, isHat: boolean, told: Told): Vector3 => {
+        G.iMotion = [told.motion, told.phase ?? 0, 1, 4 * (told.kind ?? 0)];
+        G.uTime = 3;
+        const out = new Float32Array(4);
+        writeGait(out, 0, { damp: 0, stride: 0, posture: 0, ...told.gait });
+        G.iGait = Array.from(out);
+        G.iFur = [0, 0, packScale(look.headScale), isHat ? packScale(look.hatScale) : 0];
+        G.position = p;
+        G.paint = 1;
+        G.rig = RIG.head;
+        F.qRigSetup!();
+        return new Vector3(...(F.qRigPoint!(p) as V3)).applyMatrix4(isHat ? hat : head);
+      };
+      for (const told of [
+        { motion: MOTION.stand },
+        { motion: 1, phase: 1 },
+        { motion: MOTION.stand, gait: { head: 1.2 } },
+        { motion: MOTION.sit, phase: 2 },
+        ...[0, 1, 2, 3].map((phase) => ({ motion: MOTION.sit, kind: SIT_GROUND, phase })),
+      ])
+        for (const p of [
+          [0.0162, 0.2565, 0],
+          [-0.03, 0.256, 0],
+          [0, 0.2565, 0.02],
+          [0, 0.272, 0],
+        ] as V3[]) {
+          // The place on the head's own frame this point of the hat sits at, at rest.
+          const under = new Vector3(...p).applyMatrix4(hat).applyMatrix4(back);
+          const off = drawn(p, true, told).distanceTo(drawn([under.x, under.y, under.z], false, told));
+          // (As near as a scale packed in eight bits an axis can say.)
+          expect(off, JSON.stringify(told)).toBeLessThan(0.0003);
+        }
+    }
+    G.iFur = [0, 0, 0, 0];
   });
 });

@@ -6,7 +6,8 @@
 // hangs (swung, twisted and flared by the motion, a beat late) and the two legs where they are at that height, each
 // with room for the cloth. So the thigh that comes forward carries its side of the front with it, the back goes with
 // the leg behind, and no leg can come through whatever the stride. Seated, the cloth is laid along the thighs
-// instead, over the knees and down, and on the ground its sides fall to the grass.
+// instead, over the knees and down, and on the ground its sides fall to the grass. Where the legs themselves lie along the
+// grass (folded to one side, crossed) it is spread over them all round, like a cloth over things on a table.
 //
 // The sums are in the plain part of GLSL (`float` locals, one statement a line, no vector sums) so that the tests can
 // read this very text back and run it: there is no second copy to keep in step.
@@ -58,6 +59,13 @@ export const HEM = {
   vent: 0.006,
   /** How high the ground is in the frame of somebody sat on it (the client's `GROUND_LIFT`). */
   ground: 0.1125,
+  /**
+   * Spread on the grass: how far out it goes for each length of cloth (to the sides, before and behind), how far its middle
+   * goes over to where the knees are, and how far past the ankle a foot under it holds it up.
+   */
+  spread: { wide: 0.43, deep: 0.43, over: 0.45, foot: 0.018 },
+  /** How far over a spread skirt what is worn on it lies: the more, the coarser the two are made. */
+  over: { near: 0.0062, full: 0.0105 },
 } as const;
 
 /**
@@ -65,6 +73,22 @@ export const HEM = {
  * the angle), and how far they stand out at the hem. The wardrobe makes them and the tailor paints them.
  */
 export const FOLD = { n: 8, two: 0.1, twoAt: 0.6, three: 0.07, threeAt: 2.2, deep: 0.003 } as const;
+
+/**
+ * Those folds in GLSL: at an angle round the skirt (radians from the front) and a share `u` of the way down from the hips,
+ * x the turn of the fold there (its crest at a whole turn, its hollow halfway) and y how deep it has grown.
+ */
+export const FOLD_GLSL = /* glsl */ `
+vec2 qFoldAt(float a, float u) {
+  float v = (a + ${FOLD.two.toFixed(3)} * sin(2.0 * a + ${FOLD.twoAt.toFixed(3)}) + ${FOLD.three.toFixed(3)} * sin(3.0 * a + ${FOLD.threeAt.toFixed(3)})) * ${FOLD.n.toFixed(1)};
+  float from = 0.12 + 0.3 * (0.5 + 0.5 * sin(floor(v / 6.28318 + 0.5) * 2.4 + 0.7));
+  return vec2(v, smoothstep(from, from + 0.62, u));
+}
+// How much of its pen line a place on a skirt keeps: a fold's far flank turns from the eye, but it is no edge of hers.
+float qFoldPen(float crest, float much) {
+  return 1.0 - smoothstep(0.02, 0.3, much) * smoothstep(0.9, 0.35, crest);
+}
+`;
 
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(Number(n.toFixed(6))));
 
@@ -84,7 +108,7 @@ vec2 qHemUp;
 // The hanging ring's swing at the hem: to the side, forward, round (radians) and out (a share).
 vec4 qHemSway;
 // x 0 hanging, 1 laid along the lap as far as there is one (a sitter's, coming down too), 2 along the legs however they
-// lie; y the lean of the upright against the figure (radians); z the ground's height under a sitter (below 0: none);
+// lie, 3 spread over legs that lie on the grass; y the lean of the upright against the figure (radians); z the ground's height under a sitter (below 0: none);
 // w how far the last stride still holds the cloth apart (radians).
 vec4 qHemWay;
 // How thick the legs are (1 as built), and whether they are in stockings under a skirt (0 trousers, 1 to 3 a skirt).
@@ -92,6 +116,8 @@ float qHemThick;
 float qHemSkirt;
 // How much fuller her skirt is than another's, at the hem (a share).
 float qHemFull;
+// How far over a skirt spread on the grass what is worn over it lies (the more, the coarser the two are made).
+float qHemOver;
 // One leg's place at a height, hanging: its middle (x, z), half its breadth and half its depth. Below a bent knee the
 // cloth falls from the knee before and from the heel behind, so the two ends of it part there. \`arc\` is how far down
 // the leg this cloth would lie along it: of a shin folded behind, the hem takes no more than that, and the rest is out.
@@ -147,6 +173,58 @@ vec3 qLapOff(float s, float ax, float fall, float az, float ay) {
   float z1 = cos(th);
   return vec3(x2 * cos(ay) + z1 * sin(ay), -sin(th) * cos(az), z1 * cos(ay) - x2 * sin(ay));
 }
+// Where a bone ends, from its joint: turned by \`th\` about x, then as its leg is about z and y.
+vec3 qBoneTo(float span, float th, float az, float ay) {
+  float y1 = -span * cos(th);
+  float z1 = -span * sin(th);
+  float x2 = -y1 * sin(az);
+  return vec3(x2 * cos(ay) + z1 * sin(ay), y1 * cos(az), z1 * cos(ay) - x2 * sin(ay));
+}
+// How far over the grass a bone (from a to b, heights over the grass, \`r\` its half thickness) holds the cloth at a place:
+// all of it over the bone, and none of it \`most\` half thicknesses off.
+float qBoneUnder(float x, float z, float ax, float ay, float az, float bx, float by, float bz, float r, float most) {
+  float ux = bx - ax;
+  float uz = bz - az;
+  float t = clamp(((x - ax) * ux + (z - az) * uz) / max(ux * ux + uz * uz, 0.000001), 0.0, 1.0);
+  float dx = x - ax - ux * t;
+  float dz = z - az - uz * t;
+  float d = sqrt(dx * dx + dz * dz);
+  return max(0.0, ay + (by - ay) * t + r) * (1.0 - smoothstep(0.75 * r, most * r, d));
+}
+// The cloth spread over legs that lie on the grass: out every way from where it leaves her (a ring \`rx0\` by \`rz0\`; the
+// point of it \`s\` from there, toward \`dx, dz\`), further to where the knees are, as high at each place as what is under it.
+// Its folds stood out from her as it hung; lying, they stand up.
+vec3 qHemSpread(float dx, float dz, float rx0, float rz0, float s, float off, float wide, float skirt) {
+  float up = ${f(FIGURE.hipY)} - qHemWay.z;
+  float hx = ${f(FIGURE.hipX)} + wide;
+  vec3 kL = qBoneTo(${f(HEM.thigh)}, qHemL.x, qHemL.z, qHemL.w);
+  vec3 kR = qBoneTo(${f(HEM.thigh)}, qHemR.x, qHemR.z, qHemR.w);
+  vec3 fL = qBoneTo(${f(HEM.shin + HEM.spread.foot)}, qHemL.x + qHemL.y, qHemL.z, qHemL.w);
+  vec3 fR = qBoneTo(${f(HEM.shin + HEM.spread.foot)}, qHemR.x + qHemR.y, qHemR.z, qHemR.w);
+  float mx = ${f(HEM.spread.over / 2)} * (kL.x + kR.x);
+  float mz = ${f(HEM.spread.over / 2)} * (kL.z + kR.z);
+  float to = clamp(s / 0.1, 0.0, 1.1);
+  float need = max(abs(hx + kL.x - mx), abs(-hx + kR.x - mx)) + 0.016;
+  float lies = smoothstep(0.0, 0.03, s);
+  float out1 = off * (1.0 - 0.75 * lies);
+  float rx = max(rx0 + ${f(HEM.spread.wide)} * s, mix(rx0, need, smoothstep(0.0, 0.075, s))) + out1;
+  float rz = rz0 + ${f(HEM.spread.deep)} * s + out1;
+  float x = mx * to + dx * rx;
+  float z = mz * to + dz * rz;
+  float r = ${f(HEM.leg[0])} * qHemThick;
+  // (A shoe is as thick on a thin leg as on a stout one.)
+  float low = max(0.86 * r, 0.0106);
+  float a = qBoneUnder(x, z, hx, up, 0.0, hx + kL.x, up + kL.y, kL.z, r, 2.2);
+  float b = qBoneUnder(x, z, -hx, up, 0.0, -hx + kR.x, up + kR.y, kR.z, r, 2.2);
+  float c = qBoneUnder(x, z, hx + kL.x, up + kL.y, kL.z, hx + kL.x + fL.x, up + kL.y + fL.y, kL.z + fL.z, low, 2.4);
+  float e = qBoneUnder(x, z, -hx + kR.x, up + kR.y, kR.z, -hx + kR.x + fR.x, up + kR.y + fR.y, kR.z + fR.z, low, 2.4);
+  // (And her own lap, from hip to hip.)
+  float h = qBoneUnder(x, z, hx, up, 0.0, -hx, up, 0.0, ${f(HEM.leg[0])}, z > 0.0 ? 3.0 : 1.6);
+  float most = sqrt(sqrt(a * a * a * a + b * b * b * b + c * c * c * c + e * e * e * e + h * h * h * h));
+  // (What lies over a skirt stands off all of it by its own layer, so it is raised by that and not by as much again.)
+  float lift = skirt > 0.5 ? 0.0014 + 0.0031 * smoothstep(0.0, 0.01, most) + (1.2 * off + 0.0006) * lies : qHemOver + 0.5 * off * lies;
+  return vec3(x, qHemWay.z + lift + most, z);
+}
 // The swing of a hem on a walk: \`a\` the walk's share (with its stride), \`run\` 0 to 1, \`damp\` how far it has died
 // away, \`reach\` the legs' swing either way. The hips go over the standing foot and round with the leg that is ahead,
 // and the hem comes after them, a beat late; it trails, the more at a run; and as the walk stops it swings on past its
@@ -190,9 +268,23 @@ vec3 qHem(float px, float py, float pz, float x, float y, float z, float wide, f
   pz = pz * (1.0 - slim * (z >= 0.0 ? 0.14 + 0.2 * below : 0.08 + 0.12 * below) * smoothstep(-0.012, 0.004, deep));
   // (What is worn over a skirt keeps all it stands off, for the skirt's folds are drawn together where a leg takes them.)
   float room = 0.0004 + ${f(HEM.room)} * smoothstep(0.0, 0.035, deep) + (skirt > 0.5 ? ${f(HEM.keep)} * off : off + 0.0006);
-  float lap = qHemWay.x < 0.5 ? 0.0 : qHemWay.x > 1.5 ? 1.0 : smoothstep(0.45, 1.25, max(-qHemL.x, -qHemR.x));
+  float lap = qHemWay.x < 0.5 ? 0.0 : qHemWay.x > 2.5 ? smoothstep(0.35, 0.75, max(-qHemL.x, -qHemR.x)) : qHemWay.x > 1.5 ? 1.0 : smoothstep(0.45, 1.25, max(-qHemL.x, -qHemR.x));
   vec3 lain = vec3(px, py, pz);
-  if (lap > 0.0) {
+  if (lap > 0.0 && qHemWay.x > 2.5) {
+    // (Before, it leaves the belly for the lap; at the back it goes down round the seat to the grass first; and wherever
+    // a thigh is under it, it leaves her at the height of that.)
+    float out2 = max(sqrt(ex * ex + ez * ez), 0.000001);
+    vec3 near1 = qHemSpread(ex / out2, ez / out2, ${f(SKIRT_RING.wide[0])}, z >= 0.0 ? ${f(SKIRT_RING.fore[0])} : ${f(SKIRT_RING.back[0])}, 0.0, off, wide, skirt);
+    float from1 = min(mix(${f(FIGURE.hipY - 0.1245)}, -0.012, smoothstep(-0.45, 0.35, nz)), max(${f(FIGURE.hipY)} - near1.y, -0.026)) - (skirt > 0.5 ? 0.0 : 0.002);
+    float rx1 = ${ring(SKIRT_RING.wide).replace(/\bd\b/g, 'from1')};
+    float rz1 = z >= 0.0 ? ${ring(SKIRT_RING.fore).replace(/\bd\b/g, 'from1')} : ${ring(SKIRT_RING.back).replace(/\bd\b/g, 'from1')};
+    vec3 laid = qHemSpread(ex / out2, ez / out2, rx1, rz1, max(deep - from1, 0.0), off, wide, skirt);
+    float g1 = smoothstep(from1, from1 + 0.012, deep);
+    // (And no lower on the way than the lap it comes to.)
+    float ly1 = max(mix(py, laid.y, g1), min(laid.y, ${f(FIGURE.hipY)} - from1));
+    lain = vec3(mix(px, laid.x, g1), max(deep > from1 ? ly1 : py, qHemWay.z + 0.0004), mix(pz, laid.z, g1));
+    if (lap >= 1.0) return lain;
+  } else if (lap > 0.0) {
     // Laid along the lap.
     // (Before, the lap begins where the belly ends: there it creases, and no nearer.)
     float s = max(deep - 0.012 * smoothstep(0.35, -0.45, nz), mix(-0.012, 0.0165, smoothstep(-0.5, 0.5, nz)));
@@ -205,7 +297,7 @@ vec3 qHem(float px, float py, float pz, float x, float y, float z, float wide, f
     float r = (${f(HEM.leg[0])} - ${f(HEM.leg[1])} * clamp(s, 0.0, 0.12)) * qHemThick;
     // The knee stands a little proud of a cloth that goes round it.
     float cap = (s - ${f(HEM.thigh)}) / 0.02;
-    float high = r + room + (nz > 0.0 ? (skirt > 0.5 ? 0.01 : 0.004) * exp(-cap * cap) * smoothstep(-0.2, 0.6, nz) : -0.6 * room);
+    float high = r + room + (nz > 0.0 ? (bare < 0.5 ? 0.01 : 0.004) * exp(-cap * cap) * smoothstep(-0.2, 0.6, nz) : -0.6 * room);
     float fold1 = (deep - 0.011) / 0.011;
     float broad = r + room + (0.005 * smoothstep(0.0, 0.05, s) + 0.005 * exp(-fold1 * fold1)) * abs(nx);
     float t = smoothstep(-0.42, 0.42, nx);
