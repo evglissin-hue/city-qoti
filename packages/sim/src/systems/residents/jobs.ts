@@ -14,6 +14,7 @@ import { townStock } from '../../view/hamlet';
 import { setInside } from '../movement/api';
 import { doorOf, householdOf, isWorkingAge, manhattan } from './places';
 import { winterMark } from '../carrier/api';
+import { holdsOut } from '../guide/asking';
 import { brickTeaches } from '../innovations/api';
 import { isResting } from '../levels/resting';
 import { larderWelcomes, seasonNow, woodpileShort } from '../seasons/api';
@@ -370,7 +371,7 @@ export function seatKeeper(state: WorldState, ctx: TickCtx, b: Building): boolea
 function jobSeeker(state: WorldState, r: Resident): boolean {
   if (r.jobId || !isWorkingAge(r)) return false;
   const k = r.activity.kind;
-  if (k === 'arrive' || k === 'leave') return false;
+  if (k === 'arrive' || k === 'leave' || holdsOut(state, r)) return false;
   return !!householdOf(state, r)?.homeId;
 }
 

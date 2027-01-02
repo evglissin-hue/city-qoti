@@ -377,6 +377,9 @@ export interface Content {
   /** Shared family name pool. */
   familyNames: readonly string[];
   wishes: readonly WishTemplate[];
+  /** The wishes only a founding family makes, on the morning it arrives (`GuideDef.asks`). */
+  foundingWishes: readonly WishTemplate[];
+  /** Both of them, by id. */
   wishById: ReadonlyMap<string, WishTemplate>;
   patterns: readonly PatternDef[];
   patternById: ReadonlyMap<string, PatternDef>;
@@ -1631,6 +1634,11 @@ export interface GuideStep {
  * the rest. A turn the task does not have is left out.
  */
 export interface GuideCoach {
+  /**
+   * What is wanted, as anybody in the valley would put it: no tool, no button, no number of tiles. It stands on the
+   * card from the first moment; the turns below only once somebody has had a fair look round for themselves.
+   */
+  want?: string;
   /** With empty hands: where the tool or the book is. */
   take?: string;
   /** With it in hand: what to do with it. */
@@ -1639,6 +1647,37 @@ export interface GuideCoach {
   join?: string;
   /** All that is left is time. */
   wait?: string;
+}
+
+/**
+ * One thing a founding family may ask for as it comes in at the gate (docs/spec/12-hearth.md, The first asks). It is
+ * a wish like any other, with a few words of its own for the morning it is made.
+ */
+export interface FirstAskDef {
+  /** The wish: one of `wishes`, or one of `foundingWishes`, which nobody asks for on any other day. */
+  wish: string;
+  /** Which of the wish's texts stands in the Wishes book. */
+  variant: number;
+  /** The guide's task it is asked for in: the card names whoever asks for as long as they wait. */
+  task: string;
+  /** That task's name while they do, with {name}: "A bench for {name}". */
+  title: string;
+  /** What they say, standing there with their bags: their own words. */
+  said: string;
+  /** What they say when they have it. */
+  thanks: string;
+  /** The surveyor's own task for the same thing, which is off the list once somebody asks for it. Its `coach` is theirs. */
+  covers?: string;
+  /** What to do with the tool in hand, where it goes by who is asking ("by their own door"). */
+  use?: string;
+  /** Not asked for where the walk there is longer than this many tiles. */
+  most?: number;
+}
+
+/** What the two founding families ask for in a kind of valley: one thing each, the first that can be done. */
+export interface FirstAsksDef {
+  hearth: readonly FirstAskDef[];
+  ledger: readonly FirstAskDef[];
 }
 
 /** What the guide's arrow points at: a tool (and the piece it is to hold), a panel, an overlay or a place. */
@@ -1666,6 +1705,8 @@ export interface GuideDef {
    * Absent, every step is on every valley's list, in the order of `steps`.
    */
   lists?: Readonly<Record<string, readonly string[]>>;
+  /** What the founding families ask for as they arrive, by the kind of valley as `lists` is. */
+  asks?: Readonly<Record<string, FirstAsksDef>>;
   /** What the surveyor says as a valley opens, by its kind as `lists` is: a sentence or two ({town}). */
   hello?: Readonly<Record<string, string>>;
   /** What he says as he ticks a task off, taken in turn. */

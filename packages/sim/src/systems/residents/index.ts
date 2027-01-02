@@ -8,6 +8,8 @@ import { ResidentFlags } from '../../constants';
 import type { Resident, Rng, System, TickCtx, WorldState } from '../../contracts';
 import { rngFromSeed } from '../../rng/streams';
 import { isStandard } from '../../state/hamlet';
+import { shownRound } from '../guide/asking';
+import { askFirst } from '../guide/asks';
 import { modifierValue } from './api';
 import { decayFriendships, greetNeighbors, hourlyFriendships } from './friends';
 import { assignJobs, auditJobs, FOOD_MOVES, rebalanceJobs, shortages } from './jobs';
@@ -28,6 +30,11 @@ const UPKEEP_EVERY = 20;
 
 const MORNING = at(6);
 const BREAKFAST = at(7);
+/**
+ * Where the founder is shown round, the two founding families are at the gate as the valley opens, so that there is
+ * somebody to meet: they ask for the first things to be made in it (../guide/asks.ts).
+ */
+const FOUNDERS = MORNING + 5;
 /** Playtest round five: families walk in through the day, not once a morning. */
 const FIRST_ARRIVALS = at(8);
 const LAST_ARRIVALS = at(16);
@@ -73,11 +80,14 @@ export function residentsTick(state: WorldState, ctx: TickCtx): void {
     lifeMorning(state, ctx);
   }
   if (tod === BREAKFAST) eatBreakfast(state, ctx);
+  const founding = state.stats.arrivals === 0 && state.residents.length === 0;
+  if (founding && tod === FOUNDERS && shownRound(state)) arrivals(state, ctx, arrivalsRng(state));
   if (tod >= FIRST_ARRIVALS && tod <= LAST_ARRIVALS && (tod - FIRST_ARRIVALS) % ARRIVALS_EVERY === 0) {
     // The morning's pull goes stale as homes go up and fill, so each wave weighs it afresh.
     if (tod !== FIRST_ARRIVALS) state.stats.attractiveness = attractiveness(state);
     arrivals(state, ctx, arrivalsRng(state));
   }
+  if (founding && state.residents.length > 0) askFirst(state, ctx);
   if (tod === DEPARTURES) departures(state, ctx);
   if (tod === WEDDINGS) lifeEvening(state, ctx);
   if (tod === EVENING) {

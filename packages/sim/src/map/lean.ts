@@ -35,6 +35,8 @@ export const LAKE_RIVER_GAP = 3;
 export const LANDMARK_REACH = 64;
 /** The shrine's ground, lowest first: high ground if there is any in reach. */
 export const SHRINE_HEIGHTS: readonly number[] = [6, 5, 4, 3];
+/** The glade it stands in, in tiles from the shrine: a grown tree hides what is less than three behind it. */
+export const GLADE = 3;
 /** Its spring lies within this many tiles of the shrine, on low ground (a pond is dug at level 1 or less). */
 export const SPRING_REACH = 20;
 
@@ -398,13 +400,18 @@ function standable(map: MapLayers, i: number, clear: Uint8Array): boolean {
   return true;
 }
 
-/** Clears the 3 x 3 round a landmark of trees and stone (its ground stays as it lay: no new cliffs). */
+/**
+ * Clears the ground round the shrine: of stone beside it, and of trees for a glade about it, wide enough that no tree
+ * stands between the shrine and whoever looks for it from the town (its ground stays as it lay: no new cliffs).
+ */
 function settle(map: MapLayers, i: number): void {
-  for (let dz = -1; dz <= 1; dz++)
-    for (let dx = -1; dx <= 1; dx++) {
+  const R = GLADE;
+  for (let dz = -R; dz <= R; dz++)
+    for (let dx = -R; dx <= R; dx++) {
+      if (dx * dx + dz * dz > R * R + 1) continue;
       const n = i + dz * S + dx;
       map.tree[n] = 0;
-      map.deposit[n] = Deposit.none;
+      if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) map.deposit[n] = Deposit.none;
       if (map.terrain[n] === Terrain.forestFloor) map.terrain[n] = Terrain.grass;
     }
 }

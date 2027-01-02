@@ -41,6 +41,7 @@ export function emptyNature(): NatureState {
     habitats: new Array<number>(HABITAT_IDS.length * chunks).fill(0),
     guide: [],
     hints: [],
+    missed: [],
     pests: [],
   };
 }
@@ -62,7 +63,7 @@ export function emptyWatch(): WatchState {
 
 /** The guide as it starts: open at step 0 when `on`, else over before it began. */
 export function startGuide(on: boolean): GuideState {
-  return { step: 0, doneTicks: [], hidden: [false, false, false, false], over: !on };
+  return { asks: [], step: 0, doneTicks: [], hidden: [false, false, false, false], over: !on };
 }
 
 export function emptySeasonsStats(): SeasonsStats {

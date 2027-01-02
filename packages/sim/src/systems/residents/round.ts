@@ -22,6 +22,7 @@ import type {
 } from '../../contracts';
 import { findById } from '../../state/entities';
 import { emptyTally, startPlaceEvening } from '../../state/evenings';
+import { asked, firstEveningDue, goesThere, ownPlace } from '../guide/asking';
 import { seasonTerm, underTheStars } from '../hand/api';
 import { walkGrid } from '../movement/grid';
 import { fixRouteGrid } from '../movement/routes';
@@ -468,7 +469,9 @@ export function planRound(
   // Shopping first, by one member of the household; places wait the hour after. Which outlet is
   // settled when they set off (startShopping picks the nearest with food then), so planning never
   // scans the town's buildings: until then the stop is `shop:0` at their own door.
-  if (needsShopping(h) && !someoneShopping(state, h) && !householdShops(state, h, r)) {
+  const awaited = firstEveningDue(state, r);
+  const busy = awaited && asked(state, r);
+  if (!busy && needsShopping(h) && !someoneShopping(state, h) && !householdShops(state, h, r)) {
     stops.push(stop('shop:0', 'shop', homeDoor, now));
     fromHour += 1;
   }
@@ -477,9 +480,17 @@ export function planRound(
   const rainy = rainShy(state, r);
   const candidates: Candidate[] = [];
   const who: Planner = { r, taste: tasteOf(r), friends: friendsGoing(state, r) };
+  // What was made because this family asked for it is theirs of an evening, however far off: the bench by the water
+  // at the end of their path would else stand empty for good, out of everybody's reach. (Not when there is no
+  // getting there and back before bed: a builder is not free until seven.)
+  const place = window === 'evening' && goesThere(state, r) ? ownPlace(state, r.householdId) : undefined;
+  const away = place ? manhattan(homeDoor, place.tile) * PACE : 0;
+  const own = place && (awaited || away < (endTick - fromTick) / 2) ? place : undefined;
   if (fromHour <= lastHour) {
     const cost = walkGrid(state).cost;
-    for (const place of placesNear(state, homeDoor, leisureRadius(state, r))) {
+    const near = placesNear(state, homeDoor, leisureRadius(state, r));
+    if (own && !near.includes(own)) near.push(own);
+    for (const place of near) {
       if (!eligible(state, r, place, rainy)) continue;
       const tile = approachTile(state, place, cost);
       if (tile < 0) continue;
@@ -488,7 +499,8 @@ export function planRound(
       const base = liking(state, rng, who, place, features, homeDoor);
       const hour = bestHour(state, place, features, byHour, base, fromHour, lastHour);
       const score = bestScoreOut;
-      if (score >= P.minScore * 100) candidates.push({ place, tile, hour, score, features, byHour });
+      if (score >= P.minScore * 100 || place === own)
+        candidates.push({ place, tile, hour, score, features, byHour });
     }
   }
   candidates.sort(byScore);
@@ -509,7 +521,9 @@ export function planRound(
   let first: Candidate | null = candidates[0] ?? null;
   const secondFirst = ((r.id * 31 + day * 17) >>> 0) % 100 < P.secondBestPercent;
   if (secondFirst && candidates.length > 1) first = candidates[1]!;
-  if (visit && (!first || visit.score > first.score)) {
+  const theirs = own && candidates.find((c) => c.place === own);
+  if (theirs) first = theirs;
+  if (visit && !theirs && (!first || visit.score > first.score)) {
     stops.push(stop(`home:${visit.household}`, 'visit', visit.door, setOff(fromTick, fromHour)));
     return { stops, nowhere };
   }
@@ -542,6 +556,9 @@ export function planRound(
   }
   return { stops, nowhere };
 }
+
+/** Ticks to a tile of the way to a family's own place, near enough, for judging whether there is time for it. */
+const PACE = 7;
 
 /** True when another member of the household already plans the shop tonight. */
 function householdShops(state: WorldState, h: Household, self: Resident): boolean {

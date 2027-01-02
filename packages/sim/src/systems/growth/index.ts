@@ -1146,6 +1146,17 @@ function startSites(
   return started;
 }
 
+/**
+ * Whether a free lot lies within reach of the porters, as far as the land goes. Until the first of them has been taken
+ * on (the town's first morning) the storehouse stands with nobody in it, and land beside it is judged as it will be
+ * once somebody is: it is not the land that wants moving.
+ */
+function landInReach(night: Night): (tile: number) => boolean {
+  const { reach } = night.services;
+  if (reach.some((r) => r.porters > 0)) return night.porters;
+  return porterIndex(reach.map((r) => ({ ...r, porters: 1 })));
+}
+
 /** The four demand bars, written to state.demand, with demand.updated when there is a ctx. */
 export function writeDemand(
   state: WorldState,
@@ -1155,6 +1166,7 @@ export function writeDemand(
 ): void {
   // One walk of the buildings for the five readings below (nextGrowthHour's `idle`).
   const idle = buildersFree(state);
+  const inReach = landInReach(night);
   const inputs: BarInputs = {
     ...(held && { held }),
     nextHour: nextGrowthHour(state, undefined, idle),
@@ -1170,7 +1182,7 @@ export function writeDemand(
     farms: night.farms,
     goingUp: night.goingUp,
     empty: night.empty,
-    porters: memoByLot((l) => night.porters(l.frontage)),
+    porters: memoByLot((l) => inReach(l.frontage)),
     handsShort: night.handsShort,
     farmsWait: night.farmsWait,
     outlets: night.outlets,

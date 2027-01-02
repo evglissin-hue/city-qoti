@@ -25,8 +25,8 @@ describe('R1 saves', () => {
     expect(peekSaveVersion(new Uint8Array([1, 2, 3]))).toBeNull();
   });
 
-  it('is version 15 (two at the table took 15; the Town 14; one valley 13; P9I 12; P8 11; P7.0 10; R3.0 9)', () => {
-    expect(SAVE_VERSION).toBe(15);
+  it('is version 16 (the first asks took 16; two at the table 15; the Town 14; one valley 13; gatherings 12)', () => {
+    expect(SAVE_VERSION).toBe(16);
   });
 
   it('migrates 6 to 7 (P2): the growth starts are added, the rest is kept', () => {

@@ -85,19 +85,17 @@ describe('the first card', () => {
     expect(solo).not.toMatch(/both|the two of you/);
   });
 
-  it("waits while the first days guide is open on anybody's screen", () => {
+  it('is dealt from the first morning on, with no letter to say so while the first days guide is out', () => {
     const w = morning();
-    w.guide = { step: 0, doneTicks: [], hidden: [false, false], over: false };
-    strike(w, 0, 6);
+    w.guide = { step: 0, doneTicks: [], hidden: [false, false], over: false, asks: [] };
+    const first = strike(w, 0, 6);
     expect(guiding(w)).toBe(true);
-    expect(w.table.day).toBe(-1);
-    w.guide.hidden = [true, false];
-    strike(w, 1, 6);
-    expect(w.table.day).toBe(-1);
-    // Both have put it away, so the card is dealt at the next stroke; and so it is once it is over.
-    w.guide.hidden = [true, true];
-    strike(w, 1, 9);
     expect(keys(w)).toEqual(['wish:1']);
+    expect(letters(first)).toEqual([]);
+    // Nor afterward: whoever was shown round has had it since they came.
+    w.guide.hidden = [true, true];
+    expect(guiding(w)).toBe(false);
+    expect(letters(strike(w, 1, 6))).toEqual([]);
   });
 
   it('is on the table at once for whoever sits down, though the clock stand still', () => {

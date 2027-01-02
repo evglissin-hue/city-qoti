@@ -3,11 +3,17 @@
 // writes a Field Guide page, credits the right seats and unlocks the two achievements.
 import { content, type WildlifeDef } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
-import { MAP_SIZE } from '../../src/constants';
+import { DAYS_PER_SEASON, MAP_SIZE } from '../../src/constants';
 import type { WorldState } from '../../src/contracts';
 import { Road } from '../../src/map/layers';
 import { checkAchievements } from '../../src/systems/achievements';
-import { hoursOf, refreshHints, rollSightings } from '../../src/systems/nature/wildlife';
+import {
+  hoursOf,
+  MISSES_A_SHARE,
+  refreshHints,
+  rollSightings,
+  sightingChance,
+} from '../../src/systems/nature/wildlife';
 import { createTickCtx } from '../../src/turn';
 import { addDecorAt, placeFree, tickAt } from '../fixtures/seasonsPlace';
 import { EMPTY_CHUNK, EX, EZ, natureFixture, setHabitats } from '../fixtures/nature';
@@ -129,5 +135,52 @@ describe('wildlife', () => {
     expect(s.nature.hints).toHaveLength(3);
     const top = Math.max(...content.wildlife.map((w) => w.rarity));
     expect(s.nature.hints.some((id) => content.wildlifeById.get(id)!.rarity === top)).toBe(true);
+  });
+});
+
+describe('an animal nobody has seen yet', () => {
+  const beetle = content.wildlifeById.get('stag-beetle')!;
+
+  it('is likelier for every hour it could have been seen and was not', () => {
+    const chance = (missed: number) => sightingChance(beetle, 1, missed);
+    expect(chance(0)).toBe(beetle.rarity);
+    expect(chance(MISSES_A_SHARE)).toBe(beetle.rarity * 2);
+    expect(chance(2 * MISSES_A_SHARE)).toBe(beetle.rarity * 3);
+    // Never a certainty, and never where there is nowhere for it to live.
+    expect(chance(100_000)).toBe(900);
+    expect(sightingChance(beetle, 0, 100_000)).toBe(0);
+  });
+
+  it('is seen within the year, nineteen years in twenty, by whoever has one good place for it', () => {
+    for (const def of content.wildlife) {
+      const hours = def.seasons.length * DAYS_PER_SEASON * hoursOf(def).length;
+      let unseen = 1;
+      for (let k = 0; k < hours; k++) unseen *= 1 - sightingChance(def, 1, k) / 1000;
+      expect(unseen, def.id).toBeLessThanOrEqual(0.051);
+    }
+  });
+
+  it('has its missed hours counted while it could have been there, and no longer once it has been seen', () => {
+    const s = builtFor(beetle);
+    const ctx = createTickCtx(s);
+    const missed = () => s.nature.missed.find(([id]) => id === beetle.id)?.[1];
+    const seen = () => s.nature.guide.some((e) => e.species === beetle.id);
+    let hours = 0;
+    while (!seen() && hours < 600) {
+      expect(missed() ?? 0).toBe(hours);
+      rollSightings(s, ctx);
+      hours++;
+    }
+    expect(seen()).toBe(true);
+    expect(missed()).toBeUndefined();
+    for (let k = 0; k < 20; k++) rollSightings(s, ctx);
+    expect(missed()).toBeUndefined();
+    // Nothing is counted where it does not live.
+    const short = builtFor(beetle, { short: true });
+    for (let k = 0; k < 20; k++) rollSightings(short, createTickCtx(short));
+    expect(short.nature.missed.some(([id]) => id === beetle.id)).toBe(false);
+    // The list stays in order, whoever is missed first.
+    const ids = s.nature.missed.map(([id]) => id);
+    expect(ids).toEqual([...ids].sort());
   });
 });

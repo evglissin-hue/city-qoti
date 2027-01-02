@@ -298,6 +298,30 @@ export interface GuidePointView {
 }
 
 /**
+ * What one of the two founding families asked for as it came in (docs/spec/12-hearth.md, The first asks): who stands
+ * there wanting what, in their own words, and how it stands now.
+ */
+export interface FirstAskView {
+  /** Whose job it is: of a pair, whoever has this lens is the one who was asked. */
+  lens: 'hearth' | 'ledger';
+  /** The task it is asked for in. */
+  task: string;
+  residentId: EntityId;
+  /** Their given name, which is all anybody gives at a gate. */
+  name: string;
+  /** What it is (the wish's template), and the home it is wanted by. */
+  wish: string;
+  homeId: EntityId;
+  /** What they say while they wait, and what they say once they have it. */
+  said: string;
+  thanks: string;
+  /** They have it: the tile it is on. */
+  at?: [number, number];
+  /** One of the family has spent an evening there. */
+  evening: boolean;
+}
+
+/**
  * The first days guide. The guide is two task lists done in any order, in `tasks`; `id`,
  * `lens`, `letter`, `hint` and `point` are the first open task in list order (the farewell once all
  * are done), kept for readers of the one-step guide.
@@ -316,6 +340,8 @@ export interface GuideView {
   done: boolean[];
   /** Every task, in the content guide's order. */
   tasks?: GuideTaskView[];
+  /** What the founding families asked for, while it stands: the Hearth's first. Absent where nobody asked. */
+  asks?: FirstAskView[];
   /** The ids of the tasks ticked by the check that sent this view (a guide.step event). */
   fresh?: string[];
   /** Per seat: hidden by that seat. */

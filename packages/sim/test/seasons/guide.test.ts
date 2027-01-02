@@ -98,8 +98,28 @@ function town() {
 }
 
 /**
+ * The first family has asked for something, has had it, and has been out at it of an evening. (A tree, which stands in
+ * for none of the surveyor's own tasks in an ordinary valley: first-asks.test.ts has what a bench does.)
+ */
+function askedAndHad(s: WorldState): void {
+  const r = s.residents[0]!;
+  s.guide.asks = [
+    {
+      lens: 'hearth',
+      wish: 'tree-by-my-window',
+      wishId: 0,
+      residentId: r.id,
+      householdId: r.householdId,
+      had: 1,
+      at: r.tile,
+      evening: 2,
+    },
+  ];
+}
+
+/**
  * Every goal met: the lane reaches the gate, two homes on lots, a lodge, rich Farmland, food; a
- * footpath, flowers, a bench, a pond, a wish; a plan.
+ * footpath, flowers, a bench, a pond, what the first family asked for and an evening at it; a plan.
  */
 function everythingDone(s: WorldState): void {
   for (let x = 0; x < 40; x++) s.map.road[50 * S + x] = Road.lane;
@@ -113,7 +133,7 @@ function everythingDone(s: WorldState): void {
   for (let i = 0; i < 3; i++) piece(s, 'flower-bed', 60 + i, 92);
   piece(s, 'bench', 64, 92);
   pond(s, 60, 94, 4);
-  s.stats.wishesGranted = 1;
+  askedAndHad(s);
   s.village.plansApproved = 1;
 }
 
@@ -126,9 +146,10 @@ function bare(s: WorldState): WorldState {
 }
 
 describe('the first days guide: each goal', () => {
-  it('has five tasks for the Ledger, five for the Hearth and one for both in an ordinary valley, each with a title, a note and a hint', () => {
-    // The first tasks there were stay first: a valley keeps its ticks by their places.
-    expect(steps.slice(0, mine.length)).toEqual(mine);
+  it('has five tasks for the Ledger, five for the Hearth and two for both in an ordinary valley, each with a title, a note and a hint', () => {
+    // The first tasks there were stay first: a valley keeps its ticks by their places. What came since is at the end.
+    expect(steps.slice(0, mine.length - 1)).toEqual(mine.slice(0, -1));
+    expect(steps.at(-1)).toEqual(mine.at(-1));
     // The two lists (docs/build/cycle-p8-first-hour.md, The lists).
     expect(mine.map((s) => `${s.lens}:${s.id}`)).toEqual([
       'ledger:lane-to-gate',
@@ -142,6 +163,7 @@ describe('the first days guide: each goal', () => {
       'hearth:first-pond',
       'hearth:first-wish',
       'both:together',
+      'both:first-evening',
     ]);
     for (const s of steps) {
       // A title is a few words, something to do; a note is a salutation, one or two lines, a name.
@@ -201,11 +223,30 @@ describe('the first days guide: each goal', () => {
     expect(stepDone(state, at('farmland'))).toBe(false);
   });
 
-  it('first-wish: a wish granted', () => {
+  it('first-wish: what the first family asked for, or anybody’s wish where nobody asked', () => {
     const { state } = town();
     expect(stepDone(state, at('first-wish'))).toBe(false);
     state.stats.wishesGranted = 1;
     expect(stepDone(state, at('first-wish'))).toBe(true);
+    // They asked, and somebody else's wish is not it.
+    askedAndHad(state);
+    Object.assign(state.guide.asks[0]!, { had: -1, at: -1, evening: -1, wishId: 7 });
+    expect(stepDone(state, at('first-wish'))).toBe(false);
+    state.guide.asks[0]!.had = state.tick;
+    expect(stepDone(state, at('first-wish'))).toBe(true);
+  });
+
+  it('first-evening: one of the first family out at it, or a night slept where nobody asked', () => {
+    const { state } = town();
+    expect(stepDone(state, at('first-evening'))).toBe(false);
+    askedAndHad(state);
+    state.guide.asks[0]!.evening = -1;
+    state.tick += TICKS_PER_DAY;
+    expect(stepDone(state, at('first-evening'))).toBe(false);
+    state.guide.asks[0]!.evening = state.tick;
+    expect(stepDone(state, at('first-evening'))).toBe(true);
+    state.guide.asks = [];
+    expect(stepDone(state, at('first-evening'))).toBe(true);
   });
 
   it('food-in-store: a farm or a fishery worked and three days of Food in store', () => {
@@ -730,13 +771,15 @@ describe('the first days guide: by the kind of valley', () => {
       const list = lists[kind]!;
       expect(new Set(list).size, kind).toBe(list.length);
       for (const id of list) expect(known.has(id), `${kind}: ${id}`).toBe(true);
-      // Short enough to be got through, something for both of you from the start, and the pair's own task last.
+      // Short enough to be got through, what a family asks for first and then something for the other of you, the
+      // first evening once there is something to spend it at, and the pair's own task last.
       const lens = list.map((id) => steps[at(id)]!.lens);
       expect(lens.filter((l) => l === 'ledger').length, kind).toBeGreaterThanOrEqual(4);
       expect(lens.filter((l) => l === 'hearth').length, kind).toBeGreaterThanOrEqual(4);
-      expect(list.length, kind).toBeLessThanOrEqual(11);
-      expect(new Set(lens.slice(0, 2)), kind).toEqual(new Set(['ledger', 'hearth']));
-      expect(list.at(-1), kind).toBe('together');
+      expect(list.length, kind).toBeLessThanOrEqual(12);
+      expect(list[0], kind).toBe('first-wish');
+      expect(lens.slice(0, 2), kind).toEqual(['hearth', 'ledger']);
+      expect(list.slice(-2), kind).toEqual(['first-evening', 'together']);
       const hello = content.guide.hello![kind]!;
       expect(hello.length, kind).toBeLessThanOrEqual(150);
       expect(hello, kind).not.toMatch(/—/);
@@ -753,9 +796,12 @@ describe('the first days guide: by the kind of valley', () => {
   it('says what to do now in a sentence or two, for every turn a task has', () => {
     for (const s of steps) {
       expect(s.coach, s.id).toBeDefined();
-      const { take, use, join, wait } = s.coach!;
-      const said = [take, use, join, wait].filter((line) => line !== undefined);
-      expect(said.length, s.id).toBeGreaterThan(0);
+      const { want, take, use, join, wait } = s.coach!;
+      const said = [want, take, use, join, wait].filter((line) => line !== undefined);
+      expect(said.length, s.id).toBeGreaterThan(1);
+      // What is wanted comes first, and says nothing of how: no button, no tool, no count of tiles.
+      expect(want!.length, s.id).toBeLessThanOrEqual(92);
+      expect(want, s.id).not.toMatch(/\b(Open|Take the|Drag|Build|Books|Decor|Nature|brush|tiles?|button)\b/);
       for (const line of said) {
         expect(line.length, `${s.id}: ${line}`).toBeLessThanOrEqual(130);
         expect(line, s.id).toMatch(/[.]$/);
@@ -775,11 +821,11 @@ describe('the first days guide: by the kind of valley', () => {
   it('puts only its own tasks on a valley, in its own order, and points at its own ground', () => {
     const state = valleyOf('shrine');
     const view = guideView(state);
-    expect(view.id).toBe('shrine-path');
+    expect(view.id).toBe('first-wish');
     expect(view.of).toBe(lists.shrine!.length);
     const shown = view.tasks!.filter((t) => !t.skipped).sort((a, b) => a.place! - b.place!);
     expect(shown.map((t) => t.id)).toEqual(lists.shrine);
-    expect(shown[0]!.point).toEqual({ tool: 'path', tile: [90, 70] });
+    expect(shown.find((t) => t.id === 'shrine-path')!.point).toEqual({ tool: 'path', tile: [90, 70] });
     expect(shown.find((t) => t.id === 'shrine-light')!.point).toEqual({
       tool: 'decor',
       variant: 'lantern',

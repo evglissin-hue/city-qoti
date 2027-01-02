@@ -4,7 +4,10 @@
 // a fisher at work on open water, honeybees only near an apiary. With n suitable chunks the chance of
 // a sighting is rarity x min(n, 3) permille (at most 900), rolled on the 'nature' stream. The first
 // sighting writes a Field Guide page for both seats, credited to the seats whose pieces made the
-// habitat there, and a Chronicle line with a snapshot. Later sightings only count.
+// habitat there, and a Chronicle line with a snapshot. Later sightings only count. Until that first one,
+// every hour in which a species could have been seen and was not makes the next hour likelier
+// (`nature.missed`): dice have no memory, and a stag beetle with a good wood to live in was never seen in one
+// year of every two.
 import { content, type WildlifeDef } from '@qoti/content';
 import { CHUNK_SIZE, CHUNKS_PER_SIDE, MAP_SIZE } from '../../constants';
 import type { Building, FieldGuideEntry, SeatId, TickCtx, WorldState } from '../../contracts';
@@ -115,9 +118,26 @@ export function suitableChunks(state: WorldState, def: WildlifeDef, watched: Uin
   return out;
 }
 
-/** Chance of a sighting this hour with n suitable chunks, permille. */
-export function sightingChance(def: WildlifeDef, n: number): number {
-  return n <= 0 ? 0 : Math.min(SIGHTING_CAP, def.rarity * Math.min(n, SIGHTING_CHUNKS));
+/** Hours without luck that add the species' own chance over again, until it is in the Field Guide. */
+export const MISSES_A_SHARE = 4;
+
+/**
+ * Chance of a sighting this hour with n suitable chunks, permille. `missed` is how many hours it could have been seen
+ * in so far and was not (0 once it has been): four of them double the odds, eight treble them, and so on.
+ */
+export function sightingChance(def: WildlifeDef, n: number, missed = 0): number {
+  if (n <= 0) return 0;
+  const base = def.rarity * Math.min(n, SIGHTING_CHUNKS);
+  return Math.min(SIGHTING_CAP, Math.floor((base * (MISSES_A_SHARE + missed)) / MISSES_A_SHARE));
+}
+
+/** The row that counts a species' missed hours, made (in id order) when it is first needed. */
+function missesOf(state: WorldState, species: string): [species: string, hours: number] {
+  const list = state.nature.missed;
+  let i = 0;
+  while (i < list.length && list[i]![0] < species) i++;
+  if (list[i]?.[0] !== species) list.splice(i, 0, [species, 0]);
+  return list[i]!;
 }
 
 /**
@@ -135,7 +155,12 @@ export function rollSightings(state: WorldState, ctx: TickCtx): void {
     const chunks = suitableChunks(state, def, watched);
     if (chunks.length === 0) continue;
     const rng = ctx.rng('nature');
-    if (rng.int(1000) >= bend(state, 'wildlife', sightingChance(def, chunks.length))) continue;
+    const misses = state.nature.guide.some((e) => e.species === def.id) ? null : missesOf(state, def.id);
+    const chance = sightingChance(def, chunks.length, misses?.[1] ?? 0);
+    if (rng.int(1000) >= bend(state, 'wildlife', chance)) {
+      if (misses) misses[1] += 1;
+      continue;
+    }
     sight(state, ctx, def, chunks[rng.int(chunks.length)]!);
   }
 }
@@ -183,6 +208,7 @@ export function sight(state: WorldState, ctx: TickCtx, def: WildlifeDef, c: numb
   let at = 0;
   while (at < guide.length && guide[at]!.species < def.id) at++;
   guide.splice(at, 0, entry);
+  state.nature.missed = state.nature.missed.filter(([species]) => species !== def.id);
   refreshHints(state);
   ctx.events.push({ e: 'species.sighted', s: fieldGuideEntryView(entry) });
   const tile = chunkCenter(c);

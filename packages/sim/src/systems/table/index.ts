@@ -1,6 +1,7 @@
 // The card on the table (docs/spec/23-two-at-the-table.md, 1): dealt at 06:00 from what the sources ask
 // for, read again on the hour and after every command, so a line is stamped as the thing is done and not
-// at the next stroke. While the first days guide is open its tasks are the card and nothing is dealt.
+// at the next stroke. It is dealt from the first morning on: while the first days guide has something for
+// somebody's hands its card lies on top (ui/firstDays), and whenever it has nothing the day's own is there.
 import { TABLE } from '@qoti/content';
 import { HOURS_PER_DAY, TICKS_PER_HOUR } from '../../constants';
 import type { SeatedCommand, System, TickCtx, WorldState } from '../../contracts';
@@ -9,7 +10,10 @@ import { hourOf } from '../economy/time';
 import { afterCommand, deal, hour } from './deal';
 import { tableDay } from './lines';
 
-/** The guide is still open on somebody's screen: its lists are the card. */
+/**
+ * The guide is still open on somebody's screen. Nothing is introduced by letter until it is not: the card needs no
+ * introduction to whoever has had it since the first morning, and the evening walk can wait for the surveyor to go.
+ */
 export function guiding(state: WorldState): boolean {
   const g = state.guide;
   if (g.over) return false;
@@ -28,7 +32,7 @@ export const table: System = {
   every: TICKS_PER_HOUR,
   offset: 0,
   tick(state, ctx) {
-    if (!isStandard(state) || guiding(state)) return;
+    if (!isStandard(state)) return;
     if (dealing(state)) deal(state, ctx);
     else if (state.table.day >= 0) hour(state, ctx);
   },
@@ -39,7 +43,7 @@ export const table: System = {
  * though the clock stand still. A seat sitting down to a valley that never had a card is dealt one.
  */
 export function tableAfter(state: WorldState, ctx: TickCtx, { cmd, seat }: SeatedCommand): void {
-  if (!isStandard(state) || guiding(state)) return;
+  if (!isStandard(state)) return;
   if (cmd.t === 'sys.seatJoined') {
     if (state.table.day < 0 && dealing(state)) deal(state, ctx);
   } else if (!cmd.t.startsWith('sys.') && state.table.day >= 0) afterCommand(state, ctx, seat);
