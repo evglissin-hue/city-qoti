@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
-// The first days on screen, over real new valleys: the welcome is a postcard and holds the founder's clock,
-// the card asks for one thing at a time and goes on by itself, following what it points at always ends with the
-// right thing in hand, and the whole list, the reasons and the partner's list are there for whoever asks.
+// The first days on screen, over real new valleys: the welcome is a postcard and holds the founder's clock, the card
+// says what is wanted in the words of whoever wants it, where it goes and which button it is come later or to whoever
+// asks, following what it points at always ends with the right thing in hand, the day's card lies there while it has
+// nothing to ask, and the whole list, the reasons and the partner's list are there for whoever wants them.
 import { content } from '@qoti/content';
 import {
   buildView,
-  createValley,
-  defaultSettings,
   LEAN_IDS,
+  TICKS_PER_HOUR,
   type Command,
   type GuideView,
   type LeanId,
@@ -20,11 +20,16 @@ import type { Session } from '../../app/session';
 import type { ToolContext } from '../../input/context';
 import { ToolManager } from '../../input/manager';
 import type { RenderApi } from '../../render/api';
+import { firstMorning } from '../firstDays/byTheCard';
 import { coachNow } from '../firstDays/coach';
+import { CHALK_AFTER, POINT_AFTER } from '../firstDays/ladder';
+import { QUIET_AFTER } from '../firstDays/quiet';
 import { handsOf } from '../firstDays/StepCard';
 import { topGroundLayer } from '../groundHighlight';
 import { guideList } from '../guide';
 import { mockSession } from '../mocks/session';
+import { mockCard } from '../mocks/table';
+import { TableCard } from '../table/TableCard';
 import { mount, settle, type Mounted } from '../test/dom';
 import { Toolbar } from '../Toolbar';
 import { GuidePanel } from './Guide';
@@ -37,6 +42,7 @@ afterEach(() => {
   view = null;
   tools?.dispose();
   tools = null;
+  vi.useRealTimers();
 });
 
 const seat = (n: 0 | 1, name: string): SeatView => ({
@@ -49,15 +55,12 @@ const seat = (n: 0 | 1, name: string): SeatView => ({
   lastSeenTick: 0,
 });
 
-/** A new valley of a kind, a founder or a pair at the table, with the real tools on a stub renderer. */
+/**
+ * A new valley of a kind as its two families come in at the gate, a founder or a pair at the table, with the real tools
+ * on a stub renderer.
+ */
 function valley(o: { lean?: LeanId; me?: 0 | 1; pair?: boolean; tick?: number; speed?: number } = {}) {
-  const state = createValley('willow', {
-    ...defaultSettings(),
-    mode: 'standard',
-    guide: true,
-    townName: 'Puddleby',
-    ...(o.lean && { lean: o.lean }),
-  });
+  const { state } = firstMorning(o.lean, 'willow', { townName: 'Puddleby' });
   const seats = o.pair ? [seat(0, 'Ada'), seat(1, 'Bo')] : [seat(0, 'Ada')];
   const out = mockSession({ ...buildView(state), seats }, o.me ?? 0);
   const { session } = out;
@@ -117,6 +120,18 @@ function tick(g: GuideView, ...ids: string[]): GuideView {
 
 const show = async (session: Session) => (view = await mount(h(GuidePanel, { session })));
 
+/** What one of the two families of this kind of valley says as it comes in. */
+const asked = (kind: string, lens: Lens) => content.guide.asks![kind]![lens][0]!;
+const coachOf = (id: string) => content.guide.steps.find((s) => s.id === id)!.coach!;
+
+/** Lets so many ms go by, and everything that was waiting for them. */
+async function wait(ms: number): Promise<void> {
+  await vi.advanceTimersByTimeAsync(ms);
+  await settle();
+}
+const faked = () =>
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], shouldAdvanceTime: true });
+
 describe('the welcome', () => {
   it('is a postcard that goes by the kind of valley, and holds the founder clock until it is put away', async () => {
     const { session, submitted } = valley({ lean: 'river' });
@@ -131,7 +146,7 @@ describe('the welcome', () => {
     await view!.click('guide-start');
     expect(speeds(submitted)).toEqual([0, 1]);
     expect(view!.find('guide-welcome')).toBeNull();
-    expect(view!.get('guide-card').getAttribute('data-step')).toBe('river-fishery');
+    expect(view!.get('guide-card').getAttribute('data-step')).toBe('first-wish');
     // Once per browser and valley.
     view!.unmount();
     await show(valley({ lean: 'river' }).session);
@@ -180,30 +195,47 @@ describe('the card', () => {
     return out;
   };
 
-  it('asks for one thing, in the words for what is in hand, and chalks out where', async () => {
-    const { session, calls } = await started({ lean: 'garden' });
-    const say = content.guide.steps.find((s) => s.id === 'garden-flowers')!.coach!;
-    const card = () => view!.get('guide-card');
-    expect([card().getAttribute('data-step'), card().getAttribute('data-turn')]).toEqual([
-      'garden-flowers',
-      'take',
-    ]);
-    expect(view!.get('guide-say').textContent).toBe(say.take);
-    expect(view!.get('guide-count').textContent).toBe('0 of 9');
-    expect(view!.get('guide-along').textContent).toBe('0 of 6');
+  const card = () => view!.get('guide-card');
+  const turn = () => ['data-step', 'data-turn', 'data-rung'].map((k) => card().getAttribute(k));
+
+  it('says what is wanted in the words of whoever wants it, and nothing of how', async () => {
+    const { session } = await started({ lean: 'river' });
+    const ask = asked('river', 'hearth');
+    const who = session.mirror.guide.value!.asks![0]!;
+    expect(turn()).toEqual(['first-wish', 'take', '0']);
+    expect(view!.get('guide-step-first-wish').textContent).toContain(ask.title.replace('{name}', who.name));
+    expect(view!.get('guide-said').textContent).toBe(ask.said);
+    expect(view!.get('guide-said').querySelector('svg')).toBeTruthy();
+    expect(view!.find('guide-say')).toBeNull();
+    expect(view!.find('guide-along')).toBeNull();
+    expect(view!.get('guide-count').textContent).toBe('0 of 8');
     expect(view!.root.querySelectorAll('.guide-step')).toHaveLength(1);
+    // Nothing chalked out, nothing pointed at; and they say it themselves, over their own head.
+    expect(topGroundLayer(session)).toBeNull();
+    expect(view!.root.querySelector('.guide-layer')).toBeNull();
+    expect(session.ui.voice.value).toMatchObject({ id: who.residentId, name: who.name, line: ask.said });
+  });
+
+  it('chalks out where after a while, and points at the button a while after that', async () => {
+    faked();
+    const { session, calls } = await started({ lean: 'river' });
+    await wait(CHALK_AFTER - 500);
+    expect(turn()[2]).toBe('0');
+    await wait(600);
+    expect(turn()[2]).toBe('1');
     expect(topGroundLayer(session)).toBe('chalk');
     const lit = calls.filter((c) => c.method === 'highlight').at(-1)!.args[0] as {
       tiles: unknown[];
       lit: boolean;
     };
-    expect(lit.tiles).toHaveLength(6);
     expect(lit.lit).toBe(true);
-    // Up with the tool, and the sentence is about using it.
-    await view!.click('guide-show');
-    expect(session.tools!.active.value).toBe('flowers');
-    expect(card().getAttribute('data-turn')).toBe('use');
-    expect(view!.get('guide-say').textContent).toBe(say.use);
+    expect(view!.get('guide-along').getAttribute('data-paces')).toBe(String(lit.tiles.length));
+    expect(view!.find('guide-say')).toBeNull();
+    await wait(POINT_AFTER - CHALK_AFTER);
+    expect(turn()[2]).toBe('2');
+    // Their own words stay, with the surveyor's under them.
+    expect(view!.get('guide-said')).toBeTruthy();
+    expect(view!.get('guide-say').textContent).toBe(coachOf('river-path').take);
     // The chalk goes with the card.
     view!.unmount();
     view = null;
@@ -211,43 +243,112 @@ describe('the card', () => {
     expect(topGroundLayer(session)).toBeNull();
   });
 
-  it('takes the right thing up in the lens it lives in, for whoever asks to be taken there', async () => {
-    const { session } = await started({ lean: 'works' });
-    expect(session.ui.lens.value).toBe('hearth');
+  it('begins the wait again with every step further, and never takes back what it has shown', async () => {
+    faked();
+    const { session } = await started({ lean: 'river' });
+    await wait(CHALK_AFTER - 2_000);
+    session.ui.lens.value = 'hearth';
+    session.tools!.select('path');
+    await settle();
+    expect(turn()).toEqual(['first-wish', 'use', '0']);
+    await wait(CHALK_AFTER - 2_000);
+    expect(turn()[2]).toBe('0');
+    await wait(2_500);
+    expect(turn()[2]).toBe('1');
+    session.tools!.putAway();
+    await settle();
+    expect(turn()).toEqual(['first-wish', 'take', '1']);
+  });
+
+  it('lets whoever is busy with something else be, for as long as they are', async () => {
+    faked();
+    const { session } = await started({ lean: 'river' });
+    session.tools!.select('erase');
+    await settle();
+    await wait(2 * POINT_AFTER);
+    expect(turn()[2]).toBe('0');
+    session.tools!.putAway();
+    await settle();
+    await wait(CHALK_AFTER + 100);
+    expect(turn()[2]).toBe('1');
+  });
+
+  it('shows all of it at once to whoever asks, and takes the thing up in the lens it lives in', async () => {
+    const { session } = await started({ lean: 'works', pair: true, me: 1 });
+    session.ui.lens.value = 'hearth';
+    await settle();
+    expect(turn()).toEqual(['works-quarry', 'take', '0']);
+    expect(view!.get('guide-said').textContent).toBe(asked('works', 'ledger').said);
     await view!.click('guide-show');
     expect(session.ui.lens.value).toBe('ledger');
     expect(session.tools!.active.value).toBe('building');
     expect(session.tools!.tool('building')!.variant!.value).toBe('quarry');
-    expect(view!.get('guide-card').getAttribute('data-turn')).toBe('use');
+    expect(turn()).toEqual(['works-quarry', 'use', '2']);
+    expect(view!.get('guide-say').textContent).toBe(coachOf('works-quarry').use);
+    expect(topGroundLayer(session)).toBe('chalk');
   });
 
-  it('says a word when one is ticked, and goes on to the next by itself', async () => {
+  it('puts what the surveyor wants in a line of his own, which makes way for how it is done', async () => {
     const { session } = await started({ lean: 'garden' });
     const m = session.mirror;
-    m.guide.value = tick(m.guide.value!, 'garden-flowers');
+    m.guide.value = { ...tick(m.guide.value!, 'first-wish', 'lane-to-gate'), fresh: [] };
     await settle();
-    expect(view!.get('guide-card').getAttribute('data-turn')).toBe('ticked');
-    expect(view!.get('guide-ticked').textContent).toContain('Plant six beds of flowers');
-    expect(view!.get('guide-ticked').textContent).toContain(content.guide.ticked![0]);
+    expect(turn()).toEqual(['garden-flowers', 'take', '0']);
+    expect(view!.find('guide-said')).toBeNull();
+    expect(view!.get('guide-say').textContent).toBe(coachOf('garden-flowers').want);
+    expect(view!.get('guide-along').textContent).toBe('0 of 6');
+    await view!.click('guide-show');
+    expect(session.tools!.active.value).toBe('flowers');
+    expect(view!.get('guide-say').textContent).toBe(coachOf('garden-flowers').use);
+  });
+
+  it('has whoever asked say what they make of it, and goes on to the next by itself', async () => {
+    faked();
+    const { session } = await started({ lean: 'garden' });
+    const m = session.mirror;
+    const g = m.guide.value!;
+    const [one, two] = g.asks!;
+    m.guide.value = { ...tick(g, 'first-wish'), asks: [{ ...one!, at: [60, 60] }, two!] };
+    await settle();
+    expect(card().getAttribute('data-turn')).toBe('ticked');
+    expect(view!.get('guide-ticked').textContent).toContain(one!.name);
+    // (Nobody is in sight of a stub renderer, so it is the card that says it.)
+    expect(view!.get('guide-said').textContent).toBe(asked('garden', 'hearth').thanks);
+    expect(session.ui.voice.value).toMatchObject({ id: one!.residentId, line: one!.thanks });
+    expect(session.ui.voice.value!.take).toBeUndefined();
     expect(topGroundLayer(session)).toBeNull();
-    await new Promise((r) => setTimeout(r, 3700));
-    await settle();
-    expect(view!.get('guide-card').getAttribute('data-step')).toBe('lane-to-gate');
+    await wait(3_700);
+    expect(turn()).toEqual(['lane-to-gate', 'take', '0']);
+    expect(view!.get('guide-said').textContent).toBe(asked('garden', 'ledger').said);
     expect(view!.get('guide-count').textContent).toBe('1 of 9');
+    // The thanks wait until somebody has seen them said, and then the other one speaks.
+    await wait(5_000);
+    expect(session.ui.voice.value).toMatchObject({ id: one!.residentId, line: one!.thanks });
+    session.ui.voice.value!.heard!();
+    await settle();
+    expect(session.ui.voice.value).toMatchObject({ id: two!.residentId, line: two!.said });
+    // One of the surveyor's own is ticked with a word of his.
+    m.guide.value = tick(m.guide.value, 'garden-flowers');
+    await settle();
+    expect(view!.get('guide-ticked').textContent).toContain('Plant six beds of flowers');
+    expect(view!.get('guide-ticked').textContent).toContain(content.guide.ticked![1]);
   });
 
   it('keeps the whole list behind a fold, and the reasons for whoever asks', async () => {
     const { session } = await started({ lean: 'shrine' });
     const m = session.mirror;
-    m.guide.value = { ...tick(m.guide.value!, 'shrine-path'), fresh: [] };
+    m.guide.value = { ...tick(m.guide.value!, 'first-wish'), fresh: [] };
     await settle();
     expect(view!.find('guide-task-shrine-light')).toBeNull();
     await view!.click('guide-list');
     const rows = [...view!.root.querySelectorAll('[data-testid^="guide-task-"]')].map((r) =>
       r.getAttribute('data-testid')!.slice('guide-task-'.length),
     );
-    expect(rows).toEqual(content.guide.lists!.shrine!.filter((id) => id !== 'together'));
-    expect(view!.get('guide-task-shrine-path').getAttribute('data-done')).toBe('true');
+    // (The path up to it is what the first family asked for, so the surveyor does not ask for it again.)
+    expect(rows).toEqual(
+      content.guide.lists!.shrine!.filter((id) => id !== 'together' && id !== 'shrine-path'),
+    );
+    expect(view!.get('guide-task-first-wish').getAttribute('data-done')).toBe('true');
     // Any open one can be taken first.
     await view!.click('guide-task-shrine-seat');
     expect(view!.get('guide-card').getAttribute('data-step')).toBe('shrine-seat');
@@ -257,7 +358,6 @@ describe('the card', () => {
     expect(view!.get('guide-letter').textContent).toContain('Dear Ada,');
     expect(view!.find('guide-card')).toBeNull();
     await view!.click('guide-letter-close');
-    await view!.click('guide-list');
     await view!.click('guide-read');
     expect(view!.get('guide-letter').getAttribute('data-step')).toBe('welcome');
     await view!.click('guide-letter-close');
@@ -282,9 +382,11 @@ describe('the card', () => {
         await settle();
         steps.push(view!.get('guide-card').getAttribute('data-step'));
       }
-      expect(view!.get('guide-count').textContent).toBe('0 of 6');
+      // Ten between them, less the bench somebody has asked for, and two for both.
+      const [one, two] = session.mirror.guide.value!.asks!;
+      expect(view!.get('guide-count').textContent).toBe(me ? '0 of 7' : '0 of 6');
       expect(view!.get('guide-partner').textContent).toBe(
-        me ? 'Ada: Lay a footpath0 of 6' : 'Bo: Take the lane to work0 of 6',
+        me ? `Ada: A bench for ${one!.name}0 of 6` : `Bo: Work for ${two!.name}0 of 7`,
       );
       await view!.click('guide-partner');
       const theirs = me ? 'guide-task-first-flowers' : 'guide-task-farmland';
@@ -292,7 +394,7 @@ describe('the card', () => {
       view!.unmount();
       localStorage.clear();
     }
-    expect(steps).toEqual(['first-path', 'first-path', 'lane-to-gate', 'lane-to-gate']);
+    expect(steps).toEqual(['first-wish', 'first-wish', 'lane-to-gate', 'lane-to-gate']);
   });
 
   it('gives whoever is alone all of it, once the other one has been gone for a while', async () => {
@@ -319,7 +421,7 @@ describe('the card', () => {
       await settle();
       expect(half()).toBe('all');
       expect(view!.find('guide-partner')).toBeNull();
-      expect(view!.get('guide-card').getAttribute('data-step')).toBe('lane-to-gate');
+      expect(view!.get('guide-card').getAttribute('data-step')).toBe('first-wish');
     } finally {
       vi.useRealTimers();
     }
@@ -335,22 +437,99 @@ describe('the card', () => {
     expect(view!.find('guide-half')).toBeNull();
   });
 
-  it('says why nothing is happening, once the clock is stopped and only time is wanted', async () => {
-    const { session } = await started({ lean: 'plain' });
-    const m = session.mirror;
+  /** A plain valley with nothing left to do but wait for a fishery to go up. */
+  const waiting = async (speed = 1) => {
+    const out = await started({ lean: 'plain' });
+    const m = out.session.mirror;
     const ids = content.guide.lists!.plain!.filter((id) => id !== 'food-in-store');
     m.guide.value = { ...tick(m.guide.value!, ...ids), fresh: [] };
-    // Somebody is building a fishery, and the clock is stopped.
     const b = [...m.buildings.values()][0]!;
     m.buildings.set(9001, { ...b, id: 9001, def: 'fishery', stage: 'construction' });
-    m.clock.value = { ...m.clock.value, speed: 0 };
+    m.clock.value = { ...m.clock.value, speed: speed as 0 };
     m.villageRevision.value++;
     await settle();
-    expect(view!.get('guide-card').getAttribute('data-turn')).toBe('wait');
+    return out;
+  };
+
+  it('says why nothing is happening, once the clock is stopped and only time is wanted', async () => {
+    const { session } = await waiting(0);
+    expect(card().getAttribute('data-turn')).toBe('wait');
+    expect(view!.get('guide-say').textContent).toBe(coachOf('food-in-store').wait);
     expect(view!.get('guide-paused')).toBeTruthy();
-    m.clock.value = { ...m.clock.value, speed: 1 };
+    session.mirror.clock.value = { ...session.mirror.clock.value, speed: 1 };
     await settle();
     expect(view!.find('guide-paused')).toBeNull();
+  });
+
+  it('makes room for the day’s card while it waits, and takes the corner back when it wants something', async () => {
+    faked();
+    const { session } = await waiting();
+    const m = session.mirror;
+    view!.unmount();
+    view = await mount(h('div', null, h(GuidePanel, { session }), h(TableCard, { session })));
+    const face = () => view!.get('table-card').getAttribute('data-face');
+    // No card, nothing to make room for.
+    m.table.value = null;
+    await wait(QUIET_AFTER + 100);
+    expect(face()).toBe('guide');
+    m.table.value = mockCard;
+    await settle();
+    await wait(QUIET_AFTER + 100);
+    expect(view.root.querySelectorAll('.table-corner')).toHaveLength(1);
+    expect(face()).toBe('asks');
+    expect(view.find('guide-card')).toBeNull();
+    const line = view.get('card-first-days').textContent;
+    expect(line).toContain('First days 8/9');
+    expect(line).toContain('Put by three days of food');
+    // Somebody stops the clock: the card stays where it is.
+    m.clock.value = { ...m.clock.value, speed: 0 };
+    await settle();
+    expect(face()).toBe('asks');
+    // The list is one click away, and the card is back when it is shut.
+    await view.click('card-first-days');
+    expect(face()).toBe('guide');
+    expect(view.get('guide-task-food-in-store')).toBeTruthy();
+    m.clock.value = { ...m.clock.value, speed: 1 };
+    await view.click('guide-list');
+    await wait(QUIET_AFTER + 100);
+    expect(face()).toBe('asks');
+    // The fishery comes to nothing, and there is something to do again: at once.
+    m.buildings.delete(9001);
+    m.villageRevision.value++;
+    await settle();
+    expect(view.root.querySelectorAll('.table-corner')).toHaveLength(1);
+    expect(face()).toBe('guide');
+    expect(card().getAttribute('data-turn')).toBe('take');
+  });
+
+  it('offers the first evening to whoever has their hands free, and goes back to work after a while', async () => {
+    faked();
+    const { session } = await started();
+    const m = session.mirror;
+    const g = m.guide.value!;
+    const [one, two] = g.asks!;
+    m.guide.value = { ...tick(g, 'first-wish'), asks: [{ ...one!, at: [60, 60] }, two!], fresh: [] };
+    const five = (17 - 6) * TICKS_PER_HOUR;
+    m.tick.value = five - 10;
+    m.villageRevision.value++;
+    await settle();
+    expect(card().getAttribute('data-step')).toBe('lane-to-gate');
+    m.tick.value = five + 10;
+    m.villageRevision.value++;
+    await settle();
+    expect(turn().slice(0, 2)).toEqual(['first-evening', 'go']);
+    expect(view!.get('guide-say').textContent).toBe(coachOf('first-evening').use);
+    expect(view!.get('guide-show').textContent).toBe(`Go along with ${one!.name}`);
+    // With a tool in hand it is the job in hand.
+    session.ui.lens.value = 'ledger';
+    session.tools!.select('lane');
+    await settle();
+    expect(card().getAttribute('data-step')).toBe('lane-to-gate');
+    session.tools!.putAway();
+    await settle();
+    expect(card().getAttribute('data-step')).toBe('first-evening');
+    await wait(41_000);
+    expect(card().getAttribute('data-step')).toBe('lane-to-gate');
   });
 });
 

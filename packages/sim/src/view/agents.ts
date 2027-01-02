@@ -25,6 +25,7 @@ import { isSkating } from '../systems/seasons/river';
 import { lamplighterPose } from '../systems/supplies/lamplighter';
 import { moodBand } from './hamlet';
 import { writeRaiderRows } from './season/raiders';
+import { seatTriedOut } from '../systems/guide/asking';
 import { writeDayVisitorRows, writeScoutRow, writeVisitorRows } from './season/visitors';
 import { writeGuestRows } from './tourism';
 import { DANCE_HOUR } from '../systems/festivals';
@@ -102,6 +103,16 @@ export function agentFrame(state: WorldState): Float32Array {
       scratch[n * AGENT_STRIDE + 5] = AgentAnim.sit;
       // Remember the row, so the sitter can be put on the seat piece itself below.
       (seated ??= []).push({ place: stop.place, id: r.id, row: n, child: r.stage === 'child' });
+    } else if (!stop) {
+      // Whoever asked for a seat this morning is trying it out, at an hour with no round to seat them.
+      const d = seatTriedOut(state, r);
+      if (d) {
+        const o = n * AGENT_STRIDE;
+        scratch[o + 1] = d.fx / TILE_FP;
+        scratch[o + 2] = d.fz / TILE_FP;
+        scratch[o + 4] = seatHeading(d.rot);
+        scratch[o + 5] = AgentAnim.sit;
+      }
     }
     if (guest && dancing && !r.move) scratch[n * AGENT_STRIDE + 5] = AgentAnim.dance;
     if (pose === 2) scratch[n * AGENT_STRIDE + 5] = AgentAnim.lightLamp;

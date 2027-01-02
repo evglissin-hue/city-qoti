@@ -349,6 +349,23 @@ export interface StretchAsk {
   soil?: boolean;
   /** On this side of nobody's door: any road will do for a home, a farm has carts. */
   carts?: boolean;
+  /** Within the porters' round: nobody builds where no planks are ever brought. */
+  served?: boolean;
+}
+
+/** How far a storehouse's porters go, where it does not say. */
+const ROUND = 24;
+
+/** Whether porters come as far as a tile of road, as the town judges a lot by the road in front of it. */
+function portersCome(m: Mirror): (x: number, z: number) => boolean {
+  const from: [x: number, z: number, by: number][] = [];
+  for (const b of m.buildings.values()) {
+    const def = content.buildingById.get(b.def);
+    if (b.stage !== 'built' || !def?.tags?.includes('storehouse')) continue;
+    const [x, z] = entranceTiles(def, b.x, b.z, b.rot).front;
+    from.push([x, z, def.coverage?.find((c) => c.kind === 'logistics')?.radius ?? ROUND]);
+  }
+  return (x, z) => from.some(([sx, sz, by]) => Math.abs(x - sx) + Math.abs(z - sz) < by);
 }
 
 /** Ground that is free: no road, water, building or field on it, nothing zoned there, nobody's flowers. */
@@ -365,13 +382,54 @@ function openGround(m: Mirror, i: number): boolean {
   );
 }
 
+const clears = new WeakMap<Mirror, { rev: number; on: Uint8Array }>();
+
 /**
- * A stretch of open ground beside a road, for a brush: as near the town as there is one, on level ground, with few
- * trees to fell (or on the best soil, for a farm). Null where no road has room beside it.
+ * Ground that no lot is ever cut on, whatever is painted over it (sim systems/zoning/lots.ts has the rules): two
+ * tiles straight on from the end of a road, in front of a door that faces the open, and right beside a piece.
+ */
+function keptClear(m: Mirror): Uint8Array {
+  const rev = groundRev(m);
+  const kept = clears.get(m);
+  if (kept?.rev === rev) return kept.on;
+  const on = new Uint8Array(S * S);
+  const { road } = m.layers;
+  for (let i = 0; i < S * S; i++) {
+    if (!road[i]) continue;
+    const beside = around(i).filter((j) => road[j]);
+    if (beside.length !== 1) continue;
+    const step = i - beside[0]!;
+    for (let k = 1; k <= 2; k++) {
+      const [x, z] = [(i % S) + (Math.abs(step) === 1 ? step * k : 0), Math.floor(i / S)];
+      const to = i + step * k;
+      if (x >= 0 && x < S && z >= 0 && to >= 0 && to < S * S) on[to] = 1;
+    }
+  }
+  for (const b of m.buildings.values()) {
+    const def = content.buildingById.get(b.def);
+    if (!def) continue;
+    const [x, z] = entranceTiles(def, b.x, b.z, b.rot).front;
+    if (inside(x, z) && !road[z * S + x]) on[z * S + x] = 1;
+  }
+  for (const d of m.decor.values()) {
+    const x = Math.floor(d.fx / TILE_FP);
+    const z = Math.floor(d.fz / TILE_FP);
+    for (const [tx, tz] of box(x - 1, z - 1, 3, 3)) if (inside(tx, tz)) on[tz * S + tx] = 1;
+  }
+  clears.set(m, { rev, on });
+  return on;
+}
+
+/**
+ * A stretch of open ground beside a road, for a brush: as near the town as there is one, on ground that will take a
+ * lot (none of it more than a step above the rest), with few trees to fell (or on the best soil, for a farm). Null
+ * where no road has room beside it.
  */
 export function stretchFor(m: Mirror, ask: StretchAsk, near: Tile = townMiddle(m)): Chalk | null {
   const { road } = townWays(m);
+  const clear = keptClear(m);
   const { height, tree, fertility, road: kind } = m.layers;
+  const come = ask.served ? portersCome(m) : () => true;
   let best: Tile[] | null = null;
   let least = Infinity;
   const from = ask.carts ? Road.lane : Road.path;
@@ -387,18 +445,24 @@ export function stretchFor(m: Mirror, ask: StretchAsk, near: Tile = townMiddle(m
         const tiles: Tile[] = [];
         let trees = 0;
         let soil = 0;
+        let low = 255;
+        let high = 0;
         for (let k = 0; k < ask.long; k++) {
           const rx = x + ax * k;
           const rz = z + az * k;
           const r = rz * S + rx;
-          if (!inside(rx, rz) || !road[r] || kind[r]! < from) break;
+          if (!inside(rx, rz) || !road[r] || kind[r]! < from || !come(rx, rz)) break;
           const row: Tile[] = [];
           for (let q = 1; q <= ask.deep; q++) {
             const tx = rx + az * q * side;
             const tz = rz + ax * q * side;
             const t = tz * S + tx;
-            if (!inside(tx, tz) || !openGround(m, t) || Math.abs(height[t]! - height[r]!) > 1) break;
+            if (!inside(tx, tz) || !openGround(m, t) || clear[t] || Math.abs(height[t]! - height[r]!) > 1)
+              break;
             if (ask.soil && fertility[t]! < FIELD_GOOD_FERTILITY) break;
+            low = Math.min(low, height[t]!);
+            high = Math.max(high, height[t]!);
+            if (high - low > 1) break;
             row.push([tx, tz]);
           }
           if (row.length < ask.deep) break;
@@ -454,6 +518,17 @@ export const nearSpot =
   (at: Tile, by: number): Near =>
   (x, z) =>
     Math.abs(x - at[0]) <= by && Math.abs(z - at[1]) <= by;
+
+/** Near a house, as its people measure it when they wish for something (sim conditions/geo.ts, `within`). */
+export function nearHouse(b: Pick<BuildingView, 'def' | 'x' | 'z' | 'rot'>, by: number): Near {
+  const def = content.buildingById.get(b.def);
+  const [w, d] = def ? footprintSize(def, b.rot) : [1, 1];
+  return (x, z) => {
+    const gx = Math.max(0, b.x - x, x - (b.x + w - 1));
+    const gz = Math.max(0, b.z - z, z - (b.z + d - 1));
+    return gx * gx + gz * gz <= by * by + by;
+  };
+}
 
 /**
  * The cheapest way from the roads to anywhere near a place: empty when a road is there already. `least` asks for a
@@ -520,6 +595,18 @@ export function spotFor(m: Mirror, def: string, at: Tile, near: Near, reach: num
     best = [x, z];
   }
   return best && chalk([best]);
+}
+
+/** The spot for one tree by somebody's house: nearest their door, out of the way of it and of the path. */
+export function treeBy(m: Mirror, door: Tile, near: Near, reach: number): Chalk | null {
+  const clear = keptClear(m);
+  let second: Tile | null = null;
+  for (const [x, z] of rings(door, reach)) {
+    if (!inside(x, z) || !near(x, z) || !canPlantTree(m, x, z).ok) continue;
+    if (!clear[z * S + x]) return chalk([[x, z]]);
+    second ??= [x, z];
+  }
+  return second && chalk([second]);
 }
 
 /** How near the hall a row may begin: past the doors of the founding buildings. */

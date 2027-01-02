@@ -10,6 +10,7 @@ import type { Activity, Household, Resident, Rng, TickCtx, WorldState } from '..
 import { findById } from '../../state/entities';
 import { hourOf } from '../economy/time';
 import { atFestival } from '../festivals/override';
+import { firstEveningDue } from '../guide/asking';
 import { seasonTerm } from '../hand/api';
 import { moveResident, setInside } from '../movement/api';
 import { STOP_TICKS, stopNow } from '../places/occupancy';
@@ -84,7 +85,7 @@ const LONG_DAY_END = at(BUILD_HOURS[1]);
 
 /** Playtest round five: builders and porters stay on into the evening (BUILD_HOURS). */
 function keepsLongHours(state: WorldState, r: Resident): boolean {
-  if (r.jobId === 0) return false;
+  if (r.jobId === 0 || firstEveningDue(state, r)) return false;
   // By workplace, once a tick and turn (many work at each).
   let m = longHoursMemo.get(state);
   if (!m || m.tick !== state.tick || m.turn !== state.lastTurn) {

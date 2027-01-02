@@ -16,6 +16,8 @@ import type {
   ShowResultView,
 } from '@qoti/sim';
 import type { Selection } from '../input/context';
+import type { Voice } from './firstDays/FirstVoice';
+import type { GuideQuiet } from './firstDays/quiet';
 import type { NewsEntry } from './whatsNew';
 
 export interface Toast {
@@ -112,6 +114,12 @@ export function createUiState() {
     tableInHand: signal<string | null>(null),
     /** The card folded down to its marks by this player, or null to go by the room there is. */
     tableFolded: signal<boolean | null>(null),
+    /** The first days have nothing to ask just now, and the day's card lies there meanwhile (ui/firstDays/quiet.ts). */
+    guideQuiet: signal<GuideQuiet | null>(null),
+    /** The whole list of the first days is open (ui/firstDays/StepCard.tsx). */
+    guideList: signal(false),
+    /** What one of the founding family has to say just now, over their own head (ui/firstDays/FirstVoice.tsx). */
+    voice: signal<Voice | null>(null),
     /** The good whose price history the Balances book draws large. */
     marketGood: signal<string | null>(null),
     balancesTab: signal<BalancesTab>('trade'),

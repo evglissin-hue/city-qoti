@@ -7,6 +7,7 @@ import { migrate11to12 } from './migrate12';
 import { migrate12to13 } from './migrate13';
 import { migrate13to14 } from './migrate14';
 import { migrate14to15 } from './migrate15';
+import { migrate15to16 } from './migrate16';
 
 /**
  * Bump whenever the shape of saved state changes, and add a migration with a test. Version 6 is R1's
@@ -25,9 +26,11 @@ import { migrate14to15 } from './migrate15';
  * per-good array, Port Amberly's trade row, three innovations, the `forfeits` money slot, the district
  * layer, the era, districts, trade contracts and guests, and the sealed Charters). Version 15 is two at
  * the table (the card, the walk, what places remember, the riddle, the meeting, the hand of
- * undertakings, the valley's turn and the things that take two: eight slices, all empty).
+ * undertakings, the valley's turn and the things that take two: eight slices, all empty). Version 16 is the
+ * first asks (what the two founding families asked for on the way in) and the hours a species could have
+ * been seen in and was not, which make the next one likelier; both empty.
  */
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 
 /** The oldest save this game opens: R1's fresh start. */
 export const OLDEST_SAVE_VERSION = 6;
@@ -56,6 +59,7 @@ export const migrations: ReadonlyMap<number, Migration> = new Map<number, Migrat
   [12, migrate12to13],
   [13, migrate13to14],
   [14, migrate14to15],
+  [15, migrate15to16],
 ]);
 
 /**

@@ -114,7 +114,7 @@ export function rememberCircus(state: WorldState, ctx: TickCtx, where: PlaceId):
 export function rememberWish(
   state: WorldState,
   ctx: TickCtx,
-  w: Wish,
+  w: Pick<Wish, 'template' | 'createdTick'>,
   r: Resident,
   home: Building | undefined,
 ): void {

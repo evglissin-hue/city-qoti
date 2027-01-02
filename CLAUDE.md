@@ -5,8 +5,9 @@ A cozy two-player town builder for the browser. TypeScript monorepo: a determini
 ## Read only what your task needs
 
 1. This file.
-2. Your cycle brief in `docs/build/`. It lists the spec sections you need.
-3. Nothing else unless the brief says so. `docs/spec/README.md` is the index if you are lost.
+2. The three one-page files, whatever your task: `docs/brief.md` (what the game is, and what it is not), `docs/voice.md` (how it talks: lengths, banned words, ten good lines) and `docs/parked.md` (good ideas nobody is building; yours go there too).
+3. Your cycle brief in `docs/build/`. It lists the spec sections you need.
+4. Nothing else unless the brief says so. `docs/spec/README.md` is the index if you are lost.
 
 ## Commands
 

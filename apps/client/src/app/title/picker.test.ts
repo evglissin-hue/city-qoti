@@ -89,8 +89,8 @@ describe('P12H: the three valleys on offer', () => {
         [words.good, words.mind].every((t) => t.length > 20),
         lean,
       ).toBe(true);
-      // The first days guide's own first three, by their titles.
-      const steps = content.guide.lists![lean]!.slice(0, 3).map((id) => stepTitle(id));
+      // The first days guide's own first three, by their titles, after what the first family asks for.
+      const steps = content.guide.lists![lean]!.slice(1, 4).map((id) => stepTitle(id));
       expect(words.first, lean).toEqual(steps);
     }
     expect(iconIds).toContain(ORDINARY_EMBLEM);
@@ -102,7 +102,7 @@ describe('P12H: the three valleys on offer', () => {
     const words = wordsFor(null);
     expect(words.lean).toBeUndefined();
     expect(words.kind).toBe('An ordinary valley');
-    expect(words.first).toEqual(content.guide.lists!.ordinary!.slice(0, 3).map((id) => stepTitle(id)));
+    expect(words.first).toEqual(content.guide.lists!.ordinary!.slice(1, 4).map((id) => stepTitle(id)));
     expect(leanCopy.firstThings(['Build a fishery', 'Lay a path to the water', 'Set out a bench'])).toBe(
       'Build a fishery, then lay a path to the water, then set out a bench.',
     );

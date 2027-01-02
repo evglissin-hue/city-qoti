@@ -22,7 +22,7 @@ import {
   slipStack,
 } from './gaps';
 import { Glyph } from './icons';
-import { gapsOnCard } from './table/reading';
+import { gapsOnCard, guideOnTable } from './table/reading';
 
 type RenderEnv = {
   camera: {
@@ -38,7 +38,8 @@ type Project = (x: number, y: number, z: number) => { x: number; y: number; onSc
 export function GapTags({ session }: { session: Session }) {
   const m = session.mirror;
   const all = m.gaps.value?.open ?? [];
-  const asked = gapsOnCard(m.table.value);
+  // (While the first days have the corner nobody can see what the card says, and its pins are left out with it.)
+  const asked = gapsOnCard(guideOnTable(session) ? null : m.table.value);
   const open = session.ui.tableBack.value ? all : all.filter((g) => asked.has(g.id));
   const pinned = useRef(open);
   pinned.current = open;

@@ -2,6 +2,7 @@
 import { BuildingStatus, TICKS_PER_HOUR } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import {
+  FIRST_HIRES,
   holdTicks,
   signBits,
   signIcon,
@@ -63,6 +64,16 @@ describe('how long a trouble must hold', () => {
     expect(signIcon(since.get(1), 1000 + SIGN_HOLD_TICKS)).toBe(icon);
   });
 
+  it('has nothing to say of an empty hall while the first families are still on the lane', () => {
+    const since: SinceMap = new Map();
+    trackTroubles(since, [home(B.noWorkers | B.noRoad)], 0);
+    const held = since.get(1);
+    expect(signIcon(held, SIGN_HOLD_TICKS)).toBe(STATUS_ORDER.indexOf(B.noRoad));
+    held!.delete(B.noRoad);
+    expect(signIcon(held, FIRST_HIRES + SIGN_HOLD_TICKS - 1)).toBe(-1);
+    expect(signIcon(held, FIRST_HIRES + SIGN_HOLD_TICKS)).toBe(STATUS_ORDER.indexOf(B.noWorkers));
+  });
+
   it('waits four hours over a site', () => {
     const since: SinceMap = new Map();
     trackTroubles(since, [site(B.waitingMaterials)], 0);
@@ -102,12 +113,12 @@ describe('how long a trouble must hold', () => {
 describe('one sign at a time', () => {
   it('shows the most pressing trouble that has held long enough', () => {
     const since: SinceMap = new Map();
-    trackTroubles(since, [home(B.outputFull)], 0);
-    trackTroubles(since, [home(B.outputFull | B.noWorkers)], 100);
+    trackTroubles(since, [home(B.outputFull)], 1000);
+    trackTroubles(since, [home(B.outputFull | B.noWorkers)], 1100);
     // The shelves have held two hours; the missing hands have not: the shelves show.
-    expect(signIcon(since.get(1), SIGN_HOLD_TICKS)).toBe(STATUS_ORDER.indexOf(B.outputFull));
+    expect(signIcon(since.get(1), 1000 + SIGN_HOLD_TICKS)).toBe(STATUS_ORDER.indexOf(B.outputFull));
     // Once both have, no hands outranks full shelves (today's priority).
-    expect(signIcon(since.get(1), 100 + SIGN_HOLD_TICKS)).toBe(STATUS_ORDER.indexOf(B.noWorkers));
+    expect(signIcon(since.get(1), 1100 + SIGN_HOLD_TICKS)).toBe(STATUS_ORDER.indexOf(B.noWorkers));
   });
 
   it('keeps the priority list a permutation of the atlas', () => {

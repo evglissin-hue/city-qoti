@@ -338,7 +338,9 @@ export function checkWishes(state: WorldState, ctx: TickCtx): [number, number] {
     }
     w.work = live.work ?? 0;
     w.market = live.market ?? 0;
-    if (evaluate(state, t.target, live)) {
+    // (What a founding family asked for on the way in is given in the turn it is done: ../../guide/asks.ts.)
+    const first = !state.guide.over && state.guide.asks.some((a) => a.wishId === w.id);
+    if (!first && evaluate(state, t.target, live)) {
       grantWish(state, ctx, w, r, t);
       granted++;
     } else if (!inSeason(t, state.tick) && inSeason(t, w.createdTick)) {
@@ -373,7 +375,15 @@ function endWish(
   }
 }
 
-export function grantWish(state: WorldState, ctx: TickCtx, w: Wish, r: Resident, t: WishTemplate): void {
+/** Gives somebody what they wished for. `aloud`: they say their thanks where they stand, and no letter goes out. */
+export function grantWish(
+  state: WorldState,
+  ctx: TickCtx,
+  w: Wish,
+  r: Resident,
+  t: WishTemplate,
+  aloud = false,
+): void {
   removeById(state.wishes, w.id);
   rest(state, t);
   addMoodModifier(state, r.id, { kind: 'wish-granted', value: t.reward.mood, ticks: WISH_MOOD_TICKS });
@@ -389,14 +399,17 @@ export function grantWish(state: WorldState, ctx: TickCtx, w: Wish, r: Resident,
   const home = findById(state.buildings, w.home);
   ctx.events.push({ e: 'wish.granted', id: w.id, residentId: r.id });
   ctx.events.push({ e: 'resident.updated', r: residentView(state, r) });
-  const letter: Extract<SimEvent, { e: 'notify' }> = {
-    e: 'notify',
-    kind: 'letter',
-    text: thankYouLetter(state, ctx, r, t, home),
-  };
-  if (home) letter.at = [home.x, home.z];
-  ctx.events.push(letter);
-  rememberWish(state, ctx, w, r, home);
+  if (!aloud) {
+    const letter: Extract<SimEvent, { e: 'notify' }> = {
+      e: 'notify',
+      kind: 'letter',
+      text: thankYouLetter(state, ctx, r, t, home),
+    };
+    if (home) letter.at = [home.x, home.z];
+    ctx.events.push(letter);
+  }
+  // (What a family asked for on the way in is remembered from the first evening spent at it: systems/guide/asks.ts.)
+  if (!aloud) rememberWish(state, ctx, w, r, home);
   ctx.events.push({ e: 'town.updated', t: townView(state) });
 }
 

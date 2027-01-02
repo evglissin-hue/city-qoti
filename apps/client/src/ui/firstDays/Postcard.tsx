@@ -9,7 +9,7 @@ import { isTyping } from '../../input/typing';
 import { cardQueue } from '../cards';
 import { guideCopy, helloFor } from '../guide';
 import { SurveyorStamp } from '../SurveyorStamp';
-import { centerTown, frameTownBeside } from './camera';
+import { openBeside, openWide } from './camera';
 import { halfOf, usePartner } from './partner';
 
 export function Postcard({
@@ -28,10 +28,8 @@ export function Postcard({
   start.current = onStart;
   // The card lies on the left; the town it is about stands in the light beside it, until it is put away.
   useEffect(() => {
-    const framed = !!card.current && frameTownBeside(session, card.current);
-    return () => {
-      if (framed) centerTown(session);
-    };
+    if (card.current) openBeside(session, card.current);
+    return () => openWide(session);
   }, [session]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {

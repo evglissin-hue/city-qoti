@@ -221,6 +221,11 @@ export interface NatureState {
   guide: FieldGuideEntry[];
   /** Up to 3 species ids whose hints the Field Guide shows. */
   hints: string[];
+  /**
+   * Save version 16: hours each species not in the Field Guide yet could have been seen and was not, sorted by
+   * species. Every one of them makes the next hour likelier; the first sighting takes the row away.
+   */
+  missed: [species: string, hours: number][];
   /** Summer pests per farm: [building id, permille of yield lost], sorted by id. */
   pests: [farm: EntityId, permille: number][];
   /**
@@ -342,7 +347,30 @@ export interface TrialState {
 
 // --- The first days guide ----------------------------------------------------------------
 
+/**
+ * What one of the two founding families asked for as it came in at the gate (docs/spec/12-hearth.md, The first
+ * asks), and what has come of it. It stands in the Wishes book as a wish like any other (`wishId`).
+ */
+export interface FirstAsk {
+  /** Whose lens it is a job for: each family asks one of a pair. */
+  lens: 'hearth' | 'ledger';
+  /** The wish's template: one of content's `wishes` or `foundingWishes`. */
+  wish: string;
+  /** The open wish, or 0 once they have it or have let it go. */
+  wishId: EntityId;
+  residentId: EntityId;
+  householdId: EntityId;
+  /** The tick they got it, -1 until then. */
+  had: number;
+  /** The tile of what they got (the bench, the tree, the far end of the path, their new work's door), -1 until then. */
+  at: number;
+  /** The tick one of the family first spent an evening there, -1 until then. */
+  evening: number;
+}
+
 export interface GuideState {
+  /** What the founding families asked for, the Hearth's first; empty in a valley nobody was shown round. Save version 16. */
+  asks: FirstAsk[];
   /** Save version 11: how many tasks are done. Before it, the index of the open step. */
   step: number;
   /**

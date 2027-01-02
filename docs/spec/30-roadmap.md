@@ -320,6 +320,8 @@ The owner's call (2026-12-23), after V7: eight ideas for what a pair does with a
 
 ## Ideas from playtests (not scheduled)
 
+*From 2027-01-02 an idea nobody is building goes on one page, `docs/parked.md`, with what would bring it back. What follows is the record of the earlier ones and what became of them.*
+
 Raised by the owner and Kat after playtest round three; for later increments, not the current one.
 
 - **A little RimWorld flavor, not obviously**: residents already have personalities; lean on them so every villager feels like someone in particular. *Taken up by R3*: keepers, masters and their goods (`19-evenings.md`).

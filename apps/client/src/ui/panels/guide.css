@@ -283,6 +283,24 @@
   animation: guide-step-in 300ms ease-out;
 }
 
+/* What one of the town says for themselves: their face, and their words in the hand they are said in overhead. */
+.guide-said {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 9px;
+  align-items: center;
+  margin: 7px 0 0 2px;
+  animation: guide-step-in 300ms ease-out;
+}
+
+.guide-said q {
+  font-family: var(--font-note);
+  font-size: var(--text-base);
+  line-height: 1.28;
+  quotes: none;
+  text-wrap: pretty;
+}
+
 .guide-step.ticked .guide-title {
   color: var(--ink-soft);
 }
@@ -860,6 +878,12 @@
   fill: var(--paint-white);
 }
 
+/* One of the founding family, over their own head (the slip itself is ui/memories/memories.css's). */
+.overheard.first-voice .slip {
+  grid-template-columns: 1fr;
+  padding: 7px 12px 8px;
+}
+
 /* The paper chip at the screen edge, for a place off screen; a click flies there. */
 .guide-chip {
   position: fixed;
@@ -935,6 +959,7 @@
     .guide-pin,
     .guide-step,
     .guide-say,
+    .guide-said,
     .guide-tick,
     .guide-row,
     .guide-under-way li::before
@@ -950,6 +975,7 @@
     .guide-pin,
     .guide-step,
     .guide-say,
+    .guide-said,
     .guide-tick,
     .guide-row,
     .guide-under-way li::before

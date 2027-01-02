@@ -2,6 +2,7 @@
 // household pantry, preferring variety; water, shelter, belonging and beauty move hourly toward
 // their targets; mood is the weighted average of needs plus modifiers and traits, clamped 0 to 100.
 import { isFood } from '../../state/zones';
+import { shownRound } from '../guide/asking';
 import { gardenFlavors } from '../hearth/garden';
 import { content, SPRING } from '@qoti/content';
 import { MOOD_PRODUCTIVITY, NEED_IDS, TICKS_PER_DAY } from '../../constants';
@@ -21,6 +22,7 @@ import { announceHousehold } from './records';
 import { hasTrait, traitSum } from './traits';
 import { townEffect } from '../effects/api';
 import { fromThePot } from '../hand/pot';
+import { dayIndex } from './time';
 
 export const Need = { food: 0, water: 1, shelter: 2, belonging: 3, beauty: 4 } as const;
 /** Charm at which a settler home counts as beautiful (tune). */
@@ -48,8 +50,10 @@ export function pantryFood(h: Household): number {
 /** Breakfast at 07:00: one food per member, the kind eaten least lately first. */
 export function eatBreakfast(state: WorldState, ctx: TickCtx): void {
   const foods = foodIndexes();
+  // (Founders who came in at first light ate on the road. Every other family comes in after breakfast.)
+  const early = shownRound(state) ? dayIndex(state.tick) : -1;
   for (const h of state.households) {
-    if (!h.homeId) continue;
+    if (!h.homeId || h.arrivedDay === early) continue;
     const ate: [r: Resident, good: number][] = [];
     for (const id of h.members) {
       const r = findById(state.residents, id);

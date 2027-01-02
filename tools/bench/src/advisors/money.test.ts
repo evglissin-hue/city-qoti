@@ -16,7 +16,14 @@ function seen(purse: number, coins: number): { p: Planner; w: WorldState } {
   const w = p.w;
   w.charter.rank = 'village';
   w.households = [1, 2, 3].map(
-    (id) => ({ id, tier: 'settler', members: [], savings: purse * PENNIES_PER_COIN }) as unknown as Household,
+    (id) =>
+      ({
+        id,
+        tier: 'settler',
+        members: [],
+        pantry: [],
+        savings: purse * PENNIES_PER_COIN,
+      }) as unknown as Household,
   );
   w.economy.treasury = coins * PENNIES_PER_COIN;
   w.loans.loans.push({ id: 9999, principal: 0, balance: 0, rate: 5, takenTick: w.tick });

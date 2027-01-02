@@ -20,6 +20,7 @@ import type {
   FieldGuideEntry,
   FieldGuideEntryView,
   FieldGuideHintView,
+  FirstAskView,
   GuideTaskView,
   GuideView,
   RaidHeld,
@@ -46,7 +47,7 @@ import { seasonAt } from '../state/seasons';
 import { dayIndex } from '../systems/economy/time';
 import { twistsOffered } from '../systems/festivals/twists';
 import { taskCount } from '../systems/guide/counts';
-import { guideFinished, taskPlace, taskSkipped, taskTicked } from '../systems/guide/tasks';
+import { askDef, askStands, guideFinished, taskPlace, taskSkipped, taskTicked } from '../systems/guide/tasks';
 import { scoutHook } from '../systems/threats/scoutHook';
 import { placeIndex } from '../systems/places';
 import { comingDoors } from '../systems/projects/turnout';
@@ -412,6 +413,40 @@ function guidePoint(state: WorldState, p: GuidePoint | undefined): GuideView['po
   return { ...rest, ...(at && { tile: at }) };
 }
 
+/** What the founding families asked for, while it stands. */
+function firstAsks(state: WorldState): FirstAskView[] {
+  return state.guide.asks.filter(askStands).flatMap((a): FirstAskView[] => {
+    const def = askDef(state, a);
+    const r = findById(state.residents, a.residentId);
+    if (!def || !r) return [];
+    return [
+      {
+        lens: a.lens,
+        task: def.task,
+        residentId: r.id,
+        name: r.given,
+        wish: a.wish,
+        homeId: findById(state.households, a.householdId)?.homeId ?? 0,
+        said: def.said,
+        thanks: def.thanks,
+        ...(a.at >= 0 && { at: [a.at % MAP_SIZE, Math.floor(a.at / MAP_SIZE)] as [number, number] }),
+        evening: a.evening >= 0,
+      },
+    ];
+  });
+}
+
+/** A task's name: as the family puts it while one of them is asking for it, else the surveyor's. */
+function titleOf(state: WorldState, id: string, title: string): string {
+  for (const a of state.guide.asks) {
+    const def = askStands(a) ? askDef(state, a) : undefined;
+    if (def?.task !== id) continue;
+    const r = findById(state.residents, a.residentId);
+    if (r) return def.title.replace('{name}', r.given);
+  }
+  return title;
+}
+
 /** Every task there is, in the content guide's order, with its place on this valley's lists. */
 function guideTasks(state: WorldState): GuideTaskView[] {
   const g = state.guide;
@@ -427,7 +462,7 @@ function guideTasks(state: WorldState): GuideTaskView[] {
     return {
       id: s.id,
       lens: s.lens,
-      title: s.title ?? s.id,
+      title: titleOf(state, s.id, s.title ?? s.id),
       hint: s.hint,
       ...(point && { point }),
       done,
@@ -461,6 +496,7 @@ export function guideView(state: WorldState): GuideView {
   const open = openTask(tasks);
   const s = steps[open < 0 ? steps.length - 1 : open];
   const point = guidePoint(state, s?.point);
+  const asks = firstAsks(state);
   return {
     step: tasks.filter((t) => t.done && !t.skipped).length,
     of: tasks.filter((t) => !t.skipped).length,
@@ -471,6 +507,7 @@ export function guideView(state: WorldState): GuideView {
     ...(point && { point }),
     done: tasks.map((t) => t.done),
     tasks,
+    ...(asks.length > 0 && { asks }),
     hidden: [...g.hidden],
     over: g.over,
   };

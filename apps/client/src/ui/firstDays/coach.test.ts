@@ -4,10 +4,10 @@ import { content } from '@qoti/content';
 import {
   buildView,
   canPlaceBuilding,
-  createValley,
-  defaultSettings,
   LEAN_IDS,
   Road,
+  TICKS_PER_HOUR,
+  type FirstAskView,
   type Rot4,
   type BuildingView,
   type GuideTaskView,
@@ -17,7 +17,8 @@ import {
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Mirror } from '../../state/mirror';
 import { guideList } from '../guide';
-import { stretchFor } from './chalk';
+import { firstMorning } from './byTheCard';
+import { nearHouse, stretchFor } from './chalk';
 import { coachNow, lensFor, onTheWay, turnOf, type Hands } from './coach';
 
 const FREE: Hands = { lens: 'ledger', tool: 'inspect', panel: null, paused: false };
@@ -26,12 +27,16 @@ let m: Mirror;
 let list: GuideTaskView[];
 function open(lean?: LeanId): void {
   m = new Mirror();
-  m.load(
-    buildView(
-      createValley('willow', { ...defaultSettings(), mode: 'standard', guide: true, ...(lean && { lean }) }),
-    ),
-  );
+  m.load(buildView(firstMorning(lean).state));
   list = guideList(m.guide.value!);
+}
+const asker = (lens: 'hearth' | 'ledger'): FirstAskView => m.guide.value!.asks!.find((a) => a.lens === lens)!;
+/** Whoever asked has what they asked for, and the task is ticked. */
+function had(lens: 'hearth' | 'ledger'): void {
+  const g = m.guide.value!;
+  const a = asker(lens);
+  m.guide.value = { ...g, asks: g.asks!.map((x) => (x === a ? { ...x, at: [60, 60] } : x)) };
+  list = list.map((t) => (t.id === a.task ? { ...t, done: true } : t));
 }
 beforeEach(() => open());
 
@@ -95,14 +100,20 @@ describe('a turn', () => {
 
   it('takes anything that would do as well for the thing itself', () => {
     const hearth = { ...FREE, lens: 'hearth' } as const;
-    // A seat is a seat.
-    expect(turnOf(m, task('first-seat'), { ...hearth, tool: 'decor', variant: 'log-seat' }).kind).toBe('use');
-    expect(turnOf(m, task('first-seat'), { ...hearth, tool: 'decor', variant: 'lantern' }).kind).toBe('take');
+    // A bench is what they asked for, and a log is not one.
+    expect(turnOf(m, task('first-wish'), { ...hearth, tool: 'decor', variant: 'bench' }).kind).toBe('use');
+    expect(turnOf(m, task('first-wish'), { ...hearth, tool: 'decor', variant: 'log-seat' }).kind).toBe(
+      'take',
+    );
     // The first work can be any work.
     expect(turnOf(m, task('lane-to-gate'), { ...FREE, tool: 'building', variant: 'quarry' }).kind).toBe(
       'use',
     );
     expect(turnOf(m, task('lane-to-gate'), { ...FREE, tool: 'building', variant: 'well' }).kind).toBe('take');
+    // To the surveyor a seat is a seat.
+    open('plain');
+    expect(turnOf(m, task('first-seat'), { ...hearth, tool: 'decor', variant: 'log-seat' }).kind).toBe('use');
+    expect(turnOf(m, task('first-seat'), { ...hearth, tool: 'decor', variant: 'lantern' }).kind).toBe('take');
   });
 
   it('waits for a first work to be chosen, and chalks the site of whichever it is', () => {
@@ -131,22 +142,93 @@ describe('a turn', () => {
     expect(turnOf(m, t, FREE).count).toEqual([4, 6]);
     change([], [['road', way, Road.path]]);
     expect(turnOf(m, t, FREE)).toMatchObject({ kind: 'done', count: [6, 6] });
-    open('plain');
-    expect(turnOf(m, { ...task('plain-trees'), count: [2, 3] }, FREE).count).toEqual([2, 3]);
+    open('works');
+    expect(turnOf(m, { ...task('works-trees'), count: [2, 4] }, FREE).count).toEqual([2, 4]);
   });
 
-  it('has something to say, and somewhere to point, in every kind of valley', () => {
+  it('has something wanted, something to say, and somewhere to point, in every kind of valley', () => {
     for (const lean of [undefined, ...LEAN_IDS]) {
       open(lean);
       for (const t of list) {
         const turn = turnOf(m, t, { ...FREE, lens: t.lens === 'hearth' ? 'hearth' : 'ledger' });
+        expect(turn.want.length, `${lean}: ${t.id}`).toBeGreaterThan(10);
         expect(turn.say.length, `${lean}: ${t.id}`).toBeGreaterThan(10);
+        if (turn.kind === 'take') expect(turn.say, `${lean}: ${t.id}`).not.toBe(turn.want);
         if (turn.kind !== 'take') continue;
         expect(turn.targets.length, `${lean}: ${t.id}`).toBeGreaterThan(0);
         expect(turn.targets[0], `${lean}: ${t.id}`).not.toMatch(/^lens-/);
-        if (!('panel' in turn.take!)) expect(turn.chalk, `${lean}: ${t.id}`).toBeTruthy();
+        expect(turn.chalk, `${lean}: ${t.id}`).toBeTruthy();
       }
     }
+  });
+});
+
+describe('what a family asked for', () => {
+  it('is wanted in their own words, and done as the surveyor would have it done', () => {
+    const a = asker('hearth');
+    const turn = turnOf(m, task('first-wish'), { ...FREE, lens: 'hearth' });
+    expect(turn).toMatchObject({ kind: 'take', want: a.said, say: words('first-seat').take });
+    expect(turn.ask).toEqual(a);
+    expect(turn.take).toEqual({ tool: 'decor', variant: 'bench' });
+    // By their own front door, and nowhere else.
+    const home = m.buildings.get(a.homeId)!;
+    const near = nearHouse(home, 4);
+    expect(near(...turn.chalk!.pin)).toBe(true);
+    const held = turnOf(m, task('first-wish'), { ...FREE, lens: 'hearth', tool: 'decor', variant: 'bench' });
+    expect(held.say).toMatch(/front door/);
+    // The other one asks for the first of the Ledger's.
+    const work = turnOf(m, task('lane-to-gate'), FREE);
+    expect(work).toMatchObject({ want: asker('ledger').said, say: words('lane-to-gate').take });
+  });
+
+  it('is a tree by the window where that is what they asked for, and a way to the water by the river', () => {
+    open('plain');
+    const tree = turnOf(m, task('first-wish'), { ...FREE, lens: 'hearth' });
+    expect(tree.take).toEqual({ tool: 'tree' });
+    expect(nearHouse(m.buildings.get(asker('hearth').homeId)!, 4)(...tree.chalk!.pin)).toBe(true);
+    open('river');
+    const way = turnOf(m, task('first-wish'), { ...FREE, lens: 'hearth' });
+    expect(way.take).toEqual({ tool: 'path' });
+    expect(way.paces).toBe(way.chalk!.tiles.length);
+  });
+
+  it('is nobody’s once they have it, and the surveyor has a list of his own', () => {
+    had('hearth');
+    had('ledger');
+    const now = coachNow(m, list, FREE)!;
+    expect(now.task.id).toBe('first-path');
+    expect(now.turn.ask).toBeUndefined();
+    expect(now.turn.want).toBe(words('first-path').want);
+  });
+});
+
+describe('the first evening', () => {
+  const at = (hour: number) => void (m.tick.value = (hour - 6) * TICKS_PER_HOUR);
+
+  it('comes at five, before anything else, for whoever has their hands free', () => {
+    had('hearth');
+    at(16.9);
+    expect(coachNow(m, list, FREE)!.task.id).toBe('lane-to-gate');
+    at(17);
+    const now = coachNow(m, list, FREE)!;
+    expect(now.turn).toMatchObject({
+      kind: 'go',
+      take: { follow: asker('hearth').residentId },
+      say: words('first-evening').use,
+      targets: [],
+    });
+    expect(now.turn.ask!.name).toBe(asker('hearth').name);
+    // Whoever is drawing a lane is let finish it, and whoever has been told has been told.
+    const lane = { ...FREE, tool: 'building', variant: 'fishery' };
+    expect(coachNow(m, list, lane, null, undefined, 'lane-to-gate')!.task.id).toBe('lane-to-gate');
+    expect(coachNow(m, list, FREE, null, new Set(['first-evening']))!.task.id).toBe('lane-to-gate');
+    at(22);
+    expect(coachNow(m, list, FREE)!.task.id).toBe('lane-to-gate');
+  });
+
+  it('is nothing to go out for while nobody has anything to go to', () => {
+    at(18);
+    expect(coachNow(m, list, FREE)!.task.id).toBe('first-wish');
   });
 });
 
@@ -173,20 +255,23 @@ describe('a building nobody can lay a lane to', () => {
 
 describe('the one thing it asks for', () => {
   it('is not one that looks done from here and is never ticked', () => {
-    const t = task('first-path');
-    change([], [['road', turnOf(m, t, FREE).chalk!.tiles, Road.path]]);
-    const rest = list.filter((x) => x.id !== 'lane-to-gate');
-    expect(coachNow(m, rest, FREE)).toMatchObject({ task: { id: 'first-path' }, turn: { kind: 'done' } });
-    const on = coachNow(m, rest, FREE, null, new Set(['first-path']))!;
+    had('hearth');
+    had('ledger');
+    change([], [['road', turnOf(m, task('first-path'), FREE).chalk!.tiles, Road.path]]);
+    expect(coachNow(m, list, FREE)).toMatchObject({ task: { id: 'first-path' }, turn: { kind: 'done' } });
+    const on = coachNow(m, list, FREE, null, new Set(['first-path']))!;
     expect(on.task.id).not.toBe('first-path');
     expect(on.turn.kind).toBe('take');
   });
 
   it('is the first on the list that wants somebody, with what the town is seeing to under it', () => {
+    expect(coachNow(m, list, FREE)!.task.id).toBe('first-wish');
+    had('hearth');
     expect(coachNow(m, list, FREE)!.task.id).toBe('lane-to-gate');
-    list = list.map((t) => (['lane-to-gate', 'first-path'].includes(t.id) ? { ...t, done: true } : t));
+    had('ledger');
+    list = list.map((t) => (t.id === 'first-path' ? { ...t, done: true } : t));
     expect(coachNow(m, list, FREE)!.task.id).toBe('first-homes');
-    // The brush has been down the lane: the families will see to the rest.
+    // The brush has been down the lane: until the town has been round nobody can say whether that will do.
     const homes = content.zoneById.get('homes-low')!.layerValue;
     const strip = stretchFor(m, { deep: 3, long: 8, least: 4 })!.tiles;
     change([], [['zone', strip, homes]]);
@@ -198,7 +283,33 @@ describe('the one thing it asks for', () => {
     expect(coachNow(m, list, FREE, 'first-homes')!.turn).toMatchObject({ kind: 'wait', count: [1, 2] });
   });
 
-  it('leaves wishes for the day somebody has one', () => {
+  it('asks for a second stretch where the first came to too few plots, once the town has been round', () => {
+    had('hearth');
+    had('ledger');
+    list = list.map((t) => (t.id === 'first-path' ? { ...t, done: true } : t));
+    const homes = content.zoneById.get('homes-low')!.layerValue;
+    const kind = () => coachNow(m, list, FREE, 'first-homes')!.turn.kind;
+    expect(kind()).toBe('take');
+    m.tick.value = 40;
+    change([], [['zone', stretchFor(m, { deep: 3, long: 8, least: 4 })!.tiles, homes]]);
+    expect(kind()).toBe('wait');
+    const lot = { x: 50, z: 50, w: 3, d: 3, zone: 'homes-low', kind: 'street' };
+    m.lots.set(1, { ...lot, id: 1 } as never);
+    m.tick.value = 120;
+    m.villageRevision.value++;
+    // One plot, and two are wanted.
+    expect(kind()).toBe('take');
+    m.lots.set(2, { ...lot, id: 2, x: 54 } as never);
+    expect(kind()).toBe('wait');
+    // Two that no planks are ever brought to are none.
+    m.demand.value = {
+      bars: [{ kind: 'homes', value: 50, lit: true, reasons: [{ code: 'outOfReach' }], why: [''] }],
+    } as never;
+    expect(kind()).toBe('take');
+  });
+
+  it('leaves wishes for the day somebody has one, in a valley where nobody asked', () => {
+    m.guide.value = { ...m.guide.value!, asks: [] };
     list = list.map((t) => (t.id === 'first-wish' ? t : { ...t, done: true }));
     m.wishes.clear();
     const early = coachNow(m, list, { ...FREE, lens: 'hearth' })!;

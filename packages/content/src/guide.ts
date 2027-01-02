@@ -1,3 +1,4 @@
+import { firstAsks } from './firstAsks';
 import type { ChronicleTemplate, GuideDef } from './types';
 
 // The first days guide (docs/build/cycle-05h-first-days.md), reworked in P8
@@ -5,7 +6,10 @@ import type { ChronicleTemplate, GuideDef } from './types';
 // player a short list: small things for the Ledger (the working town) and for the Hearth (the part
 // folk write home about), plus one to do together. Which ones, and in what order, goes by the kind of
 // valley (`lists`). They tick in any order, as soon as their goal holds; the card puts one at a time, in
-// the words of its `coach`: what to take up, what to do with it, and what is left to the town. A task has
+// the words of its `coach`: what is wanted, and only for whoever is still looking round after a while what to
+// take up, what to do with it, and what is left to the town. The first on every list is not his: it is what one
+// of the two founding families asks for on the way in (./firstAsks.ts), and the other family asks for the first
+// of the Ledger's. A task has
 // a `title` (a few words, something to do), a `letter` (the surveyor's note, for whoever asks why: a
 // salutation, one or two lines, a signature, split by \n) and a `hint` (what counts). Goals are
 // Conditions, checked every couple of seconds by the guide system; nothing here pays.
@@ -32,16 +36,17 @@ export const firstDays: GuideDef = {
   // A valley opens on a sentence or two, by what kind of valley it is, and one thing to do.
   hello: {
     ordinary:
-      '{town} has a hall, a storehouse and two families in it. What it wants is something for them to do.',
-    river: 'That river is broad and slow, and the fish in it have never met anybody. I would start there.',
+      '{town} has a hall, a storehouse and, as of this minute, two families at the gate. I would start by asking what they want.',
+    river:
+      'That river is broad and slow, and the fish in it have never met anybody. Two families are at the gate. I would start with them.',
     plain:
-      'This is the best soil in the County, and so far there is nothing growing in it but grass. I would start there.',
+      'This is the best soil in the County, and nothing grows in it but grass. Two families are at the gate, and one has brought a spade.',
     works:
-      'There is good stone under your boots and old timber on every side. I would start by making some noise.',
+      'There is good stone under your boots and old timber on every side. The two families at the gate have noticed as well.',
     garden:
-      'Everything flowers here without being asked, and there is a lake nobody has a path to. I would start with a trowel.',
+      'Everything flowers here without being asked, and there is a lake with no path to it. The families at the gate have already mentioned it.',
     shrine:
-      'There is an old shrine up on the hill. People will walk a long way to it, as soon as there is a way.',
+      'There is an old shrine up on the hill, and two families at the gate who have come a long way for it. I would start with them.',
   },
   // What he says over his shoulder as he ticks one off, a different one each time.
   ticked: [
@@ -53,22 +58,25 @@ export const firstDays: GuideDef = {
     'Very well. On we go.',
     'I shall put that in the report.',
   ],
-  // What each kind of valley is asked for, in the order it is taken up: one thing, then the next.
+  // What each kind of valley is asked for, in the order it is taken up: one thing, then the next. What a family
+  // asks for stands in for the surveyor's own task of the same kind (`covers` in ./firstAsks.ts).
   lists: {
     ordinary: [
+      'first-wish',
       'lane-to-gate',
       'first-path',
       'first-homes',
       'first-flowers',
-      'timber',
       'first-seat',
+      'timber',
       'farmland',
       'first-pond',
       'food-in-store',
-      'first-wish',
+      'first-evening',
       'together',
     ],
     river: [
+      'first-wish',
       'river-fishery',
       'river-path',
       'first-homes',
@@ -76,10 +84,11 @@ export const firstDays: GuideDef = {
       'timber',
       'first-flowers',
       'food-in-store',
-      'first-wish',
+      'first-evening',
       'together',
     ],
     plain: [
+      'first-wish',
       'farmland',
       'first-path',
       'plain-farm',
@@ -88,46 +97,50 @@ export const firstDays: GuideDef = {
       'first-seat',
       'timber',
       'food-in-store',
-      'first-wish',
+      'first-evening',
       'together',
     ],
     works: [
+      'first-wish',
       'works-quarry',
       'first-path',
       'first-homes',
       'works-trees',
-      'timber',
       'first-seat',
+      'timber',
       'works-shop',
       'food-in-store',
-      'first-wish',
+      'first-evening',
       'together',
     ],
     garden: [
-      'garden-flowers',
+      'first-wish',
       'lane-to-gate',
+      'garden-flowers',
       'garden-path',
       'first-homes',
       'garden-seat',
       'timber',
       'garden-fruit',
       'food-in-store',
-      'first-wish',
+      'first-evening',
       'together',
     ],
     shrine: [
-      'shrine-path',
+      'first-wish',
       'lane-to-gate',
+      'shrine-path',
       'shrine-light',
       'first-homes',
       'shrine-seat',
       'timber',
       'shrine-flowers',
       'food-in-store',
-      'first-wish',
+      'first-evening',
       'together',
     ],
   },
+  asks: firstAsks,
   welcomeSolo: [
     'Dear {seat},',
     'The County has signed {town} over to you: a hall, a storehouse, two families, and a lane that runs from the gate to your door and stops, as lanes do when nobody tells them otherwise.',
@@ -151,6 +164,7 @@ export const firstDays: GuideDef = {
       hint: 'One workplace with its door on a lane that runs back to the valley gate. A fishery, a quarry or a lodge will do.',
       point: { tool: 'lane', tile: 'gate' },
       coach: {
+        want: 'Somewhere to work, and a lane from its door to the road.',
         take: 'Open Build and choose the first work: a fishery by the river, a quarry on stone, or a lodge by the woods.',
         use: 'Set it down where its ghost turns green.',
         join: 'Now a Cart lane, drawn from its door to the lane that runs to the gate.',
@@ -171,6 +185,7 @@ export const firstDays: GuideDef = {
       hint: 'Homes zoned beside a road, and two homes built on their lots.',
       point: { tool: 'zone', variant: 'homes-low', tile: 'start' },
       coach: {
+        want: 'Two more families are at the coaching inn, asking about the valley. They will want roofs.',
         take: 'Open Build and take the Homes brush.',
         use: 'Drag it along the lane, three tiles deep. Families choose their own lots.',
         wait: 'Give them a morning. Two homes will do.',
@@ -190,6 +205,7 @@ export const firstDays: GuideDef = {
       hint: "A Forester's Lodge built beside the woods, where a dozen grown trees stand close by.",
       point: { tool: 'building', variant: 'foresters-lodge' },
       coach: {
+        want: "The County's timber will not last the week. There is plenty more, standing up.",
         take: "Open Build and find the Forester's Lodge among the Specialized.",
         use: 'Set it down where the woods are thick. The best trees are marked.',
         join: 'A Cart lane from its door to the road, or the timber stays where it fell.',
@@ -210,6 +226,7 @@ export const firstDays: GuideDef = {
       hint: 'Farmland zoned on rich soil, enough for a farmstead (nine tiles or so).',
       point: { tool: 'zone', variant: 'farms', overlay: 'resources' },
       coach: {
+        want: 'Some of this soil would grow a walking stick. It would sooner grow turnips.',
         take: 'Open Build and take the Farmland brush.',
         use: 'Drag it over good soil beside a road. Nine tiles is a farm.',
         wait: 'Somebody will see it and think of cabbages.',
@@ -231,6 +248,7 @@ export const firstDays: GuideDef = {
       hint: 'A fishery or a farmstead with a worker, and three days of Food in town for everyone.',
       point: { tool: 'zone', variant: 'farms', tile: 'storehouse' },
       coach: {
+        want: 'Three days of food put by, and somebody already at work on the fourth.',
         take: 'Somebody has to be at work on food. Zone some Farmland by a road, or set a fishery on the river.',
         use: 'Drag it over good soil beside a road. Nine tiles is a farm.',
         wait: 'They are at it. Three days of food put by, and nobody counts the porridge.',
@@ -251,6 +269,7 @@ export const firstDays: GuideDef = {
       hint: 'Six tiles of footpath, anywhere in the valley.',
       point: { tool: 'path', tile: 'start' },
       coach: {
+        want: 'Folk will walk to the well whatever you do. A path lets them arrive with clean boots.',
         take: 'Take the Footpath. It is on the bar.',
         use: 'Draw six paces of it, from a door to wherever that door wants to go.',
       },
@@ -269,6 +288,7 @@ export const firstDays: GuideDef = {
       hint: 'Three plantings of flowers (wildflowers, beds or pots), anywhere you like.',
       point: { tool: 'flowers' },
       coach: {
+        want: 'Three plantings of something in flower, wherever you like to look.',
         take: 'Open Nature and take the Flowers.',
         use: 'Three plantings, wherever you like to look.',
       },
@@ -287,6 +307,7 @@ export const firstDays: GuideDef = {
       hint: 'One bench, or any other seat, set anywhere.',
       point: { tool: 'decor', variant: 'bench' },
       coach: {
+        want: 'One bench, somewhere with a view of anything at all.',
         take: 'Open Decor and take a bench.',
         use: 'Put it where there is something to look at. The hall will do, to begin with.',
       },
@@ -305,6 +326,7 @@ export const firstDays: GuideDef = {
       hint: 'A pond of four tiles or more. It wants low ground with good soil, and costs a few coins a tile.',
       point: { tool: 'pond' },
       coach: {
+        want: 'A little water where you want it. The ducks will see to the rest.',
         take: 'Open Nature and take the Pond.',
         use: 'Drag out four tiles on low, green ground.',
       },
@@ -319,10 +341,11 @@ export const firstDays: GuideDef = {
         'Grant one wish and watch what it does to a face. I have surveyed for forty years and it still does something to mine.',
         'Tobias Merriweather',
       ].join('\n'),
-      goal: { count: { what: 'wishesGranted', atLeast: 1 } },
-      hint: 'One wish granted. A wish is granted the hour its target is true, and the thank-you comes by post.',
+      goal: { code: 'guideAsked' },
+      hint: 'What the first family asked for on the way in, where they asked for it. Any other wish granted will do if they have moved on.',
       point: { panel: 'wishes' },
       coach: {
+        want: 'Somebody here wants something. They will tell you, if you ask.',
         take: 'Open Books, then Wishes. Everybody here wants something.',
         use: 'Choose one you like the look of, and give it to them.',
         wait: 'Nobody has asked for anything yet. Give them a day to settle in, and they will.',
@@ -348,6 +371,7 @@ export const firstDays: GuideDef = {
       hint: 'A plan approved by the partner who did not draw it.',
       point: { panel: 'plans' },
       coach: {
+        want: 'One of you draws it. The other one says yes.',
         take: 'One of you draws something, and the other one says yes to it. The plans are under the button.',
         use: 'Sketch it, give it a name, and send it across the table.',
         wait: 'Now the other one looks at it, and says yes.',
@@ -370,6 +394,7 @@ export const firstDays: GuideDef = {
       hint: 'A fishery on the bank, its door on a lane that runs back to the valley gate.',
       point: { tool: 'building', variant: 'fishery', tile: 'bank' },
       coach: {
+        want: 'A fishery on the bank, and a lane, so that the fish can go up in the world.',
         take: 'Open Build and take the Fishery.',
         use: 'Set it on the bank, where its ghost turns green.',
         join: 'Now a Cart lane, drawn from its door to the road by the hall.',
@@ -390,6 +415,7 @@ export const firstDays: GuideDef = {
       hint: 'A footpath that runs from the town to within two tiles of the river.',
       point: { tool: 'path', tile: 'bank' },
       coach: {
+        want: 'A way down to the water. It need not be straight. Nothing else about a river is.',
         take: 'Take the Footpath. It is on the bar.',
         use: 'Draw it from the hall down to the water. It need not be straight. Nothing else about a river is.',
       },
@@ -408,6 +434,7 @@ export const firstDays: GuideDef = {
       hint: 'A bench, or any other seat, within three tiles of the river.',
       point: { tool: 'decor', variant: 'bench', tile: 'bank' },
       coach: {
+        want: 'A bench on the bank, within earshot of the water.',
         take: 'Open Decor and take a bench.',
         use: 'Put it on the bank, where one can hear the water.',
       },
@@ -427,6 +454,7 @@ export const firstDays: GuideDef = {
       hint: 'A farmstead on your Farmland, built, with somebody at work in it.',
       point: { tool: 'zone', variant: 'farms' },
       coach: {
+        want: 'A farm at work. It wants good soil by a road, and then it wants a farmer.',
         take: 'A farmstead wants Farmland beside a road. Open Build and take the brush.',
         use: 'Drag it over good soil, right up to the road.',
         wait: 'A farmer will look at it, then at the sky, and then move in.',
@@ -446,6 +474,7 @@ export const firstDays: GuideDef = {
       hint: 'Three trees planted, anywhere you like.',
       point: { tool: 'tree', tile: 'start' },
       coach: {
+        want: 'Three trees near the houses. Somebody will be glad of them by two in the afternoon.',
         take: 'Open Nature and take the Trees.',
         use: 'Three of them, near the houses. They will want ten years. You will want the shade sooner.',
       },
@@ -465,6 +494,7 @@ export const firstDays: GuideDef = {
       hint: 'A quarry on stone, its door on a lane that runs back to the valley gate.',
       point: { tool: 'building', variant: 'quarry' },
       coach: {
+        want: 'A quarry where the good stone is, and a lane from it, since stone does not walk.',
         take: 'Open Build and find the Quarry among the Specialized.',
         use: 'Set it on the stone. The ground that has it is marked.',
         join: 'Now a Cart lane, drawn from its door to the road by the hall.',
@@ -485,6 +515,7 @@ export const firstDays: GuideDef = {
       hint: 'One workshop open on land you have zoned for Workshops.',
       point: { tool: 'zone', variant: 'crafts', tile: 'start' },
       coach: {
+        want: 'A place by the road for somebody with a trade and no roof.',
         take: 'Open Build and take the Workshops brush.',
         use: 'Drag it along a road, three tiles deep.',
         wait: 'Somebody with a trade and no roof will hear about it.',
@@ -504,6 +535,7 @@ export const firstDays: GuideDef = {
       hint: 'Four trees planted. Between the works and the houses is where they do most good.',
       point: { tool: 'tree' },
       coach: {
+        want: 'Four trees between the noise and the beds.',
         take: 'Open Nature and take the Trees.',
         use: 'Four in a row, between the noise and the beds.',
       },
@@ -523,6 +555,7 @@ export const firstDays: GuideDef = {
       hint: 'Six plantings of flowers (wildflowers, beds or pots). Bees like them close together.',
       point: { tool: 'flowers', tile: 'start' },
       coach: {
+        want: 'Six plantings round the hall. The bees will find them before you have finished.',
         take: 'Open Nature and take the Flowers.',
         use: 'Six plantings round the hall. It is difficult to do this badly.',
       },
@@ -541,6 +574,7 @@ export const firstDays: GuideDef = {
       hint: 'A footpath that runs from the town to the old summerhouse by the lake.',
       point: { tool: 'path', tile: 'landmark' },
       coach: {
+        want: 'A way from the hall to the summerhouse by the lake.',
         take: 'Take the Footpath. It is on the bar.',
         use: 'Draw it from the hall to the summerhouse by the lake, in as many goes as you like.',
       },
@@ -559,6 +593,7 @@ export const firstDays: GuideDef = {
       hint: 'A bench, or any other seat, within six tiles of the summerhouse.',
       point: { tool: 'decor', variant: 'bench', tile: 'landmark' },
       coach: {
+        want: 'A bench on the shore. A lake is a thing one looks at.',
         take: 'Open Decor and take a bench.',
         use: 'Put it by the summerhouse, facing the water.',
       },
@@ -577,6 +612,7 @@ export const firstDays: GuideDef = {
       hint: 'Farmland zoned on rich soil, enough for an orchard (nine tiles or so).',
       point: { tool: 'zone', variant: 'farms', overlay: 'resources' },
       coach: {
+        want: 'Your best soil, for fruit. Somebody will be up a ladder by autumn.',
         take: 'Open Build and take the Farmland brush.',
         use: 'Drag it over the best soil you have, beside a road. Nine tiles is an orchard.',
         wait: 'Trees are slow. Growers are worse.',
@@ -597,6 +633,7 @@ export const firstDays: GuideDef = {
       hint: 'A footpath that runs from the town to the old shrine.',
       point: { tool: 'path', tile: 'landmark' },
       coach: {
+        want: 'A way up to the old shrine, for whoever comes to see it.',
         take: 'Take the Footpath. It is on the bar.',
         use: 'Draw it from the hall to the old shrine, in as many goes as you like.',
       },
@@ -615,6 +652,7 @@ export const firstDays: GuideDef = {
       hint: 'A lantern within five tiles of the old shrine.',
       point: { tool: 'decor', variant: 'lantern', tile: 'landmark' },
       coach: {
+        want: 'One lantern by the shrine, for whoever is still on the path at dusk.',
         take: 'Open Decor and take a lantern.',
         use: 'Put it beside the shrine, where the path comes up.',
       },
@@ -633,6 +671,7 @@ export const firstDays: GuideDef = {
       hint: 'A bench, or any other seat, within five tiles of the old shrine.',
       point: { tool: 'decor', variant: 'bench', tile: 'landmark' },
       coach: {
+        want: 'A bench at the shrine. Pilgrims arrive with a good deal on their feet.',
         take: 'Open Decor and take a bench.',
         use: 'Put it by the shrine, for whoever has walked there.',
       },
@@ -651,8 +690,29 @@ export const firstDays: GuideDef = {
       hint: 'Five plantings of flowers (wildflowers, beds or pots). Bees like them close together.',
       point: { tool: 'flowers', tile: 'start' },
       coach: {
+        want: 'Five plantings, close together, where the bees will talk about them.',
         take: 'Open Nature and take the Flowers.',
         use: 'Five plantings, close together, where the bees will talk about them.',
+      },
+    },
+    // --- What everybody is asked for at five o'clock. (Added last: a valley keeps its ticks by the place of a task
+    // in this list.) ---
+    {
+      id: 'first-evening',
+      lens: 'both',
+      title: 'See the first evening in',
+      letter: [
+        'Dear both,',
+        'At five they put down whatever they are holding and go and look at what you have made. I have never found a better way to judge a valley, and I own a good deal of brass equipment.',
+        'Put your tools down too, and go along with somebody.',
+        'Tobias Merriweather',
+      ].join('\n'),
+      goal: { code: 'guideEvening' },
+      hint: 'An evening, and one of the first family out in it, at what you made for them.',
+      coach: {
+        want: 'At five they put their tools down and go and look at what you have made.',
+        use: 'They are out. Put your own tools down, and go along.',
+        wait: 'At five they put their tools down and go and look at what you have made.',
       },
     },
   ],

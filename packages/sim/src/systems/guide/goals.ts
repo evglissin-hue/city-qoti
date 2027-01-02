@@ -8,8 +8,11 @@ import { Road, Water } from '../../map/layers';
 import { findRoute } from '../../conditions/route';
 import { doorTileOf } from '../movement/api';
 import { onFoundingPath } from '../economy/start';
+import { findById } from '../../state/entities';
 import { LANDMARK_TAG, landmarkPiece } from '../../state/lean';
+import { dayIndex } from '../economy/time';
 import { riverNear } from '../wilds/deeds';
+import { askOf } from './tasks';
 
 /** Spending the guide counts as building the town, not running it: left out of "in the black". */
 const INVESTMENT: readonly string[] = ['construction', 'roads', 'fields', 'terraforming'];
@@ -35,7 +38,8 @@ export function guideLane(
   return false;
 }
 
-function isOwnWorkplace(b: Building): boolean {
+/** A workplace the players raised themselves: not the hall, and not a storehouse. */
+export function isOwnWorkplace(b: Building): boolean {
   const def = content.buildingById.get(b.def);
   if (!def?.jobs || def.category === 'civic') return false;
   return !def.tags?.includes('storehouse');
@@ -113,7 +117,7 @@ function paramOf(params: readonly [string, number][], name: string, fallback: nu
 }
 
 /** What a goal's `ref` names as a place: the river, or what the valley was founded with. */
-type GuidePlace = 'bank' | 'landmark';
+export type GuidePlace = 'bank' | 'landmark';
 
 /** Whether a tile is within `by` tiles of a place (a square, as everything on the grid is). */
 function nearPlace(state: WorldState, x: number, z: number, place: string, by: number): boolean {
@@ -133,9 +137,13 @@ export function guidePathTo(
   params: readonly [string, number][],
   ref?: string,
 ): boolean {
+  return pathEnd(state, params, (ref ?? 'bank') as GuidePlace) >= 0;
+}
+
+/** The tile of that path that comes nearest to the place, or -1 while there is none. */
+export function pathEnd(state: WorldState, params: readonly [string, number][], place: GuidePlace): number {
   const by = paramOf(params, 'within', 3);
   const least = paramOf(params, 'tiles', 6);
-  const place = (ref ?? 'bank') as GuidePlace;
   const [gx, gz] = state.meta.valleyGate;
   const gate = gz * MAP_SIZE + gx;
   const road = state.map.road;
@@ -146,9 +154,15 @@ export function guidePathTo(
     const z = (i - x) / MAP_SIZE;
     if (onFoundingPath(state, x, z) || !nearPlace(state, x, z, place, by)) continue;
     // Too short a stretch of it, or one that goes nowhere: none of its other tiles will do either.
-    if (stretch(state, i, tried) >= least && findRoute(state, i, gate, true)) return true;
+    const own = new Set<number>();
+    const long = stretch(state, i, own);
+    for (const t of own) tried.add(t);
+    if (long < least || !findRoute(state, i, gate, true)) continue;
+    for (let near = 0; near <= by; near++)
+      for (const t of own)
+        if (nearPlace(state, t % MAP_SIZE, Math.floor(t / MAP_SIZE), place, near)) return t;
   }
-  return false;
+  return -1;
 }
 
 /** The tiles of the players' own footpath joined to `from`, into `out`; returns how many. */
@@ -238,6 +252,28 @@ export function guideFarmWorked(state: WorldState): boolean {
 /** A workshop open on its lot, whatever its trade. */
 export function guideWorkshop(state: WorldState): boolean {
   return state.buildings.some((b) => b.stage === 'built' && b.def === 'workshop' && !!b.trade);
+}
+
+/** The resident has a job at a workplace of the players' own, and it is open. */
+export function worksAtOwn(state: WorldState, bind?: { residentId?: number | undefined }): boolean {
+  const r = bind?.residentId ? findById(state.residents, bind.residentId) : undefined;
+  const b = r?.jobId ? findById(state.buildings, r.jobId) : undefined;
+  return !!b && b.stage === 'built' && isOwnWorkplace(b);
+}
+
+/** The first family has what it asked for; where nobody asked, or they let it go, somebody's wish was granted. */
+export function guideAsked(state: WorldState): boolean {
+  const a = askOf(state, 'hearth');
+  return a ? a.had >= 0 : state.stats.wishesGranted > 0;
+}
+
+/**
+ * One of the first family has spent an evening at what was made for them. Where nobody asked for anything the evening
+ * comes all the same: it is seen in by the next morning.
+ */
+export function guideEvening(state: WorldState): boolean {
+  const a = askOf(state, 'hearth');
+  return a ? a.evening >= 0 : dayIndex(state.tick) >= 1;
 }
 
 /** A fishery, or a farmstead business, built, with someone on its books. */

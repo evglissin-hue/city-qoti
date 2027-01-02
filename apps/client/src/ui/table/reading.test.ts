@@ -120,7 +120,7 @@ describe('words', () => {
       label: 'Done at 06:00',
     });
     expect(laneWords('both', true)).not.toMatch(/two|both|partner/);
-    expect(waitingWords(false)).not.toMatch(/partner/);
+    expect(waitingWords).not.toMatch(/partner/);
     for (const [d] of clearTable.entries()) expect(clearWords(d)).not.toMatch(/partner|both of you|the two/i);
   });
 

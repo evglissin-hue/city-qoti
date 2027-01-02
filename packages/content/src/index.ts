@@ -29,6 +29,7 @@ import * as FD from './fineDecor';
 import * as G from './goods';
 import * as Gp from './gaps';
 import * as Ga from './gatherings';
+import { foundingWishes } from './firstAsks';
 import * as Gu from './guide';
 import * as He from './herbalist';
 import * as I from './innovations';
@@ -1141,7 +1142,8 @@ export const content: Content = {
   traitById: byId(traits),
   familyNames,
   wishes,
-  wishById: byId(wishes),
+  foundingWishes,
+  wishById: byId([...wishes, ...foundingWishes]),
   patterns,
   patternById: byId(patterns),
   achievements,

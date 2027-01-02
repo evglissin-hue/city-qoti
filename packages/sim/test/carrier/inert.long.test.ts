@@ -29,6 +29,9 @@
 // stand on its row, folk go where something has happened (`KEEPSAKES.draw`), and tell each other of it of an
 // evening (`tellHours`). With those two out of the hash and both of those undone the six hashes were the old
 // ones: nothing else that lies on the table reaches a town that lets it lie.
+// And for save version 16, the sales unmoved: the hash covers what the founding families asked for on the way in and
+// the hours a species could have been seen in and was not, both empty in this valley. With those two out of the hash
+// (and the version at 15) the six hashes were the old ones.
 import { describe, expect, it } from 'vitest';
 import { askedFor } from '../../src/systems/carrier/standing';
 import pinned from './inert.snapshot.json';

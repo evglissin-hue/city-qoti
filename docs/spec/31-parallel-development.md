@@ -118,6 +118,14 @@ The owner's call (2026-11-08, from P1 on): every big build iteration (a cycle, a
 5. **Player's chair**: the master then plays the change as a player would. It launches the game, takes screenshots and walks through the situations a player actually meets: the first hour, a busy town, both seats at once, winter, a mistake and its undo. It reads every new line of text in place. It asks what a newcomer would misread, where they would get stuck, and whether it is fun, and then makes the improvements itself or through another executor round.
 6. **Rounds**: one or two rounds of steps 3 to 5 after each big iteration, before the PR. The PR says what each round found and fixed.
 
+And five more (the owner, 2027-01-02, out of three notes on building games that he had kept):
+
+- **Tutorials teach inside the game.** The scene shows the next step, somebody in the valley asks for it, and nothing is pointed at until about twenty seconds have gone by without progress. Everything asked for has a result one can see.
+- **Measure before you judge.** The first ten minutes of a build are counted before anybody has an opinion of them: buttons, words to read, the share of the window that is text, waits of more than ten seconds, how fast panels open, odd corners and type sizes, contrast. Numbers first; suggestions after.
+- **Play the tutorial doing only what it says**, in twenty valleys of every kind. It always finishes, nothing is refused, and everything it asks for gets used (`apps/client/src/ui/firstDays/follow.long.test.ts`).
+- **Three pages every agent reads first**: `docs/brief.md`, `docs/voice.md`, `docs/parked.md`. They stay one page each (`test/one-page.test.ts`).
+- **Check the feel by name**: forgiving hands, weight when something lands, a warning before the harm, what one needs to know shown in the world, and no long run of bad luck. The PR says which apply and how each was met.
+
 Portable prompt (paste into another account, session or game to adopt the loop there):
 
 ```
@@ -149,6 +157,12 @@ Build and review loop, for every big build iteration of this game:
    another executor round.
 6. Rounds: one or two rounds of steps 3 to 5 after each big iteration, before the PR; the
    PR lists what each round found and fixed.
+Always: teach inside the game (the scene shows the next step, somebody in it asks, nothing
+is pointed at for the first 20 seconds); measure the first ten minutes in numbers before
+judging them; play the tutorial doing only what it says on 20 different starts; keep three
+one-page files every agent reads first (the brief with its non-goals, the voice, parked
+ideas); and check the feel by name (forgiving controls, impact, warning before danger,
+information in the world, no long unlucky streaks).
 
 Save it:
 - In your memory (your user-level CLAUDE.md or memory file) as a standing rule for all

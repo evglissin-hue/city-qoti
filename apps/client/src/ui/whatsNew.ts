@@ -14,6 +14,17 @@ export interface NewsEntry {
 /** Newest first. */
 export const WHATS_NEW: readonly NewsEntry[] = [
   {
+    date: '2027-01-02',
+    lines: [
+      'I have stopped asking for benches. The people who want one ask for it themselves now, and then they go and sit on it.',
+      'Two families are at the gate at six these days. They used to come at eight. I have had to get up.',
+      'I no longer point at things the moment you arrive. I count to twenty first. It has been very hard for me.',
+      'On the first evening they all go and look at what you made them. You may go along. Nobody will mind.',
+      'You can see the river from where you come in. It was there before. We had been standing with our backs to it.',
+      'If you have been waiting for a stag beetle: so has it. It is getting impatient, and that helps.',
+    ],
+  },
+  {
     date: '2026-12-31',
     lines: [
       'Nobody walks like anybody else now. I am told that I march. I had thought it was a stroll.',
