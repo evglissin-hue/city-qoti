@@ -4,6 +4,20 @@ What changed, newest first. A release is an iteration, dated the day its last pi
 
 Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/whatsNew.ts`) gets a few lines for anything they will notice.
 
+## 2027-01-02: P18 The town asks
+
+- A new valley's first two families come in at the gate at six, and each of them wants one thing: a bench by the door, a tree by the window, a path to the river, the lake or the shrine, and for the other one some work of their own (P18).
+- They say so themselves, on a slip of paper over their heads; they have it the moment it is done, clock stopped or not, and go and use it there and then (P18).
+- On the first evening the whole family goes back to it, and one can go along with them (P18).
+- The card says what is wanted before it says how. The ground is chalked after twenty seconds without getting any further, the button is pointed at after forty, and "Take me there" is all of it at once (P18).
+- A new valley opens on the town with the river, the lake or the shrine behind it (P18).
+- The day's card is there from the first morning, whenever the first days are waiting for something (P18).
+- Following the card always gets one to the end: it asks for a second stretch of land where the first came to too little, and never for land the porters do not go to. Three valleys in 120 used to come to a stop (P18).
+- A bench by the water or at the shrine is somebody's own place of an evening; it used to stand empty for good (P18).
+- Every hour in which a rare animal could have been seen and was not makes the next hour likelier. One good wood used to go a whole year without a stag beetle every other year (P18).
+- On a valley's first morning the land is no longer called out of the porters' reach before there are any porters, and no roof asks for hands before its families are home (P18).
+- A shrine stands in a glade of its own, in new valleys, where the trees used to hide it (P18).
+
 ## 2026-12-31: P17 Livelier folk and beasts
 
 - Villagers are one body from the neck to the fingertips: shoulders run into sleeves, hips into trousers, hands have fingers, shoes have laces and heels, and everybody has a build of their own (P17).
