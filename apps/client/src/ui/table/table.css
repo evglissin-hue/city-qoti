@@ -201,6 +201,39 @@
   color: var(--ink);
 }
 
+/* The first days, in a line, for as long as their list has nothing to ask. */
+.table-corner .table-card .card-first-days {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  width: 100%;
+  padding: 5px 4px 4px;
+  border-top: 1px solid color-mix(in srgb, var(--ink-line) 24%, transparent);
+  border-radius: 0;
+  font-family: var(--font-print);
+  font-size: var(--text-sm);
+  line-height: 1.25;
+  text-align: left;
+  color: var(--ink-soft);
+}
+
+.table-corner .table-card .card-first-days:hover:not(:disabled) {
+  border-top: 1px solid color-mix(in srgb, var(--ink-line) 24%, transparent);
+  color: var(--ink);
+}
+
+.card-days-count {
+  flex: none;
+  font-weight: 700;
+}
+
+.card-days-for {
+  overflow: hidden;
+  font-style: italic;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .card-turn-mark {
   flex: none;
   width: 16px;

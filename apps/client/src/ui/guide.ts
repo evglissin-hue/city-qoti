@@ -33,11 +33,16 @@ export const guideCopy = {
   /** The line about the partner: what they are at, or that they have done all of theirs. */
   partner: (name: string, at?: string) => (at ? `${name}: ${at}` : `${name}: all done`),
   takeMe: 'Take me there',
+  /** The button under an evening: along with whoever is off. */
+  goWith: (name: string) => `Go along with ${name}`,
   showWhere: 'Show me where',
   why: 'Why?',
   list: 'The whole list',
   letter: 'Read his letter',
   underWay: 'Under way',
+  /** The line on the day's card about a list that is waiting, and what it says to whoever rests on it. */
+  waitsFor: (title: string) => `waiting on "${title}"`,
+  waitsHint: "The surveyor's list, which has nothing to ask for just now.",
   paces: (n: number) => (n === 1 ? 'One pace to go.' : `${n} paces to go.`),
   paused: 'The clock is stopped. Press play, and it will come along.',
   fold: 'Fold the card',

@@ -57,10 +57,14 @@ export function wordsFor(offer: ValleyOffer | null): ValleyWords {
   return { kind, good, mind, first: firstThings('ordinary') };
 }
 
-/** The titles of the first tasks in a valley of this kind (`content.guide.lists`). */
+/**
+ * The titles of the first tasks in a valley of this kind (`content.guide.lists`), less the one they all begin with:
+ * what the first family asks for is theirs to say, as they come in.
+ */
 function firstThings(kind: LeanId | 'ordinary'): string[] {
   const { lists, steps } = content.guide;
   return (lists?.[kind] ?? [])
+    .filter((id) => id !== 'first-wish')
     .slice(0, FIRST_NAMED)
     .map((id) => steps.find((s) => s.id === id)?.title ?? '')
     .filter(Boolean);

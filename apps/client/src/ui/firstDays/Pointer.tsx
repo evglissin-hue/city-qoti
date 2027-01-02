@@ -1,7 +1,7 @@
-// The pointer: an outline and a paper label at the control the card is talking about (or the way to it), and a pin in
-// the ground where the thing goes, or a named chip at the edge of the screen that flies there when it is out of sight.
-// It comes by itself with each turn of a task and stays as long as the turn does, calling for a dozen seconds and
-// then only standing there. Drawn again each frame, so that it follows the camera.
+// The pointer: a pin in the ground where the thing goes, or a named chip at the edge of the screen that flies there when
+// it is out of sight; and then, for whoever is still looking, an outline and a paper label at the control the card is
+// talking about (or the way to it). It comes with the ladder (./ladder.ts) and stays as long as the turn does, calling
+// for a dozen seconds and then only standing there. Drawn again each frame, so that it follows the camera.
 import { MAP_SIZE } from '@qoti/sim';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Session } from '../../app/session';
@@ -42,11 +42,22 @@ export function labelFor(id: string, targets: readonly string[]): string {
   return id === targets[0] ? guideCopy.thisOne : guideCopy.inHere;
 }
 
-export function Pointer({ session, turn, paused }: { session: Session; turn: Turn; paused: boolean }) {
+export function Pointer({
+  session,
+  turn,
+  point,
+  paused,
+}: {
+  session: Session;
+  turn: Turn;
+  /** The control is pointed at as well as the place. */
+  point: boolean;
+  paused: boolean;
+}) {
   const [marks, setMarks] = useState<Marks>({});
   const [calling, setCalling] = useState(true);
   const chipRef = useRef<HTMLButtonElement>(null);
-  const targets = targetsOf(turn, paused);
+  const targets = point ? targetsOf(turn, paused) : [];
   const now = useRef({ targets, pin: turn.chalk?.pin });
   now.current = { targets, pin: turn.chalk?.pin };
   useEffect(() => {
@@ -122,7 +133,7 @@ export function Pointer({ session, turn, paused }: { session: Session; turn: Tur
 }
 
 const PAD = 6;
-/** Where the chip may never sit: the toolbar, the minimap, the corner buttons, the card and the columns. */
+/** What lies over the valley: the toolbar, the minimap, the corner buttons, the card and the columns. */
 const BLOCKERS = [
   '.toolbar',
   '[data-testid="minimap"]',
@@ -191,9 +202,10 @@ function marksFor(
   return out;
 }
 
-function blockedRects(): Rect[] {
+/** Where the chip may never sit, and where nobody can be seen. */
+export function blockedRects(more: readonly string[] = []): Rect[] {
   const out: Rect[] = [];
-  for (const el of document.querySelectorAll<HTMLElement>(BLOCKERS.join(','))) {
+  for (const el of document.querySelectorAll<HTMLElement>([...BLOCKERS, ...more].join(','))) {
     const r = el.getBoundingClientRect();
     if (r.width > 0 && r.height > 0) out.push({ x: r.left, y: r.top, w: r.width, h: r.height });
   }

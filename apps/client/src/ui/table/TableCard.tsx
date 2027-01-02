@@ -11,6 +11,7 @@ import type { Session } from '../../app/session';
 import { audio } from '../../audio/api';
 import { alertsForLens, computeAlerts } from '../alerts';
 import { useGoalLine } from '../GoalPill';
+import { guideCopy } from '../guide';
 import { Glyph } from '../icons';
 import { panels } from '../panels';
 import { AlertsPanel } from '../panels/Alerts';
@@ -273,11 +274,22 @@ function useInHand(session: Session, line: TableLine | undefined, tucked: boolea
   useEffect(() => () => holdAsk(session, null), []);
 }
 
-/** The first days guide is still out on the partner's table, and this seat has put it away. */
-function partnerGuided(session: Session): boolean {
-  const g = session.mirror.guide.value;
-  if (!g || g.over || session.target.mode === 'solo') return false;
-  return session.mirror.seats.value.some((s) => s.seat !== session.seat && !g.hidden[s.seat]);
+/** The first days, in a line, while their list waits for something and this card has their corner: the way back to it. */
+function GuideWaits({ session }: { session: Session }) {
+  const waits = session.ui.guideQuiet.value;
+  if (!waits) return null;
+  return (
+    <button
+      type="button"
+      class="card-first-days"
+      data-testid="card-first-days"
+      title={guideCopy.waitsHint}
+      onClick={() => (session.ui.guideList.value = true)}
+    >
+      <span class="card-days-count">{guideCopy.pill(waits.done, waits.of)}</span>
+      {waits.waiting[0] && <span class="card-days-for">{guideCopy.waitsFor(waits.waiting[0])}</span>}
+    </button>
+  );
 }
 
 export function TableCard({ session }: { session: Session }) {
@@ -377,9 +389,10 @@ export function TableCard({ session }: { session: Session }) {
         )}
         {face === 'waiting' && (
           <p class="card-dry" data-testid="card-waiting">
-            {day < 0 ? waitingWords(partnerGuided(session)) : 'Nothing wants you today. It cannot last.'}
+            {day < 0 ? waitingWords : 'Nothing wants you today. It cannot last.'}
           </p>
         )}
+        <GuideWaits session={session} />
         <CardFoot session={session} clear={face === 'clear'} />
       </CardStock>
     </TableCorner>

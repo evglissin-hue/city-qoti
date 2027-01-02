@@ -69,6 +69,7 @@ import { projectsAfterUpdate } from './projectsHook';
 import { seasonsAfterUpdate, seasonsEscape } from './seasonsHook';
 import { showAfterUpdate } from './showHook';
 import { postQuietly } from '../ui/cards';
+import { openOn } from '../ui/firstDays/camera';
 import { earshot } from '../ui/memories/Overheard';
 import { overhear } from '../ui/memories/hearsay';
 import { carryChaptersSeen } from '../ui/chapter';
@@ -343,6 +344,9 @@ export class Session {
     // Somebody plays here, so a pause is one.
     renderer.env.town.holds = true;
     this.renderer = renderer;
+    // A new valley is first seen with what it is known for in the picture.
+    if (this.mirror.settings.value.mode === 'standard' && this.mirror.tick.value < TICKS_PER_DAY)
+      openOn(this);
     // Frame times from ordinary play go to the builders (Settings turns it off). A browser run
     // by a test harness (`?frames` keeps it on, for the e2e that checks it) sends none.
     const automated = navigator.webdriver === true && !new URLSearchParams(location.search).has('frames');

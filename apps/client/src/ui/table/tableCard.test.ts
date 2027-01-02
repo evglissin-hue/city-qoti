@@ -335,12 +335,13 @@ describe('while the first days run', () => {
     expect(view.get('guide-in-hand').textContent).toBe('Take the lane to work and Lay a footpath');
   });
 
-  it('tells a seat that put its list away why there is no card yet', async () => {
-    const mock = sitDown(null);
+  it('has the day’s card out for a seat that put its list away, whatever the other one has out', async () => {
+    const mock = sitDown();
     mock.session.mirror.guide.value = { ...mockGuide, hidden: [true, false] };
     view = await mount(both(mock.session));
     expect(view.find('guide-card')).toBeNull();
-    expect(view.get('card-waiting').textContent).toContain('Your partner');
+    expect(face()).toBe('asks');
+    expect(view.find('card-first-days')).toBeNull();
   });
 });
 

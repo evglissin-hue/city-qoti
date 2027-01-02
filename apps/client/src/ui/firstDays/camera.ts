@@ -1,40 +1,100 @@
-// Where the camera stands in the first days: the town beside the welcome while it is out, and wherever the card
-// offers to take somebody. A view the player has moved is theirs, and is let be.
+// Where the camera stands in the first days: on the town and what the valley is known for, beside the welcome while it
+// is out, and wherever the card offers to take somebody. A view the player has moved is theirs, and is let be.
 import type { Session } from '../../app/session';
+import type { CameraView } from '../../input/camera';
+import type { Rect } from '../guide';
 import type { Chalk } from './chalk';
+import { sightsOf, viewOfBoth, viewOfOne, type Window } from './opening';
+
+/** Clear of the edge of whatever it must not touch, px. */
+const MARGIN = 26;
+/** What the bars take, before there are any to measure, px. */
+const TOPBAR = 62;
+const TOOLBAR = 104;
+
+/** What lies over the valley in its corners once the welcome is away. (The card has a size before it is there.) */
+function corners(w: number, h: number): Rect[] {
+  const room = { x: 0, y: h - 250, w: Math.min(w, 320), h: 250 };
+  const map = document.querySelector('[data-testid="minimap"]')?.getBoundingClientRect();
+  return [room, ...(map && map.width > 0 ? [{ x: map.left, y: map.top, w: map.width, h: map.height }] : [])];
+}
+
+/** The window between the bars, from `left` on. */
+function between(session: Session, left: number): Window | null {
+  const el = session.renderer?.three.domElement;
+  const w = el?.clientWidth || innerWidth;
+  const h = el?.clientHeight || innerHeight;
+  const top = document.querySelector('.topbar')?.getBoundingClientRect().bottom || TOPBAR;
+  const bar = document.querySelector('.toolbar')?.getBoundingClientRect();
+  const bottom = bar && bar.height > 0 ? bar.top : h - TOOLBAR;
+  const clear = {
+    x: left + MARGIN,
+    y: top + MARGIN,
+    w: w - left - 2 * MARGIN,
+    h: bottom - top - 2 * MARGIN,
+  };
+  return clear.w > 0 && clear.h > 0 ? { w, h, clear } : null;
+}
+
+/** The view a valley opens on: the town, and what the valley is known for. `yaw` keeps the camera turned as it is. */
+function openingView(session: Session, yaw?: number): CameraView | null {
+  const rig = session.renderer?.rig;
+  const win = between(session, 0);
+  const { town, mark } = sightsOf(session.mirror);
+  if (!rig || !win || !mark) return null;
+  const from = rig.saveView();
+  const kept = yaw === undefined ? {} : { yaw };
+  return (
+    viewOfBoth(from, town, mark, { ...win, over: corners(win.w, win.h) }, kept) ??
+    viewOfBoth(from, town, mark, win, kept)
+  );
+}
 
 /**
- * On the first morning the welcome stood over the hamlet it describes. Unless the player has moved the camera, the
- * town's start area moves to the middle of the room right of the card (none on a narrow screen, where the card is most
- * of it). True when it moved.
+ * The view beside a card whose right edge is at `right`: the town in the light with the river or the lake behind it; or
+ * the shrine by itself, which is a small thing in a wood, and is flown back from when the card is put away. On a narrow
+ * window, where the card is most of it, the view is the one behind the card.
  */
-export function frameTownBeside(session: Session, card: HTMLElement): boolean {
-  const renderer = session.renderer;
-  if (!renderer || !renderer.atStartView()) return false;
-  const width = renderer.three.domElement.clientWidth || innerWidth;
-  const right = card.getBoundingClientRect().right;
-  const room = width - right;
-  if (room < width * 0.3) return false;
-  const [x, z] = startCenter(session);
-  const at = renderer.rig.offsetFocus(x, z, right + room / 2 - width / 2);
-  renderer.rig.focus(at.x, at.z);
-  renderer.rig.snap();
-  renderer.markStartView();
-  return true;
+function besideView(session: Session, right: number, from: CameraView): CameraView {
+  const win = between(session, right);
+  const { town, mark } = sightsOf(session.mirror);
+  if (!win || win.clear.w < win.w * 0.3 || !mark) return from;
+  if (mark.small) return viewOfOne(from, mark, win);
+  return viewOfBoth(from, town, mark, win, { yaw: from.yaw }) ?? from;
 }
 
-/** When the welcome is put away over a view the player has not moved, the town glides back to the middle. */
-export function centerTown(session: Session): void {
+/** Where the welcome's right edge will be, before it is there (ui/panels/guide.css, .guide-postcard). */
+const welcomeEdge = (): number =>
+  Math.min(92, Math.max(14, innerWidth * 0.05)) + Math.min(392, innerWidth - 28);
+
+/** The first look at a new valley, before anything is laid over it. */
+export function openOn(session: Session): void {
   const renderer = session.renderer;
-  if (!renderer || !renderer.atStartView()) return;
-  const [x, z] = startCenter(session);
-  renderer.rig.focus(x, z);
+  const wide = openingView(session);
+  if (!renderer || !wide) return;
+  const welcomed = session.mirror.settings.value.guide !== false;
+  renderer.rig.restoreView(welcomed ? besideView(session, welcomeEdge(), wide) : wide);
   renderer.markStartView();
 }
 
-function startCenter(session: Session): [number, number] {
-  const [x0, z0, x1, z1] = session.mirror.meta.startArea;
-  return [(x0 + x1 + 1) / 2, (z0 + z1 + 1) / 2];
+/** The welcome lies on the left, and what it is about stands in the light beside it. Not over a view the player has moved. */
+export function openBeside(session: Session, card: HTMLElement): void {
+  const renderer = session.renderer;
+  if (!renderer?.atStartView()) return;
+  const wide = openingView(session, renderer.rig.saveView().yaw);
+  if (!wide) return;
+  renderer.rig.restoreView(besideView(session, card.getBoundingClientRect().right, wide));
+  renderer.markStartView();
+}
+
+/** When the welcome is put away over a view the player has not moved, the camera glides back to have the whole of it. */
+export function openWide(session: Session): void {
+  const renderer = session.renderer;
+  if (!renderer?.atStartView()) return;
+  const v = openingView(session, renderer.rig.saveView().yaw);
+  if (!v) return;
+  renderer.rig.focus(v.x, v.z, v.distance, v.pitch);
+  renderer.markStartView();
 }
 
 /** How far out one has to stand to have the whole of a mark in view, or undefined for one that fits as it is. */

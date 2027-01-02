@@ -50,27 +50,28 @@ function view(done: string[] = [], solo = false, kind = 'ordinary'): GuideView {
     hint: s.hint,
     done: done.includes(s.id),
     ...(list.includes(s.id)
-      ? { place: list.indexOf(s.id), ...(solo && s.lens === 'both' && { skipped: true }) }
+      ? { place: list.indexOf(s.id), ...(solo && s.id === 'together' && { skipped: true }) }
       : { skipped: true }),
   }));
   return { ...step(undefined), tasks, done: tasks.map((t) => t.done) };
 }
 
 describe('the lists', () => {
-  it('each seat has five of its own at minute one, and the together task last on both', () => {
+  it('each seat has five of its own at minute one, and the first evening and the together task last on both', () => {
     const g = view();
     for (const lens of ['hearth', 'ledger'] as const) {
       const list = guideList(g, lens);
       expect(list.filter((t) => t.lens === lens)).toHaveLength(5);
-      expect(list.at(-1)!.id).toBe('together');
-      expect(listCount(list)).toEqual({ done: 0, of: 6 });
+      expect(list.slice(-2).map((t) => t.id)).toEqual(['first-evening', 'together']);
+      expect(listCount(list)).toEqual({ done: 0, of: 7 });
     }
-    expect(guideList(g, 'hearth')[0]!.id).toBe('first-path');
+    expect(guideList(g, 'hearth')[0]!.id).toBe('first-wish');
+    expect(guideList(g, 'ledger')[0]!.id).toBe('lane-to-gate');
   });
 
-  it('has five on each half until somebody joins, and says what the other one is at', () => {
+  it('has the together task on neither half until somebody joins, and says what the other one is at', () => {
     const g = view(['first-path'], true);
-    expect(listCount(guideList(g, 'hearth'))).toEqual({ done: 1, of: 5 });
+    expect(listCount(guideList(g, 'hearth'))).toEqual({ done: 1, of: 6 });
     expect(guideCopy.partner('Kat', 'Lay a footpath')).toBe('Kat: Lay a footpath');
     expect(guideCopy.partner('Kat')).toBe('Kat: all done');
   });
@@ -94,7 +95,7 @@ describe('the lists', () => {
     const g = view(['first-path'], true);
     expect(withPartner(g, 1)).toBe(g);
     const two = withPartner(g, 2);
-    expect(listCount(guideList(two, 'ledger'))).toEqual({ done: 0, of: 6 });
+    expect(listCount(guideList(two, 'ledger'))).toEqual({ done: 0, of: 7 });
     expect(withPartner({ ...g, over: true }, 2).tasks).toBe(g.tasks);
   });
 

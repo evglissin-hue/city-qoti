@@ -41,10 +41,13 @@ export function openLines(view: TableView | null): TableLine[] {
   return (view?.lines ?? []).filter(isOpen);
 }
 
-/** Whether the first days guide lies on this seat's table: then its list is the card. */
+/**
+ * Whether the first days guide lies on this seat's table: then its list is the card, but for the times it has nothing
+ * to ask (ui/firstDays/quiet.ts).
+ */
 export function guideOnTable(session: Session): boolean {
   const g = session.mirror.guide.value;
-  return guideShown(g, session.seat) && !g.over;
+  return guideShown(g, session.seat) && !g.over && session.ui.guideQuiet.value === null;
 }
 
 // --- The pictogram ---------------------------------------------------------------------------------
@@ -222,12 +225,8 @@ export function clearWords(day: number): string {
   return clearTable[((day % clearTable.length) + clearTable.length) % clearTable.length]!;
 }
 
-/** What lies there while nothing has been dealt: it is early, or the other seat still has the guide out. */
-export function waitingWords(partnerGuided: boolean): string {
-  return partnerGuided
-    ? "Your partner has the surveyor's list out still. The first card comes when it is put away."
-    : 'The card is dealt at six.';
-}
+/** What lies there while nothing has been dealt: it is early. */
+export const waitingWords = 'The card is dealt at six.';
 
 // --- What the rest of the screen asks -------------------------------------------------------------
 

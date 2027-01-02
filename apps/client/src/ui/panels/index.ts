@@ -8,6 +8,7 @@ import type { Session } from '../../app/session';
 import { Blueprints } from '../Blueprints';
 import { CallTags } from '../CallTags';
 import { DuetPanel } from '../duet/Duet';
+import { FirstVoice } from '../firstDays/FirstVoice';
 import { GapTags } from '../GapTags';
 import { HandPanel } from '../hand/CardTable';
 import { MeetingPanel } from '../meeting/Meeting';
@@ -101,6 +102,7 @@ export const panels: readonly PanelDef[] = [
   { id: 'festival', side: 'book', component: FestivalPanel, lens: 'hearth', label: 'Festival', icon: 'festival', modes: STANDARD, order: 15 },
   { id: 'festival-result', side: 'overlay', component: FestivalResultPanel },
   { id: 'field-guide', side: 'book', component: FieldGuidePanel, lens: 'shared', label: 'Field Guide', icon: 'fieldguide', modes: STANDARD, order: 25 },
+  { id: 'first-voice', side: 'world', component: FirstVoice, modes: STANDARD },
   { id: 'gap-tags', side: 'world', component: GapTags },
   { id: 'guide', side: 'overlay', component: GuidePanel, modes: STANDARD },
   { id: 'hand', side: 'overlay', component: HandPanel, modes: STANDARD },

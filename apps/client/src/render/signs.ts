@@ -45,6 +45,9 @@ export const SIGN_BITS =
 export const SIGN_HOLD_TICKS = 2 * TICKS_PER_HOUR;
 /** The same for a site's waits: four game hours (a delivery on its way is no trouble yet). */
 export const SITE_HOLD_TICKS = 4 * TICKS_PER_HOUR;
+/** Before nine on a valley's first morning its families are still on the lane, and an empty hall is no trouble yet. */
+export const FIRST_HIRES = 3 * TICKS_PER_HOUR;
+const WANTS_HANDS = BuildingStatus.noWorkers | BuildingStatus.noPorters;
 
 /** Seconds for a sign to fade in, and to fade out once its trouble clears. */
 export const SIGN_FADE_IN = 0.6;
@@ -92,7 +95,7 @@ export function trackTroubles(since: SinceMap, buildings: Iterable<SignBuilding>
       if (!(bits & bit)) {
         if (held.delete(bit)) changed = true;
       } else if (!held.has(bit)) {
-        held.set(bit, tick);
+        held.set(bit, bit & WANTS_HANDS ? Math.max(tick, FIRST_HIRES) : tick);
         changed = true;
       }
     }
